@@ -1,21 +1,24 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { createPendingConsent } from "../../../../modules/newsletter/db"
+import { recordConfirmedConsent, findByEmail } from "../../../../modules/newsletter/db"
 import {
   isValidEmail,
   normalizeIp,
   isHoneypotFilled,
   SlidingWindowRateLimiter,
+  PUBLIC_FORM_SOURCES,
 } from "../../../../modules/newsletter/logic"
-import { sendNewsletterConfirmation } from "../../../../lib/email"
+import { sendNewsletterWelcome } from "../../../../lib/email"
 
-// JALUS double opt-in (GO #2). Erineb kassast (consent, single opt-in): siin EI usaldata, et aadress
-// on tõesti külastaja oma → loome PENDING rea + saadame kinnituskirja; alles lingi-klõps kinnitab.
+// JALUS single opt-in (GO #2, 2026-12-08: double opt-in asendatud). Sama mudel kui kassa (consent):
+// selgesõnaline tegevus (aadressi sisestus + "Telli") = nõusolek → aadress KOHE confirmed, source=footer.
+// Kinnituskirja ASEMEL saadame TERVITUSKIRJA (ei nõua klõpsu); sees ühe-kliki loobumise-link.
 //
 // Kaitsed (HARD RULE #6 — turvaline vaikeväärtus):
 //   1) Kogumis-lipp vaikimisi OFF (NEWSLETTER_COLLECTION_ENABLED) → 403, sama mis consent.
 //   2) Honeypot: peidetud väli täidetud → bot → VAIKNE 200 no-op (ei viga, ei DB-kirjet, ei kirja).
-//   3) Rate-limit per-IP → üle limiidi 429 (ei lase botil pending-ridu + kirju vorpida).
-//   4) Vastus EI leki, kas aadress on juba olemas: alati sama geneeriline 200 (olgo pending/confirmed).
+//   3) Rate-limit per-IP → üle limiidi 429 (ei lase botil ridu + kirju vorpida).
+//   4) Vastus EI leki, kas aadress on juba olemas: alati sama geneeriline 200.
+//   5) Tervituskiri AINULT uuele/taasaktiveeritud tellijale (juba-confirmed → ei korda kirja).
 
 function collectionEnabled(): boolean {
   return process.env.NEWSLETTER_COLLECTION_ENABLED === "true"
@@ -52,6 +55,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     return
   }
   const locale = typeof body.locale === "string" ? body.locale : "et"
+  // Allikas kehast, AGA ainult avaliku-vormi lubatud väärtused (header/footer). Muu/puudu → footer.
+  // (checkout/account on serveri-poolt seatavad; klient ei tohi neid võltsida.)
+  const source = (PUBLIC_FORM_SOURCES as readonly string[]).includes(String(body.source))
+    ? (body.source as "header" | "footer")
+    : "footer"
 
   const xff = (req.headers["x-forwarded-for"] as string | undefined) ?? null
   const directIp = req.ip ?? (req.socket && req.socket.remoteAddress) ?? null
@@ -66,27 +74,39 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   }
 
   try {
-    const row = await createPendingConsent({ email, locale, xff, ip: directIp, userAgent: ua })
+    // Oli juba-confirmed ENNE seda kutset? → ära korda tervituskirja (väldib spämmi + spam-vektorit).
+    const prior = await findByEmail(email as string)
+    const wasConfirmed = prior?.status === "confirmed"
 
-    // Kinnituskiri AINULT kui on kinnitamata (confirm_token olemas). Juba-confirmed rida hoiab
-    // confirm_token = NULL → ei saada uut kirja (juba tellitud). Vastus jääb geneeriliseks (ei leki).
-    if (row.confirm_token) {
-      const confirmUrl = `${storefrontBase()}/${encodeURIComponent(
-        row.locale
-      )}/uudiskiri/kinnita?token=${encodeURIComponent(row.confirm_token)}`
+    const row = await recordConfirmedConsent({
+      email: email as string,
+      locale,
+      source: "footer",
+      xff,
+      ip: directIp,
+      userAgent: ua,
+    })
+
+    // Tervituskiri AINULT uuele/taasaktiveeritud tellijale. unsubscribeUrl = brauseri-link (kuvatakse
+    // kirjas); oneClickUrl = List-Unsubscribe-Post sihtmärk. Mõlemad ehitatud row.unsubscribe_token'ist.
+    if (!wasConfirmed) {
+      const base = storefrontBase()
+      const tok = encodeURIComponent(row.unsubscribe_token)
+      const unsubscribeUrl = `${base}/api/newsletter/unsubscribe?token=${tok}&locale=${encodeURIComponent(row.locale)}`
+      const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${tok}`
       try {
-        await sendNewsletterConfirmation(row.email, row.locale, confirmUrl)
+        await sendNewsletterWelcome(row.email, row.locale, unsubscribeUrl, oneClickUrl)
       } catch (e) {
-        // Kiri kukkus → logi (fail-loud), AGA vastus jääb 200: pending rida on olemas,
-        // klient saab uuesti proovida (idempotentne). Ära leki viga vormile.
-        console.error("[newsletter] kinnituskirja saatmine ebaõnnestus:", e)
+        // Kiri kukkus → logi (fail-loud), AGA vastus jääb 200: nõusolek-rida on olemas (idempotentne).
+        // Ära leki viga vormile.
+        console.error("[newsletter] tervituskirja saatmine ebaõnnestus:", e)
       }
     }
 
     // 4) Alati sama geneeriline vastus (ei paljasta, kas aadress oli juba olemas/kinnitatud).
     res.status(200).json({ ok: true })
   } catch (e) {
-    console.error("[newsletter] subscribe (createPendingConsent) ebaõnnestus:", e)
+    console.error("[newsletter] subscribe (recordConfirmedConsent) ebaõnnestus:", e)
     res.status(500).json({ ok: false, error: "subscribe failed" })
   }
 }

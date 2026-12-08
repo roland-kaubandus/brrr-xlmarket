@@ -588,6 +588,51 @@ export async function sendNewsletterConfirmation(email: string, locale: string, 
   await sendEmail({ to: email, subject: T.subject, html })
 }
 
+// Uudiskirja TERVITUSKIRI (JALUS-vorm, single opt-in, 2026-12-08: double opt-in asendatud).
+// Saadetakse pärast recordConfirmedConsent'it (source='footer'): aadress on KOHE confirmed,
+// klikkimist EI ole vaja. Kiri = kinnitus liitumisest + ühe-kliki loobumise-link (+ List-Unsubscribe
+// päis, RFC 8058). emailGate (sendEmail sees) jõustab staging-allowlist'i (HARD RULE #11/#12).
+//   unsubscribeUrl = brauseri-link (GET → loobu + lokaliseeritud kinnitusleht), kuvatakse kirjas.
+//   oneClickUrl    = List-Unsubscribe-Post sihtmärk (POST One-Click, postikliendi automaatne).
+export async function sendNewsletterWelcome(
+  email: string,
+  locale: string,
+  unsubscribeUrl: string,
+  oneClickUrl: string
+) {
+  const et = (locale || "et").toLowerCase().startsWith("et")
+  const T = et
+    ? {
+        subject: "Aitäh, et liitusid — XLmarket.ee",
+        h: "Aitäh, et liitusid!",
+        p: "Oled nüüd XLmarketi uudiskirjaga liitunud. Saadame sulle aeg-ajalt parimaid pakkumisi ja uudiseid toodete kohta.",
+        unsub: "Soovid loobuda? Saad seda teha igal ajal ühe klikiga:",
+        btn: "Loobu uudiskirjast",
+      }
+    : {
+        subject: "Thanks for subscribing — XLmarket.ee",
+        h: "Thanks for subscribing!",
+        p: "You're now subscribed to the XLmarket newsletter. We'll occasionally send you our best offers and product news.",
+        unsub: "Want to unsubscribe? You can do it any time with one click:",
+        btn: "Unsubscribe",
+      }
+
+  const safeUrl = escapeHtml(unsubscribeUrl)
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
+    <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
+    <p style="color: #6b7280; font-size: 13px; margin: 0 0 10px;">${T.unsub}</p>
+    <p style="margin: 0; font-size: 13px; word-break: break-all;"><a href="${safeUrl}" style="color: #d97706;">${T.btn}</a></p>
+  `)
+
+  await sendEmail({
+    to: email,
+    subject: T.subject,
+    html,
+    listUnsubscribe: { url: oneClickUrl, mailto: "info@xlmarket.ee" },
+  })
+}
+
 function renderOrderItems(order: OrderData, locale: InvoiceLocale = "et"): string {
   return order.items
     .map(

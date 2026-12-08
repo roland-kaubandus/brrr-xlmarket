@@ -7,10 +7,14 @@ import crypto from "node:crypto"
 // Nõusoleku-teksti versioon — GDPR-tõend: MIS tekstiga klient nõustus.
 // ⚠️ TÕSTA, kui privaatsuspoliitika otseturunduse punkt MATERIAALSELT muutub
 // (uus versioon = uued nõusolekud viitavad uuele tekstile; vanad jäävad oma versioonile).
-export const CONSENT_TEXT_VERSION = "2026-11-25"
+export const CONSENT_TEXT_VERSION = "2026-12-08"
 
-// Lubatud allikad (SSoT).
-export const CONSENT_SOURCES = ["footer", "checkout", "account"] as const
+// Lubatud allikad (SSoT). header/footer = avaliku vormi variandid (sama SSoT-komponent);
+// checkout = kassa-linnuke; account = konto-eelistus (tulevane).
+export const CONSENT_SOURCES = ["header", "footer", "checkout", "account"] as const
+// Avaliku jaluse/päise-vormi lubatud allikad (klient saadab body.source — serveri-poolt valideeritud;
+// checkout/account on serveri-poolt seatavad, EI tule avalikust vormist).
+export const PUBLIC_FORM_SOURCES = ["header", "footer"] as const
 // Lubatud staatused.
 export const CONSENT_STATUSES = ["pending", "confirmed", "unsubscribed"] as const
 
