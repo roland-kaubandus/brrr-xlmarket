@@ -7,6 +7,7 @@ import {
   normalizeUa,
   genToken,
   genId,
+  parseReminderDelaysMin,
 } from "./logic"
 
 // Iseseisev pg-klient (sama DATABASE_URL SSoT mis cms/db.ts). Tahtlikult EI impordi cms/db'st,
@@ -310,12 +311,16 @@ export async function markCartStopped(id: string, client?: Client): Promise<void
 }
 
 // Leia meeldetuletust vajavad active korvid (job, iga ~15 min):
-//   reminder_count = 0 JA created_at <= now − 1h   → esimene meeldetuletus
-//   reminder_count = 1 JA last_reminder_at <= now − 24h → teine (viimane)
+//   reminder_count = 0 JA created_at <= now − delay[0]min        → esimene meeldetuletus
+//   reminder_count = 1 JA last_reminder_at <= now − delay[1]min  → teine (viimane)
 // reminder_count >= 2 EI tule (max 2). `now` injekteeritav (test).
+// Viivitused env-konfigureeritavad: CART_REMINDER_DELAYS_MIN="60,1440" (vaikimisi 1h / 24h).
+// SSoT parse = logic.parseReminderDelaysMin (puhas, testitav; vigane env → vaikimisi).
+// `delaysMin` injekteeritav (test); vaikeväärtus loeb env-i jooksu-ajal (uus deploy võtab uue env-i).
 export async function findDueReminders(
   now: Date = new Date(),
-  client?: Client
+  client?: Client,
+  delaysMin: [number, number] = parseReminderDelaysMin(process.env.CART_REMINDER_DELAYS_MIN)
 ): Promise<AbandonedCart[]> {
   const nowIso = now.toISOString()
   return withClient(client, async (c) => {
@@ -323,13 +328,13 @@ export async function findDueReminders(
       `SELECT * FROM abandoned_cart
         WHERE status = 'active'
           AND (
-            (reminder_count = 0 AND created_at      <= ($1::timestamptz - interval '1 hour'))
+            (reminder_count = 0 AND created_at      <= ($1::timestamptz - make_interval(mins => $2::int)))
             OR
-            (reminder_count = 1 AND last_reminder_at <= ($1::timestamptz - interval '24 hours'))
+            (reminder_count = 1 AND last_reminder_at <= ($1::timestamptz - make_interval(mins => $3::int)))
           )
         ORDER BY created_at ASC
         LIMIT 500`,
-      [nowIso]
+      [nowIso, delaysMin[0], delaysMin[1]]
     )
     return r.rows
   })
