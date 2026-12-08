@@ -139,6 +139,32 @@ export function shouldSendCartReminder(input: {
   return input.collectionEnabled && !input.unsubscribed
 }
 
+/**
+ * Ostukorvi-meeldetuletuse viivitused MINUTITES — env-konfigureeritav (SSoT, PUHAS, testitav).
+ * `CART_REMINDER_DELAYS_MIN="60,1440"` → [60, 1440]:
+ *   - [0] = 1. meeldetuletus: viivitus korvi LOOMISEST (vaikimisi 60 min = 1h).
+ *   - [1] = 2. meeldetuletus: viivitus 1. MEELDETULETUSEST (vaikimisi 1440 min = 24h).
+ * Test-režiim (k33g, ajutine): "5,10" → test ~15 min-ga läbi; siis TAGASI vaikimisi.
+ * Robustsus: puudu/tühi/mitte-täpselt-2-väärtust/mittepositiivne/mitte-täisarv → KOGU komplekt
+ * langeb vaikimisi peale (fail-safe: vigane env EI tee meeldetuletusi agressiivsemaks ega katki).
+ */
+export const DEFAULT_REMINDER_DELAYS_MIN: readonly [number, number] = [60, 1440]
+
+export function parseReminderDelaysMin(raw?: string | null): [number, number] {
+  const fallback: [number, number] = [
+    DEFAULT_REMINDER_DELAYS_MIN[0],
+    DEFAULT_REMINDER_DELAYS_MIN[1],
+  ]
+  if (typeof raw !== "string" || raw.trim() === "") return fallback
+  const parts = raw.split(",").map((s) => s.trim())
+  if (parts.length !== 2) return fallback
+  const nums = parts.map((s) => Number(s))
+  for (const n of nums) {
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n <= 0) return fallback
+  }
+  return [nums[0], nums[1]]
+}
+
 // RFC 2369 + RFC 8058 List-Unsubscribe päised. Kasutatakse turunduskirjades (kui/kui neid saadetakse).
 // unsubUrl = üks-kliki HTTPS-link (POST One-Click); mailtoAddr = valikuline mailto-fallback.
 export function buildListUnsubscribeHeaders(

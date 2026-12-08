@@ -23,6 +23,8 @@ import {
   shouldSendWelcome,
   shouldRecordPurchaseConsent,
   shouldSendCartReminder,
+  parseReminderDelaysMin,
+  DEFAULT_REMINDER_DELAYS_MIN,
 } from "../src/modules/newsletter/logic.ts"
 
 let pass = 0
@@ -227,6 +229,42 @@ t("korvi-meeldetuletus: SUPPRESSION — loobunu → EI saada (parandus #1b)", ()
 })
 t("korvi-meeldetuletus: kogumis-lipp maas → EI saada", () => {
   assert.equal(shouldSendCartReminder({ collectionEnabled: false, unsubscribed: false }), false)
+})
+
+// --- parseReminderDelaysMin (env-konfigureeritavad korvi-meeldetuletuse viivitused) ---
+t("parseReminderDelaysMin: vaikimisi = [60, 1440]", () => {
+  assert.deepEqual([...DEFAULT_REMINDER_DELAYS_MIN], [60, 1440])
+})
+t("parseReminderDelaysMin: korrektne '60,1440' → [60,1440]", () => {
+  assert.deepEqual(parseReminderDelaysMin("60,1440"), [60, 1440])
+})
+t("parseReminderDelaysMin: test-režiim '5,10' → [5,10]", () => {
+  assert.deepEqual(parseReminderDelaysMin("5,10"), [5, 10])
+})
+t("parseReminderDelaysMin: tühikud '  5 , 10 ' → [5,10]", () => {
+  assert.deepEqual(parseReminderDelaysMin("  5 , 10 "), [5, 10])
+})
+t("parseReminderDelaysMin: puudu/tühi → vaikimisi", () => {
+  assert.deepEqual(parseReminderDelaysMin(undefined), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin(null), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin(""), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("   "), [60, 1440])
+})
+t("parseReminderDelaysMin: mitte-täpselt-2-väärtust → vaikimisi", () => {
+  assert.deepEqual(parseReminderDelaysMin("60"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("60,120,180"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("60,"), [60, 1440])
+})
+t("parseReminderDelaysMin: mittepositiivne/null/negatiivne → vaikimisi", () => {
+  assert.deepEqual(parseReminderDelaysMin("0,10"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("5,0"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("-5,10"), [60, 1440])
+})
+t("parseReminderDelaysMin: mitte-täisarv/prügi → vaikimisi", () => {
+  assert.deepEqual(parseReminderDelaysMin("5.5,10"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("abc,10"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("5,xyz"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("NaN,10"), [60, 1440])
 })
 
 console.log(`\n${fail === 0 ? "✅" : "🔴"} newsletter-logic: ${pass} õnnestus, ${fail} kukkus`)
