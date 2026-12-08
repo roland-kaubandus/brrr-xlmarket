@@ -72,6 +72,11 @@ COPY --from=builder --chown=medusa:medusa /app/scripts/warm-cache.sh ./scripts/w
 #   AINULT pg + node builtins. Vajalik image's, et tabel saaks luua ka pärast DB-reset'i / prod-cutover'it
 #   ilma docker cp'ta. Moodul ise (src/modules/newsletter) kompileeritakse medusa build'iga → ei vaja COPY-rida.
 COPY --from=builder --chown=medusa:medusa /app/scripts/setup-newsletter-consent.mjs ./scripts/setup-newsletter-consent.mjs
+# Uudiskirja-koondstatistika SSoT-SQL (HARD RULE #5: sama fail, mida loeb weekly-qa [4b]).
+#   Loeb backend/src/api/admin/newsletter/route.ts (fs.readFileSync) runtime'is → admin-tiles.
+#   Mitte-TS asset → medusa build EI kopeeri .medusa/server'i → vajab eksplitsiitset COPY-rida
+#   (sama muster kui filter-profiles.yaml). Ilma selleta admin-tiles näitab "—" (list töötab edasi).
+COPY --from=builder --chown=medusa:medusa /app/scripts/sql/newsletter-stats.sql ./scripts/sql/newsletter-stats.sql
 COPY --from=builder --chown=medusa:medusa /app/src/filters ./src/filters
 COPY --from=builder --chown=medusa:medusa /app/src/data/filter-profiles.yaml ./src/data/filter-profiles.yaml
 

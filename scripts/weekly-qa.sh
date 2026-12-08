@@ -156,6 +156,31 @@ echo "--- [4] A2/A4 seis (report-only) ---"
 A_MSG="A2/A4: $([ -f "$SC_NOW" ] && node -e "try{console.log((require('$SC_NOW').scatters||[]).length+' toorest scatter-peret (LLM-sõel+Tarmo OK enne teostust)')}catch(e){console.log('?')}" || echo '?')"
 echo "  $A_MSG"
 
+# ============ [4b] UUDISKIRI (nõusolekute koond, SSoT scripts/sql/newsletter-stats.sql) ============
+# Sama SQL, mida loeb ka xl-admin /admin/newsletter route (HARD RULE #5 — üks allikas, kaks tarbijat).
+# READ-ONLY psql (docker exec), nagu [2] smoke. "Sel nädalal" = viimased 7 päeva (created_at).
+echo "--- [4b] uudiskiri (nõusolekute koond) ---"
+NL_MSG="uudiskiri: SKIP"
+NL_DB="$(docker ps --format '{{.Names}}' | grep -E 'db-k33g|postgres-k33g' | head -1)"
+NL_SQL="$ROOT/scripts/sql/newsletter-stats.sql"
+if [ -n "$NL_DB" ] && [ -f "$NL_SQL" ]; then
+  NL_JSON="$(docker exec -i "$NL_DB" psql -U xlmarket -d xlmarket -tA -f - < "$NL_SQL" 2>>"$LOG")"
+  if [ -n "$NL_JSON" ]; then
+    NL_MSG="$(node -e '
+      try {
+        const s = JSON.parse(process.argv[1]);
+        const bySrc = Object.entries(s.week_by_source||{}).map(([k,v])=>k+" "+v).join(", ") || "—";
+        console.log("uudiskiri: +"+s.week_new_total+" uut sel nädalal ("+bySrc+"), kokku "+s.active_total+", loobunud "+s.unsubscribed_total);
+      } catch(e){ console.log("uudiskiri: PARSE-ERR "+e.message); }
+    ' "$NL_JSON" 2>>"$LOG")"
+  else
+    NL_MSG="uudiskiri: päring tühi (db kättesaamatu? vt log)"
+  fi
+else
+  echo "  db-konteiner/SQL puudub → SKIP"
+fi
+echo "  $NL_MSG"
+
 # ============ [5] KOKKUVÕTE ============
 echo "--- [5] kokkuvõte ---"
 if [ ${#FAILS[@]} -eq 0 ]; then
@@ -166,7 +191,8 @@ $SMOKE
 $PAGE_MSG
 $LEAK_MSG
 $DRIFT_MSG
-$A_MSG"
+$A_MSG
+$NL_MSG"
 else
   RESULT=FAIL
   printf -v FJOIN '• %s\n' "${FAILS[@]}"
@@ -175,6 +201,7 @@ $FJOIN
 $SCATTER_MSG
 $LEAK_MSG
 $DRIFT_MSG
+$NL_MSG
 log: $LOG"
 fi
 echo "result=$RESULT fails=${#FAILS[@]} ts=$STAMP" | tee "$LOGDIR/weekly-qa-STATUS"
