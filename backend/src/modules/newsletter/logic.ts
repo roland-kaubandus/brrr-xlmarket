@@ -49,7 +49,7 @@ export function normalizeLocale(locale: unknown): string {
   return /^[a-z]{2}$/.test(l) ? l : "et"
 }
 
-// URL-ohutu juhu-token (loobumine / double opt-in kinnitus). 32 baiti = ~43 märki base64url.
+// URL-ohutu juhu-token (ühe-kliki loobumine). 32 baiti = ~43 märki base64url.
 export function genToken(): string {
   return crypto.randomBytes(32).toString("base64url")
 }

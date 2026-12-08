@@ -123,60 +123,6 @@ export async function recordCheckoutConsent(
   return recordConfirmedConsent({ ...input, source: "checkout" }, client)
 }
 
-// JALUS double opt-in: loob/uuendab PENDING rea + confirm_token'i (kinnituskiri saadetakse eraldi).
-// Idempotentne: korduv subscribe uuendab tokenit + versiooni, EI loo duplikaati.
-export async function createPendingConsent(
-  input: { email: string; locale?: string; xff?: string | null; ip?: string | null; userAgent?: string | null },
-  client?: Client
-): Promise<NewsletterConsent> {
-  const email = normalizeEmail(input.email)
-  const locale = normalizeLocale(input.locale)
-  const ip = normalizeIp(input.xff ?? undefined, input.ip ?? undefined)
-  const ua = normalizeUa(input.userAgent ?? undefined)
-
-  return withClient(client, async (c) => {
-    const r = await c.query<NewsletterConsent>(
-      `INSERT INTO newsletter_consent
-         (id, email, locale, source, status, consent_text_version,
-          consent_ip, consent_user_agent, confirm_token, unsubscribe_token)
-       VALUES ($1, $2, $3, 'footer', 'pending', $4, $5, $6, $7, $8)
-       ON CONFLICT (lower(email)) DO UPDATE SET
-         locale = EXCLUDED.locale,
-         consent_text_version = EXCLUDED.consent_text_version,
-         consent_ip = COALESCE(EXCLUDED.consent_ip, newsletter_consent.consent_ip),
-         consent_user_agent = COALESCE(EXCLUDED.consent_user_agent, newsletter_consent.consent_user_agent),
-         -- juba kinnitatu jääb kinnitatuks; ainult pending/unsubscribed saab uue confirm-tokeni
-         confirm_token = CASE WHEN newsletter_consent.status = 'confirmed'
-                              THEN newsletter_consent.confirm_token
-                              ELSE EXCLUDED.confirm_token END,
-         updated_at = now()
-       RETURNING *`,
-      [genId(), email, locale, CONSENT_TEXT_VERSION, ip, ua, genToken(), genToken()]
-    )
-    return r.rows[0]
-  })
-}
-
-// Double opt-in kinnitus: pending → confirmed (confirm_token'i järgi). Idempotentne, tagastab rea või null.
-export async function confirmByToken(token: string, client?: Client): Promise<NewsletterConsent | null> {
-  const t = String(token || "")
-  if (!t) return null
-  return withClient(client, async (c) => {
-    const r = await c.query<NewsletterConsent>(
-      `UPDATE newsletter_consent
-         SET status = 'confirmed',
-             confirmed_at = COALESCE(confirmed_at, now()),
-             unsubscribed_at = NULL,
-             confirm_token = NULL,
-             updated_at = now()
-       WHERE confirm_token = $1
-       RETURNING *`,
-      [t]
-    )
-    return r.rows[0] ?? null
-  })
-}
-
 // Ühe-kliki loobumine: → unsubscribed (unsubscribe_token'i järgi). Idempotentne, tagastab rea või null.
 export async function unsubscribeByToken(token: string, client?: Client): Promise<NewsletterConsent | null> {
   const t = String(token || "")

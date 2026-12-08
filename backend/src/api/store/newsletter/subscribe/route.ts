@@ -30,7 +30,7 @@ function collectionEnabled(): boolean {
 // Modulitasandil (üks instants protsessi kohta) — vt SlidingWindowRateLimiter kommentaari.
 const limiter = new SlidingWindowRateLimiter(5, 10 * 60 * 1000)
 
-// Storefront AVALIK baas-URL kinnituslingile. STORE_URL = avalik (nt https://staging.xlmarket.ee);
+// Storefront AVALIK baas-URL tervituskirja loobumis-lingile. STORE_URL = avalik (nt https://staging.xlmarket.ee);
 // MITTE STOREFRONT_URL (see on sisevõrgu http://storefront:3030, ei kõlba kirja-lingiks).
 function storefrontBase(): string {
   return (process.env.STORE_URL || "https://xlmarket.ee").trim().replace(/\/+$/, "")
