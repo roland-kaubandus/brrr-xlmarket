@@ -10,6 +10,8 @@ import SetHtmlLang from "@/components/SetHtmlLang"
 import MuujaWidget from "@/components/MuujaWidget"
 import VevorHeader from "@/components/VevorHeader"
 import VevorFooter from "@/components/VevorFooter"
+import NewsletterBand from "@/components/NewsletterBand"
+import NewsletterHeaderBar from "@/components/NewsletterHeaderBar"
 import { CompareProvider } from "@/components/CompareContext"
 import CompareBar from "@/components/CompareBar"
 
@@ -64,10 +66,12 @@ export default async function LocaleLayout({ children, params }: Props) {
     <CompareProvider>
       <SetHtmlLang locale={locale} />
 
+      <NewsletterHeaderBar locale={locale} />
       <VevorHeader locale={locale} />
 
       <main className="flex-1 bg-white">{children}</main>
 
+      <NewsletterBand locale={locale} />
       <VevorFooter locale={locale} />
 
       <CartSlideOver locale={locale} />

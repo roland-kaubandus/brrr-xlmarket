@@ -8,6 +8,7 @@ import assert from "node:assert/strict"
 import {
   CONSENT_TEXT_VERSION,
   CONSENT_SOURCES,
+  PUBLIC_FORM_SOURCES,
   CONSENT_STATUSES,
   normalizeEmail,
   isValidEmail,
@@ -41,9 +42,15 @@ t("CONSENT_TEXT_VERSION on mittetühi string", () => {
 t("allikad + staatused sisaldavad oodatuid", () => {
   assert.ok(CONSENT_SOURCES.includes("footer"))
   assert.ok(CONSENT_SOURCES.includes("checkout"))
+  assert.ok(CONSENT_SOURCES.includes("header"))
   assert.ok(CONSENT_STATUSES.includes("pending"))
   assert.ok(CONSENT_STATUSES.includes("confirmed"))
   assert.ok(CONSENT_STATUSES.includes("unsubscribed"))
+})
+t("PUBLIC_FORM_SOURCES = ainult header/footer (checkout/account on serveri-poolt)", () => {
+  assert.deepEqual([...PUBLIC_FORM_SOURCES].sort(), ["footer", "header"])
+  assert.ok(!PUBLIC_FORM_SOURCES.includes("checkout"))
+  assert.ok(!PUBLIC_FORM_SOURCES.includes("account"))
 })
 
 // --- normalizeEmail ---

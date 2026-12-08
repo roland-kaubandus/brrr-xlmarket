@@ -1,6 +1,5 @@
 import Link from "@/components/SafeLink"
 import CategoryTreeMenu from "@/components/CategoryTreeMenu"
-import NewsletterSignup from "@/components/NewsletterSignup"
 import { getGlobalCms, type GlobalContent } from "@/lib/cms"
 import globalFallback from "@/lib/cms-fallback/global.json"
 
@@ -11,7 +10,9 @@ export default async function VevorFooter({ locale = "en" }: { locale?: string }
     <footer className="mt-20 bg-[#1a1a2e] text-[#CBD5E1]" style={{ padding: "64px 0 32px" }}>
       <div className="max-w-[1320px] mx-auto px-6">
         {/* Top grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr] gap-10 mb-12">
+        {/* Uudiskirja-vorm on nüüd täislaiuses ribas jaluse KOHAL (NewsletterBand) — Tarmo 2026-12-08:
+            endine madala-kontrastiga jaluse-veerg eemaldatud. Grid 5 → 4 veergu. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10 mb-12">
           {/* Brand */}
           <div>
             <Link href={`/${locale}`} className="inline-block mb-4" aria-label="XLmarket — avalehele">
@@ -59,19 +60,6 @@ export default async function VevorFooter({ locale = "en" }: { locale?: string }
             </ul>
           </div>
 
-          {/* Newsletter */}
-          <div>
-            <h4 className="text-[12px] font-bold text-white uppercase tracking-[1.5px] mb-4">
-              {locale === "et" ? "Uudiskiri" : "Newsletter"}
-            </h4>
-            <p className="text-[13px] text-[#94A3B8] leading-relaxed mb-3.5">
-              {locale === "et" ? "Ole kursis parimate pakkumiste ja uute toodetega." : "Stay updated with the best deals and new product launches."}
-            </p>
-            {/* GO #2 (2026-11-26): päris double opt-in vorm (nõusolekute SSoT + kinnituskiri + honeypot
-                + rate-limit). Nähtavus-gate on KLIENT-komponendis (NewsletterSignup) — seal inline'itakse
-                NEXT_PUBLIC_NEWSLETTER_ENABLED build-ajal. Lipp off → "Peagi saadaval". */}
-            <NewsletterSignup locale={locale} />
-          </div>
         </div>
 
         {/* Ettevõtte legaalandmed — SSoT (CMS global), samad andmed mis Meist/kontakt */}
