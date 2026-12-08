@@ -50,8 +50,9 @@ function requireAdmin(req: MedusaRequest, res: MedusaResponse): string | null {
   return String(actor)
 }
 
-// SSoT koondstatistika-SQL. Image's: COPY → /app/scripts/sql/newsletter-stats.sql (cwd=/app).
-// Host-dev: process.cwd()=backend → ../scripts/... ; proovime mõlemad, FAIL → null (list jääb alles).
+// SSoT koondstatistika-SQL (backend/scripts/sql/newsletter-stats.sql — backend build-kontekstis,
+// et Dockerfile COPY --from=builder /app/scripts/sql/... leiaks selle). Image's: cwd=/app → scripts/sql/...
+// Host-dev: process.cwd()=backend → scripts/sql/... ; proovime mõlemad, FAIL → null (list jääb alles).
 function readStatsSql(): string | null {
   const candidates = [
     join(process.cwd(), "scripts/sql/newsletter-stats.sql"),

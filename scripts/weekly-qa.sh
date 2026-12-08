@@ -156,13 +156,13 @@ echo "--- [4] A2/A4 seis (report-only) ---"
 A_MSG="A2/A4: $([ -f "$SC_NOW" ] && node -e "try{console.log((require('$SC_NOW').scatters||[]).length+' toorest scatter-peret (LLM-sõel+Tarmo OK enne teostust)')}catch(e){console.log('?')}" || echo '?')"
 echo "  $A_MSG"
 
-# ============ [4b] UUDISKIRI (nõusolekute koond, SSoT scripts/sql/newsletter-stats.sql) ============
+# ============ [4b] UUDISKIRI (nõusolekute koond, SSoT backend/scripts/sql/newsletter-stats.sql) ============
 # Sama SQL, mida loeb ka xl-admin /admin/newsletter route (HARD RULE #5 — üks allikas, kaks tarbijat).
 # READ-ONLY psql (docker exec), nagu [2] smoke. "Sel nädalal" = viimased 7 päeva (created_at).
 echo "--- [4b] uudiskiri (nõusolekute koond) ---"
 NL_MSG="uudiskiri: SKIP"
 NL_DB="$(docker ps --format '{{.Names}}' | grep -E 'db-k33g|postgres-k33g' | head -1)"
-NL_SQL="$ROOT/scripts/sql/newsletter-stats.sql"
+NL_SQL="$ROOT/backend/scripts/sql/newsletter-stats.sql"
 if [ -n "$NL_DB" ] && [ -f "$NL_SQL" ]; then
   NL_JSON="$(docker exec -i "$NL_DB" psql -U xlmarket -d xlmarket -tA -f - < "$NL_SQL" 2>>"$LOG")"
   if [ -n "$NL_JSON" ]; then
