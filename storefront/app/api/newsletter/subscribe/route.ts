@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { medusaProxy } from "@/lib/medusa-proxy"
 import { isValidEmail } from "@/lib/validation"
 
-// POST /api/newsletter/subscribe — JALUS double opt-in. Edastab backendile e-posti + locale +
-// honeypot-välja (website) + kliendi IP/UA (GDPR-tõend + rate-limit). Backend loob pending rea
-// ja saadab kinnituskirja. Vastus on geneeriline (ei leki, kas aadress juba olemas).
+// POST /api/newsletter/subscribe — JALUS single opt-in. Edastab backendile e-posti + locale +
+// honeypot-välja (website) + kliendi IP/UA (GDPR-tõend + rate-limit). Backend lisab aadressi KOHE
+// (confirmed) ja saadab tervituskirja (loobumis-lingiga). Vastus on geneeriline (ei leki, kas aadress juba olemas).
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>
   try {
