@@ -50,8 +50,9 @@ type FormData = {
   company_name: string
   company_reg: string // Eesti äriregistri kood, 8 numbrit
   company_vat: string // KMKR number, EE + 9 numbrit (valikuline — kõik firmad pole KM-kohustuslased)
-  // Uudiskirja nõusolek (märkimata vaikimisi — GDPR: opt-in). Kassa = single opt-in, kohe confirmed.
-  marketing_consent: boolean
+  // Ostja soft opt-in (ESS §103¹ õigustatud huvi): OSTU järel saadame sarnaste toodete pakkumisi,
+  // KUI ostja EI märgi "ei soovi pakkumisi". Opt-OUT mudel → vaikimisi false (= pakkumised lubatud).
+  marketing_opt_out: boolean
 }
 
 const initialForm: FormData = {
@@ -67,11 +68,11 @@ const initialForm: FormData = {
   company_name: "",
   company_reg: "",
   company_vat: "",
-  marketing_consent: false,
+  marketing_opt_out: false,
 }
 
-// Uudiskirja kogumise lipp (vaikimisi OFF). Linnuke kuvatakse AINULT kui lipp on sees.
-// Kogumine aktiveerub alles pärast privaatsuspoliitika otseturunduse punkti heakskiitu.
+// Uudiskirja kogumise lipp (vaikimisi OFF). Soft opt-in tekst + opt-out kast kuvatakse AINULT kui
+// lipp sees. Kogumine aktiveerub alles pärast privaatsuspoliitika otseturunduse punkti heakskiitu.
 const NEWSLETTER_ENABLED = process.env.NEXT_PUBLIC_NEWSLETTER_ENABLED === "true"
 
 const inputClass = "w-full border border-[#E2E8F0] rounded-lg px-3 py-2.5 text-[13px] text-[#1a1a2e] bg-white focus:outline-none focus:border-[#0ea5a0] focus:ring-1 focus:ring-[#0ea5a0]/20 transition-colors"
@@ -195,6 +196,9 @@ export default function CheckoutPage() {
         metadata.company_reg = form.company_reg.trim()
         if (vatNorm) metadata.company_vat = vatNorm
       }
+      // Ostja soft opt-in (osa A): kui ostja märkis "ei soovi pakkumisi" → opt-out lipp order.metadata'sse.
+      // order-placed.ts loeb seda: puudub → lisa purchase-nõusolek (v.a loobunu); '1' → vahele.
+      if (NEWSLETTER_ENABLED && form.marketing_opt_out) metadata.marketing_opt_out = "1"
       const billingAddress = isCompany
         ? { ...shippingAddress, company: form.company_name.trim() }
         : undefined
@@ -218,18 +222,18 @@ export default function CheckoutPage() {
         return
       }
 
-      // Uudiskirja nõusolek (kassa single opt-in). MITTE-blokeeriv: viga siin EI tohi
-      // tellimust peatada. Ainult kui lipp sees JA linnuke märgitud. IP/UA + versioon
-      // salvestab backend. Kogumine aktiveerub alles pärast poliitika heakskiitu.
-      if (NEWSLETTER_ENABLED && form.marketing_consent) {
+      // Pooleli jäetud korvi püüdmine (osa B): e-post sisestatud + tellimus veel pooleli → salvesta
+      // korv (meeldetuletus 1h + 24h, kui tellimus ei lõpetata). MITTE-blokeeriv: viga EI peata kassat.
+      // Backend väravdab NEWSLETTER_COLLECTION_ENABLED lipuga. Ostu-nõusolek läheb eraldi order-placed'is.
+      if (NEWSLETTER_ENABLED) {
         try {
-          await fetch("/api/newsletter/consent", {
+          await fetch("/api/newsletter/cart-capture", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: form.email, locale }),
+            body: JSON.stringify({ cart_id: cart.id, email: form.email, locale }),
           })
         } catch {
-          /* vaikne — nõusolek on kõrvaltegevus, ei mõjuta kassat */
+          /* vaikne — korvi-püüdmine on kõrvaltegevus, ei mõjuta kassat */
         }
       }
 
@@ -467,6 +471,13 @@ export default function CheckoutPage() {
                       onChange={(e) => updateField("email", e.target.value)}
                       className={inputClass}
                     />
+                    {NEWSLETTER_ENABLED && (
+                      <p className="mt-1 text-[11px] text-[#94A3B8] leading-snug">
+                        {locale === "et"
+                          ? "Kasutame aadressi tellimuse info ja ostukorvi meeldetuletuse saatmiseks."
+                          : "We use your address to send order information and a cart reminder."}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="phone" className={labelClass}>
@@ -717,21 +728,15 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Uudiskirja nõusolek — märkimata vaikimisi (GDPR opt-in). Kuvatakse
-                    AINULT kui kogumis-lipp sees. Single opt-in → kohe confirmed. */}
+                {/* Ostja soft opt-in (ESS §103¹ õigustatud huvi): ostu järel saadame sarnaste
+                    toodete pakkumisi, KUI ostja EI märgi opt-out-kasti. Kuvatakse AINULT kui
+                    kogumis-lipp sees. Nõusolekut salvestab order-placed (purchase), mitte siin. */}
                 {NEWSLETTER_ENABLED && (
-                  <label htmlFor="marketing_consent" className="flex items-start gap-2.5 mt-5 cursor-pointer select-none">
-                    <input
-                      id="marketing_consent"
-                      type="checkbox"
-                      checked={form.marketing_consent}
-                      onChange={(e) => setForm((prev) => ({ ...prev, marketing_consent: e.target.checked }))}
-                      className="h-4 w-4 mt-0.5 rounded border-[#CBD5E1] text-[#0ea5a0] focus:ring-[#0ea5a0]/30 shrink-0"
-                    />
-                    <span className="text-[13px] text-[#475569] leading-snug">
+                  <div className="mt-5">
+                    <p className="text-[13px] text-[#475569] leading-snug">
                       {locale === "et"
-                        ? "Soovin pakkumisi ja uudiseid e-postiga. Saan igal ajal loobuda."
-                        : "I'd like to receive offers and news by email. I can unsubscribe anytime."}
+                        ? "Saadame sulle aeg-ajalt pakkumisi sarnaste toodete kohta. Saad igal ajal tasuta loobuda."
+                        : "We'll occasionally send you offers about similar products. You can unsubscribe at any time, free of charge."}
                       {" "}
                       <Link
                         href={`/${locale}/privaatsus`}
@@ -741,8 +746,22 @@ export default function CheckoutPage() {
                       >
                         {locale === "et" ? "Loe lähemalt" : "Read more"}
                       </Link>
-                    </span>
-                  </label>
+                    </p>
+                    <label htmlFor="marketing_opt_out" className="flex items-start gap-2.5 mt-2.5 cursor-pointer select-none">
+                      <input
+                        id="marketing_opt_out"
+                        type="checkbox"
+                        checked={form.marketing_opt_out}
+                        onChange={(e) => setForm((prev) => ({ ...prev, marketing_opt_out: e.target.checked }))}
+                        className="h-4 w-4 mt-0.5 rounded border-[#CBD5E1] text-[#0ea5a0] focus:ring-[#0ea5a0]/30 shrink-0"
+                      />
+                      <span className="text-[13px] text-[#475569] leading-snug">
+                        {locale === "et"
+                          ? "Ei soovi pakkumisi saada"
+                          : "I don't want to receive offers"}
+                      </span>
+                    </label>
+                  </div>
                 )}
 
                 <button

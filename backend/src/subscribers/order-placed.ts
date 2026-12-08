@@ -3,6 +3,8 @@ import { Modules } from "@medusajs/framework/utils"
 import { sendInvoice, sendOrderConfirmation, sendAdminOrderNotification, type OrderData } from "../lib/email.js"
 import { allocateInvoiceNumber, invoiceSeriesEnabled } from "../lib/invoice-number.js"
 import { notifyTelegram } from "../lib/telegram.js"
+import { recordPurchaseConsent, markCartsCompletedByEmail } from "../modules/newsletter/db.js"
+import { shouldRecordPurchaseConsent } from "../modules/newsletter/logic.js"
 
 export default async function orderPlacedHandler({
   event,
@@ -114,6 +116,40 @@ export default async function orderPlacedHandler({
       logger.warn(`[EMAIL] Tellimus #${num}: ${ok}/3 kirja saadetud, KUKKUS: ${fail.join(", ")}`)
     } else {
       logger.info(`[EMAIL] Tellimus #${num}: kõik 3 kirja (kinnitus + admin + arve) saadetud`)
+    }
+
+    // OSTJA soft opt-in (Pakett 2 osa A, ESS §103¹) + korvi-meeldetuletuse peatus.
+    // Oma try/catch — nõusoleku/korvi-viga EI tohi mõjutada tellimust ega kirju (fail-loud Telegram).
+    //  - marketing_opt_out='1' (ostja märkis "ei soovi pakkumisi") → soft opt-in VAHELE.
+    //  - muidu recordPurchaseConsent (DB-tasandi KEELDUDE-värav: unsubscribed → null, ei taasliitu).
+    //  - korvi-read ALATI completed (tellimus lõpule → meeldetuletust ei saadeta), opt-out'ist sõltumata.
+    try {
+      // Kogumis-lipp (sama SSoT mis subscribe-route) — enne go-live'i EI koguta ostu-nõusolekut.
+      const collectionOn = process.env.NEWSLETTER_COLLECTION_ENABLED === "true"
+      const email = typeof o.email === "string" ? o.email.trim() : ""
+      if (collectionOn && email) {
+        const meta = (o.metadata || {}) as Record<string, unknown>
+        const optedOut = String(meta.marketing_opt_out || "") === "1"
+        const locale = typeof meta.locale === "string" ? meta.locale : "et"
+        const customerId = (order as unknown as { customer_id?: string | null }).customer_id ?? null
+
+        // Ülemised väravad PUHTA predikaadiga (SSoT, testitav); unsubscribed-suppression on DB-s.
+        if (shouldRecordPurchaseConsent({ collectionEnabled: collectionOn, email, optedOut })) {
+          const row = await recordPurchaseConsent({ email, locale, customerId })
+          if (row) logger.info(`[NEWSLETTER] Ostja lisatud (purchase) #${num}`)
+          else logger.info(`[NEWSLETTER] Ostja VAHELE (loobunud/suppressed) #${num}`)
+        } else {
+          logger.info(`[NEWSLETTER] Ostja märkis opt-out, soft opt-in vahele #${num}`)
+        }
+
+        // Korvi-read ALATI completed (tellimus lõpule → meeldetuletust ei saadeta), opt-out'ist sõltumata.
+        const stopped = await markCartsCompletedByEmail(email)
+        if (stopped) logger.info(`[CART] ${stopped} korvi completed (tellimus #${num})`)
+      }
+    } catch (err) {
+      const msg = (err as Error).message
+      logger.error(`[NEWSLETTER] Ostu-nõusolek/korvi-peatus KUKKUS #${num} (${orderId}): ${msg}`)
+      await notifyTelegram(`📬❌ Ostu-nõusolek/korvi-peatus KUKKUS tellimusel #${num}: ${msg}`).catch(() => {})
     }
   } catch (err) {
     // Väline catch = ootamatu viga ENNE kirja-samme (nt query/graph). Kirja-vead püütakse ülal.

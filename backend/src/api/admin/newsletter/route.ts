@@ -65,7 +65,7 @@ function readStatsSql(): string | null {
 }
 
 const STATUSES = new Set(["confirmed", "pending", "unsubscribed"])
-const SOURCES = new Set(["footer", "header", "checkout", "account", "purchase"])
+const SOURCES = new Set(["footer", "header", "checkout", "account", "purchase", "cart"])
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   if (!requireAdmin(req, res)) return

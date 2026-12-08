@@ -56,6 +56,7 @@ const SOURCE_LABEL: Record<string, string> = {
   checkout: "Kassa",
   account: "Konto",
   purchase: "Ost",
+  cart: "Korv (loobunud)",
 }
 
 function fmt(ts: string | null): string {
@@ -218,6 +219,7 @@ export default async function NewsletterPage({
                 <option value="checkout">Kassa</option>
                 <option value="account">Konto</option>
                 <option value="purchase">Ost</option>
+                <option value="cart">Korv (loobunud)</option>
               </select>
             </label>
             <button

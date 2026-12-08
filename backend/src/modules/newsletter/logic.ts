@@ -110,6 +110,35 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+/**
+ * Ostu-pehme-nõusoleku (osa A, ESS §103¹) otsus — PUHAS, DB-vaba, et testitav.
+ * Record AINULT kui: kogumis-lipp sees JA e-post olemas JA klient EI märkinud opt-out-kasti.
+ *
+ * KEELDUDE-NIMEKIRI (parandus #1a): "varem loobunu → EI lisata uuesti" on LISAKS jõustatud
+ * DB-tasandil (recordPurchaseConsent: ON CONFLICT (lower(email)) DO UPDATE ... WHERE
+ * newsletter_consent.status <> 'unsubscribed' → loobunul tagastab null, ei muuda staatust).
+ * See predikaat katab kolm ÜLEMIST väravat; unsubscribed-suppression on SQL-is (atomaarne).
+ */
+export function shouldRecordPurchaseConsent(input: {
+  collectionEnabled: boolean
+  email: string
+  optedOut: boolean
+}): boolean {
+  return input.collectionEnabled && !!input.email && !input.optedOut
+}
+
+/**
+ * Ostukorvi meeldetuletuse (osa B) saatmis-otsus — PUHAS. Saadab AINULT kui kogumis-lipp sees
+ * JA e-post EI ole keeldude-nimekirjas (parandus #1b: loobunu → meeldetuletust EI saadeta).
+ * `unsubscribed` tuleb db.isUnsubscribed(email)-ist (job kutsub seda enne saatmist).
+ */
+export function shouldSendCartReminder(input: {
+  collectionEnabled: boolean
+  unsubscribed: boolean
+}): boolean {
+  return input.collectionEnabled && !input.unsubscribed
+}
+
 // RFC 2369 + RFC 8058 List-Unsubscribe päised. Kasutatakse turunduskirjades (kui/kui neid saadetakse).
 // unsubUrl = üks-kliki HTTPS-link (POST One-Click); mailtoAddr = valikuline mailto-fallback.
 export function buildListUnsubscribeHeaders(

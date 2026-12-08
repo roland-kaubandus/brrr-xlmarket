@@ -21,6 +21,8 @@ import {
   isHoneypotFilled,
   SlidingWindowRateLimiter,
   shouldSendWelcome,
+  shouldRecordPurchaseConsent,
+  shouldSendCartReminder,
 } from "../src/modules/newsletter/logic.ts"
 
 let pass = 0
@@ -200,6 +202,31 @@ t("shouldSendWelcome: confirmed AGA unsubscribed_at täidetud → saadab (taasak
 t("shouldSendWelcome: juba-AKTIIVNE (confirmed + pole loobunud) → EI saada (väldib spämmi)", () => {
   assert.equal(shouldSendWelcome({ status: "confirmed", unsubscribed_at: null }), false)
   assert.equal(shouldSendWelcome({ status: "confirmed" }), false)
+})
+
+// --- shouldRecordPurchaseConsent (Pakett 2 osa A, ESS §103¹ soft opt-in) ---
+t("ostu-nõusolek: lipp sees + e-post + pole opt-out → record", () => {
+  assert.equal(shouldRecordPurchaseConsent({ collectionEnabled: true, email: "a@b.ee", optedOut: false }), true)
+})
+t("ostu-nõusolek: kogumis-lipp maas → EI record (enne go-live)", () => {
+  assert.equal(shouldRecordPurchaseConsent({ collectionEnabled: false, email: "a@b.ee", optedOut: false }), false)
+})
+t("ostu-nõusolek: e-post puudub → EI record", () => {
+  assert.equal(shouldRecordPurchaseConsent({ collectionEnabled: true, email: "", optedOut: false }), false)
+})
+t("ostu-nõusolek: ostja märkis opt-out ('ei soovi pakkumisi') → EI record (parandus #4)", () => {
+  assert.equal(shouldRecordPurchaseConsent({ collectionEnabled: true, email: "a@b.ee", optedOut: true }), false)
+})
+
+// --- shouldSendCartReminder (Pakett 2 osa B + KEELDUDE parandus #1b) ---
+t("korvi-meeldetuletus: lipp sees + pole loobunud → saada", () => {
+  assert.equal(shouldSendCartReminder({ collectionEnabled: true, unsubscribed: false }), true)
+})
+t("korvi-meeldetuletus: SUPPRESSION — loobunu → EI saada (parandus #1b)", () => {
+  assert.equal(shouldSendCartReminder({ collectionEnabled: true, unsubscribed: true }), false)
+})
+t("korvi-meeldetuletus: kogumis-lipp maas → EI saada", () => {
+  assert.equal(shouldSendCartReminder({ collectionEnabled: false, unsubscribed: false }), false)
 })
 
 console.log(`\n${fail === 0 ? "✅" : "🔴"} newsletter-logic: ${pass} õnnestus, ${fail} kukkus`)

@@ -633,6 +633,57 @@ export async function sendNewsletterWelcome(
   })
 }
 
+// POOLELI JÄETUD KORVI MEELDETULETUS (Pakett 2 osa B; õigustatud huvi, ESS §103¹).
+// Saadetakse job'ist (abandoned-cart-reminder) 1h ja 24h möödumisel, kui tellimus pole lõpule viidud.
+// Kiri = korvi-link (jätka ostu) + ühe-kliki loobumise-link (+ List-Unsubscribe päis, RFC 8058).
+// emailGate (sendEmail sees) jõustab staging-allowlist'i. reminderNumber (1|2) muudab pealkirja tooni.
+export async function sendAbandonedCartReminder(
+  email: string,
+  locale: string,
+  cartUrl: string,
+  unsubscribeUrl: string,
+  oneClickUrl: string,
+  reminderNumber = 1
+) {
+  const et = (locale || "et").toLowerCase().startsWith("et")
+  const T = et
+    ? {
+        subject: reminderNumber >= 2 ? "Sinu ostukorv ootab veel — XLmarket.ee" : "Unustasid midagi? Sinu ostukorv ootab — XLmarket.ee",
+        h: "Sinu ostukorv ootab",
+        p: "Jätsid mõned tooted ostukorvi. Jätka sealt, kus pooleli jäid — tooted on sinu jaoks alles.",
+        btn: "Mine ostukorvi",
+        unsub: "Ei soovi selliseid meeldetuletusi? Loobu ühe klikiga:",
+        unsubBtn: "Loobu meeldetuletustest",
+      }
+    : {
+        subject: reminderNumber >= 2 ? "Your cart is still waiting — XLmarket.ee" : "Forgot something? Your cart is waiting — XLmarket.ee",
+        h: "Your cart is waiting",
+        p: "You left some items in your cart. Pick up where you left off — your items are still saved for you.",
+        btn: "Go to cart",
+        unsub: "Don't want these reminders? Unsubscribe with one click:",
+        unsubBtn: "Unsubscribe from reminders",
+      }
+
+  const safeCart = escapeHtml(cartUrl)
+  const safeUnsub = escapeHtml(unsubscribeUrl)
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
+    <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
+    <p style="margin: 0 0 28px;">
+      <a href="${safeCart}" style="display: inline-block; background: #f59e0b; color: #ffffff; padding: 13px 28px; text-decoration: none; font-weight: 700; border-radius: 6px;">${T.btn}</a>
+    </p>
+    <p style="color: #6b7280; font-size: 13px; margin: 0 0 10px;">${T.unsub}</p>
+    <p style="margin: 0; font-size: 13px; word-break: break-all;"><a href="${safeUnsub}" style="color: #d97706;">${T.unsubBtn}</a></p>
+  `)
+
+  await sendEmail({
+    to: email,
+    subject: T.subject,
+    html,
+    listUnsubscribe: { url: oneClickUrl, mailto: "info@xlmarket.ee" },
+  })
+}
+
 function renderOrderItems(order: OrderData, locale: InvoiceLocale = "et"): string {
   return order.items
     .map(
