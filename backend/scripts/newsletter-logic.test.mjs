@@ -20,6 +20,7 @@ import {
   buildListUnsubscribeHeaders,
   isHoneypotFilled,
   SlidingWindowRateLimiter,
+  shouldSendWelcome,
 } from "../src/modules/newsletter/logic.ts"
 
 let pass = 0
@@ -180,6 +181,25 @@ t("rate-limiter: võtmed sõltumatud (per-IP)", () => {
   assert.equal(rl.check("a", now), true)
   assert.equal(rl.check("a", now + 1), false)
   assert.equal(rl.check("b", now + 1), true) // teine IP ei mõjuta
+})
+
+// --- shouldSendWelcome (Tarmo 2026-12-08 parandus: taasaktiveeruja saab tervituskirja) ---
+t("shouldSendWelcome: uus tellija (prior puudub) → saadab", () => {
+  assert.equal(shouldSendWelcome(null), true)
+  assert.equal(shouldSendWelcome(undefined), true)
+})
+t("shouldSendWelcome: pending → saadab", () => {
+  assert.equal(shouldSendWelcome({ status: "pending", unsubscribed_at: null }), true)
+})
+t("shouldSendWelcome: varem LOOBUNUD (unsubscribed) → saadab (taasaktiveerub) — SEE OLI BUG", () => {
+  assert.equal(shouldSendWelcome({ status: "unsubscribed", unsubscribed_at: "2026-12-01T00:00:00Z" }), true)
+})
+t("shouldSendWelcome: confirmed AGA unsubscribed_at täidetud → saadab (taasaktiveerub)", () => {
+  assert.equal(shouldSendWelcome({ status: "confirmed", unsubscribed_at: "2026-12-01T00:00:00Z" }), true)
+})
+t("shouldSendWelcome: juba-AKTIIVNE (confirmed + pole loobunud) → EI saada (väldib spämmi)", () => {
+  assert.equal(shouldSendWelcome({ status: "confirmed", unsubscribed_at: null }), false)
+  assert.equal(shouldSendWelcome({ status: "confirmed" }), false)
 })
 
 console.log(`\n${fail === 0 ? "✅" : "🔴"} newsletter-logic: ${pass} õnnestus, ${fail} kukkus`)

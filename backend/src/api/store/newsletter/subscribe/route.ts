@@ -6,6 +6,7 @@ import {
   isHoneypotFilled,
   SlidingWindowRateLimiter,
   PUBLIC_FORM_SOURCES,
+  shouldSendWelcome,
 } from "../../../../modules/newsletter/logic"
 import { sendNewsletterWelcome } from "../../../../lib/email"
 
@@ -18,7 +19,8 @@ import { sendNewsletterWelcome } from "../../../../lib/email"
 //   2) Honeypot: peidetud väli täidetud → bot → VAIKNE 200 no-op (ei viga, ei DB-kirjet, ei kirja).
 //   3) Rate-limit per-IP → üle limiidi 429 (ei lase botil ridu + kirju vorpida).
 //   4) Vastus EI leki, kas aadress on juba olemas: alati sama geneeriline 200.
-//   5) Tervituskiri AINULT uuele/taasaktiveeritud tellijale (juba-confirmed → ei korda kirja).
+//   5) Tervituskiri uuele + taasaktiveeritud (varem loobunud) + pending tellijale. AINULT
+//      juba-AKTIIVNE tellija (status=confirmed JA unsubscribed_at tühi) → ei korda kirja (väldib spämmi).
 
 function collectionEnabled(): boolean {
   return process.env.NEWSLETTER_COLLECTION_ENABLED === "true"
@@ -74,9 +76,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   }
 
   try {
-    // Oli juba-confirmed ENNE seda kutset? → ära korda tervituskirja (väldib spämmi + spam-vektorit).
+    // Oli juba AKTIIVNE tellija ENNE seda kutset? (status=confirmed JA pole loobunud) → ära korda
+    // tervituskirja (väldib spämmi + spam-vektorit). Varem LOOBUNU (unsubscribed_at täidetud) või
+    // pending EI ole aktiivne → taasaktiveerub + SAAB tervituskirja (Tarmo 2026-12-08 parandus).
     const prior = await findByEmail(email as string)
-    const wasConfirmed = prior?.status === "confirmed"
+    const sendWelcome = shouldSendWelcome(prior)
 
     const row = await recordConfirmedConsent({
       email: email as string,
@@ -87,9 +91,9 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       userAgent: ua,
     })
 
-    // Tervituskiri AINULT uuele/taasaktiveeritud tellijale. unsubscribeUrl = brauseri-link (kuvatakse
+    // Tervituskiri uuele + taasaktiveeritud + pending tellijale. unsubscribeUrl = brauseri-link (kuvatakse
     // kirjas); oneClickUrl = List-Unsubscribe-Post sihtmärk. Mõlemad ehitatud row.unsubscribe_token'ist.
-    if (!wasConfirmed) {
+    if (sendWelcome) {
       const base = storefrontBase()
       const tok = encodeURIComponent(row.unsubscribe_token)
       const unsubscribeUrl = `${base}/api/newsletter/unsubscribe?token=${tok}&locale=${encodeURIComponent(row.locale)}`

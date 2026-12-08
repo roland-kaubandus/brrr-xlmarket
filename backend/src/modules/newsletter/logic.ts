@@ -18,6 +18,20 @@ export const PUBLIC_FORM_SOURCES = ["header", "footer"] as const
 // Lubatud staatused.
 export const CONSENT_STATUSES = ["pending", "confirmed", "unsubscribed"] as const
 
+// Kas single opt-in subscribe peaks saatma TERVITUSKIRJA? (SSoT, HARD RULE #5 — puhas, testitav.)
+// Tervituskiri läheb: uuele (prior puudub) + pending + TAASAKTIVEERITUD (varem loobunud).
+// EI lähe AINULT juba-AKTIIVSELE tellijale (status=confirmed JA pole loobunud) — väldib korduvat
+// spämmi + spam-vektorit (keegi ei saa võõra aadressiga korduvaid kirju vorpida).
+// Tarmo 2026-12-08 parandus: varem oli ekslikult "prior.status===confirmed → skip", mis jättis
+// taasaktiveerujalt (varem loobunud, nüüd uuesti confirmed) tervituskirja saatmata.
+export function shouldSendWelcome(
+  prior: { status?: string | null; unsubscribed_at?: string | null } | null | undefined
+): boolean {
+  if (!prior) return true // uus tellija
+  const alreadyActive = prior.status === "confirmed" && !prior.unsubscribed_at
+  return !alreadyActive
+}
+
 // E-posti normaliseerimine SSoT-kujule: trim + lowercase. Unikaalsus-võti DB-s on lower(email).
 export function normalizeEmail(email: unknown): string {
   return String(email == null ? "" : email).trim().toLowerCase()
