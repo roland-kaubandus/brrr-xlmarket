@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { unsubscribeByToken } from "../../../../modules/newsletter/db"
+import { unsubscribeByToken, unsubscribeCartByToken } from "../../../../modules/newsletter/db"
 
 // Loobumine on token-põhine (token = autentimine) ja TÖÖTAB ALATI — ka siis kui kogumis-lipp maas.
 // Kunagi antud nõusolekust peab saama loobuda sõltumata lipu seisust (GDPR).
@@ -20,11 +20,17 @@ async function handle(req: MedusaRequest, res: MedusaResponse) {
   }
   try {
     const row = await unsubscribeByToken(token)
-    if (!row) {
-      res.status(404).json({ ok: false, error: "unknown token" })
+    if (row) {
+      res.status(200).json({ ok: true, status: row.status, locale: row.locale })
       return
     }
-    res.status(200).json({ ok: true, status: row.status, locale: row.locale })
+    // Fallback: korvi-meeldetuletuse loobumise-token (ct). Ühtne suppression (parandus #1).
+    const cart = await unsubscribeCartByToken(token)
+    if (cart) {
+      res.status(200).json({ ok: true, status: "unsubscribed", locale: cart.locale })
+      return
+    }
+    res.status(404).json({ ok: false, error: "unknown token" })
   } catch (e) {
     console.error("[newsletter] unsubscribe ebaõnnestus:", e)
     res.status(500).json({ ok: false, error: "unsubscribe failed" })
