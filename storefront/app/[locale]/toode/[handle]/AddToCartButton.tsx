@@ -15,6 +15,28 @@ export default function AddToCartButton({ variantId }: { variantId: string }) {
   const [error, setError] = useState<string | null>(null)
   const addingRef = useRef(false)
 
+  async function createCart(): Promise<string | null> {
+    const res = await fetch("/api/cart", { method: "POST" })
+    if (!res.ok) return null
+    const data = await res.json()
+    const id: string | undefined = data?.cart?.id
+    if (!id) return null
+    localStorage.setItem("xlmarket_cart_id", id)
+    return id
+  }
+
+  function postItem(cartId: string) {
+    return fetch("/api/cart/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cart_id: cartId,
+        variant_id: variantId,
+        quantity: qty,
+      }),
+    })
+  }
+
   async function handleAdd() {
     if (addingRef.current) return
     addingRef.current = true
@@ -22,30 +44,33 @@ export default function AddToCartButton({ variantId }: { variantId: string }) {
     setError(null)
     try {
       let cartId = localStorage.getItem("xlmarket_cart_id")
+      const fromStorage = !!cartId
 
       if (!cartId) {
-        const res = await fetch("/api/cart", { method: "POST" })
-        if (!res.ok) {
-          setError("Failed to create cart")
+        cartId = await createCart()
+        if (!cartId) {
+          setError(locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart")
           return
         }
-        const data = await res.json()
-        cartId = data.cart.id
-        localStorage.setItem("xlmarket_cart_id", cartId!)
       }
 
-      const addRes = await fetch("/api/cart/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cart_id: cartId,
-          variant_id: variantId,
-          quantity: qty,
-        }),
-      })
+      let addRes = await postItem(cartId)
+
+      // Taastumine aegunud/vigase localStorage korvi puhul: kui salvestatud cart_id
+      // ei kehti enam (404 / 400 cart not found), loo VÄRSKE korv ja proovi ÜKS kord
+      // uuesti. Muidu jääks klient igaveseks surnud korvi külge kinni ("Failed to add").
+      if (!addRes.ok && fromStorage && (addRes.status === 404 || addRes.status === 400)) {
+        localStorage.removeItem("xlmarket_cart_id")
+        localStorage.removeItem("xlmarket_cart_count")
+        const fresh = await createCart()
+        if (fresh) {
+          cartId = fresh
+          addRes = await postItem(cartId)
+        }
+      }
 
       if (!addRes.ok) {
-        setError("Failed to add product to cart")
+        setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
         return
       }
 

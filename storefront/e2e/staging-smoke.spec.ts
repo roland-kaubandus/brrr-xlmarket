@@ -48,3 +48,55 @@ test('S3: otsing "soojendi" annab tulemusi (KIHT 1 regressioon)', async ({ page 
   const body = await page.locator('body').innerText()
   expect(body.length, 'otsingu-leht peab sisu renderdama').toBeGreaterThan(200)
 })
+
+// Elav toote-handle (ei hardcode'i konkreetset SKU-d — toode võib kaduda feed-ist).
+async function liveHandle(request: import('@playwright/test').APIRequestContext): Promise<string> {
+  const r = await request.get(`${BASE}/api/products?limit=1`)
+  const d = await r.json()
+  const p = (d.products || d.hits || [])[0]
+  if (!p?.handle) throw new Error('ei leidnud elavat toote-handle /api/products kaudu')
+  return p.handle
+}
+
+test('S5: korvi lisamine TÖÖTAB (ET) — regressioon 2026-12-09 "Failed to add product to cart"', async ({ page, request }) => {
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const btn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(btn, 'Lisa-ostukorvi nupp peab olema nähtav').toBeVisible({ timeout: 15000 })
+  const [addResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    btn.click(),
+  ])
+  expect(addResp.status(), 'POST /api/cart/items peab tagastama 200').toBe(200)
+  // Korvi-veateade EI tohi ilmuda (spetsiifiline tekst — EI üldine [role=alert],
+  // mida võib lehel olla ka muudel põhjustel, nt küpsise-teade).
+  await expect(
+    page.getByText(/Toote lisamine ebaõnnestus|Failed to add product to cart/i),
+    'korvi-veateade EI tohi ilmuda',
+  ).toHaveCount(0)
+})
+
+test('S6: korv taastub AEGUNUD localStorage korvist (regressioon 2026-12-09)', async ({ page, request }) => {
+  // Juurpõhjus 2026-12-09: localStorage'is aegunud cart_id → POST /api/cart/items 404 →
+  // "Failed to add product to cart", ei taastu kunagi. Parandus: loo värske korv + proovi 1× uuesti.
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  await page.evaluate(() => localStorage.setItem('xlmarket_cart_id', 'cart_01INVALIDSTALE000000000000'))
+  const btn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(btn).toBeVisible({ timeout: 15000 })
+  await btn.click()
+  // Peab taastuma: success-bänner ilmub, veabänner EI jää püsima
+  await expect(page.locator('text=/Toode lisatud|Lisatud!/i').first(), 'peab taastuma ja edukalt lisama').toBeVisible({ timeout: 15000 })
+  // localStorage peab nüüd hoidma UUT (kehtivat) korvi-id-d, mitte vana aegunut
+  const newId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(newId, 'aegunud korv peab olema asendatud värske id-ga').not.toBe('cart_01INVALIDSTALE000000000000')
+})
+
+test('S7: ostukorv + kassa (tellimus) lehed avanevad', async ({ page }) => {
+  const r1 = await page.goto(`${BASE}/et/ostukorv`, { waitUntil: 'domcontentloaded' })
+  expect(r1?.status(), 'ostukorvi-leht peab vastama <500').toBeLessThan(500)
+  await expect(page.locator('body')).toBeVisible()
+  const r2 = await page.goto(`${BASE}/et/tellimus`, { waitUntil: 'domcontentloaded' })
+  expect(r2?.status(), 'kassa (tellimus) leht peab vastama <500').toBeLessThan(500)
+  await expect(page.locator('body')).toBeVisible()
+})
