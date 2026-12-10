@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { safeReadJSON } from "@/lib/safe-storage"
 
@@ -19,6 +20,8 @@ type Props = {
 const STORAGE_KEY = "xlmarket_recently_viewed"
 
 export default function RecentlyViewed({ currentId }: Props) {
+  const pathname = usePathname()
+  const locale = pathname.split("/")[1] === "en" ? "en" : "et"
   const [items, setItems] = useState<RecentItem[]>([])
 
   useEffect(() => {
@@ -31,14 +34,14 @@ export default function RecentlyViewed({ currentId }: Props) {
   return (
     <section className="mt-8 md:mt-12 pt-6 md:pt-8 border-t border-[#E2E8F0]">
       <h2 className="text-[15px] md:text-[20px] font-bold text-[#1a1a2e] mb-3 md:mb-5">
-        Recently Viewed
+        {locale === "en" ? "Recently Viewed" : "Viimati vaadatud"}
       </h2>
       <div className="overflow-x-auto scrollbar-hide -mx-4 px-4 md:-mx-6 md:px-6">
         <div className="flex gap-3" style={{ width: "max-content" }}>
           {items.map((item) => (
             <Link
               key={item.id}
-              href={`/en/toode/${item.handle}`}
+              href={`/${locale}/toode/${item.handle}`}
               className="group flex flex-col border border-[#E2E8F0] rounded-xl overflow-hidden hover:border-[#0ea5a0]/40 hover:shadow-md transition-all duration-200 bg-white w-[160px] md:w-[200px] shrink-0"
             >
               <div className="aspect-square bg-[#FAFAFA] overflow-hidden flex items-center justify-center p-3">

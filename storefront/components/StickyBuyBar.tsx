@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { ShoppingCart } from "lucide-react"
+import { addToCart } from "@/lib/add-to-cart"
 
 type Props = {
   variantId: string
@@ -29,20 +30,8 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
     if (adding) return
     setAdding(true)
     try {
-      let cartId = localStorage.getItem("xlmarket_cart_id")
-      if (!cartId) {
-        const res = await fetch("/api/cart", { method: "POST" })
-        if (!res.ok) { setAdding(false); return }
-        const data = await res.json()
-        cartId = data.cart.id
-        localStorage.setItem("xlmarket_cart_id", cartId!)
-      }
-      const addRes = await fetch("/api/cart/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cart_id: cartId, variant_id: variantId, quantity: 1 }),
-      })
-      if (addRes.ok) {
+      const result = await addToCart(variantId, 1)
+      if (result.ok) {
         setAdded(true)
         setTimeout(() => setAdded(false), 2500)
         window.dispatchEvent(new CustomEvent("cart:open"))

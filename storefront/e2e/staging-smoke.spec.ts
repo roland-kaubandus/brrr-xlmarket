@@ -58,6 +58,15 @@ async function liveHandle(request: import('@playwright/test').APIRequestContext)
   return p.handle
 }
 
+async function liveHandles(request: import('@playwright/test').APIRequestContext, n: number): Promise<string[]> {
+  const r = await request.get(`${BASE}/api/products?limit=${Math.max(n * 4, 12)}`)
+  const d = await r.json()
+  const handles = (d.products || d.hits || [])
+    .map((p: { handle?: string }) => p?.handle)
+    .filter((h: string | undefined): h is string => !!h)
+  return Array.from(new Set<string>(handles)).slice(0, n)
+}
+
 test('S5: korvi lisamine TÖÖTAB (ET) — regressioon 2026-12-09 "Failed to add product to cart"', async ({ page, request }) => {
   const handle = await liveHandle(request)
   await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
@@ -195,6 +204,104 @@ test('S11: kassa marketing_opt_out JÕUAB cart.metadata (regressioon 2026-12-10 
   expect(coB.status(), 'checkout B peab vastama 200').toBe(200)
   const metaB = (await coB.json())?.cart?.metadata || {}
   expect(metaB.marketing_opt_out, 'opt-out märkimata → cart.metadata-s puudub').toBeUndefined()
+})
+
+test('S12: KEHTIV korv + VIGANE variant (400 invalid_data) → korv SÄILIB (regressioon 2026-12-10 korvi-kadu)', async ({ page, request }) => {
+  // Juurpõhjus 2026-12-10: 2026-12-09 taastumis-loogika käivitus IGA 400 peal (sh
+  // variandi-/laoseisu-viga) → viskas TÖÖTAVA korvi ära + lõi uue. Parandus (SSoT
+  // lib/add-to-cart.ts): korv visatakse ära AINULT kindla "cart not found" (404 või
+  // keha type="not_found") korral. 400 invalid_data → viga näidatakse, korv JÄÄB alles.
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+
+  // 1) Lisa päris toode → kehtiv korv tekib
+  const btn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(btn, 'Lisa-ostukorvi nupp peab olema nähtav').toBeVisible({ timeout: 15000 })
+  const [firstAdd] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    btn.click(),
+  ])
+  expect(firstAdd.status(), 'esimene lisamine peab õnnestuma (200)').toBe(200)
+  const cartIdBefore = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartIdBefore, 'korvil peab olema id pärast esimest lisamist').toBeTruthy()
+
+  // 2) Sunni JÄRGMINE /api/cart/items POST andma 400 invalid_data (variandi-viga imitatsioon)
+  await page.route('**/api/cart/items', async (route) => {
+    await route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'invalid_data', message: 'Variant has no inventory' }),
+    })
+  })
+
+  // 3) Klõpsa uuesti → SSoT näeb 400 invalid_data → EI tohi korvi ära visata
+  await btn.click()
+  // Veateade ilmub (korv EI saa vaikselt kaduda)
+  await expect(
+    page.getByText(/Toote lisamine ebaõnnestus|Failed to add product to cart/i),
+    'vigase variandi korral peab ilmuma veateade',
+  ).toBeVisible({ timeout: 10000 })
+
+  // 4) KRIITILINE: korvi-id EI tohi muutuda ega kaduda
+  const cartIdAfter = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartIdAfter, 'korv EI tohi 400 invalid_data korral kaduda/vahetuda').toBe(cartIdBefore)
+
+  // 5) Backend-kinnitus: algne korv on endiselt olemas oma tootega
+  await page.unroute('**/api/cart/items')
+  const chk = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartIdBefore as string)}`)
+  expect(chk.status(), 'algne korv peab endiselt eksisteerima').toBe(200)
+  const chkBody = await chk.json()
+  expect((chkBody?.cart?.items?.length ?? 0), 'algne toode peab korvi jääma').toBeGreaterThanOrEqual(1)
+})
+
+test('S13: 3 toodet järjest + "Jätka ostlemist" vahepeal → korvis 3, reload → ikka 3 (regressioon viga #2)', async ({ page, request }) => {
+  // Viga #2 (2026-12-10): korv tühjenes iga lisamise järel (ainult viimane toode jäi).
+  // Lukusta: 3 ERI toodet järjest (nav vahele), korv AKUMULEERUB, cart_id püsib, reload hoiab.
+  const handles = await liveHandles(request, 6)
+  expect(handles.length, 'vaja vähemalt 3 elavat toodet').toBeGreaterThanOrEqual(3)
+
+  let added = 0
+  let cartId: string | null = null
+  for (const handle of handles) {
+    if (added >= 3) break
+    await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+    const btn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+    // Laost otsas / variandita toode → nuppu pole → jäta vahele (otsi järgmine addable)
+    if (!(await btn.isVisible({ timeout: 8000 }).catch(() => false))) continue
+    const resp = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+      btn.click(),
+    ]).then(([r]) => r).catch(() => null)
+    if (!resp || resp.status() !== 200) continue
+    added++
+
+    const idNow = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+    if (cartId === null) {
+      cartId = idNow
+    } else {
+      expect(idNow, `cart_id EI tohi lisamiste vahel muutuda (toode ${added})`).toBe(cartId)
+    }
+
+    // "Jätka ostlemist" imitatsioon: sulge slideover (ei tohi cart_id-d kustutada)
+    await page.keyboard.press('Escape').catch(() => {})
+  }
+
+  expect(added, 'pidi õnnestuma lisada 3 toodet').toBe(3)
+  expect(cartId, 'cart_id peab olema määratud').toBeTruthy()
+
+  // Korvis peab olema 3 ERI rida (mitte 1)
+  const cartRes = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
+  expect(cartRes.status()).toBe(200)
+  const items = (await cartRes.json())?.cart?.items ?? []
+  expect(items.length, 'korvis peab olema 3 eri toodet (mitte ainult viimane)').toBe(3)
+
+  // Reload → cart_id ja korv püsivad
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const idAfterReload = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(idAfterReload, 'cart_id peab reloadi üle elama').toBe(cartId)
+  const cartRes2 = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
+  const items2 = (await cartRes2.json())?.cart?.items ?? []
+  expect(items2.length, 'korv peab pärast reloadi hoidma 3 toodet').toBe(3)
 })
 
 test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, request }) => {
