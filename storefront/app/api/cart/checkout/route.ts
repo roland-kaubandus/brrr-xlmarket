@@ -22,9 +22,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "shipping_address is required" }, { status: 400 })
   }
 
-  // Cart-metadata whitelist (D1 ettevõte + D2 keel) — EI aktsepteeri suvalisi võtmeid kliendilt.
-  // Medusa kopeerib cart.metadata → order.metadata complete'il → arve resolveBuyer/resolveLocale loeb.
-  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat"] as const
+  // Cart-metadata whitelist (D1 ettevõte + D2 keel + uudiskirja opt-out) — EI aktsepteeri suvalisi võtmeid kliendilt.
+  // Medusa kopeerib cart.metadata → order.metadata complete'il → arve resolveBuyer/resolveLocale + order-placed
+  // uudiskirja-hook (marketing_opt_out==="1" → EI salvesta nõusolekut) loeb.
+  // marketing_opt_out PEAB siin olema — muidu kassas märgitud opt-out ei jõua order.metadata'sse ja
+  // loobunud ostja saaks ikkagi uudiskirja nõusoleku (vt order-placed.ts optedOut-kontroll).
+  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat", "marketing_opt_out"] as const
   const safeMeta: Record<string, string> = {}
   if (metadata && typeof metadata === "object") {
     for (const k of META_KEYS) {

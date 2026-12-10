@@ -165,6 +165,38 @@ test('S9: "Salvesta hiljemaks" täisvoog külalisena (ET) — salvesta → nimek
   await expect(page.locator('[data-testid="saved-item"]'), 'kustutatud toode kaob').toHaveCount(0, { timeout: 10000 })
 })
 
+test('S11: kassa marketing_opt_out JÕUAB cart.metadata (regressioon 2026-12-10 whitelist)', async ({ request }) => {
+  // Juurpõhjus 2026-12-10: /api/cart/checkout META_KEYS whitelist EI sisaldanud
+  // "marketing_opt_out" → kassas märgitud opt-out visati ÄRA → ei jõudnud order.metadata'sse
+  // → order-placed hook'i optedOut oli ALATI false → LOOBUNUD ostja oleks saanud ikkagi
+  // uudiskirja nõusoleku. Lukusta: opt-out="1" PEAB cart.metadata's püsima, ilma → puudub.
+  const shipping = {
+    first_name: 'CC', last_name: 'Test', address_1: 'Testtee 1',
+    city: 'Tallinn', postal_code: '10111', country_code: 'ee', phone: '+37200000000',
+  }
+  // A) opt-out märgitud → peab püsima
+  const cartA = await request.post(`${BASE}/api/cart`)
+  const cartAId = (await cartA.json())?.cart?.id as string
+  expect(cartAId, 'korv A loodud').toBeTruthy()
+  const coA = await request.post(`${BASE}/api/cart/checkout`, {
+    data: { cart_id: cartAId, email: TEST_EMAIL, shipping_address: shipping, metadata: { locale: 'et', marketing_opt_out: '1' } },
+  })
+  expect(coA.status(), 'checkout A peab vastama 200').toBe(200)
+  const metaA = (await coA.json())?.cart?.metadata || {}
+  expect(metaA.marketing_opt_out, 'opt-out="1" PEAB jõudma cart.metadata-sse').toBe('1')
+
+  // B) opt-out märkimata → marketing_opt_out EI tohi tekkida
+  const cartB = await request.post(`${BASE}/api/cart`)
+  const cartBId = (await cartB.json())?.cart?.id as string
+  expect(cartBId, 'korv B loodud').toBeTruthy()
+  const coB = await request.post(`${BASE}/api/cart/checkout`, {
+    data: { cart_id: cartBId, email: TEST_EMAIL, shipping_address: shipping, metadata: { locale: 'et' } },
+  })
+  expect(coB.status(), 'checkout B peab vastama 200').toBe(200)
+  const metaB = (await coB.json())?.cart?.metadata || {}
+  expect(metaB.marketing_opt_out, 'opt-out märkimata → cart.metadata-s puudub').toBeUndefined()
+})
+
 test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, request }) => {
   const handle = await liveHandle(request)
   await page.goto(`${BASE}/en/toode/${handle}`, { waitUntil: 'domcontentloaded' })
