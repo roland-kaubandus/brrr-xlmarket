@@ -3,7 +3,8 @@ import { medusaProxy } from "@/lib/medusa-proxy"
 import { isValidEmail } from "@/lib/validation"
 
 // POST /api/newsletter/cart-capture — pooleli jäetud korvi püüdmine (osa B). Kassas e-post sisestatud
-// + tellimus veel pooleli → salvesta korv (meeldetuletus 1h + 24h). Mitte-blokeeriv kassas.
+// + tellimus veel pooleli → salvesta korv (meeldetuletus 30 min + 24h, CART_REMINDER_DELAYS_MIN).
+// Mitte-blokeeriv kassas.
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>
   try {
@@ -21,9 +22,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // NB: content-type't EI edastata siit — medusaProxy seab "Content-Type: application/json"
+    // ise. Lowercase "content-type" siin põrkuks selle uppercase võtmega → undici liidaks
+    // "application/json, application/json" → Medusa body-parser ei tunne → tühi req.body →
+    // email=undefined → 400 "valid email required" (kogu abandoned_cart ahel suri vaikselt).
     const r = await medusaProxy("/store/newsletter/cart-capture", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         cart_id,
         email,

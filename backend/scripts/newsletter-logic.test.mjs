@@ -232,8 +232,10 @@ t("korvi-meeldetuletus: kogumis-lipp maas → EI saada", () => {
 })
 
 // --- parseReminderDelaysMin (env-konfigureeritavad korvi-meeldetuletuse viivitused) ---
-t("parseReminderDelaysMin: vaikimisi = [60, 1440]", () => {
-  assert.deepEqual([...DEFAULT_REMINDER_DELAYS_MIN], [60, 1440])
+t("parseReminderDelaysMin: vaikimisi = [30, 1440]", () => {
+  // Vaikimisi 1. meeldetuletus 30 min (Tarmo 2026-12-10 — kiirem kui vana 60, aga mitte 5 min,
+  // sest Montonio makse võib kesta 5–10 min). 2. meeldetuletus 24h (1440 min).
+  assert.deepEqual([...DEFAULT_REMINDER_DELAYS_MIN], [30, 1440])
 })
 t("parseReminderDelaysMin: korrektne '60,1440' → [60,1440]", () => {
   assert.deepEqual(parseReminderDelaysMin("60,1440"), [60, 1440])
@@ -244,27 +246,28 @@ t("parseReminderDelaysMin: test-režiim '5,10' → [5,10]", () => {
 t("parseReminderDelaysMin: tühikud '  5 , 10 ' → [5,10]", () => {
   assert.deepEqual(parseReminderDelaysMin("  5 , 10 "), [5, 10])
 })
+const DEF = [...DEFAULT_REMINDER_DELAYS_MIN] // vigane env → vaikeväärtus (ei triivi vaikeväärtuse muutudes)
 t("parseReminderDelaysMin: puudu/tühi → vaikimisi", () => {
-  assert.deepEqual(parseReminderDelaysMin(undefined), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin(null), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin(""), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("   "), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin(undefined), DEF)
+  assert.deepEqual(parseReminderDelaysMin(null), DEF)
+  assert.deepEqual(parseReminderDelaysMin(""), DEF)
+  assert.deepEqual(parseReminderDelaysMin("   "), DEF)
 })
 t("parseReminderDelaysMin: mitte-täpselt-2-väärtust → vaikimisi", () => {
-  assert.deepEqual(parseReminderDelaysMin("60"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("60,120,180"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("60,"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("60"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("60,120,180"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("60,"), DEF)
 })
 t("parseReminderDelaysMin: mittepositiivne/null/negatiivne → vaikimisi", () => {
-  assert.deepEqual(parseReminderDelaysMin("0,10"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("5,0"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("-5,10"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("0,10"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("5,0"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("-5,10"), DEF)
 })
 t("parseReminderDelaysMin: mitte-täisarv/prügi → vaikimisi", () => {
-  assert.deepEqual(parseReminderDelaysMin("5.5,10"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("abc,10"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("5,xyz"), [60, 1440])
-  assert.deepEqual(parseReminderDelaysMin("NaN,10"), [60, 1440])
+  assert.deepEqual(parseReminderDelaysMin("5.5,10"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("abc,10"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("5,xyz"), DEF)
+  assert.deepEqual(parseReminderDelaysMin("NaN,10"), DEF)
 })
 
 console.log(`\n${fail === 0 ? "✅" : "🔴"} newsletter-logic: ${pass} õnnestus, ${fail} kukkus`)

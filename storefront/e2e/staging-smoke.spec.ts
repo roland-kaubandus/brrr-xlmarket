@@ -100,3 +100,82 @@ test('S7: ostukorv + kassa (tellimus) lehed avanevad', async ({ page }) => {
   expect(r2?.status(), 'kassa (tellimus) leht peab vastama <500').toBeLessThan(500)
   await expect(page.locator('body')).toBeVisible()
 })
+
+// Test-identiteet (HARD RULE #8: Claude Code EI kasuta inimese e-posti test-klõpsudel).
+const TEST_EMAIL = 'claude-code-test@xlmarket.ee'
+
+test('S8: pooleli-korvi püüdmise AHEL — cart-capture tagastab 200 (regressioon 2026-12-10 content-type)', async ({ request }) => {
+  // Juurpõhjus 2026-12-10: cart-capture storefront-proxy edastas lowercase "content-type",
+  // mis põrkus medusaProxy uppercase võtmega → undici liitis "application/json, application/json"
+  // → Medusa body-parser ei tundnud → tühi req.body → 400 "valid email required" → abandoned_cart
+  // EI saanud kunagi rida → meeldetuletust EI tulnud kunagi. Lukusta: KEHTIVA e-postiga 200.
+  const cartRes = await request.post(`${BASE}/api/cart`)
+  expect(cartRes.status(), 'POST /api/cart peab looma korvi (200)').toBe(200)
+  const cartId = (await cartRes.json())?.cart?.id as string | undefined
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+
+  const capRes = await request.post(`${BASE}/api/newsletter/cart-capture`, {
+    data: { cart_id: cartId, email: TEST_EMAIL, locale: 'et' },
+  })
+  // Kogumis-lipp maas sellel buildil (NEWSLETTER_COLLECTION_ENABLED != true) → 403 → SKIP (mitte fail).
+  test.skip(capRes.status() === 403, 'newsletter-kogumine on sellel buildil keelatud (403)')
+  // Peaasi (regressioon): KEHTIV e-post EI tohi anda 400. Peab olema 200.
+  expect(capRes.status(), 'cart-capture peab kehtiva e-postiga tagastama 200 (mitte 400)').toBe(200)
+  const capBody = await capRes.json().catch(() => ({}))
+  expect(capBody?.ok, 'cart-capture vastus peab olema ok:true').toBe(true)
+})
+
+test('S9: "Salvesta hiljemaks" täisvoog külalisena (ET) — salvesta → nimekiri → lisa korvi → kustuta', async ({ page, request }) => {
+  const handle = await liveHandle(request)
+  // 1) Lisa toode korvi
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn).toBeVisible({ timeout: 15000 })
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+
+  // 2) Ava ostukorv, oota rida
+  await page.goto(`${BASE}/et/ostukorv`, { waitUntil: 'domcontentloaded' })
+  const saveBtn = page.locator('[data-testid="save-for-later"]').first()
+  await expect(saveBtn, '"Salvesta hiljemaks" nupp peab olema nähtav').toBeVisible({ timeout: 15000 })
+
+  // 3) Salvesta hiljemaks → ilmub "Salvestatud hiljemaks" sektsioon, korvi-rida kaob
+  await saveBtn.click()
+  const savedSection = page.locator('[data-testid="saved-for-later"]')
+  await expect(savedSection, 'salvestatud-hiljemaks sektsioon peab ilmuma').toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-testid="saved-item"]'), 'üks salvestatud toode').toHaveCount(1, { timeout: 10000 })
+
+  // 4) Lisa korvi tagasi → salvestatud toode kaob nimekirjast
+  const addBackBtn = page.locator('[data-testid="saved-add-to-cart"]').first()
+  await expect(addBackBtn).toBeVisible({ timeout: 10000 })
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBackBtn.click(),
+  ])
+  await expect(page.locator('[data-testid="saved-item"]'), 'tagasi-lisatud toode kaob nimekirjast').toHaveCount(0, { timeout: 10000 })
+
+  // 5) Salvesta uuesti ja KUSTUTA → nimekiri tühi
+  await expect(saveBtn).toBeVisible({ timeout: 10000 })
+  await saveBtn.click()
+  const delBtn = page.locator('[data-testid="saved-delete"]').first()
+  await expect(delBtn).toBeVisible({ timeout: 10000 })
+  await delBtn.click()
+  await expect(page.locator('[data-testid="saved-item"]'), 'kustutatud toode kaob').toHaveCount(0, { timeout: 10000 })
+})
+
+test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, request }) => {
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/en/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Add to Cart/i }).first()
+  await expect(addBtn).toBeVisible({ timeout: 15000 })
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  await page.goto(`${BASE}/en/ostukorv`, { waitUntil: 'domcontentloaded' })
+  const saveBtn = page.locator('[data-testid="save-for-later"]').first()
+  await expect(saveBtn, 'EN "Save for later" nupp nähtav').toBeVisible({ timeout: 15000 })
+  await expect(saveBtn).toContainText(/Save for later/i)
+})

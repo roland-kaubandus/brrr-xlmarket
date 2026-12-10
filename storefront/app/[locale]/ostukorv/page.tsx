@@ -6,8 +6,10 @@ import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { categoryPath } from "@/lib/i18n"
-import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, Truck } from "lucide-react"
+import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, Truck, Clock } from "lucide-react"
 import posthog from "posthog-js"
+import SavedForLaterSection from "@/components/SavedForLaterSection"
+import { addSaved } from "@/lib/saved-for-later"
 
 type CartItem = {
   id: string
@@ -41,6 +43,8 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // "Salvesta hiljemaks": bump → SavedForLaterSection loeb localStorage-nimekirja uuesti.
+  const [savedVersion, setSavedVersion] = useState(0)
 
   const fetchCart = useCallback(async () => {
     const cartId = localStorage.getItem("xlmarket_cart_id")
@@ -114,6 +118,22 @@ export default function CartPage() {
     } finally {
       setUpdating(null)
     }
+  }
+
+  // "Salvesta hiljemaks": tõsta toode ostukorvist külalise hiljemaks-nimekirja (localStorage),
+  // seejärel eemalda ostukorvist. Nimekiri kuvatakse "Salvestatud hiljemaks (N)" all värske
+  // hinna + laoseisuga. Hiljemaks viidud toode EI käivita korvi meeldetuletust (tühi korv →
+  // backend tühja-korvi värav). Vajab handle't (nimekirja võti); ilma selleta nuppu ei kuva.
+  async function saveForLater(item: CartItem) {
+    if (!cart || updating || !item.product_handle) return
+    addSaved({
+      handle: item.product_handle,
+      variant_id: item.variant_id,
+      title: item.product_title ?? item.title,
+      thumbnail: item.thumbnail,
+    })
+    setSavedVersion((v) => v + 1)
+    await removeItem(item.id)
   }
 
   if (loading) {
@@ -239,11 +259,24 @@ export default function CartPage() {
                           ) : null}
                         </div>
                       </Link>
-                      <Link href={`/${locale}/toode/${item.product_handle ?? ""}`} className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#1a1a2e] hover:text-[#0b7d79] line-clamp-2 leading-[1.4] transition-colors">
-                          {item.product_title ?? item.title}
-                        </p>
-                      </Link>
+                      <div className="min-w-0">
+                        <Link href={`/${locale}/toode/${item.product_handle ?? ""}`} className="min-w-0">
+                          <p className="text-[13px] font-medium text-[#1a1a2e] hover:text-[#0b7d79] line-clamp-2 leading-[1.4] transition-colors">
+                            {item.product_title ?? item.title}
+                          </p>
+                        </Link>
+                        {item.product_handle && (
+                          <button
+                            onClick={() => saveForLater(item)}
+                            disabled={!!updating}
+                            data-testid="save-for-later"
+                            className="inline-flex items-center gap-1 mt-1.5 text-[12px] font-medium text-[#64748B] hover:text-[#0b7d79] disabled:opacity-40 transition-colors"
+                          >
+                            <Clock size={13} strokeWidth={1.5} />
+                            {locale === "et" ? "Salvesta hiljemaks" : "Save for later"}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Unit price */}
@@ -354,6 +387,17 @@ export default function CartPage() {
                           {locale === "et" ? "Eemalda" : "Remove"}
                         </button>
                       </div>
+                      {item.product_handle && (
+                        <button
+                          onClick={() => saveForLater(item)}
+                          disabled={!!updating}
+                          data-testid="save-for-later"
+                          className="inline-flex items-center gap-1 mt-2.5 text-[12px] font-medium text-[#64748B] hover:text-[#0b7d79] disabled:opacity-40 transition-colors"
+                        >
+                          <Clock size={13} strokeWidth={1.5} />
+                          {locale === "et" ? "Salvesta hiljemaks" : "Save for later"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -426,6 +470,9 @@ export default function CartPage() {
             )}
           </div>
         )}
+
+        {/* Salvestatud hiljemaks (N) — kuvatakse nii tühja kui täis korvi all */}
+        <SavedForLaterSection locale={locale} version={savedVersion} onCartChanged={fetchCart} />
       </div>
     </div>
   )

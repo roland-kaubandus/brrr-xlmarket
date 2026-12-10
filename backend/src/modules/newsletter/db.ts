@@ -310,11 +310,28 @@ export async function markCartStopped(id: string, client?: Client): Promise<void
   })
 }
 
+// Kas korvil on veel ridu (ostukorvi-sisu värav, Pakett 2 osa B / parandus #1):
+// pooleli-korv on "pooleli" AINULT siis, kui tal on tooteid. Kui klient on kõik tooted
+// eemaldanud VÕI viinud "Salvesta hiljemaks" nimekirja → korv tühi → meeldetuletus EI tule
+// (Tarmo nõue: "hiljemaks viidud tooted EI käivita korvi meeldetuletust"). Loeb Medusa
+// `cart_line_item` ridu otse (sama raw-pg muster mis muu moodul) — kustutamata (deleted_at IS NULL)
+// JA quantity > 0. Robustne: ei vaja cart-moodulit ega pricing-laiendust (cart-stall juur).
+export async function cartHasItems(cartId: string, client?: Client): Promise<boolean> {
+  return withClient(client, async (c) => {
+    const r = await c.query<{ n: string }>(
+      `SELECT COUNT(*)::text AS n FROM cart_line_item
+        WHERE cart_id = $1 AND deleted_at IS NULL AND quantity > 0`,
+      [cartId]
+    )
+    return Number(r.rows[0]?.n ?? "0") > 0
+  })
+}
+
 // Leia meeldetuletust vajavad active korvid (job, iga ~15 min):
 //   reminder_count = 0 JA created_at <= now − delay[0]min        → esimene meeldetuletus
 //   reminder_count = 1 JA last_reminder_at <= now − delay[1]min  → teine (viimane)
 // reminder_count >= 2 EI tule (max 2). `now` injekteeritav (test).
-// Viivitused env-konfigureeritavad: CART_REMINDER_DELAYS_MIN="60,1440" (vaikimisi 1h / 24h).
+// Viivitused env-konfigureeritavad: CART_REMINDER_DELAYS_MIN="30,1440" (vaikimisi 30 min / 24h).
 // SSoT parse = logic.parseReminderDelaysMin (puhas, testitav; vigane env → vaikimisi).
 // `delaysMin` injekteeritav (test); vaikeväärtus loeb env-i jooksu-ajal (uus deploy võtab uue env-i).
 export async function findDueReminders(
