@@ -141,14 +141,16 @@ export function shouldSendCartReminder(input: {
 
 /**
  * Ostukorvi-meeldetuletuse viivitused MINUTITES — env-konfigureeritav (SSoT, PUHAS, testitav).
- * `CART_REMINDER_DELAYS_MIN="60,1440"` → [60, 1440]:
- *   - [0] = 1. meeldetuletus: viivitus korvi LOOMISEST (vaikimisi 60 min = 1h).
+ * `CART_REMINDER_DELAYS_MIN="30,1440"` → [30, 1440]:
+ *   - [0] = 1. meeldetuletus: viivitus korvi LOOMISEST (vaikimisi 30 min).
  *   - [1] = 2. meeldetuletus: viivitus 1. MEELDETULETUSEST (vaikimisi 1440 min = 24h).
+ * 1. viivitus 30 min (mitte 60): Tarmo soov — kiirem, aga mitte 5 min, sest Montonio makse
+ * võib kesta 5–10 min (ei saadeta meeldetuletust, kui klient alles maksab).
  * Test-režiim (k33g, ajutine): "5,10" → test ~15 min-ga läbi; siis TAGASI vaikimisi.
  * Robustsus: puudu/tühi/mitte-täpselt-2-väärtust/mittepositiivne/mitte-täisarv → KOGU komplekt
  * langeb vaikimisi peale (fail-safe: vigane env EI tee meeldetuletusi agressiivsemaks ega katki).
  */
-export const DEFAULT_REMINDER_DELAYS_MIN: readonly [number, number] = [60, 1440]
+export const DEFAULT_REMINDER_DELAYS_MIN: readonly [number, number] = [30, 1440]
 
 export function parseReminderDelaysMin(raw?: string | null): [number, number] {
   const fallback: [number, number] = [

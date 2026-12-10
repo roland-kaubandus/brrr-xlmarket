@@ -2,8 +2,9 @@
  * abandoned-cart-reminder — pooleli jäetud korvi meeldetuletuse job (Pakett 2 osa B).
  *
  * Õiguslik alus: õigustatud huvi (ESS §103¹) — olemasoleva kliendisuhte raames sarnaste toodete
- * meeldetuletus. Aadress kassas sisestatud + tellimus pooleli → meeldetuletus 1h pärast, teine 24h
- * pärast (max 2), siis stopp. Tellimus lõpule → completed (order-placed). Loobunu → stopped.
+ * meeldetuletus. Aadress kassas sisestatud + tellimus pooleli → meeldetuletus 30 min pärast (vaikimisi,
+ * CART_REMINDER_DELAYS_MIN), teine 24h pärast (max 2), siis stopp. Tellimus lõpule → completed
+ * (order-placed). Loobunu → stopped. TÜHI korv (kõik tooted eemaldatud / hiljemaks viidud) → EI saada.
  *
  * KEELDUDE-NIMEKIRI (parandus #1b): enne SAATMIST kontrolli isUnsubscribed(email) → kui loobunud,
  * EI saadeta + korv stopped. HARD RULE #6: masin töötab ise, fail-loud Telegram süsteemse vea korral.
@@ -19,6 +20,7 @@ import {
   markCartStopped,
   cleanupAbandonedCarts,
   isUnsubscribed,
+  cartHasItems,
 } from "../modules/newsletter/db.js"
 import { sendAbandonedCartReminder } from "../lib/email.js"
 import { notifyTelegram } from "../lib/telegram.js"
@@ -38,6 +40,7 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
     const due = await findDueReminders(new Date())
     let sent = 0
     let suppressed = 0
+    let emptied = 0
     const failed: string[] = []
 
     for (const cart of due) {
@@ -47,6 +50,16 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
         if (!shouldSendCartReminder({ collectionEnabled: true, unsubscribed })) {
           await markCartStopped(cart.id)
           suppressed++
+          continue
+        }
+
+        // TÜHJA-KORVI värav (Pakett 2 osa B): kui klient on tooted eemaldanud VÕI "Salvesta
+        // hiljemaks" nimekirja viinud → korv tühi → EI saada meeldetuletust + peata korv
+        // (Tarmo: "hiljemaks viidud tooted EI käivita korvi meeldetuletust"). Kontroll SAATMISE
+        // hetkel (mitte capture-hetkel) → kajastab korvi praegust sisu.
+        if (!(await cartHasItems(cart.cart_id))) {
+          await markCartStopped(cart.id)
+          emptied++
           continue
         }
 
@@ -73,7 +86,8 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
     if (due.length || purged) {
       logger.info(
         `[CART] Meeldetuletused: ${sent} saadetud, ${suppressed} loobunu-vahele, ` +
-          `${failed.length} kukkus, ${purged} koristatud (kokku vaadatud: ${due.length})`
+          `${emptied} tühi-korv-vahele, ${failed.length} kukkus, ${purged} koristatud ` +
+          `(kokku vaadatud: ${due.length})`
       )
     }
     // Süsteemne viga: KÕIK partii kukkus (API maas) → Telegram (fail-loud).
