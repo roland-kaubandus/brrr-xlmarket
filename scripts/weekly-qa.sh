@@ -181,6 +181,26 @@ else
 fi
 echo "  $NL_MSG"
 
+# ============ [4c] INVENTORY-LEVEL INVARIANT (iga avaldatud variant OSTETAV) ============
+# Iga AVALDATUD toote iga variandi inventory_item'il PEAB olema inventory_level — muidu Medusa
+# cart add-line-item → HTTP 400 "sales channel not associated with stock location" → ostmatu.
+# Juurpõhjus 2026-12-10: HARD RULE #5 hook puudus. Nüüd: sünni-hook + öine reconcile. See värav
+# püüab regressiooni (fikseeritud numbrita — nõuab TÄPSELT 0 puuduvat). READ-ONLY psql.
+echo "--- [4c] inventory-level invariant (SSoT: inv-inventory-levels.sh) ---"
+# Üks SSoT kahele kutsujale (weekly-qa + launch-gate) — EI dubleeri SQL-i (HARD RULE #5).
+INV_OUT="$("$ROOT/scripts/inv-inventory-levels.sh" 2>&1)"; INV_RC=$?
+echo "$INV_OUT"
+INV_N="$(printf '%s\n' "$INV_OUT" | grep -oE 'MISSING=[0-9]+' | head -1 | cut -d= -f2)"
+if [ "$INV_RC" -eq 0 ]; then
+  INV_MSG="inv-level: OK (0 avaldatud variant ilma level'ita)"
+elif [ "$INV_RC" -eq 1 ]; then
+  INV_MSG="inv-level: 🔴 ${INV_N:-?} avaldatud varianti ILMA inventory_level'ita = OSTMATUD"
+  FAILS+=("${INV_N:-?} avaldatud varianti ilma inventory_level'ita (cart 400) — jooksuta scripts/backfill-inventory-levels.sh --execute")
+else
+  INV_MSG="inv-level: SKIP (db kättesaamatu / päring ebaõnnestus — vt log)"
+fi
+echo "  $INV_MSG"
+
 # ============ [5] KOKKUVÕTE ============
 echo "--- [5] kokkuvõte ---"
 if [ ${#FAILS[@]} -eq 0 ]; then
@@ -192,7 +212,8 @@ $PAGE_MSG
 $LEAK_MSG
 $DRIFT_MSG
 $A_MSG
-$NL_MSG"
+$NL_MSG
+$INV_MSG"
 else
   RESULT=FAIL
   printf -v FJOIN '• %s\n' "${FAILS[@]}"
@@ -202,6 +223,7 @@ $SCATTER_MSG
 $LEAK_MSG
 $DRIFT_MSG
 $NL_MSG
+$INV_MSG
 log: $LOG"
 fi
 echo "result=$RESULT fails=${#FAILS[@]} ts=$STAMP" | tee "$LOGDIR/weekly-qa-STATUS"

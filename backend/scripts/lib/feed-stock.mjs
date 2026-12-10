@@ -34,3 +34,30 @@ export function isOosFromFeed(sku, meta, bySku) {
   const vevorSku = meta && meta.vevor_sku ? String(meta.vevor_sku).trim() : null
   return vevorSku && vevorSku === String(sku).trim() ? true : false
 }
+
+/**
+ * Mitu tükki `stocked_quantity`'ks panna (Medusa inventory_level).
+ *
+ * ÜKS TRANSFORM (HARD RULE #5): sama funktsiooni kutsuvad NII backfill/öine reconcile
+ * (sync-medusa-inventory.mjs) KUI sünni-hook (import-new-drafts.mjs) — kogus EI lahkne.
+ *
+ * REEGEL (Tarmo 2026-12-10): feed annab PÄRIS koguse → kasuta seda; 100 AINULT siis, kui
+ * feed annab ainult in_stock jah/ei (ilma numbrilise koguseta). OOS/churned → 0.
+ *   - OOS (isOosFromFeed) ...................... 0   (ÜKS saadavuse-tõde, ei lahkne)
+ *   - in-stock + numbriline inventoryQuantity .. see number (floor)
+ *   - in-stock + ainult boolean (qty puudub) ... defaultInStock (100 platshoidja)
+ *
+ * @param {string} sku
+ * @param {object} meta             product.metadata (vevor_sku churned-tuvastuseks)
+ * @param {object} bySku            feed-cache bySku map
+ * @param {{defaultInStock?:number}} [opts]
+ * @returns {number} mittenegatiivne täisarv
+ */
+export function deriveStockedQty(sku, meta, bySku, { defaultInStock = 100 } = {}) {
+  if (isOosFromFeed(sku, meta, bySku)) return 0
+  const entry = bySku ? bySku[String(sku).trim()] : null
+  const q = entry ? Number(entry.inventoryQuantity) : NaN
+  // PÄRIS kogus feedist (number > 0) → kasuta seda. Muidu platshoidja (boolean-in-stock).
+  if (Number.isFinite(q) && q > 0) return Math.floor(q)
+  return Math.max(0, Math.floor(defaultInStock))
+}

@@ -2,15 +2,21 @@
 
 > Viimati uuendatud: 2026-06-03. Sait on tehniliselt live (xlmarket.ee 200), aga REAALSEKS MÜÜGIKS vajab allolevat.
 
+> ⚠️ **17.10.2026 — kaks linnukest selles failis olid VALED, parandatud kohapeal.**
+> Meiliahela tegelik seis ja cutover'i eeltingimused elavad
+> `/opt/eumotors-tasks/CUTOVER-RUNBOOK.md`-s. Muus osas on see fail 10.06.2026
+> seis; kus ta meili kohta midagi väidab, usu runbooki.
+
 ## 🔴 Blokeerivad (ilma nendeta EI tohi müüki avada)
 - [ ] **Montonio makse** — provider integreeritud, test + live võtmed (Vaultwarden), checkout end-to-end testitud
 - [ ] **Tellimuse vormistus** end-to-end (cart → checkout → makse → tellimus loodud Medusas)
-- [x] **Email tellimuse kinnitus** — relay töötab, SPF/DKIM/DMARC pass ✅ *(order-placed aktiivne; order-shipped testida)*
+- [ ] **Email tellimuse kinnitus** — ⚠️ **17.10.2026: see linnuke oli vale, võetud maha.** Toodangu Medusa SMTP-mandaat on vale → server vastab `553`, kinnituskiri EI lähe välja, ja `EMAIL_DISABLED` kill-switchit toodangus ei ole. Juuni-väide „relay töötab" käis *staging'u* kohta ja kehtis seal; toodangu kohta seda ei mõõdetud. Mõõdetud 17.10.2026 — vt `/opt/eumotors-tasks/CUTOVER-RUNBOOK.md` eeltingimus **E2**. *(order-placed subscriber on aktiivne; order-shipped testida)*
 - [ ] **Tarne-teavitus** email testitud (order-shipped.ts)
 - [x] **Backup + restore** — `scripts/backup.sh` olemas; restore testida
 - [x] **Secrets Vaultwardenis** — SMTP/DB/JWT Coolify Is Secret; .env.example placeholder'id ✅
 - [x] **SSL kehtiv** — kõik domeenid Let's Encrypt (kehtivad aug-sept 2026), kontrollitud 2026-06-04 ✅
 - [ ] **Õiguslikud lehed** sisustatud — tingimused, privaatsus, tagastus, tarne (CMS)
+- [ ] **Inventory-level invariant** — iga avaldatud toote iga variant on OSTETAV (inventory_level olemas → cart add 200, mitte 400). Launch-värav (SSoT): `scripts/inv-inventory-levels.sh` → exit 0 = OK, exit 1 = FAIL (müügikadu, blokeerib launchi). Juur 2026-12-10: sünni-hook puudus feed-impordist; kaitse = hook (import-new-drafts.mjs) + öine reconcile (sync-medusa-inventory.mjs) + see värav (ka weekly-qa [4c]).
 
 ## 🟡 Enne live'i soovituslik
 - [x] SEO: sitemap, robots (.ee), canonical, JSON-LD ✅
@@ -39,7 +45,7 @@ Staging-sandbox e2e-test leidis 3 launch-kriitilist asja (kõik koodi-fix'id com
 
 ### e2e-staatus (staging-sandbox, headless)
 ✅ cart loob (1s) → add-to-cart (24s, cart-stall #11922, stopgap katab) → email+aadress+shipping → payment-collection → **Montonio payment-session + sandbox payment-URL**.
-⏳ VAJAB BRAUSERIT: tegelik sandbox-makse Montonio lehel → webhook (notificationUrl) → Medusa authorize/capture → tellimus admin'is → kinnitus-email (staging EMAIL_DISABLED=true; prod saadaks). order-placed subscriber aktiivne, AGA täis-voog (makse→webhook→order→email) testimata.
+⏳ VAJAB BRAUSERIT: tegelik sandbox-makse Montonio lehel → webhook (notificationUrl) → Medusa authorize/capture → tellimus admin'is → kinnitus-email (staging EMAIL_DISABLED=true; **prod EI saadaks** — SMTP-mandaat vale → `553`, mõõdetud 17.10.2026). order-placed subscriber aktiivne, AGA täis-voog (makse→webhook→order→email) testimata.
 
 ### Prod päris-makse-launch NÕUDED (järjekord)
 1. Deploy fix'id (b0b08acc + 7bc2d629) prod'i.
