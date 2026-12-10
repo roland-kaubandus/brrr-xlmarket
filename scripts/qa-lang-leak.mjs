@@ -44,6 +44,19 @@ const BASE = process.env.QA_SMOKE_URL || "https://staging.xlmarket.ee";
 
 const norm = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
+// --- UI-stringi leke (laiendus 2026-12-10): ET-lehel KEELATUD EN UI-fraasid ---
+// Deterministlik sõnastik (EXACT normaliseeritud match nuppudel + pealkirjadel h1..h3) →
+// bränd/ühik/mudel ei anna vale-positiivi (nagu kategooria-nimede puhul). Kui ET-leht kuvab
+// mõnda neist nupu/pealkirjana → kõvakodeeritud EN string, mis jäi locale-värava taha.
+const EN_UI_FORBIDDEN_ET = new Set([
+  "similar products", "recently viewed", "related products", "you may also like",
+  "add to cart", "add to wishlist", "view cart", "continue shopping", "proceed to checkout",
+  "out of stock", "sold out", "lowest price", "new arrivals", "best sellers",
+  "search results", "no results", "load more", "show more", "sort by",
+  "buy now", "your cart", "cart is empty", "saved for later",
+  "product added", "failed to add product to cart",
+]);
+
 // --- SSoT nimeloend → lekke-keeldude kogumid ---
 const tree = JSON.parse(readFileSync(path.join(ROOT, "storefront/lib/category-tree.generated.json"), "utf8"));
 const nodes = Object.values(tree.nodes);
@@ -90,13 +103,16 @@ async function checkPage(ctx, t) {
   try {
     const resp = await page.goto(t.url, { waitUntil: "domcontentloaded", timeout: 25000 });
     const status = resp ? resp.status() : 0;
-    if (status !== 200) { await page.close(); return { ...t, status, hits: [] }; }
+    if (status !== 200) { await page.close(); return { ...t, status, hits: [], uiHits: [] }; }
     await page.waitForLoadState("networkidle", { timeout: 7000 }).catch(() => {});
-    const labels = await page.evaluate((kind) => {
-      const out = [];
-      document.querySelectorAll('a[href*="/kategooriad/"]').forEach((a) => out.push(a.innerText || ""));
-      if (kind === "cat") { const h1 = document.querySelector("h1"); if (h1) out.push(h1.innerText || ""); }
-      return out;
+    const { labels, uiTexts } = await page.evaluate((kind) => {
+      const labels = [];
+      document.querySelectorAll('a[href*="/kategooriad/"]').forEach((a) => labels.push(a.innerText || ""));
+      if (kind === "cat") { const h1 = document.querySelector("h1"); if (h1) labels.push(h1.innerText || ""); }
+      // UI-chrome: nupud + pealkirjad (h1..h3) — kõvakodeeritud EN UI-stringi leke.
+      const uiTexts = [];
+      document.querySelectorAll('button, h1, h2, h3').forEach((el) => uiTexts.push(el.innerText || ""));
+      return { labels, uiTexts };
     }, t.kind);
     const seen = new Set();
     for (const raw of labels) {
@@ -106,9 +122,21 @@ async function checkPage(ctx, t) {
         if (forbidden.has(nl)) hits.push(forbidden.get(nl));
       }
     }
+    // UI-leke AINULT ET-lehel (EN-lehel on EN UI õige).
+    const uiHits = [];
+    if (t.loc === "et") {
+      const seenUi = new Set();
+      for (const raw of uiTexts) {
+        for (const line of String(raw).split("\n")) {
+          const nl = norm(line);
+          if (!nl || seenUi.has(nl)) continue; seenUi.add(nl);
+          if (EN_UI_FORBIDDEN_ET.has(nl)) uiHits.push(nl);
+        }
+      }
+    }
     await page.close();
-    return { ...t, status, hits: [...new Set(hits)] };
-  } catch (e) { await page.close().catch(() => {}); return { ...t, status: 0, error: (e.message || "").slice(0, 100), hits: [] }; }
+    return { ...t, status, hits: [...new Set(hits)], uiHits: [...new Set(uiHits)] };
+  } catch (e) { await page.close().catch(() => {}); return { ...t, status: 0, error: (e.message || "").slice(0, 100), hits: [], uiHits: [] }; }
 }
 
 // --- worker-pool ---
@@ -124,6 +152,7 @@ await browser.close();
 
 // --- raport ---
 const leaks = results.filter((r) => r.hits.length);
+const uiLeaks = results.filter((r) => (r.uiHits || []).length);
 const errs = results.filter((r) => r.error || r.status !== 200);
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const lines = [
@@ -131,11 +160,15 @@ const lines = [
   `**${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${BASE}**\n`,
   `Valim: ${catSample.length} kategooriat + ${prodSample.length} toodet + avaleht × ET/EN = ${tasks.length} lehte.`,
   `Keelud: ET-lehel ${enLeak.size} EN-nime · EN-lehel ${etLeak.size} ET-nime (erand: name_et==name_en või tõlget pole).\n`,
-  `**Lekkeid: ${leaks.length}** · laadimis-vigu: ${errs.length}\n`,
+  `**Kategooria-nime lekkeid: ${leaks.length}** · **UI-stringi lekkeid: ${uiLeaks.length}** · laadimis-vigu: ${errs.length}\n`,
 ];
 if (leaks.length) {
-  lines.push("| locale | tüüp | leht | lekkinud (vale-keelne) nimi |", "|---|---|---|---|");
+  lines.push("## Kategooria-nime leke", "| locale | tüüp | leht | lekkinud (vale-keelne) nimi |", "|---|---|---|---|");
   for (const l of leaks) lines.push(`| ${l.loc} | ${l.kind} | ${l.url.replace(BASE, "")} | ${l.hits.join(", ")} |`);
+}
+if (uiLeaks.length) {
+  lines.push("\n## UI-stringi leke (ET-lehel EN nupp/pealkiri)", "| tüüp | leht | lekkinud EN UI-string |", "|---|---|---|");
+  for (const l of uiLeaks) lines.push(`| ${l.kind} | ${l.url.replace(BASE, "")} | ${l.uiHits.join(", ")} |`);
 }
 if (errs.length) {
   lines.push("\n## Laadimis-probleemid (ei loe lekkeks)", "| locale | leht | staatus/viga |", "|---|---|---|");
@@ -144,16 +177,20 @@ if (errs.length) {
 const REPORT = path.join(ROOT, `reports/qa-lang-leak-${stamp}.md`);
 try { writeFileSync(REPORT, lines.join("\n")); } catch {}
 
-const resultLine = leaks.length
-  ? `FAIL keele-leke: ${leaks.length} lehte (${[...new Set(leaks.flatMap((l) => l.hits))].slice(0, 5).join(", ")}…) — ${REPORT}`
+const totalLeaks = leaks.length + uiLeaks.length;
+const resultLine = totalLeaks
+  ? `FAIL keele-leke: ${leaks.length} kat-nime + ${uiLeaks.length} UI-stringi lehte (${[...new Set([...leaks.flatMap((l) => l.hits), ...uiLeaks.flatMap((l) => l.uiHits)])].slice(0, 5).join(", ")}…) — ${REPORT}`
   : `OK keele-leke: 0 (${tasks.length} lehte, ${errs.length} laadimis-viga)`;
 
 if (TELEGRAM) {
   const TOK = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.TELEGRAM_CHAT_ID;
   if (TOK && CHAT) {
-    const icon = leaks.length ? "🔴" : "🟢";
-    const msg = `${icon} QA keele-leke: ${leaks.length} lekkega lehte / ${tasks.length}\n` +
-      (leaks.length ? leaks.slice(0, 8).map((l) => `• ${l.loc} ${l.url.replace(BASE, "")} → ${l.hits.join(", ")}`).join("\n") : "puhas") +
+    const icon = totalLeaks ? "🔴" : "🟢";
+    const msg = `${icon} QA keele-leke: ${leaks.length} kat-nime + ${uiLeaks.length} UI-stringi lehte / ${tasks.length}\n` +
+      (totalLeaks
+        ? [...leaks.slice(0, 5).map((l) => `• ${l.loc} ${l.url.replace(BASE, "")} → ${l.hits.join(", ")}`),
+           ...uiLeaks.slice(0, 5).map((l) => `• UI ${l.url.replace(BASE, "")} → ${l.uiHits.join(", ")}`)].join("\n")
+        : "puhas") +
       `\nraport: ${REPORT}`;
     try {
       execSync(`curl -s -m 20 -X POST "https://api.telegram.org/bot${TOK}/sendMessage" --data-urlencode "chat_id=${CHAT}" --data-urlencode ${JSON.stringify("text=" + msg)} -o /dev/null`, { stdio: "ignore" });
@@ -163,4 +200,4 @@ if (TELEGRAM) {
 
 console.error(`[qa-lang-leak] VALMIS. raport: ${REPORT}`);
 console.log(resultLine);
-process.exit(leaks.length ? 1 : 0);
+process.exit(totalLeaks ? 1 : 0);

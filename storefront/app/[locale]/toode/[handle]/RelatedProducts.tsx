@@ -88,7 +88,7 @@ export default function RelatedProducts({
   return (
     <>
       <HorizontalRow
-        title="Similar Products"
+        title={locale === "en" ? "Similar Products" : "Sarnased tooted"}
         products={similar}
         locale={locale}
       />

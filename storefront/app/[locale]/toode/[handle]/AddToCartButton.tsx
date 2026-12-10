@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { ShoppingCart, Check } from "lucide-react"
 import posthog from "posthog-js"
+import { addToCart } from "@/lib/add-to-cart"
 
 export default function AddToCartButton({ variantId }: { variantId: string }) {
   const pathname = usePathname()
@@ -15,78 +16,33 @@ export default function AddToCartButton({ variantId }: { variantId: string }) {
   const [error, setError] = useState<string | null>(null)
   const addingRef = useRef(false)
 
-  async function createCart(): Promise<string | null> {
-    const res = await fetch("/api/cart", { method: "POST" })
-    if (!res.ok) return null
-    const data = await res.json()
-    const id: string | undefined = data?.cart?.id
-    if (!id) return null
-    localStorage.setItem("xlmarket_cart_id", id)
-    return id
-  }
-
-  function postItem(cartId: string) {
-    return fetch("/api/cart/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        cart_id: cartId,
-        variant_id: variantId,
-        quantity: qty,
-      }),
-    })
-  }
-
   async function handleAdd() {
     if (addingRef.current) return
     addingRef.current = true
     setLoading(true)
     setError(null)
     try {
-      let cartId = localStorage.getItem("xlmarket_cart_id")
-      const fromStorage = !!cartId
+      const result = await addToCart(variantId, qty)
 
-      if (!cartId) {
-        cartId = await createCart()
-        if (!cartId) {
-          setError(locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart")
-          return
-        }
-      }
-
-      let addRes = await postItem(cartId)
-
-      // Taastumine aegunud/vigase localStorage korvi puhul: kui salvestatud cart_id
-      // ei kehti enam (404 / 400 cart not found), loo VÄRSKE korv ja proovi ÜKS kord
-      // uuesti. Muidu jääks klient igaveseks surnud korvi külge kinni ("Failed to add").
-      if (!addRes.ok && fromStorage && (addRes.status === 404 || addRes.status === 400)) {
-        localStorage.removeItem("xlmarket_cart_id")
-        localStorage.removeItem("xlmarket_cart_count")
-        const fresh = await createCart()
-        if (fresh) {
-          cartId = fresh
-          addRes = await postItem(cartId)
-        }
-      }
-
-      if (!addRes.ok) {
-        setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
+      if (!result.ok) {
+        // Korv säilib kõigi vigade korral peale "cart not found" (mille helper ise lahendab).
+        setError(
+          result.kind === "cart_create_failed"
+            ? locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart"
+            : locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart"
+        )
         return
       }
 
       setAdded(true)
       setTimeout(() => setAdded(false), 3000)
-      try {
-        const cur = parseInt(localStorage.getItem("xlmarket_cart_count") || "0", 10)
-        localStorage.setItem("xlmarket_cart_count", String(cur + qty))
-      } catch {}
       posthog.capture("add_to_cart", {
         variant_id: variantId,
         quantity: qty,
       })
       window.dispatchEvent(new CustomEvent("cart:open"))
     } catch {
-      setError("Failed to add product to cart")
+      setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
     } finally {
       setLoading(false)
       addingRef.current = false

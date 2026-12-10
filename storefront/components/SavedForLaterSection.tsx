@@ -13,11 +13,12 @@
  * Sisselogitud konto-sünk + külalise-liitmine = osa C (hiljem) — see on külalise-kiht.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "@/components/SafeLink"
 import { ShoppingCart, Trash2, Clock } from "lucide-react"
 import { readSaved, removeSaved, type SavedItem } from "@/lib/saved-for-later"
+import { addToCart } from "@/lib/add-to-cart"
 
 type Fresh = {
   priceFormatted: string
@@ -95,24 +96,6 @@ export default function SavedForLaterSection({
     }
   }, [items, fresh])
 
-  const createCart = useCallback(async (): Promise<string | null> => {
-    const res = await fetch("/api/cart", { method: "POST" })
-    if (!res.ok) return null
-    const data = await res.json()
-    const id: string | undefined = data?.cart?.id
-    if (!id) return null
-    localStorage.setItem("xlmarket_cart_id", id)
-    return id
-  }, [])
-
-  const postItem = useCallback((cartId: string, variantId: string) => {
-    return fetch("/api/cart/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cart_id: cartId, variant_id: variantId, quantity: 1 }),
-    })
-  }, [])
-
   async function handleAddToCart(it: SavedItem) {
     if (busy) return
     const f = fresh[it.handle]
@@ -124,37 +107,18 @@ export default function SavedForLaterSection({
     setBusy(it.handle)
     setError(null)
     try {
-      let cartId = localStorage.getItem("xlmarket_cart_id")
-      const fromStorage = !!cartId
-      if (!cartId) {
-        cartId = await createCart()
-        if (!cartId) {
-          setError(locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart")
-          return
-        }
-      }
-      let addRes = await postItem(cartId, variantId)
-      // Aegunud/vigase localStorage korvi taastumine (sama muster mis AddToCartButton).
-      if (!addRes.ok && fromStorage && (addRes.status === 404 || addRes.status === 400)) {
-        localStorage.removeItem("xlmarket_cart_id")
-        localStorage.removeItem("xlmarket_cart_count")
-        const freshCart = await createCart()
-        if (freshCart) {
-          cartId = freshCart
-          addRes = await postItem(cartId, variantId)
-        }
-      }
-      if (!addRes.ok) {
-        setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
+      const result = await addToCart(variantId, 1)
+      if (!result.ok) {
+        setError(
+          result.kind === "cart_create_failed"
+            ? locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart"
+            : locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart"
+        )
         return
       }
       // Õnnestus → eemalda hiljemaks-nimekirjast + värskenda ostukorv.
       const next = removeSaved(it.handle)
       setItems(next)
-      try {
-        const cur = parseInt(localStorage.getItem("xlmarket_cart_count") || "0", 10)
-        localStorage.setItem("xlmarket_cart_count", String(cur + 1))
-      } catch {}
       onCartChanged()
     } catch {
       setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")

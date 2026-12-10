@@ -36,10 +36,10 @@ const PLACEHOLDER = "Search products or ask AI..."
 
 const SEND_LABEL = "Send"
 
-const QUICK_ACTIONS: Array<{ label: string; url: (locale: string) => string }> = [
-  { label: "Today's Deals", url: (locale: string) => `/${locale}/otsing?filter=deals` },
-  { label: "New Arrivals", url: (locale: string) => `/${locale}/otsing?sort=uusimad` },
-  { label: "Best Sellers", url: (locale: string) => `/${locale}/otsing?sort=bestsellerid` },
+const QUICK_ACTIONS: Array<{ label: (locale: string) => string; url: (locale: string) => string }> = [
+  { label: (locale: string) => (locale === "et" ? "Päeva pakkumised" : "Today's Deals"), url: (locale: string) => `/${locale}/otsing?filter=deals` },
+  { label: (locale: string) => (locale === "et" ? "Uued tooted" : "New Arrivals"), url: (locale: string) => `/${locale}/otsing?sort=uusimad` },
+  { label: (locale: string) => (locale === "et" ? "Enimmüüdud" : "Best Sellers"), url: (locale: string) => `/${locale}/otsing?sort=bestsellerid` },
 ]
 
 function AgentAvatar({ agent }: { agent?: "claudia" | "specialist" }) {
@@ -368,14 +368,14 @@ export default function AiSearchPalette({ locale = "en" }: { locale?: string }) 
           <div className="px-5 pt-3 pb-1 flex gap-2 flex-wrap border-b border-[#F1F5F9]">
             {quickActions.map(action => (
               <button
-                key={action.label}
+                key={action.url(locale)}
                 onClick={() => {
                   handleClose()
                   router.push(action.url(locale))
                 }}
                 className="px-3 py-1.5 rounded-full border border-[#E2E8F0] text-[12px] text-[#475569] hover:border-[#0ea5a0] hover:text-[#0b7d79] transition-colors"
               >
-                {action.label}
+                {action.label(locale)}
               </button>
             ))}
           </div>
