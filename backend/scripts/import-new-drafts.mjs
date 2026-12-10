@@ -35,6 +35,7 @@ import { Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createProductsWorkflow } from "@medusajs/core-flows"
 import { randomUUID } from "crypto"
 import fs from "fs"
+import { deriveStockedQty } from "./lib/feed-stock.mjs"
 
 const CACHE_PATH = process.env.FEED_CACHE_PATH || "/data/vevor-feed-cache.json"
 // HARD RULE #5 (üks hinna-SSoT) — see EI OLE hinna-valem, vaid AJUTINE platshoidja loomise hetkeks.
@@ -247,6 +248,58 @@ export default async function importNewDrafts({ container, args = [] }) {
   }
   console.log(`CREATED=${created}`)
   console.log(`  loodud=${created} · dup-skip=${skippedDup.length} · ootamatuid-vigu=${failed.length}`)
+
+  // ── SÜNNI-HOOK: loo inventory_level KOHE (HARD RULE #5 — backfill'i transform, delta-peal) ──
+  // MIKS: createProductsWorkflow + manage_inventory=true loob inventory_item'i AGA MITTE level'it.
+  // Ilma level'ita → cart add-line-item → HTTP 400 "sales channel not associated with stock
+  // location" → toode ostmatu KOHE avaldamisel (vt sync-medusa-inventory.mjs 2026-12-10 põhjus).
+  // Loome level'i SÜNNIHETKEL (enne mis tahes avaldamist) → auk ei teki. Öine reconcile on
+  // turvavõrk; see hook on PRIMAARNE garantii. Kogus = deriveStockedQty (ÜKS transform, feed-kogus).
+  // DELTA: ainult SELLE jooksu uued SKU-d (newSkus), MITTE kogu korpus.
+  // FAIL-LOUD per-toode: üksik level kukub → skip+loenda, EI peata pipeline'i (nagu dup-skip).
+  if (created > 0) {
+    try {
+      const inventoryModule = container.resolve(Modules.INVENTORY)
+      const locRows = await knex("stock_location").whereNull("deleted_at").select("id")
+      if (locRows.length !== 1) {
+        console.error(`⚠️  stock_location arv=${locRows.length} (ootasin 1) → level-hook VAHELE (öine reconcile tervendab)`)
+      } else {
+        const locationId = locRows[0].id
+        // Äsja-loodud variandid (newSkus), millel level PUUDUB. meta vevor_sku churned-otsuseks.
+        const rows = await knex("product_variant as v")
+          .join("product as p", "p.id", "v.product_id")
+          .join("product_variant_inventory_item as pvii", "pvii.variant_id", "v.id")
+          .join("inventory_item as ii", "ii.id", "pvii.inventory_item_id")
+          .leftJoin("inventory_level as il", function () {
+            this.on("il.inventory_item_id", "ii.id").andOnNull("il.deleted_at")
+          })
+          .whereIn("v.sku", newSkus)
+          .whereNull("v.deleted_at").whereNull("ii.deleted_at").whereNull("il.id")
+          .select("v.sku as sku", "ii.id as inventory_item_id", "p.metadata as meta")
+        let lvlOk = 0
+        const lvlFail = []
+        for (const r of rows) {
+          try {
+            const qty = deriveStockedQty(r.sku, r.meta || {}, bySku)
+            await inventoryModule.createInventoryLevels([
+              { inventory_item_id: r.inventory_item_id, location_id: locationId, stocked_quantity: qty },
+            ])
+            lvlOk++
+          } catch (e) {
+            if (lvlFail.length < 20) lvlFail.push(`${r.sku}: ${String(e.message || "").slice(0, 120)}`)
+          }
+        }
+        console.log(`LEVELS_CREATED=${lvlOk} · level-vigu=${lvlFail.length}`)
+        if (lvlFail.length) {
+          console.error(`⚠️  ${lvlFail.length} inventory_level'i loomine nurjus (toode jääb ostmatuks kuni öine reconcile):`)
+          for (const f of lvlFail.slice(0, 20)) console.error(`     · ${f}`)
+        }
+      }
+    } catch (e) {
+      // Süsteemne viga (moodul/knex) — ÄRA tapa importi (tooted on loodud); öine reconcile tervendab.
+      console.error(`⚠️  level-hook süsteemne viga: ${String(e.message || "")} → öine sync-medusa-inventory tervendab`)
+    }
+  }
   // FAIL-LOUD AINULT ootamatu vea peale — tuntud dup-skip ei peata pipeline'i (muidu 1 reformaat = kogu cron punane).
   if (failed.length > 0) {
     console.error(`❌ ${failed.length} draft'i loomine NURJUS OOTAMATULT (näited):`)

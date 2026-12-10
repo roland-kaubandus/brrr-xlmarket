@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// sync-medusa-inventory.mjs — Medusa `stocked_quantity` ← feed-tõde.
+// sync-medusa-inventory.mjs — Medusa `stocked_quantity` ← feed-tõde + PUUDUVA level'i ise-tervendus.
 //
 // MIKS (2026-07-23, launch-blokeerija): kaks tõe-allikat lahknesid — kategooria luges Meili
 // `in_stock` ("Otsas"), aga OSTUKORV/CHECKOUT luges Medusa inventory'd. KÕIGIL variantidel
@@ -7,23 +7,52 @@
 // EI blokeerinud churned toodet → klient sai osta tarnimatu dropshipi. Fix: churned/OOS → 0
 // → Medusa BLOKEERIB add-to-cart + checkout SERVERIPOOLEL (ka otse-API-kutse, mitte ainult UI).
 //
-// ÜKS TÕDE: kasutab SAMA `isOosFromFeed` otsust mis Meili-indekseerija (lib/feed-stock.mjs).
-// Meili `in_stock` ja Medusa `stocked_quantity` = KAKS projektsiooni, ÜKS otsus → ei lahkne.
+// MIKS (2026-12-10, teine launch-blokeerija — "Toote lisamine ebaõnnestus"): aprilli backfill
+// lõi inventory_level AINULT tollastele toodetele; HOOK puudus (HARD RULE #5 rikkumine) → iga
+// hiljem imporditud toode sai inventory_item ILMA level'ita. Varasem päring tegi `JOIN
+// inventory_level` (INNER) → level'ita tooted olid SELLE skriptile NÄHTAMATUD → jäid igavesti
+// level'ita → cart add-line-item → HTTP 400 "Sales channel ... is not associated with any stock
+// location for variant" → tooted praktikas ostmatud. Fix: LEFT JOIN + loo puuduv level siinsamas.
+// See sama jooks (execute) = ka ühekordne BACKFILL (vt scripts/backfill-inventory-levels.sh).
+//
+// ÜKS TÕDE: kasutab SAMA `isOosFromFeed` + `deriveStockedQty` otsust mis Meili-indekseerija ja
+// sünni-hook import-new-drafts.mjs (lib/feed-stock.mjs). Meili `in_stock` ja Medusa
+// `stocked_quantity` = KAKS projektsiooni, ÜKS otsus → ei lahkne.
 //
 // SKOOP: feed-managed AINULT (variant.sku === metadata.vevor_sku). Custom/Outlet puutumata.
-//   churned/OOS + praegu >0  → stocked_quantity = 0        (blokeeri)
-//   in-feed    + praegu = 0  → stocked_quantity = RESTORE  (tagasitulek → taas ostetav)
+//   puuduv level              → LOO (stocked = deriveStockedQty: feed-kogus või 0)   [UUS 2026-12-10]
+//   churned/OOS + praegu >0    → stocked_quantity = 0            (blokeeri)
+//   in-feed    + praegu = 0    → stocked_quantity = deriveStockedQty (feed-kogus)     (tagasitulek)
 // Muu (juba õige) → ei puuduta.
 //
+// KOGUS (Tarmo 2026-12-10): feed annab PÄRIS koguse → kasuta seda; 100 ainult kui feed annab
+// ainult in_stock jah/ei. Loogika = lib/feed-stock.mjs#deriveStockedQty (üks transform).
+//
 // KÄIVITUS: `node sync-medusa-inventory.mjs [--dry-run]`. Jookseb refresh-feed-cache.sh sammuna.
+//   UNDO_FILE=/path.txt → kirjutab LOODUD level-id'd sinna (backfill-i undo jaoks).
 import pg from "pg"
 import fs from "fs"
-import { isOosFromFeed } from "./lib/feed-stock.mjs"
+import { isOosFromFeed, deriveStockedQty } from "./lib/feed-stock.mjs"
 
 const DRY = process.argv.includes("--dry-run")
-const RESTORE_QTY = Number(process.env.INSTOCK_QTY || 100)
+const DEFAULT_INSTOCK = Number(process.env.INSTOCK_QTY || 100)   // platshoidja AINULT boolean-in-stock jaoks
+const UNDO_FILE = process.env.UNDO_FILE || null
+const RUN_TAG = new Date().toISOString()
 const DB_URL = process.env.DATABASE_URL || `postgres://xlmarket:${process.env.PGPASSWORD}@localhost:5435/xlmarket`
 const FEED_CACHE_PATH = process.env.FEED_CACHE_PATH || new URL("../data/feeds/vevor-feed-cache.json", import.meta.url)
+
+// ── ULID (Crockford base32, 26 märki) — sama kuju mis Medusa `ilev_` id-d ──
+const CROCK = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+function ulid() {
+  let ts = Date.now()
+  const t = new Array(10)
+  for (let i = 9; i >= 0; i--) { t[i] = CROCK[ts % 32]; ts = Math.floor(ts / 32) }
+  let r = ""
+  for (let i = 0; i < 16; i++) r += CROCK[Math.floor(Math.random() * 32)]
+  return t.join("") + r
+}
+const levId = () => "ilev_" + ulid()
+const rawNum = (n) => JSON.stringify({ value: String(n), precision: 20 })
 
 function loadBySku() {
   try { return JSON.parse(fs.readFileSync(FEED_CACHE_PATH, "utf8")).bySku || {} }
@@ -39,60 +68,129 @@ if (cacheSize === 0 && process.env.ALLOW_EMPTY_FEED_CACHE !== "1") {
   console.error("❌ feed-cache TÜHI/puudub (" + FEED_CACHE_PATH + ") — katkestan. Override: ALLOW_EMPTY_FEED_CACHE=1")
   process.exit(2)
 }
-console.log(`📦 feed-cache: ${cacheSize} SKU · ${DRY ? "DRY-RUN" : "EXECUTE"} · restore-qty=${RESTORE_QTY}`)
+console.log(`📦 feed-cache: ${cacheSize} SKU · ${DRY ? "DRY-RUN" : "EXECUTE"} · default-instock=${DEFAULT_INSTOCK}`)
 
 const c = new pg.Client({ connectionString: DB_URL })
 await c.connect()
 
-// Feed-managed variandid + praegune stocked_quantity (üks location per inv_item).
+// Ainus ladu-asukoht (peab olema seotud müügikanaliga — cart loeb selle kaudu).
+const { rows: locs } = await c.query(`SELECT id FROM stock_location WHERE deleted_at IS NULL`)
+if (locs.length !== 1) {
+  console.error(`❌ ootasin TÄPSELT 1 stock_location'i, leidsin ${locs.length} — katkestan (level-loomine vajab üheselt asukohta)`)
+  await c.end(); process.exit(2)
+}
+const LOCATION_ID = locs[0].id
+
+// Feed-managed variandid + praegune level (LEFT JOIN → level'ita tooted TULEVAD KAASA).
+// CREATE-tee katab published+draft (draft saab level'i ENNE avaldamist → avaldamis-auku pole);
+// churn/restore (koguse-muutus) jääb AINULT published'ile (draft'i kogust ei puutu).
 const { rows } = await c.query(`
-  SELECT v.sku, il.inventory_item_id, il.stocked_quantity, p.metadata AS meta
+  SELECT v.sku, ii.id AS inventory_item_id, il.id AS level_id, il.stocked_quantity,
+         p.status AS status, p.metadata AS meta
   FROM product_variant v
   JOIN product p ON p.id = v.product_id AND p.deleted_at IS NULL
   JOIN product_variant_inventory_item pvii ON pvii.variant_id = v.id
-  JOIN inventory_item ii ON ii.id = pvii.inventory_item_id
-  JOIN inventory_level il ON il.inventory_item_id = ii.id
-  WHERE v.deleted_at IS NULL AND p.status = 'published'
+  JOIN inventory_item ii ON ii.id = pvii.inventory_item_id AND ii.deleted_at IS NULL
+  LEFT JOIN inventory_level il ON il.inventory_item_id = ii.id AND il.deleted_at IS NULL
+  WHERE v.deleted_at IS NULL AND p.status IN ('published','draft')
 `)
 
-const toZero = []
-const toRestore = []
+const toCreate = []   // level puudub → loo
+const toZero = []     // level olemas, churned/OOS, cur>0 → 0
+const toRestore = []  // level olemas, in-feed, cur=0 → feed-kogus
 let skipCustom = 0, alreadyOk = 0
 for (const r of rows) {
   const meta = r.meta || {}
   const vevorSku = meta.vevor_sku ? String(meta.vevor_sku).trim() : null
   const feedManaged = vevorSku && r.sku && vevorSku === String(r.sku).trim()
   if (!feedManaged) { skipCustom++; continue }   // custom/Outlet → puutumata
+  if (!r.level_id) {
+    // Puuduv level: loo feed-koguse (või 0 kui OOS) alusel — ka draft'ile (avaldamis-auk).
+    toCreate.push({ ...r, qty: deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK }) })
+    continue
+  }
+  if (r.status !== "published") { alreadyOk++; continue }   // draft koguse-muutust ei puutu
   const oos = isOosFromFeed(r.sku, meta, bySku)
   const cur = Number(r.stocked_quantity)
   if (oos && cur > 0) toZero.push(r)
-  else if (!oos && cur === 0) toRestore.push(r)
+  else if (!oos && cur === 0) toRestore.push({ ...r, qty: deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK }) })
   else alreadyOk++
 }
 
 console.log(`  feed-managed: ${rows.length - skipCustom} · custom vahele: ${skipCustom}`)
+console.log(`  → LOO puuduv level: ${toCreate.length}  (neist 0-kogusega: ${toCreate.filter(r => r.qty === 0).length})`)
 console.log(`  → 0 (churned/OOS blokeeri): ${toZero.length}`)
-console.log(`  → restore ${RESTORE_QTY} (tagasitulek): ${toRestore.length}`)
+console.log(`  → restore feed-kogus (tagasitulek): ${toRestore.length}`)
 console.log(`  muutmata (juba õige): ${alreadyOk}`)
 
 if (DRY) {
-  console.log("DRY-RUN — ei kirjutanud. Näidised churned→0 (kuni 5):")
+  console.log("DRY-RUN — ei kirjutanud. Näidised LOO (kuni 5):")
+  for (const r of toCreate.slice(0, 5)) console.log(`    ${r.sku}: (level puudub) → ${r.qty}`)
+  console.log("Näidised churned→0 (kuni 5):")
   for (const r of toZero.slice(0, 5)) console.log(`    ${r.sku}: ${r.stocked_quantity} → 0`)
   await c.end()
   process.exit(0)
 }
 
-async function bulkSet(list, qty) {
+async function bulkSet(list, fixedQty) {
   const CH = 2000
   for (let i = 0; i < list.length; i += CH) {
-    const ids = list.slice(i, i + CH).map(r => r.inventory_item_id)
+    const slice = list.slice(i, i + CH)
+    if (fixedQty !== undefined) {
+      await c.query(
+        `UPDATE inventory_level SET stocked_quantity=$2, raw_stocked_quantity=$3::jsonb, updated_at=now()
+         WHERE inventory_item_id = ANY($1::text[])`,
+        [slice.map(r => r.inventory_item_id), fixedQty, rawNum(fixedQty)]
+      )
+    } else {
+      // per-rea kogus (restore feed-kogusele)
+      for (const r of slice) {
+        await c.query(
+          `UPDATE inventory_level SET stocked_quantity=$2, raw_stocked_quantity=$3::jsonb, updated_at=now()
+           WHERE inventory_item_id=$1`,
+          [r.inventory_item_id, r.qty, rawNum(r.qty)]
+        )
+      }
+    }
+  }
+}
+
+// ── LOO puuduvad level'id (chunk multi-VALUES INSERT) ──
+const createdIds = []
+async function bulkCreate(list) {
+  const CH = 500
+  for (let i = 0; i < list.length; i += CH) {
+    const slice = list.slice(i, i + CH)
+    const vals = []
+    const params = []
+    let n = 1
+    for (const r of slice) {
+      const id = levId()
+      createdIds.push(id)
+      // id, inv_item, location, stocked, reserved, incoming, metadata, raw_stocked, raw_reserved, raw_incoming
+      vals.push(`($${n++},now(),now(),$${n++},$${n++},$${n++},0,0,$${n++}::jsonb,$${n++}::jsonb,$${n++}::jsonb,$${n++}::jsonb)`)
+      params.push(id, r.inventory_item_id, LOCATION_ID, r.qty,
+        JSON.stringify({ source: "inventory-level-autofill", run: RUN_TAG }),
+        rawNum(r.qty), rawNum(0), rawNum(0))
+    }
     await c.query(
-      `UPDATE inventory_level SET stocked_quantity = $2 WHERE inventory_item_id = ANY($1::text[])`,
-      [ids, qty]
+      `INSERT INTO inventory_level
+         (id, created_at, updated_at, inventory_item_id, location_id, stocked_quantity,
+          reserved_quantity, incoming_quantity, metadata, raw_stocked_quantity,
+          raw_reserved_quantity, raw_incoming_quantity)
+       VALUES ${vals.join(",")}
+       ON CONFLICT DO NOTHING`,
+      params
     )
   }
 }
+
+await bulkCreate(toCreate)
 await bulkSet(toZero, 0)
-await bulkSet(toRestore, RESTORE_QTY)
-console.log(`✅ Kirjutatud: ${toZero.length} → 0 · ${toRestore.length} → ${RESTORE_QTY}`)
+await bulkSet(toRestore)
+if (UNDO_FILE && createdIds.length) {
+  fs.writeFileSync(UNDO_FILE, createdIds.join("\n") + "\n")
+  console.log(`  undo: ${createdIds.length} loodud level-id → ${UNDO_FILE}`)
+}
+console.log(`✅ Loodud: ${createdIds.length} · 0 (churn): ${toZero.length} · restore: ${toRestore.length}`)
 await c.end()
