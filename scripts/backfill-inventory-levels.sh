@@ -21,10 +21,15 @@ ENV_FILE="${PIPELINE_ENV_FILE:-/opt/eumotors-tasks/.env}"
 [ -f "$ENV_FILE" ] && { set -a; . "$ENV_FILE"; set +a; }
 NOTIFY="$ROOT/scripts/lib/notify-telegram.sh"
 
-MEDUSA_NAME="$(docker ps --format '{{.Names}}' | grep '^medusa' | head -1 || true)"
+# KRIITILINE: PIN k33g (staging) — EI tohi KUNAGI uo28 (prod) peal joosta. Node-skript jookseb
+# medusa-konteineri SEES ja ühendub SELLE konteineri DATABASE_URL-iga → vale konteiner = prod-write
+# (HARD RULE #12). `^medusa` ilma suffiksita võib docker-ps järjekorras valida uo28 → KEELATUD.
+MEDUSA_NAME="$(docker ps --format '{{.Names}}' | grep '^medusa-k33g' | grep -v worker | head -1 || true)"
 DB_NAME="$(docker ps --format '{{.Names}}' | grep '^db-k33g' | head -1 || true)"
-[ -n "$MEDUSA_NAME" ] || { echo "❌ medusa konteinerit ei leitud"; exit 1; }
+[ -n "$MEDUSA_NAME" ] || { echo "❌ medusa-k33g (staging) konteinerit ei leitud — KATKESTAN (ei riski prod-iga)"; exit 1; }
 [ -n "$DB_NAME" ] || { echo "❌ db-k33g konteinerit ei leitud"; exit 1; }
+case "$MEDUSA_NAME" in *uo28*) echo "❌ valitud konteiner on uo28 (PROD) — KATKESTAN"; exit 1;; esac
+echo "  konteiner (staging, pinned): $MEDUSA_NAME · db: $DB_NAME"
 
 dbq() { docker exec -i "$DB_NAME" psql -U xlmarket -d xlmarket -tA -v ON_ERROR_STOP=1 -c "$1"; }
 
