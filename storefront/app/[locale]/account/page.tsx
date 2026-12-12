@@ -133,7 +133,7 @@ export default function AccountPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-sm text-[#1a1a2e]">
-                    {formatPrice(order.total, order.currency_code)}
+                    {formatPrice(order.total, order.currency_code, locale)}
                   </p>
                   <p className="text-xs text-[#64748B] capitalize">{order.fulfillment_status || (locale === "et" ? "ootel" : "pending")}</p>
                 </div>

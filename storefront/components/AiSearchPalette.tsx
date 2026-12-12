@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import { intlLocale } from "@/lib/medusa"
 
 interface ProductItem {
   handle: string
@@ -26,8 +27,9 @@ function generateId(): string {
   return Math.random().toString(36).slice(2, 9)
 }
 
-function formatPrice(price: number): string {
-  return (price / 100).toLocaleString("en-IE", { style: "currency", currency: "EUR" })
+// Hinnavorming locale-teadlik (SSoT: intlLocale). price = SENDID (jaga 100-ga).
+function formatPrice(price: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", useGrouping: "always" }).format(price / 100)
 }
 
 const GREETING = "Hi! I can help you find the right product. Try asking \"What drill do I need for concrete?\" or \"Best welder under €200\""
@@ -83,7 +85,7 @@ function ProductCard({ item, locale, onClick }: { item: ProductItem; locale: str
       </div>
       <div className="px-2 py-1.5">
         <p className="text-[11px] text-[#475569] leading-tight line-clamp-2 mb-1">{item.title}</p>
-        <p className="text-[12px] font-semibold text-[#0b7d79]">{formatPrice(item.price)}</p>
+        <p className="text-[12px] font-semibold text-[#0b7d79]">{formatPrice(item.price, locale)}</p>
       </div>
     </button>
   )

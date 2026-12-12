@@ -4,6 +4,7 @@ import { Coffee, Wrench, Scissors, Printer, UtensilsCrossed, Sparkles, CheckCirc
 import { listVerticalsByMode, localisedVertical } from "@/lib/verticals"
 import { getStarterKitsCms, type CmsKit } from "@/lib/cms"
 import starterKitsFallback from "@/lib/cms-fallback/starter-kits.json"
+import { intlLocale } from "@/lib/medusa"
 
 export const metadata: Metadata = {
   title: "Starter Kits — Everything Your New Business Needs | XLmarket",
@@ -129,8 +130,14 @@ const LEGACY_KITS_REFERENCE = [
 ]
 */
 
-function priceFmt(n: number) {
-  return `€${n.toLocaleString("en-US")}`
+// n = euro-väärtus (mitte sendid). Locale-teadlik: ET → "1 234 €", EN → "€1,234".
+function priceFmt(n: number, locale?: string) {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+    useGrouping: "always",
+  }).format(n)
 }
 
 export default async function AlustajalePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -287,7 +294,7 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
                         {et ? "Alates" : "From"}
                       </div>
                       <div className="text-[22px] font-[800] text-[#1a1a2e] tabular-nums font-[family-name:var(--font-dm-sans)]">
-                        {priceFmt(kit.priceFrom)}
+                        {priceFmt(kit.priceFrom, locale)}
                       </div>
                       <div className="text-[10px] text-[#94A3B8] font-[family-name:var(--font-dm-sans)]">
                         {et ? "Käibemaks 24% sees" : "VAT 24% incl."}

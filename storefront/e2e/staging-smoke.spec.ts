@@ -533,3 +533,56 @@ test('S16: "Osta kohe" LISAB toote + suunab kassasse (regressioon 2026-12-12 —
   expect(summaryText, 'kokkuvõttes EI tohi olla "NaN"').not.toContain('NaN')
   expect(summaryText, 'ET-vorming: koma-kümnend + € sufiks (nt "349,67 €")').toMatch(/\d,\d{2}\s*€/)
 })
+
+test('S17: ET-lehel kaartide hind ET-vormingus + kaardi "Lisa korvi" lisab toote (lehelt ei lahku)', async ({ page, request }) => {
+  // VIGA 2026-12-12 (Tarmo): kategooria-/otsingu-/sarnaste kaartidel kuvati hind EN-vormingus
+  //   "€1,689.94" ET lehel (€ ees, koma-tuhandeline, punkt-kümnend). Parandus: formatPrice SSoT
+  //   locale-teadlik (intlLocale et→"et-EE") → "1 689,94 €" (NBSP-tuhandeline, koma-kümnend, € sufiks).
+  // UUS: tootekaardil "Lisa korvi" nupp (add-to-cart SSoT) → korvi arv uueneb, lehelt EI lahku.
+  test.setTimeout(90000) // ProductGrid hüdreerib Meili-st brauseris → oota kaardid
+
+  // --- OSA A: HINNAVORMING ------------------------------------------------------
+  await page.goto(`${BASE}/et/kategooriad/v4-meditsiin-ja-liikumisabi-liikumisabi`, { waitUntil: 'domcontentloaded' })
+  // Oota, kuni ProductGrid on kaardid renderdanud (kliendi-pool, Meili).
+  await page.locator('a[href*="/toode/"]').first().waitFor({ state: 'visible', timeout: 30000 })
+  const main = page.locator('main')
+  const gridText = await main.innerText()
+
+  // ET-vormingus EI OLE € numbri EES (EN-prefiks = bug). ET kasutab sufiksit "123,45 €".
+  expect(gridText, 'ET-lehel ükski hind EI tohi olla "€<number>" EN-prefiks-kujul').not.toMatch(/€\s?\d/)
+  // Positiivne kontroll: vähemalt üks hind renderdus ET-vormingus (number + € sufiks).
+  expect(gridText, 'ET-vormingus hind peab renderduma (nt "349,67 €")').toMatch(/\d[\s ]*€/)
+
+  // --- OSA B: KAARDI "LISA KORVI" -----------------------------------------------
+  // Lähtesta korv (puhas algseis) enne lisamist.
+  await page.evaluate(() => {
+    localStorage.removeItem('xlmarket_cart_id')
+    localStorage.removeItem('xlmarket_cart_count')
+  })
+
+  const addBtn = page.getByRole('button', { name: /^Lisa korvi$/ }).first()
+  await expect(addBtn, 'laos-toote kaardil peab olema "Lisa korvi" nupp').toBeVisible({ timeout: 15000 })
+
+  const urlBefore = page.url()
+  const [itemResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 20000 }),
+    addBtn.click(),
+  ])
+  expect(itemResp.status(), 'kaardi "Lisa korvi" peab toote korvi lisama (200)').toBe(200)
+
+  // Kaardil kinnitus "Lisatud korvi".
+  await expect(page.getByText(/Lisatud korvi/).first(), 'kaardil peab ilmuma kinnitus "Lisatud korvi"').toBeVisible({ timeout: 10000 })
+
+  // Lehelt EI lahku (sama URL).
+  expect(page.url(), 'kaardi "Lisa korvi" EI tohi lehelt lahkuda').toBe(urlBefore)
+
+  // Korvi arv uuenes: COUNT_KEY ≥ 1 ja korvis on päris toode.
+  const count = await page.evaluate(() => parseInt(localStorage.getItem('xlmarket_cart_count') || '0', 10))
+  expect(count, 'korvi arv (COUNT_KEY) peab olema ≥ 1').toBeGreaterThanOrEqual(1)
+  const cartId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+  const cartRes = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
+  expect(cartRes.status(), '/api/cart GET 200').toBe(200)
+  const items = (await cartRes.json())?.cart?.items || []
+  expect(items.length, 'korvis peab olema vähemalt 1 toode').toBeGreaterThanOrEqual(1)
+})

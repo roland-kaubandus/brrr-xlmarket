@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Search, X, Sparkles } from "lucide-react"
 import Image from "next/image"
 import SearchBarChat from "./SearchBarChat"
+import { intlLocale } from "@/lib/medusa"
 
 /**
  * Escape HTML special chars in the raw highlighted title from Meili, then
@@ -217,8 +218,10 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
   // Cleanup debounce timer on unmount
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
+  // Hinnavorming locale-teadlik (SSoT: intlLocale) — ET "1 234,56 €", EN "€1,234.56".
+  // NB: hit.price on EUROD (float, Meili), seega EI jaga 100-ga.
   const formatPrice = (price: number) =>
-    new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(price)
+    new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", useGrouping: "always" }).format(price)
 
   // Interleave: short keyword (3 in a row), then one long AI prompt hint, repeat.
   // Result rotation: kw, kw, kw, AI, kw, kw, kw, AI, ...

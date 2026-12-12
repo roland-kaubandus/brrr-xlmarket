@@ -11,13 +11,20 @@ import {
   type VerticalMode,
 } from "@/lib/verticals"
 import { getProductTitle, type MeiliHit } from "@/lib/meilisearch"
+import { intlLocale } from "@/lib/medusa"
 
 export const revalidate = 3600
 
 const MODE: VerticalMode = "alustajale"
 
-function priceFmt(n: number): string {
-  return `€${n.toLocaleString("en-US")}`
+// n = euro-väärtus (mitte sendid). Locale-teadlik: ET → "1 234 €", EN → "€1,234".
+function priceFmt(n: number, locale?: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+    useGrouping: "always",
+  }).format(n)
 }
 
 export async function generateStaticParams() {
@@ -232,7 +239,7 @@ export default async function VerticalPage(
                         From
                       </span>
                       <span className="text-[24px] font-[800] text-[#1a1a2e] tabular-nums font-[family-name:var(--font-dm-sans)]">
-                        {priceFmt(kit.price_from)}
+                        {priceFmt(kit.price_from, locale)}
                       </span>
                     </div>
                     <div className="text-[10px] text-[#94A3B8] font-[family-name:var(--font-dm-sans)]">
@@ -264,7 +271,7 @@ export default async function VerticalPage(
                           )}
                           {item.product?.price && (
                             <span className="text-[11px] text-[#94A3B8] ml-[6px] tabular-nums">
-                              {priceFmt(item.product.price)}
+                              {priceFmt(item.product.price, locale)}
                             </span>
                           )}
                         </div>
@@ -438,7 +445,7 @@ function ProductGridSimple({ products, locale }: { products: MeiliHit[]; locale:
               {getProductTitle(p, locale)}
             </h3>
             <div className="mt-auto text-[15px] font-[800] text-[#1a1a2e] tabular-nums font-[family-name:var(--font-dm-sans)]">
-              €{(p.price || 0).toLocaleString("en-US")}
+              {priceFmt(p.price || 0, locale)}
             </div>
             <div className="text-[10px] text-[#94A3B8] font-[family-name:var(--font-dm-sans)]">
               VAT 24% included
