@@ -323,15 +323,23 @@ export async function getCmsContent(): Promise<CmsContent> {
 
 // --- Helpers ---
 
-/** BCP-47 number-format tag. Store is EN-only (Ireland EUR formatting). */
-export function intlLocale(_locale?: string): string {
-  return "en-IE"
+/**
+ * BCP-47 number-format tag. ET → "et-EE" ("1 403,44 €" — tühik tuhandeline,
+ * koma kümnend, € lõpus). EN / määramata → "en-IE" ("€1,403.44").
+ * Vaikimisi (ilma argumendita) jääb en-IE → senised kutsujad ei muutu.
+ */
+export function intlLocale(locale?: string): string {
+  return locale === "et" ? "et-EE" : "en-IE"
 }
 
 export function formatPrice(amount: number, currency = "EUR", locale?: string): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     style: "currency",
     currency,
+    // "always": eesti CLDR kasutab minimumGroupingDigits=2 → 4-kohaline täisosa (1403)
+    // jääks tühikuta ("1403,44 €"). "always" sunnib tuhandelise eraldaja ka siis →
+    // "1 403,44 €" (Tarmo nõue). EN-IE grupeerib niikuinii 1000+, seega muutumatu.
+    useGrouping: "always",
   }).format(amount / 100)
 }
 

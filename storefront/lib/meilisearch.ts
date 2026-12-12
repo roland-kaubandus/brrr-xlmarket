@@ -66,7 +66,15 @@ export type MeiliHit = {
  * The fallback chain is intentional — during rollout many products will have
  * no ET (ega puhastust) yet; showing raw EN is better than showing empty string.
  */
-export function getProductTitle(hit: MeiliHit, locale: string = 'en'): string {
+/** Title-väljade struktuurne alamhulk — nii MeiliHit kui denorm-line-item sobivad. */
+export type LocalizableTitle = {
+  title_et?: string | null
+  title_en_clean?: string | null
+  title?: string | null
+  title_en?: string | null
+}
+
+export function getProductTitle(hit: LocalizableTitle, locale: string = 'en'): string {
   if (locale === 'et' && hit.title_et) return hit.title_et
   return hit.title_en_clean || hit.title || hit.title_en || ''
 }
@@ -151,6 +159,59 @@ export async function getMeiliProductByHandle(handle: string): Promise<MeiliHit 
   } catch (err) {
     console.error(`[getMeiliProductByHandle] fetch failed for handle="${handle}":`, err instanceof Error ? err.message : err)
     return null
+  }
+}
+
+/**
+ * Batch-lookup lokaliseeritud title-väljad mitme handle kohta ÜHE Meili-päringuga
+ * (`handle IN [...]`). Kasutab cart/checkout item-rikastus (title_et EN asemel).
+ * Best-effort: Meili maas / vigane → tühi Map (kutsuja fallback'ib EN denormi peale).
+ * Tagastab Map<handle, {title_et, title_en_clean, title, title_en}>.
+ */
+export async function getMeiliTitlesByHandles(
+  handles: string[]
+): Promise<Map<string, Pick<MeiliHit, "title_et" | "title_en_clean" | "title" | "title_en">>> {
+  const out = new Map<string, Pick<MeiliHit, "title_et" | "title_en_clean" | "title" | "title_en">>()
+  const safe = Array.from(new Set(handles.filter((h) => isSafeHandleToken(h))))
+  if (safe.length === 0) return out
+  try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    const inList = safe.map((h) => `"${escapeMeiliFilterValue(h)}"`).join(", ")
+    const res = await fetch(`${MEILI_HOST}/indexes/${INDEX}/search`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Authorization": `Bearer ${MEILI_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        q: "",
+        limit: safe.length,
+        filter: [`handle IN [${inList}]`],
+        attributesToRetrieve: ["handle", "title_et", "title_en_clean", "title", "title_en"],
+      }),
+      next: { revalidate: 300 },
+    }).finally(() => clearTimeout(timeout))
+    if (!res.ok) {
+      console.error(`[getMeiliTitlesByHandles] Meili ${res.status} for ${safe.length} handles`)
+      return out
+    }
+    const data = await res.json()
+    for (const hit of data.hits || []) {
+      if (hit?.handle) {
+        out.set(hit.handle, {
+          title_et: hit.title_et,
+          title_en_clean: hit.title_en_clean,
+          title: hit.title,
+          title_en: hit.title_en,
+        })
+      }
+    }
+    return out
+  } catch (err) {
+    console.error(`[getMeiliTitlesByHandles] fetch failed:`, err instanceof Error ? err.message : err)
+    return out
   }
 }
 

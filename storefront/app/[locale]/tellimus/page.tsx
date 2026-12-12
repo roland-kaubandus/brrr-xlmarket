@@ -5,6 +5,7 @@ import Link from "@/components/SafeLink"
 import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
+import { getProductTitle } from "@/lib/meilisearch"
 import posthog from "posthog-js"
 
 type CartItem = {
@@ -19,6 +20,10 @@ type CartItem = {
   // Nested item.variant.product.* EI ole enam saadaval. (thumbnail-fix 2026-06-10, checkout-summary)
   thumbnail: string | null
   product_title: string | null
+  // Meili-rikastatud lokaliseeritud nimed (/api/cart GET lisab). title_et puudu → EN-fallback.
+  title_et?: string | null
+  title_en_clean?: string | null
+  title_en?: string | null
 }
 
 type Cart = {
@@ -719,7 +724,7 @@ export default function CheckoutPage() {
                         </div>
                         {typeof opt.amount === "number" && (
                           <span className="text-[13px] font-bold text-[#1a1a2e]">
-                            {opt.amount === 0 ? (locale === "et" ? "Tasuta" : "Free") : formatPrice(opt.amount, cart.currency_code)}
+                            {opt.amount === 0 ? (locale === "et" ? "Tasuta" : "Free") : formatPrice(opt.amount, cart.currency_code, locale)}
                           </span>
                         )}
                       </label>
@@ -755,14 +760,14 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[12px] font-medium text-[#1a1a2e] leading-[1.4] line-clamp-2">
-                          {item.product_title || item.title}
+                          {getProductTitle(item, locale) || item.product_title || item.title}
                         </p>
                         <p className="text-[12px] text-[#64748B]">
-                          {item.quantity} {locale === "et" ? "tk" : "pcs"} &times; {formatPrice(item.unit_price, cart.currency_code)}
+                          {item.quantity} {locale === "et" ? "tk" : "pcs"} &times; {formatPrice(item.unit_price, cart.currency_code, locale)}
                         </p>
                       </div>
                       <p className="text-[13px] font-bold text-[#1a1a2e] shrink-0">
-                        {formatPrice(item.total, cart.currency_code)}
+                        {formatPrice(item.total, cart.currency_code, locale)}
                       </p>
                     </div>
                   ))}
@@ -772,18 +777,18 @@ export default function CheckoutPage() {
                 <div className="border-t border-[#E2E8F0] pt-3 flex flex-col gap-2">
                   <div className="flex justify-between text-[13px]">
                     <span className="text-[#64748B]">{locale === "et" ? "Vahesumma" : "Subtotal"}</span>
-                    <span className="text-[#1a1a2e]">{formatPrice(cart.subtotal, cart.currency_code)}</span>
+                    <span className="text-[#1a1a2e]">{formatPrice(cart.subtotal, cart.currency_code, locale)}</span>
                   </div>
                   {cart.shipping_total > 0 && (
                     <div className="flex justify-between text-[13px]">
                       <span className="text-[#64748B]">{locale === "et" ? "Tarne" : "Shipping"}</span>
-                      <span className="text-[#1a1a2e]">{formatPrice(cart.shipping_total, cart.currency_code)}</span>
+                      <span className="text-[#1a1a2e]">{formatPrice(cart.shipping_total, cart.currency_code, locale)}</span>
                     </div>
                   )}
                   {cart.tax_total > 0 && (
                     <div className="flex justify-between text-[13px]">
                       <span className="text-[#64748B]">{locale === "et" ? "Käibemaks" : "VAT"}</span>
-                      <span className="text-[#1a1a2e]">{formatPrice(cart.tax_total, cart.currency_code)}</span>
+                      <span className="text-[#1a1a2e]">{formatPrice(cart.tax_total, cart.currency_code, locale)}</span>
                     </div>
                   )}
                 </div>
@@ -792,7 +797,7 @@ export default function CheckoutPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-[15px] font-semibold text-[#1a1a2e]">{locale === "et" ? "Kokku" : "Total"}</span>
                     <span className="text-xl font-bold text-[#0b7d79]">
-                      {formatPrice(cart.total, cart.currency_code)}
+                      {formatPrice(cart.total, cart.currency_code, locale)}
                     </span>
                   </div>
                 </div>
