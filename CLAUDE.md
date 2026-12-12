@@ -221,6 +221,29 @@ cd /opt/xlmarket-github/storefront && QA_SMOKE_URL=https://staging.xlmarket.ee \
 
 ---
 
+## 🛑 HARD RULE #14 — LOCALE-ARHITEKTUUR: IGA REEGEL TÖÖTAB IGAS KEELES ILMA KOODIMUUTUSETA
+
+> Lisatud 2026-12-12 (Tarmo strateegiline — tuleb palju keeli: ET nüüd, hiljem ES/DE/FI/LV/LT/SV/RU).
+
+**Printsiip: uus keel = uus locale-profiil-fail + tõlked. 0 koodimuudatust.** Kui uue keele lisamine nõuab koodi puutumist, on disain katki (vrd HARD RULE #6 skaleerumine).
+
+**1. LOCALE-PROFIIL SSoT** (`config/locales/{et,en,es,…}.json` — jagatav storefront + backend):
+   - kümnendmärk · tuhandete eraldaja · valuuta vorming (Intl locale, nt `et-EE`) · ühikute kirjapilt · **ühiku-erand-sõnad** (sobib/for/compatible/…) · UI-tõlked (või viide `messages/*.json`-ile).
+   - Uus keel = uus fail + tõlked. Kood loeb profiili (`localeProfile(locale)`), EI sisalda `if (locale==='et')`.
+
+**2. SISU-REEGLID KEELEST SÕLTUMATUD, MASTER-ANDMETEL:**
+   - ümardus · erandid (rehv/ekraan/keere/jalgratas/sobivus) · imperiaal pealkirjast välja — **üks transform** (addMetric).
+   - Transform väljund **STRUKTUURNE (number+ühik)**; keele-vorming (koma vs punkt, ühiku-kirjapilt) **alles kuvamisel/genereerimisel profiilist**.
+   - Erand-sõnad tulevad profiilist, MITTE transformi keevitatud eesti regexist.
+
+**3. AUDIT ENNE MUUTMIST (kohustuslik iga locale-puutuva töö ees):** leia KÕIK kohad, kus ET/EN on koodis kõvasti (`if locale==='et'`, `,` kümnendiks, `€` positsioon, `en-GB`/`en-IE` Intl-string, ET-sõnad regexis — nt metric-et erandid, formatPrice, qa-lang-leak, kirjad, arve) → **raport TABELINA ENNE koodi puutumist**. Baas-audit: `reports/locale-hardcode-audit-2026-12-12.md`.
+
+**4. TEST — TÕESTA UUS KEEL TÖÖTAB ILMA KOODITA:** kogu staging-smoke (HARD RULE #13) + transform-testid jooksevad **iga profiili peal** + **üks testprofiil (`es`)** → tõestus, et keele lisamine on ainult fail, mitte kood. "Töötab ilma koodita" ILMA es-profiili testita = tõestamata.
+
+**Jõustus:** iga uus UI-string/vorming/sisu-transform → kas see loeb `localeProfile`/dictionary'st, või lisab uue `locale===` ternaari? Teine = reegli rikkumine. TASK 4 (ümardus pealkirjas) ehitatakse JUBA selle põhimõtte järgi (erand-sõnad profiili, transform struktuurne).
+
+---
+
 ## Sessioon 2026-05-02 muudatused (hommikune pool)
 
 **Sessioonilogi:** `xlmarket/memory/sessions/2026-05-02-xl.md`
