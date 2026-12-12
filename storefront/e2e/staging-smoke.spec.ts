@@ -544,9 +544,12 @@ test('S17: ET-lehel kaartide hind ET-vormingus + kaardi "Lisa korvi" lisab toote
   // --- OSA A: HINNAVORMING ------------------------------------------------------
   await page.goto(`${BASE}/et/kategooriad/v4-meditsiin-ja-liikumisabi-liikumisabi`, { waitUntil: 'domcontentloaded' })
   // Oota, kuni ProductGrid on kaardid renderdanud (kliendi-pool, Meili).
-  await page.locator('a[href*="/toode/"]').first().waitFor({ state: 'visible', timeout: 30000 })
-  const main = page.locator('main')
-  const gridText = await main.innerText()
+  const cardLinks = page.locator('a[href*="/toode/"]')
+  await cardLinks.first().waitFor({ state: 'visible', timeout: 30000 })
+  // Loe hinnad OTSE tootekaartide ankrutest (hind on Link'i sees) — väldib külgriba/breadcrumb müra.
+  const nCards = Math.min(await cardLinks.count(), 12)
+  let gridText = ''
+  for (let i = 0; i < nCards; i++) gridText += '\n' + (await cardLinks.nth(i).innerText())
 
   // ET-vormingus EI OLE € numbri EES (EN-prefiks = bug). ET kasutab sufiksit "123,45 €".
   expect(gridText, 'ET-lehel ükski hind EI tohi olla "€<number>" EN-prefiks-kujul').not.toMatch(/€\s?\d/)
