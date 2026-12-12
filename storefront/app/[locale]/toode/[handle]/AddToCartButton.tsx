@@ -7,10 +7,10 @@ import { ShoppingCart, Check } from "lucide-react"
 import posthog from "posthog-js"
 import { addToCart } from "@/lib/add-to-cart"
 
-export default function AddToCartButton({ variantId }: { variantId: string }) {
+// qty on KONTROLLITUD (tõstetud ProductPurchasePanel'i), et "Osta kohe" kasutaks SAMA kogust.
+export default function AddToCartButton({ variantId, qty, setQty }: { variantId: string; qty: number; setQty: (n: number) => void }) {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
-  const [qty, setQty] = useState(1)
   const [loading, setLoading] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)

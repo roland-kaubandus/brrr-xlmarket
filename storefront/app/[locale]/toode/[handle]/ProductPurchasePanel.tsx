@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "@/components/SafeLink"
 import { useMemo, useState } from "react"
 import AddToCartButton from "./AddToCartButton"
+import BuyNowButton from "./BuyNowButton"
 import StickyBuyBar from "@/components/StickyBuyBar"
 import { formatPrice, type ProductOption, type ProductVariant } from "@/lib/medusa"
 import { useAdmin } from "@/components/admin/AdminProvider"
@@ -66,6 +66,8 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
   }, [usableOptions, variants])
 
   const [selection, setSelection] = useState<Record<string, string>>(defaultSelection)
+  // Kogus on JAGATUD "Lisa ostukorvi" ja "Osta kohe" vahel (sama kogus/variant).
+  const [qty, setQty] = useState(1)
 
   const selectedVariant = useMemo(() => {
     if (usableOptions.length === 0) return variants[0]
@@ -174,13 +176,8 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
 
       {selectedVariant && inStock ? (
         <div className="flex flex-col gap-3">
-          <AddToCartButton variantId={selectedVariant.id} />
-          <Link
-            href={`/${locale}/ostukorv`}
-            className="block w-full text-center h-12 leading-[48px] text-sm font-bold bg-[#1a1a2e] text-white hover:bg-[#12121f] rounded-lg transition-colors duration-200"
-          >
-            {locale === "et" ? "Osta kohe" : "Buy Now"}
-          </Link>
+          <AddToCartButton variantId={selectedVariant.id} qty={qty} setQty={setQty} />
+          <BuyNowButton variantId={selectedVariant.id} qty={qty} locale={locale} />
         </div>
       ) : (
         <p className="text-sm text-[#64748B]">
