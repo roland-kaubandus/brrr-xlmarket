@@ -371,22 +371,33 @@ test('S14: TAASTATUD korv (pooleli-korvi meeldetuletus) → kassa → Kinnita �
     r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>montonio-stub</body></html>' }),
   )
 
+  // Püüa /api/cart/payment vastuse KEHA interceptoriga ENNE kui klient teeb
+  // window.location.href = redirect_url (navigatsioon evicteerib muidu response-body'
+  // brauseri network-cache'ist → waitForResponse().json() annaks "No resource" vea).
+  let payStatus = 0
+  let payBody: { redirect_url?: string; completed?: boolean; error?: string } = {}
+  await page.route('**/api/cart/payment', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    const resp = await route.fetch()
+    payStatus = resp.status()
+    try { payBody = await resp.json() } catch { /* body puudub */ }
+    await route.fulfill({ response: resp })
+  })
+
   // 4) Kinnita tellimus → KRIITILINE: taastatud korv peab saama VÄRSKE sessiooni (mitte 400)
   //    ja brauser peab suunduma Montonio'sse.
   const submit = page.getByRole('button', { name: /Kinnita tellimus/i })
   await expect(submit, '"Kinnita tellimus" nupp nähtav').toBeVisible({ timeout: 10000 })
-  const [payResp] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/cart/payment') && r.request().method() === 'POST', { timeout: 20000 }),
-    submit.click(),
-  ])
-  // Regressioon: EI tohi olla 400 "already exists"; peab olema 200 + VÄRSKE Montonio URL.
-  expect(payResp.status(), 'taastatud korvi makse EI tohi anda 400 — peab olema 200').toBe(200)
-  const payBody = await payResp.json()
-  expect(payBody.redirect_url, 'taastatud korv peab saama värske Montonio sandbox URL-i')
-    .toContain('sandbox-gateway.montonio.com')
+  await submit.click()
 
   // 5) Brauser peab päriselt suunduma Montonio'sse (stub-URL) — "Montonio leht avaneb".
-  await page.waitForURL(/sandbox-gateway\.montonio\.com/, { timeout: 15000 })
+  //    See resolvub alles pärast seda, kui payment-route handler on keha püüdnud.
+  await page.waitForURL(/sandbox-gateway\.montonio\.com/, { timeout: 20000 })
+
+  // Regressioon: EI tohi olla 400 "already exists"; peab olema 200 + VÄRSKE Montonio URL.
+  expect(payStatus, 'taastatud korvi makse EI tohi anda 400 — peab olema 200').toBe(200)
+  expect(payBody.redirect_url, 'taastatud korv peab saama värske Montonio sandbox URL-i')
+    .toContain('sandbox-gateway.montonio.com')
 
   // 6) Värske Montonio sandbox URL on päriselt elav (server-side GET < 400).
   await page.unroute('**sandbox-gateway.montonio.com/**')
