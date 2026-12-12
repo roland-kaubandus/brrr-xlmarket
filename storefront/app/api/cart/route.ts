@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     // `*items.variant.product` täis-graaf = N+1 relation-expansion (~90 päringut,
     // #11922). Cart-stall fix 2026-06-09. Vt LAUNCH-CHECKLIST.
     const res = await medusaProxy(
-      `/store/carts/${cartId}?fields=*items`
+      `/store/carts/${cartId}?fields=*items,completed_at`
     )
     const data = await res.json()
     return jsonCL(data, { status: res.status })

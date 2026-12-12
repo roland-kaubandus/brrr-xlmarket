@@ -225,6 +225,11 @@ test('S12: KEHTIV korv + VIGANE variant (400 invalid_data) → korv SÄILIB (reg
   const cartIdBefore = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
   expect(cartIdBefore, 'korvil peab olema id pärast esimest lisamist').toBeTruthy()
 
+  // Sulge slideover (avanes cart:open peale) + oota, kuni nupp naaseb algolekusse
+  // ("Lisatud!" state kaob 3s järel → "Lisa ostukorvi" tuleb tagasi).
+  await page.keyboard.press('Escape').catch(() => {})
+  await expect(btn, 'nupp peab naasma "Lisa ostukorvi" algolekusse').toBeVisible({ timeout: 8000 })
+
   // 2) Sunni JÄRGMINE /api/cart/items POST andma 400 invalid_data (variandi-viga imitatsioon)
   await page.route('**/api/cart/items', async (route) => {
     await route.fulfill({
@@ -266,8 +271,11 @@ test('S13: 3 toodet järjest + "Jätka ostlemist" vahepeal → korvis 3, reload 
     if (added >= 3) break
     await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
     const btn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
-    // Laost otsas / variandita toode → nuppu pole → jäta vahele (otsi järgmine addable)
-    if (!(await btn.isVisible({ timeout: 8000 }).catch(() => false))) continue
+    // Laost otsas / variandita toode → nuppu pole → jäta vahele (otsi järgmine addable).
+    // waitFor (mitte isVisible!) OOTAB kliendipoolse renderduse ära — isVisible kontrollib
+    // kohe pärast domcontentloaded, enne kui nupp DOM-i jõuab → annaks vale-negatiivi.
+    const visible = await btn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)
+    if (!visible) continue
     const resp = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
       btn.click(),
@@ -302,6 +310,88 @@ test('S13: 3 toodet järjest + "Jätka ostlemist" vahepeal → korvis 3, reload 
   const cartRes2 = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
   const items2 = (await cartRes2.json())?.cart?.items ?? []
   expect(items2.length, 'korv peab pärast reloadi hoidma 3 toodet').toBe(3)
+})
+
+test('S14: TAASTATUD korv (pooleli-korvi meeldetuletus) → kassa → Kinnita → Montonio sandbox avaneb (regressioon 2026-12-12)', async ({ page, request }) => {
+  // VIGA 2026-12-12 (Tarmo): meeldetuletuse link toob SAMA cart_id tagasi. Kui korvil on
+  // juba eelmise kassa-katse makse-sessioon, kukkus teine `POST .../payment-sessions`
+  // 400 "already exists" → `/api/cart/payment` non-200 → klient nägi "Makset EI algatatud".
+  // Parandus: backend `/store/carts/:id/payment-refresh` kustutab vana sessiooni + loob
+  // VÄRSKE → taastatud korv jõuab Montonio'sse täpselt nagu tavaline korv.
+
+  // 1) Lisa toode korvi (UI) → cart_id localStorage'i.
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn, 'Lisa-ostukorvi nupp nähtav').toBeVisible({ timeout: 15000 })
+  const [addResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  expect(addResp.status(), 'toode peab korvi lisanduma (200)').toBe(200)
+  const cartId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+
+  // 2) Imiteeri ESIMEST (hüljatud) kassa-katset API kaudu → makse-sessioon #1 tekib korvile.
+  //    See teebki korvist "taastatava": sessioon on juba olemas, kui klient hiljem naaseb.
+  const shipping = {
+    first_name: 'CC', last_name: 'Test', address_1: 'Testtee 1',
+    city: 'Tallinn', postal_code: '10111', country_code: 'ee', phone: '+37200000000',
+  }
+  const co = await request.post(`${BASE}/api/cart/checkout`, {
+    data: { cart_id: cartId, email: TEST_EMAIL, shipping_address: shipping, metadata: { locale: 'et' } },
+  })
+  expect(co.status(), 'esimene checkout (aadress) 200').toBe(200)
+  const soRes = await request.get(`${BASE}/api/cart/shipping?cart_id=${encodeURIComponent(cartId as string)}`)
+  const optId = (await soRes.json())?.shipping_options?.[0]?.id as string | undefined
+  if (optId) {
+    const sh = await request.post(`${BASE}/api/cart/shipping`, { data: { cart_id: cartId, option_id: optId } })
+    expect(sh.status(), 'esimene tarneviis 200').toBe(200)
+  }
+  const pay1 = await request.post(`${BASE}/api/cart/payment`, { data: { cart_id: cartId } })
+  expect(pay1.status(), 'esimene makse-katse loob sessiooni (200)').toBe(200)
+  const pay1Body = await pay1.json()
+  expect(pay1Body.redirect_url, 'esimene katse annab Montonio URL-i').toContain('montonio')
+
+  // --- korv HÜLJATUD: makse-sessioon #1 olemas. Meeldetuletuse link → SAMA cart_id → kassa. ---
+
+  // 3) Taastatud korv: ava kassa (localStorage hoiab sama cart_id) + täida vorm.
+  await page.goto(`${BASE}/et/tellimus`, { waitUntil: 'domcontentloaded' })
+  await page.locator('#first_name').fill('CC')
+  await page.locator('#last_name').fill('Test')
+  await page.locator('#email').fill(TEST_EMAIL)
+  await page.locator('#phone').fill('+37200000000')
+  await page.locator('#address_1').fill('Testtee 1')
+  await page.locator('#city').fill('Tallinn')
+  await page.locator('#postal_code').fill('10111')
+
+  // Peata brauseri lahkumine päris-Montonio'sse (stub) — hoiab testi kiire + sõltumatu
+  // Montonio sandbox renderdusest. Reachability kontrollime server-side GET-iga (samm 6).
+  await page.route('**sandbox-gateway.montonio.com/**', (r) =>
+    r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>montonio-stub</body></html>' }),
+  )
+
+  // 4) Kinnita tellimus → KRIITILINE: taastatud korv peab saama VÄRSKE sessiooni (mitte 400)
+  //    ja brauser peab suunduma Montonio'sse.
+  const submit = page.getByRole('button', { name: /Kinnita tellimus/i })
+  await expect(submit, '"Kinnita tellimus" nupp nähtav').toBeVisible({ timeout: 10000 })
+  const [payResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/payment') && r.request().method() === 'POST', { timeout: 20000 }),
+    submit.click(),
+  ])
+  // Regressioon: EI tohi olla 400 "already exists"; peab olema 200 + VÄRSKE Montonio URL.
+  expect(payResp.status(), 'taastatud korvi makse EI tohi anda 400 — peab olema 200').toBe(200)
+  const payBody = await payResp.json()
+  expect(payBody.redirect_url, 'taastatud korv peab saama värske Montonio sandbox URL-i')
+    .toContain('sandbox-gateway.montonio.com')
+
+  // 5) Brauser peab päriselt suunduma Montonio'sse (stub-URL) — "Montonio leht avaneb".
+  await page.waitForURL(/sandbox-gateway\.montonio\.com/, { timeout: 15000 })
+
+  // 6) Värske Montonio sandbox URL on päriselt elav (server-side GET < 400).
+  await page.unroute('**sandbox-gateway.montonio.com/**')
+  const gw = await request.get(payBody.redirect_url)
+  expect(gw.status(), 'värske Montonio sandbox-leht peab olema avatav (<400)').toBeLessThan(400)
 })
 
 test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, request }) => {

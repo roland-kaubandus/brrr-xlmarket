@@ -13,6 +13,8 @@ type CartItem = {
   quantity: number
   unit_price: number
   total: number
+  // variant_id — vaja taastatud (completed) korvi uuesti-ehitamiseks samade toodetega.
+  variant_id: string | null
   // Denormaliseeritud line-item väljad (cart-query trimmitud `*items` peale, cart-stall fix).
   // Nested item.variant.product.* EI ole enam saadaval. (thumbnail-fix 2026-06-10, checkout-summary)
   thumbnail: string | null
@@ -27,6 +29,9 @@ type Cart = {
   tax_total: number
   shipping_total: number
   currency_code: string
+  // Täidetud kui korv on juba vormistatud (tellimus tehtud). Taastatud korv →
+  // uus korv samade toodetega (vt handleSubmit completed-värav).
+  completed_at: string | null
 }
 
 type ShippingOption = {
@@ -153,9 +158,52 @@ export default function CheckoutPage() {
     return null
   }
 
+  // Taastatud (completed) korv → loo UUS korv samade toodetega, vaheta localStorage.
+  // Tagastab uue cart_id või null. (Tarmo 2026-12-12: "kui korv on completed → uus korv
+  // samade toodetega".) Kasutatud nii enne-kassa väravas kui makse-sammu turvavõrgus.
+  async function buildFreshCartFromItems(items: CartItem[]): Promise<string | null> {
+    try {
+      const res = await fetch("/api/cart", { method: "POST" })
+      if (!res.ok) return null
+      const { cart: newCart } = await res.json()
+      if (!newCart?.id) return null
+      for (const it of items) {
+        if (!it.variant_id) continue
+        await fetch("/api/cart/items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cart_id: newCart.id, variant_id: it.variant_id, quantity: it.quantity }),
+        })
+      }
+      localStorage.setItem("xlmarket_cart_id", newCart.id)
+      return newCart.id
+    } catch {
+      return null
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!cart) return
+
+    // Completed-värav: taastatud korv võib olla juba vormistatud (completed_at) → EI saa
+    // uuesti kassat läbida. Loo sama sisuga uus korv ja palu kliendil uuesti kinnitada.
+    if (cart.completed_at) {
+      setSubmitting(true)
+      const newId = await buildFreshCartFromItems(cart.items)
+      setSubmitting(false)
+      if (newId) {
+        await fetchCart()
+        setError(locale === "et"
+          ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita tellimus»."
+          : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm order» again.")
+      } else {
+        setError(locale === "et"
+          ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
+          : "Failed to create a new cart. Please refresh the page.")
+      }
+      return
+    }
 
     const validationError = validateForm()
     if (validationError) {
@@ -280,6 +328,27 @@ export default function CheckoutPage() {
       // Ostukorvi EI complete'i siin — makse autoriseeritakse Montonio juures,
       // webhook teavitab backendi, tagasi-leht (/tellimus/tagasi) lõpetab tellimuse.
       const paymentData = await paymentRes.json()
+
+      // Step 3a: Turvavõrk — kui backend tuvastas, et korv on juba vormistatud
+      // (completed_at), siis EI saa maksta → loo sama sisuga uus korv ja palu uuesti.
+      // (Enne-kassa värav püüab selle enamasti juba, aga korv võib completed'uda
+      // kahe sammu vahel — nt teine vaheleht.)
+      if (paymentData.completed) {
+        const newId = await buildFreshCartFromItems(cart.items)
+        setSubmitting(false)
+        if (newId) {
+          await fetchCart()
+          setError(locale === "et"
+            ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita tellimus»."
+            : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm order» again.")
+        } else {
+          setError(locale === "et"
+            ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
+            : "Failed to create a new cart. Please refresh the page.")
+        }
+        return
+      }
+
       if (paymentData.redirect_url) {
         localStorage.setItem("xlmarket_cart_id", cart.id)
         localStorage.setItem("xlmarket_checkout_email", form.email)

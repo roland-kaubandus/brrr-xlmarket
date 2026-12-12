@@ -20,13 +20,18 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const cartRes = await medusaProxy(`/store/carts/${cart_id}?fields=id,region_id,currency_code`)
+    const cartRes = await medusaProxy(`/store/carts/${cart_id}?fields=id,region_id,currency_code,completed_at`)
     if (!cartRes.ok) {
       const error = await cartRes.json()
       return NextResponse.json(error, { status: cartRes.status })
     }
 
     const cartData = await cartRes.json()
+    // Taastatud korv võib olla juba vormistatud (completed) → storefront loob uue
+    // korvi samade toodetega. (Pooleli-korvi meeldetuletuse link avab SAMA cart_id.)
+    if (cartData.cart?.completed_at) {
+      return NextResponse.json({ completed: true }, { status: 200 })
+    }
     const regionId = cartData.cart?.region_id || REGION_ID
 
     const providersRes = await medusaProxy(`/store/payment-providers?region_id=${encodeURIComponent(regionId)}`)
@@ -48,6 +53,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No payment providers are available for this region" }, { status: 400 })
     }
 
+    // Taga kollektsioon (idempotentne: sama cart_id → sama kollektsioon).
     const collectionRes = await medusaProxy("/store/payment-collections", {
       method: "POST",
       body: JSON.stringify({ cart_id }),
@@ -63,26 +69,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Failed to create payment collection" }, { status: 500 })
     }
 
-    const sessionRes = await medusaProxy(`/store/payment-collections/${paymentCollection.id}/payment-sessions`, {
+    // VÄRSKE makse-sessioon backend-route kaudu (kustuta vana + loo uus). Põhjus:
+    // taastatud korvil on juba eelmise katse sessioon → store API `POST .../payment-sessions`
+    // kukuks 400 "already exists" (→ "Makset EI algatatud"). Backend-route garanteerib
+    // värske kehtiva Montonio URL-i, ei sõltu vana sessiooni olekust. (2026-12-12 fix.)
+    const refreshRes = await medusaProxy(`/store/carts/${cart_id}/payment-refresh`, {
       method: "POST",
       body: JSON.stringify({ provider_id: providerId }),
     })
-    if (!sessionRes.ok) {
-      const error = await sessionRes.json()
-      return NextResponse.json(error, { status: sessionRes.status })
+    if (!refreshRes.ok) {
+      const error = await refreshRes.json()
+      return NextResponse.json(error, { status: refreshRes.status })
     }
 
-    const sessionData = await sessionRes.json()
+    const refreshData = await refreshRes.json()
+    if (refreshData.completed) {
+      return NextResponse.json({ completed: true }, { status: 200 })
+    }
 
-    // Redirect-provideritele (Montonio pangalink/kaart): session.data sisaldab
-    // paymentUrl'i (initiatePayment). Storefront suunab brauseri sinna ja
-    // EI complete'i ostukorvi enne kui makse on autoriseeritud (webhook → tagasi-leht).
-    const sessions = sessionData.payment_collection?.payment_sessions || []
-    const active = sessions.find((s: { provider_id?: string }) => s.provider_id === providerId) || sessions[0]
-    const redirectUrl = active?.data?.paymentUrl || active?.data?.payment_url || null
-
+    // Redirect-provideritele (Montonio pangalink/kaart): backend tagastab värske paymentUrl'i.
+    // Storefront suunab brauseri sinna ja EI complete'i ostukorvi enne kui makse on
+    // autoriseeritud (webhook → tagasi-leht).
     return NextResponse.json(
-      { ...sessionData, provider_id: providerId, redirect_url: redirectUrl },
+      { provider_id: providerId, redirect_url: refreshData.redirect_url ?? null },
       { status: 200 }
     )
   } catch {
