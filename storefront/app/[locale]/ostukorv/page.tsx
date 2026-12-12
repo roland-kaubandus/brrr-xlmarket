@@ -5,6 +5,7 @@ import Link from "@/components/SafeLink"
 import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
+import { getProductTitle } from "@/lib/meilisearch"
 import { categoryPath } from "@/lib/i18n"
 import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, Truck, Clock } from "lucide-react"
 import posthog from "posthog-js"
@@ -24,6 +25,10 @@ type CartItem = {
   product_handle: string | null
   product_title: string | null
   variant_id: string | null
+  // Meili-rikastatud lokaliseeritud nimed (/api/cart GET lisab). title_et puudu → EN-fallback.
+  title_et?: string | null
+  title_en_clean?: string | null
+  title_en?: string | null
 }
 
 type Cart = {
@@ -208,7 +213,7 @@ export default function CartPage() {
                   <div className="flex items-center gap-1.5">
                     <Truck size={14} strokeWidth={1.5} className="text-[#0b7d79] shrink-0" />
                     <span className="text-[13px] text-[#64748B]">
-                      {locale === "et" ? "Lisa veel " : "Add "}<strong className="text-[#0b7d79]">{formatPrice(toFreeShipping, cart?.currency_code ?? "EUR")}</strong>{locale === "et" ? " tasuta tarneks" : " more for free shipping"}
+                      {locale === "et" ? "Lisa veel " : "Add "}<strong className="text-[#0b7d79]">{formatPrice(toFreeShipping, cart?.currency_code ?? "EUR", locale)}</strong>{locale === "et" ? " tasuta tarneks" : " more for free shipping"}
                     </span>
                   </div>
                   <div className="h-1 bg-[#E2E8F0] rounded-full overflow-hidden">
@@ -262,7 +267,7 @@ export default function CartPage() {
                       <div className="min-w-0">
                         <Link href={`/${locale}/toode/${item.product_handle ?? ""}`} className="min-w-0">
                           <p className="text-[13px] font-medium text-[#1a1a2e] hover:text-[#0b7d79] line-clamp-2 leading-[1.4] transition-colors">
-                            {item.product_title ?? item.title}
+                            {getProductTitle(item, locale) || item.product_title || item.title}
                           </p>
                         </Link>
                         {item.product_handle && (
@@ -282,7 +287,7 @@ export default function CartPage() {
                     {/* Unit price */}
                     <div className="text-center">
                       <span className="text-[14px] font-semibold text-[#1a1a2e]">
-                        {cart && formatPrice(item.unit_price, cart.currency_code)}
+                        {cart && formatPrice(item.unit_price, cart.currency_code, locale)}
                       </span>
                     </div>
 
@@ -314,7 +319,7 @@ export default function CartPage() {
                     {/* Line total */}
                     <div className="text-right">
                       <span className="text-[15px] font-bold text-[#1a1a2e]">
-                        {cart && formatPrice(item.total, cart.currency_code)}
+                        {cart && formatPrice(item.total, cart.currency_code, locale)}
                       </span>
                     </div>
 
@@ -349,11 +354,11 @@ export default function CartPage() {
                     <div className="flex-1 min-w-0">
                       <Link href={`/${locale}/toode/${item.product_handle ?? ""}`}>
                         <p className="text-[13px] font-medium text-[#1a1a2e] hover:text-[#0b7d79] line-clamp-2 leading-[1.4] mb-1 transition-colors">
-                          {item.product_title ?? item.title}
+                          {getProductTitle(item, locale) || item.product_title || item.title}
                         </p>
                       </Link>
                       <p className="text-[15px] font-bold text-[#0b7d79] mb-2.5">
-                        {cart && formatPrice(item.total, cart.currency_code)}
+                        {cart && formatPrice(item.total, cart.currency_code, locale)}
                       </p>
                       <div className="flex items-center justify-between">
                         <div className="inline-flex items-center border border-[#E2E8F0] rounded-lg overflow-hidden">
@@ -423,7 +428,7 @@ export default function CartPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Vahesumma" : "Subtotal"}</span>
                       <span className="text-[13px] text-[#1a1a2e]">
-                        {formatPrice(cart.subtotal ?? cart.item_total, cart.currency_code)}
+                        {formatPrice(cart.subtotal ?? cart.item_total, cart.currency_code, locale)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -436,7 +441,7 @@ export default function CartPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Käibemaks (24%)" : "VAT (24%)"}</span>
                         <span className="text-[13px] text-[#1a1a2e]">
-                          {formatPrice(cart.tax_total, cart.currency_code)}
+                          {formatPrice(cart.tax_total, cart.currency_code, locale)}
                         </span>
                       </div>
                     )}
@@ -446,7 +451,7 @@ export default function CartPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-[15px] font-semibold text-[#1a1a2e]">{locale === "et" ? "Kokku" : "Total"}</span>
                       <span className="text-xl font-bold text-[#0b7d79]">
-                        {formatPrice(cart.total, cart.currency_code)}
+                        {formatPrice(cart.total, cart.currency_code, locale)}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-1">

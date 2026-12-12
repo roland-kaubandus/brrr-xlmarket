@@ -405,6 +405,63 @@ test('S14: TAASTATUD korv (pooleli-korvi meeldetuletus) → kassa → Kinnita �
   expect(gw.status(), 'värske Montonio sandbox-leht peab olema avatav (<400)').toBeLessThan(400)
 })
 
+test('S15: kassa "Tellimuse kokkuvõte" — summad NUMBRID (mitte €NaN), ET-nimed, ET-vorming (regressioon 2026-12-12)', async ({ page, request }) => {
+  // VIGA 2026-12-12 (Tarmo): /et kassa kokkuvõttes €NaN rea-summal, vahesummal, kokku-real
+  // (ühikuhind oli olemas). Juurpõhjus: /api/cart GET küsis `fields=*items,completed_at` —
+  // bare-skalaar `completed_at` lülitas Medusa eksplitsiit-valiku režiimi → KÕIK arvutatud
+  // virtuaalsed total'id (total/subtotal/tax_total/item.total) KADUSID → formatPrice(undefined)=€NaN.
+  // Parandus: `+completed_at` (prefiks LISAB vaikeväljadele). Lisaks: tootenimed title_et (EN asemel)
+  // + ET-hinnavorming ("1 403,44 €" mitte "€1,403.44").
+
+  const handle = await liveHandle(request)
+
+  // 1) Lisa toode korvi (UI → cart_id localStorage'i).
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn, 'Lisa-ostukorvi nupp nähtav').toBeVisible({ timeout: 15000 })
+  const [addResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  expect(addResp.status(), 'toode peab korvi lisanduma (200)').toBe(200)
+  const cartId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+
+  // 2) API-LUKK (fields-regressioon): /api/cart GET peab tagastama ARVULISED total'id,
+  //    MITTE undefined. See on €NaN juurpõhjuse otsene lukk (enne renderdust).
+  const cartRes = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
+  expect(cartRes.status(), '/api/cart GET peab vastama 200').toBe(200)
+  const cart = (await cartRes.json())?.cart
+  expect(typeof cart?.total, 'cart.total peab olema arv (mitte undefined → €NaN)').toBe('number')
+  expect(typeof cart?.subtotal, 'cart.subtotal peab olema arv').toBe('number')
+  expect(cart?.total, 'cart.total > 0').toBeGreaterThan(0)
+  const firstItem = (cart?.items || [])[0]
+  expect(typeof firstItem?.total, 'item.total peab olema arv (rea-summa, mitte €NaN)').toBe('number')
+  expect(typeof firstItem?.unit_price, 'item.unit_price peab olema arv').toBe('number')
+
+  // 3) UI-LUKK: ava kassa, oota kokkuvõte-plokk.
+  await page.goto(`${BASE}/et/tellimus`, { waitUntil: 'domcontentloaded' })
+  const summary = page.locator('h2:has-text("Tellimuse kokkuvõte")').locator('..')
+  await expect(summary, 'kokkuvõte-plokk peab renderduma').toBeVisible({ timeout: 15000 })
+  // Oota, kuni total'id on sisse renderdatud (cart fetch valmis).
+  await expect(summary.getByText(/Kokku/).first()).toBeVisible({ timeout: 10000 })
+  const summaryText = await summary.innerText()
+
+  // 3a) KRIITILINE: EI tohi olla "NaN" (ei rea-summal, vahesummal ega kokku-real).
+  expect(summaryText, 'kokkuvõttes EI tohi olla "NaN"').not.toContain('NaN')
+
+  // 3b) ET-VORMING: hind kujul "349,67 €" / "1 403,44 €" (koma kümnend + € SUFIKS).
+  //     EI tohi olla en-IE kuju "€349.67" (€ PREFIKS numbri ees).
+  expect(summaryText, 'ET-vorming: koma-kümnend + € sufiks (nt "349,67 €")').toMatch(/\d,\d{2}\s*€/)
+  expect(summaryText, 'EI tohi olla en-IE kuju "€<number>" (€ numbri ees)').not.toMatch(/€\s*\d/)
+
+  // 3c) ET-NIMI: kui tootel on title_et, peab kokkuvõttes kuvama ET-nime (mitte toore EN-i).
+  //     Tingimuslik — osa tooteid pole veel tõlgitud (title_et puudub) → fallback EN (ei kukuta).
+  if (firstItem?.title_et && firstItem.title_et !== firstItem.title) {
+    expect(summaryText, `kokkuvõte peab kuvama ET-nime "${firstItem.title_et}"`).toContain(firstItem.title_et)
+  }
+})
+
 test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, request }) => {
   const handle = await liveHandle(request)
   await page.goto(`${BASE}/en/toode/${handle}`, { waitUntil: 'domcontentloaded' })
