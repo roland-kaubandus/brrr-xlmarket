@@ -203,6 +203,24 @@ kui taxonomy-v4 SHA sisaldab fix'i.**
 
 ---
 
+## 🛑 HARD RULE #13 — "VALMIS TESTIKS" + IGA DEPLOY → JOOKSUTA KOGU STAGING-SMOKE (mitte ainult uut testi)
+
+> Lisatud 2026-12-12 (Tarmo, pärast €NaN-regressiooni).
+
+**Enne IGA "valmis testiks" ja PÄRAST IGA deploy'd jooksuta KOGU staging-smoke komplekt (S1–S15+), MITTE ainult äsja-muudetud/uut testi.** Raporteeri ALATI: **"smoke X/X roheline"** (täpne arv, nt "smoke 15/15 roheline"). Kui mõni kukub → **EI ole "valmis testiks"** → paranda enne.
+
+**Käsk (täiskomplekt, ilma `-g` filtrita):**
+```bash
+cd /opt/xlmarket-github/storefront && QA_SMOKE_URL=https://staging.xlmarket.ee \
+  npx --no-install playwright test --config=playwright.staging-smoke.config.ts --reporter=list
+```
+
+**Why:** 2026-12-12 €NaN tekkis 15:59 korvi-parandusest (`/api/cart` `fields` muudatus) ja **lõhkus KÕIK korvid** (iga korvi kokkuvõttes €NaN), mitte ainult parandatud juhu. Üksik-testi (ainult uus S15) jooksutus EI OLEKS seda püüdnud — **täiskomplekt (S5/S6/S7/S11/S12/S13/S14 kõik korvi-puutuvad) oleks regressiooni kohe kinni püüdnud.** Ühe tee parandus võib vaikselt lõhkuda jagatud tee (API route, formatPrice, cart-SSoT) → ainult täis-smoke tõestab, et miski muu ei katkenud.
+
+**Jõustus:** "valmis testiks" sõnum ILMA "smoke X/X roheline" reata = reegli rikkumine. Deploy-teate lõpus sama rida (smoke buildi vastu peale redeploy'd).
+
+---
+
 ## Sessioon 2026-05-02 muudatused (hommikune pool)
 
 **Sessioonilogi:** `xlmarket/memory/sessions/2026-05-02-xl.md`
