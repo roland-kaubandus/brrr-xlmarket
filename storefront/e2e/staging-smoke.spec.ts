@@ -483,3 +483,53 @@ test('S10: "Salvesta hiljemaks" nupp on EN-lehel ingliskeelne', async ({ page, r
   await expect(saveBtn, 'EN "Save for later" nupp nähtav').toBeVisible({ timeout: 15000 })
   await expect(saveBtn).toContainText(/Save for later/i)
 })
+
+test('S16: "Osta kohe" LISAB toote + suunab kassasse (regressioon 2026-12-12 — oli pelk /ostukorv link)', async ({ page, request }) => {
+  // VIGA 2026-12-12 (Tarmo): tootelehel "Osta kohe" oli ainult <Link href="/ostukorv"> →
+  // toodet EI lisatud → tühi korv. Parandus: BuyNowButton kutsub add-to-cart SSoT-i
+  // (sama lib/add-to-cart.ts, sama kogus/variant kui "Lisa ostukorvi") → 200 → suunab
+  // OTSE kassasse (/et/tellimus). Viga → näitab viga, EI suuna.
+  test.setTimeout(90000) // UI-raske: toote-nav + add + redirect + kassa-render (staging aeglane)
+
+  const handle = await liveHandle(request)
+
+  // 1) Ava toode, leia "Osta kohe" nupp.
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const buyBtn = page.getByRole('button', { name: /^Osta kohe$/ }).first()
+  await expect(buyBtn, '"Osta kohe" nupp peab olema nähtav').toBeVisible({ timeout: 15000 })
+
+  // 2) Klikk → PEAB lisama toote (POST /api/cart/items 200), MITTE pelk navigatsioon.
+  const [addResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    buyBtn.click(),
+  ])
+  expect(addResp.status(), '"Osta kohe" peab toote korvi lisama (200)').toBe(200)
+
+  // 3) → suunab OTSE kassasse (/et/tellimus), MITTE /ostukorv.
+  await page.waitForURL(/\/et\/tellimus/, { timeout: 15000 })
+  expect(page.url(), '"Osta kohe" peab suunama kassasse (/et/tellimus)').toContain('/et/tellimus')
+
+  // 4) KORVIS ON SEE TOODE: cart_id localStorage'is, /api/cart tagastab just selle handle.
+  const cartId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+  const cartRes = await request.get(`${BASE}/api/cart?cart_id=${encodeURIComponent(cartId as string)}`)
+  expect(cartRes.status(), '/api/cart GET 200').toBe(200)
+  const cart = (await cartRes.json())?.cart
+  const items = cart?.items || []
+  expect(items.length, 'korvis peab olema vähemalt 1 toode (Osta kohe lisas)').toBeGreaterThanOrEqual(1)
+  const bought = items.find((it: { product_handle?: string }) => it.product_handle === handle)
+  expect(bought, `korvis peab olema JUST see toode (handle=${handle})`).toBeTruthy()
+
+  // 5) SUMMA ÕIGE: arvulised total'id (mitte €NaN).
+  expect(typeof cart?.total, 'cart.total peab olema arv (mitte undefined → €NaN)').toBe('number')
+  expect(cart?.total, 'cart.total > 0').toBeGreaterThan(0)
+  expect(typeof bought?.total, 'rea-summa peab olema arv').toBe('number')
+
+  // 6) UI-LUKK: kassa kokkuvõte renderdub, EI "NaN", ET-vorming.
+  const summary = page.locator('h2:has-text("Tellimuse kokkuvõte")').locator('..')
+  await expect(summary, 'kokkuvõte-plokk peab renderduma').toBeVisible({ timeout: 15000 })
+  await expect(summary.getByText(/Kokku/).first()).toBeVisible({ timeout: 10000 })
+  const summaryText = await summary.innerText()
+  expect(summaryText, 'kokkuvõttes EI tohi olla "NaN"').not.toContain('NaN')
+  expect(summaryText, 'ET-vorming: koma-kümnend + € sufiks (nt "349,67 €")').toMatch(/\d,\d{2}\s*€/)
+})
