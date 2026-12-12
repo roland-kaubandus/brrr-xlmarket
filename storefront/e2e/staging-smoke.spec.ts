@@ -261,8 +261,10 @@ test('S12: KEHTIV korv + VIGANE variant (400 invalid_data) → korv SÄILIB (reg
 
 // S13 teeb 3 täis-lehe navigatsiooni + add-to-cart järjest (igaüks kuni 15s button/vastus-wait).
 // Staging'us kokku ~48s → vaikimisi 30s test-timeout on liiga kitsas (toote-loogika on korras,
-// tõestatud 90s-ga). Per-testi timeout 90s — see on AINUS navigatsiooni-raske smoke-test.
-test('S13: 3 toodet järjest + "Jätka ostlemist" vahepeal → korvis 3, reload → ikka 3 (regressioon viga #2)', { timeout: 90000 }, async ({ page, request }) => {
+// tõestatud 90s-ga). Per-testi timeout seatakse `test.setTimeout()` kaudu KEHAS — NB: 3-arg
+// vormi `{ timeout }` ignoreeritakse (details võtab ainult tag/annotation). Ainus nav-raske test.
+test('S13: 3 toodet järjest + "Jätka ostlemist" vahepeal → korvis 3, reload → ikka 3 (regressioon viga #2)', async ({ page, request }) => {
+  test.setTimeout(90000)
   // Viga #2 (2026-12-10): korv tühjenes iga lisamise järel (ainult viimane toode jäi).
   // Lukusta: 3 ERI toodet järjest (nav vahele), korv AKUMULEERUB, cart_id püsib, reload hoiab.
   const handles = await liveHandles(request, 6)
