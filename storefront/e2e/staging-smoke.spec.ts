@@ -451,9 +451,11 @@ test('S15: kassa "Tellimuse kokkuvõte" — summad NUMBRID (mitte €NaN), ET-ni
   expect(summaryText, 'kokkuvõttes EI tohi olla "NaN"').not.toContain('NaN')
 
   // 3b) ET-VORMING: hind kujul "349,67 €" / "1 403,44 €" (koma kümnend + € SUFIKS).
-  //     EI tohi olla en-IE kuju "€349.67" (€ PREFIKS numbri ees).
+  //     EI tohi olla en-IE kuju "€349.67" — en-IE liidab € VAHETULT numbri ette (€\d),
+  //     et-EE paneb € ALATI numbri järele (nbsp eraldab) → €-i järel pole KUNAGI vahetult
+  //     numbrit. (NB: `/€\s*\d/` oleks vale-positiivne — kõrvuti hinnaread annavad "€\n7".)
   expect(summaryText, 'ET-vorming: koma-kümnend + € sufiks (nt "349,67 €")').toMatch(/\d,\d{2}\s*€/)
-  expect(summaryText, 'EI tohi olla en-IE kuju "€<number>" (€ numbri ees)').not.toMatch(/€\s*\d/)
+  expect(summaryText, 'EI tohi olla en-IE kuju "€<number>" (€ vahetult numbri ees)').not.toMatch(/€\d/)
 
   // 3c) ET-NIMI: kui tootel on title_et, peab kokkuvõttes kuvama ET-nime (mitte toore EN-i).
   //     Tingimuslik — osa tooteid pole veel tõlgitud (title_et puudub) → fallback EN (ei kukuta).
