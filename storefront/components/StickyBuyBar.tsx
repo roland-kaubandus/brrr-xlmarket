@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { usePathname } from "next/navigation"
+import { useState, useEffect, useRef } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { ShoppingCart } from "lucide-react"
 import { addToCart } from "@/lib/add-to-cart"
+import posthog from "posthog-js"
 
 type Props = {
   variantId: string
@@ -13,10 +14,14 @@ type Props = {
 
 export default function StickyBuyBar({ variantId, title, price }: Props) {
   const pathname = usePathname()
+  const router = useRouter()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
   const [visible, setVisible] = useState(false)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
+  const [buying, setBuying] = useState(false)
+  const [buyError, setBuyError] = useState(false)
+  const busyRef = useRef(false)
 
   useEffect(() => {
     const handler = () => {
@@ -43,6 +48,30 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
     }
   }
 
+  // "Osta kohe" = add-to-cart SSoT → 200 → OTSE kassasse; VIGA → näita viga, ÄRA suuna.
+  async function handleBuyNow() {
+    if (busyRef.current) return
+    busyRef.current = true
+    setBuying(true)
+    setBuyError(false)
+    try {
+      const result = await addToCart(variantId, 1)
+      if (!result.ok) {
+        setBuyError(true)
+        setTimeout(() => setBuyError(false), 2500)
+        return // ÄRA suuna — korv säilib
+      }
+      posthog.capture("buy_now", { variant_id: variantId, quantity: 1, source: "sticky_bar" })
+      router.push(`/${locale}/tellimus`)
+    } catch {
+      setBuyError(true)
+      setTimeout(() => setBuyError(false), 2500)
+    } finally {
+      setBuying(false)
+      busyRef.current = false
+    }
+  }
+
   if (!visible) return null
 
   return (
@@ -58,10 +87,10 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
             {price}
           </p>
         </div>
-        <div className="flex items-center gap-2.5 ml-auto">
+        <div className="flex items-center gap-2 sm:gap-2.5 ml-auto">
           <a
             href={`/${locale}/ostukorv`}
-            className="px-4 py-2.5 border border-[#0ea5a0] text-[#0b7d79] text-sm font-semibold hover:bg-[#f0fdf9] rounded-lg transition-colors duration-200"
+            className="hidden sm:inline-flex items-center px-4 py-2.5 border border-[#0ea5a0] text-[#0b7d79] text-sm font-semibold hover:bg-[#f0fdf9] rounded-lg transition-colors duration-200 shrink-0"
           >
             {locale === "et" ? "Ostukorv" : "Cart"}
           </a>
@@ -69,12 +98,26 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
             onClick={handleAdd}
             disabled={adding}
             className={
-              "flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-200 disabled:opacity-60 " +
+              "flex items-center gap-2 px-3.5 sm:px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-200 disabled:opacity-60 shrink-0 " +
               (added ? "bg-green-600 text-white" : "bg-[#0ea5a0] text-white hover:bg-[#0b7d79]")
             }
           >
             <ShoppingCart size={16} strokeWidth={1.5} />
-            {added ? (locale === "et" ? "Lisatud!" : "Added!") : adding ? (locale === "et" ? "Lisan..." : "Adding...") : (locale === "et" ? "Lisa ostukorvi" : "Add to Cart")}
+            <span className="whitespace-nowrap">{added ? (locale === "et" ? "Lisatud!" : "Added!") : adding ? (locale === "et" ? "Lisan..." : "Adding...") : (locale === "et" ? "Lisa ostukorvi" : "Add to Cart")}</span>
+          </button>
+          <button
+            onClick={handleBuyNow}
+            disabled={buying}
+            className={
+              "px-4 sm:px-5 py-2.5 text-sm font-bold rounded-lg transition-colors duration-200 disabled:opacity-60 shrink-0 whitespace-nowrap " +
+              (buyError ? "bg-red-600 text-white" : "bg-[#1a1a2e] text-white hover:bg-[#12121f]")
+            }
+          >
+            {buyError
+              ? (locale === "et" ? "Viga — proovi uuesti" : "Error — try again")
+              : buying
+              ? (locale === "et" ? "Suunan kassasse..." : "Going to checkout...")
+              : (locale === "et" ? "Osta kohe" : "Buy Now")}
           </button>
         </div>
       </div>
