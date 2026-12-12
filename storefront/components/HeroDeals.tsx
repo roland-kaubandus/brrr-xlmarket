@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "@/components/SafeLink"
+import { intlLocale } from "@/lib/medusa"
 
 const MEILI_BASE = process.env.NEXT_PUBLIC_MEILI_URL || "/meili"
 const MEILI_URL = `${MEILI_BASE}/indexes/products/search`
@@ -15,8 +16,9 @@ type DealProduct = {
   price: number
 }
 
-function formatPrice(cents: number): string {
-  return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100)
+// Hinnavorming locale-teadlik (SSoT: intlLocale). cents = SENDID (jaga 100-ga).
+function formatPrice(cents: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", useGrouping: "always" }).format(cents / 100)
 }
 
 function DealCard({ product, locale }: { product: DealProduct; locale: string }) {
@@ -41,7 +43,7 @@ function DealCard({ product, locale }: { product: DealProduct; locale: string })
         </div>
         <div className="flex items-baseline gap-2">
           <span className="text-[16px] sm:text-[18px] font-extrabold text-[#12121f]">
-            {formatPrice(product.price)}
+            {formatPrice(product.price, locale)}
           </span>
         </div>
       </div>

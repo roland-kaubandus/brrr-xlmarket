@@ -24,10 +24,14 @@ export default function NavCartButton({ variant = "light" }: { variant?: "light"
     const handler = () => {
       setTimeout(updateCount, 800)
     }
+    // cart:updated = kaardi "Lisa korvi" → uuenda badge KOHE (add-to-cart SSoT on juba
+    // COUNT_KEY bumpinud sünkroonselt), ILMA drawerit avamata.
     window.addEventListener("cart:open", handler)
+    window.addEventListener("cart:updated", updateCount)
     window.addEventListener("storage", updateCount)
     return () => {
       window.removeEventListener("cart:open", handler)
+      window.removeEventListener("cart:updated", updateCount)
       window.removeEventListener("storage", updateCount)
     }
   }, [])

@@ -469,7 +469,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const productTypeL1 = (stringifyScalar(metadata.vevor_product_type) || feedEntry?.productType || "")
       .split(">")[0].trim()
 
-    const priceFormatted = price ? formatPrice(price.calculated_amount, price.currency_code) : ""
+    const priceFormatted = price ? formatPrice(price.calculated_amount, price.currency_code, locale) : ""
 
     // Saadavus SAMAST tõe-allikast mis kategooria-kaart: Meili `in_stock` (feed-juhitud,
     // isOosFromFeed). Enne luges tooteleht Medusa dummy inventory=100 → alati "Laos" + ostunupp,

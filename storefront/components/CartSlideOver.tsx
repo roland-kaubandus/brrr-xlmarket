@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react"
 import Link from "@/components/SafeLink"
 import { X, ShoppingCart, Trash2 } from "lucide-react"
+import { formatPrice } from "@/lib/medusa"
 
 type CartItem = {
   id: string
@@ -21,9 +22,7 @@ type CartData = {
   currency_code: string
 }
 
-function formatPrice(amount: number, currency = "EUR"): string {
-  return new Intl.NumberFormat("en-IE", { style: "currency", currency }).format(amount / 100)
-}
+// Hinnavorming: SSoT lib/medusa.formatPrice (locale-teadlik, jagab 100-ga).
 
 export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
   const [open, setOpen] = useState(false)
@@ -155,7 +154,7 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
                       {item.title}
                     </p>
                     <p className="text-[14px] font-bold text-[#0b7d79]">
-                      {formatPrice(item.unit_price * item.quantity, item.currency_code)}
+                      {formatPrice(item.unit_price * item.quantity, item.currency_code, locale)}
                     </p>
                     <div className="flex items-center gap-2 mt-2">
                       <div className="flex items-center border border-[#E2E8F0] rounded-lg overflow-hidden">
@@ -177,7 +176,7 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
             <div className="flex items-center justify-between mb-4">
               <span className="text-[14px] text-[#64748B]">{locale === "et" ? "Kokku" : "Total"}</span>
               <span className="text-lg font-bold text-[#1a1a2e]">
-                {formatPrice(cart.total, cart.currency_code)}
+                {formatPrice(cart.total, cart.currency_code, locale)}
               </span>
             </div>
             <Link

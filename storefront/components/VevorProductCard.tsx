@@ -7,6 +7,7 @@ import { Product, formatPrice } from "@/lib/medusa"
 import { useCompare } from "./CompareContext"
 import { safeReadJSON, safeWriteJSON } from "@/lib/safe-storage"
 import { getOutletBadges } from "@/lib/outlet-labels"
+import CardBuyButton from "./CardBuyButton"
 
 // TODO: add Stars component back when real ratings are available (see Huly XLM-???)
 // Previously rendered a deterministic hash-based fake rating (3.5–5.0). Removed
@@ -70,7 +71,7 @@ export default function VevorProductCard({ product, locale }: { product: Product
       ? items.filter((i) => i.id !== product.id)
       : [...items, {
           id: product.id, handle: product.handle, title: product.title, thumbnail: product.thumbnail,
-          price: price ? new Intl.NumberFormat("en-IE", { style: "currency", currency: price.currency_code }).format(price.calculated_amount / 100) : ""
+          price: price ? formatPrice(price.calculated_amount, price.currency_code, resolvedLocale) : ""
         }]
     safeWriteJSON(WISHLIST_KEY, next)
     setWishlisted(!exists)
@@ -184,11 +185,11 @@ export default function VevorProductCard({ product, locale }: { product: Product
           {price && (
             <div className="mt-2 md:mt-3 flex items-baseline gap-2 flex-wrap">
               <span className="font-bold text-[16px] sm:text-[17px] md:text-[22px] text-[#1a1a2e]">
-                {formatPrice(price.calculated_amount, price.currency_code)}
+                {formatPrice(price.calculated_amount, price.currency_code, resolvedLocale)}
               </span>
               {discount > 0 && (
                 <span className="text-[11px] sm:text-xs md:text-sm text-[#94A3B8] line-through">
-                  {formatPrice(price.original_amount, price.currency_code)}
+                  {formatPrice(price.original_amount, price.currency_code, resolvedLocale)}
                 </span>
               )}
             </div>
@@ -217,37 +218,44 @@ export default function VevorProductCard({ product, locale }: { product: Product
         </div>
       </Link>
 
-      {/* Compare — bottom right of card, always visible, outside <Link> */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          if (isCompared) {
-            compare.remove(product.id)
-          } else {
-            compare.add({
-              id: product.id,
-              handle: product.handle,
-              title: product.title,
-              thumbnail: product.thumbnail || null,
-              price: price ? formatPrice(price.calculated_amount, price.currency_code) : "",
-              specs: extractCardSpecs(product),
-            })
-          }
-        }}
-        aria-label={isCompared ? "Remove from compare" : "Add to compare"}
-        className={`absolute bottom-3 right-3 z-20 flex items-center gap-1.5 px-3 h-8 rounded-full shadow-sm text-[12px] font-semibold transition-colors ${
-          isCompared
-            ? "bg-[#0ea5a0] text-white hover:bg-[#0b7d79]"
-            : "bg-white hover:bg-[#f0fdf9] text-[#475569] hover:text-[#0b7d79] border border-[#E2E8F0]"
-        }`}
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
-        </svg>
-        <span>{isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}</span>
-      </button>
+      {/* Tegevuste rida — VÄLJASPOOL <Link>'i (väldib pesastatud <a>, kui "Vali" on Link;
+          klikk ei käivita kaardi-navigatsiooni, sest need on Link'i õed, mitte lapsed).
+          Ostunupp vasakul (flex-1), Compare paremal. ostunupp null (läbi müüdud) → Compare üksi paremal. */}
+      <div className="px-3 sm:px-3.5 md:px-5 pb-3 sm:pb-3.5 md:pb-5 flex items-center gap-2">
+        <CardBuyButton product={product} locale={resolvedLocale} className="flex-1" />
+
+        {/* Compare — always visible */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            if (isCompared) {
+              compare.remove(product.id)
+            } else {
+              compare.add({
+                id: product.id,
+                handle: product.handle,
+                title: product.title,
+                thumbnail: product.thumbnail || null,
+                price: price ? formatPrice(price.calculated_amount, price.currency_code, resolvedLocale) : "",
+                specs: extractCardSpecs(product),
+              })
+            }
+          }}
+          aria-label={isCompared ? "Remove from compare" : "Add to compare"}
+          className={`ml-auto shrink-0 flex items-center gap-1.5 px-3 h-10 rounded-lg text-[12px] md:text-[13px] font-semibold transition-colors ${
+            isCompared
+              ? "bg-[#0ea5a0] text-white hover:bg-[#0b7d79]"
+              : "bg-white hover:bg-[#f0fdf9] text-[#475569] hover:text-[#0b7d79] border border-[#E2E8F0]"
+          }`}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span className="hidden sm:inline">{isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}</span>
+        </button>
+      </div>
     </article>
   )
 }

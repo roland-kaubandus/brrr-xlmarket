@@ -1,5 +1,6 @@
 import type { ReactElement } from "react"
 import SafeLink from "@/components/SafeLink"
+import { intlLocale } from "@/lib/medusa"
 
 /**
  * StockBoard — homepage row replacing the previous photo-tile promo grid.
@@ -25,9 +26,10 @@ interface StockBoardProps {
   updatedAt: string
 }
 
-function formatPrice(price: number): string {
+// Hinnavorming locale-teadlik (SSoT: intlLocale), ilma sentideta. price = EUROD.
+function formatPrice(price: number, locale: string): string {
   if (!price) return "—"
-  return `€${price.toLocaleString("en-GB", { maximumFractionDigits: 0 })}`
+  return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" }).format(price)
 }
 
 export default function StockBoard({ locale, rows, updatedAt }: StockBoardProps): ReactElement | null {
@@ -57,7 +59,7 @@ export default function StockBoard({ locale, rows, updatedAt }: StockBoardProps)
           <SafeLink key={row.handle} href={`/${locale}/toode/${row.handle}`} className="stock-board-row">
             <span className="stock-board-cat">{row.catLabel}</span>
             <span className="stock-board-name">{row.name}</span>
-            <span className="stock-board-price">{formatPrice(row.price)}</span>
+            <span className="stock-board-price">{formatPrice(row.price, locale)}</span>
             <span className="stock-board-stock">
               <span className="stock-board-dot" aria-hidden="true" />
               In stock

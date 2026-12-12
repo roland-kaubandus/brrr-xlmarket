@@ -1,6 +1,7 @@
 import type { ReactElement } from "react"
 import SafeLink from "@/components/SafeLink"
 import type { SeasonSpecialData, SeasonItem } from "@/lib/season-special-data"
+import { intlLocale } from "@/lib/medusa"
 
 /**
  * SeasonSpecial — homepage band replacing the previous hero + stock board.
@@ -40,9 +41,11 @@ const EVENTS: Array<{ when: string; name: string }> = [
   { when: "Aug 23–25", name: "Vana Tallinna Laat" },
 ]
 
-function formatPrice(price: number): string {
+// Hinnavorming locale-teadlik (SSoT: intlLocale), ilma sentideta (kompaktne tile).
+// price = EUROD (ei jaga 100-ga). ET "1 234 €", EN "€1,234".
+function formatPrice(price: number, locale: string): string {
   if (!price) return "—"
-  return `€${price.toLocaleString("en-GB", { maximumFractionDigits: 0 })}`
+  return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" }).format(price)
 }
 
 function StarCard({ item, locale, kicker }: { item: SeasonItem; locale: string; kicker: string }): ReactElement {
@@ -56,7 +59,7 @@ function StarCard({ item, locale, kicker }: { item: SeasonItem; locale: string; 
         <h3 className="ss-star-name">{item.shortName}</h3>
         <p className="ss-star-caption">{item.caption}</p>
         <div className="ss-star-foot">
-          <span className="ss-star-price">{formatPrice(item.price)}</span>
+          <span className="ss-star-price">{formatPrice(item.price, locale)}</span>
           <span className="ss-star-cta">See it →</span>
         </div>
       </div>
@@ -74,7 +77,7 @@ function StripItem({ item, locale }: { item: SeasonItem; locale: string }): Reac
         <span className="ss-strip-name">{item.shortName}</span>
         <span className="ss-strip-cap">{item.caption}</span>
       </div>
-      <span className="ss-strip-price">{formatPrice(item.price)}</span>
+      <span className="ss-strip-price">{formatPrice(item.price, locale)}</span>
     </SafeLink>
   )
 }

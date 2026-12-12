@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Send } from "lucide-react"
+import { intlLocale } from "@/lib/medusa"
 
 interface ChatMsg {
   role: "user" | "assistant"
@@ -56,8 +57,9 @@ function buildOpener(initialQuery: string): string | null {
   return q
 }
 
-function formatPrice(amount: number): string {
-  return new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(amount)
+// Hinnavorming locale-teadlik (SSoT: intlLocale). amount = EUROD (ei jaga 100-ga).
+function formatPrice(amount: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", useGrouping: "always" }).format(amount)
 }
 
 export default function SearchBarChat({ locale, initialQuery, onClose }: Props) {
@@ -268,7 +270,7 @@ export default function SearchBarChat({ locale, initialQuery, onClose }: Props) 
                     )}
                   </div>
                   <span className="text-[13px] font-semibold text-[#1a1a2e] whitespace-nowrap">
-                    {formatPrice(p.price)}
+                    {formatPrice(p.price, locale)}
                   </span>
                 </Link>
               </li>

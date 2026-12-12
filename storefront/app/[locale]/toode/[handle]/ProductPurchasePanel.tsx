@@ -95,12 +95,12 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
           <div className="h-px bg-[#E2E8F0] mb-4" />
           <div className="flex flex-wrap items-baseline gap-3 mb-1">
             <p className="text-[32px] font-bold text-[#1a1a2e] tracking-tight leading-tight">
-              {formatPrice(price.calculated_amount, price.currency_code)}
+              {formatPrice(price.calculated_amount, price.currency_code, locale)}
             </p>
             {price.original_amount > price.calculated_amount && (
               <>
                 <span className="text-base text-[#64748B] line-through">
-                  {formatPrice(price.original_amount, price.currency_code)}
+                  {formatPrice(price.original_amount, price.currency_code, locale)}
                 </span>
                 <span className="bg-[#DC2626] text-white text-xs font-bold px-2 py-0.5 rounded">
                   -{Math.round((1 - price.calculated_amount / price.original_amount) * 100)}%
@@ -189,7 +189,7 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
         <StickyBuyBar
           variantId={selectedVariant.id}
           title={title}
-          price={formatPrice(price.calculated_amount, price.currency_code)}
+          price={formatPrice(price.calculated_amount, price.currency_code, locale)}
         />
       )}
     </>

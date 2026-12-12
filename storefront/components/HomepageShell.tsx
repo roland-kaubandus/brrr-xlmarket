@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useMemo } from "react"
 import SafeLink from "@/components/SafeLink"
 import { categoryPath, branchPath, categoryName, type Locale } from "@/lib/i18n"
+import { intlLocale } from "@/lib/medusa"
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { CONCEPT_CATEGORY_IMAGES } from "@/lib/concept-banners"
 import type { HomepageL1Node } from "@/lib/menu-data"
@@ -301,7 +302,9 @@ export default function HomepageShell({ locale, l1Nodes, slides, promos, navShor
 
   function formatPrice(price?: number): string {
     if (!price) return ""
-    return `\u20AC${(price / 100).toFixed(0)}`
+    // Locale-teadlik (SSoT: intlLocale), ilma sentideta. price = SENDID (jaga 100-ga).
+    // ET "1 234 \u20AC", EN "\u20AC1,234".
+    return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" }).format(price / 100)
   }
 
   return (
