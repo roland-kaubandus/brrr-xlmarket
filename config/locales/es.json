@@ -1,0 +1,33 @@
+{
+  "locale": "es",
+  "label": "Español",
+  "_note": "TEST-PROFIIL (HARD RULE #14 §4) — tõestab, et uue keele lisamine on AINULT fail, mitte kood. Tahtlikult ET-st erinev (punkt-tuhandeline vs ET tühik) → tõestab, et vorming tuleb profiilist. EI lisata poodi ilma tõlgeteta.",
+  "intlLocale": "es-ES",
+  "number": {
+    "decimal": ",",
+    "thousands": "."
+  },
+  "currency": {
+    "code": "EUR",
+    "position": "after",
+    "spaceBeforeSymbol": true
+  },
+  "units": {
+    "mm": "mm",
+    "cm": "cm",
+    "m": "m",
+    "km": "km",
+    "kg": "kg",
+    "g": "g",
+    "l": "l",
+    "ml": "ml",
+    "celsius": "°C",
+    "watt": "W"
+  },
+  "unitExceptionWords": {
+    "neumático/llanta": ["neumático", "llanta", "rueda", "separador de rueda", "adaptador de rueda", "patrón de pernos"],
+    "tv/pantalla": ["tv", "televisor", "pantalla", "monitor", "proyector"],
+    "tubo/rosca": ["tubo", "rosca", "racor", "boquilla", "válvula", "brida", "npt", "bsp"],
+    "bicicleta": ["bicicleta", "bici", "ciclista", "cuadro de bici", "cadena de bici", "bici estática"]
+  }
+}

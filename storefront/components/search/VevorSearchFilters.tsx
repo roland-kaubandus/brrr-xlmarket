@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react"
 import type { QuickFilter } from "@/lib/quick-filters"
 import type { FilterGroup } from "@/lib/filter-groups"
 import { parseActiveFilters, serializeActiveFilters } from "@/lib/filter-groups"
+import { intlLocaleOf } from "@/lib/locale-profile"
 
 type Props = {
   totalHits: number
@@ -443,8 +444,8 @@ export default function VevorSearchFilters({
                 className="w-full py-3 bg-[#0ea5a0] text-white text-sm font-bold rounded-xl hover:bg-[#0b7d79] transition-colors duration-200"
               >
                 {locale === "et"
-                  ? `Näita tulemusi (${totalHits.toLocaleString("en-GB")})`
-                  : `Show results (${totalHits.toLocaleString("en-GB")})`}
+                  ? `Näita tulemusi (${totalHits.toLocaleString(intlLocaleOf(locale))})`
+                  : `Show results (${totalHits.toLocaleString(intlLocaleOf(locale))})`}
               </button>
             </div>
           </div>
