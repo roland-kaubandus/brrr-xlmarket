@@ -164,7 +164,7 @@ for (const r of rows) {
 
   let tChanged = null, dChanged = null, sTouched = []
   if (WANT.has("title_et") && prod.title_et) {
-    const rt = transformField(prod.title_et, { source, isException: null })
+    const rt = transformField(prod.title_et, { source, isException: null, roundTitle: true })
     if (rt.skip) { stat.title_et.gate++; if (gateSamples.length < SAMPLES) gateSamples.push({ handle: r.handle, field: "title_et", off: rt.offenders, txt: prod.title_et }) }
     else if (rt.changed) {
       changed.title_et.push({ id: r.id, handle: r.handle, old: prod.title_et, new: rt.out })

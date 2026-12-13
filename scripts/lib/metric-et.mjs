@@ -145,13 +145,44 @@ export function localizeEt(text) {
   return out;
 }
 
+// ─────────────── FAAS 5: PEALKIRJA-ÜMARDUS + IMPERIAAL-STRIP (title_et-ONLY) ───────────────
+// Tarmo TASK 4: pealkirjas ümar arv + imperiaal-sulg VÄLJA. TÄPNE+imperiaal jääb SPETSIDESSE
+// (specid/kirjeldus puutumata) → EN-master jagatud roundMet PUUTUMATA (ümardus ainult kuva-pealkirjas).
+//   1) ümardus-delta on kirurgiline: cm on juba õige (roundMet ≥100→täisarv, <100→1 koht);
+//      AINUS muutus = m ∈ [1,10) → 1 koht (nt "2,44 m"→"2,4 m"). Fail-closed: klass ei muutu (jääb ≥1 m).
+//   2) imperiaal-sulg (nt "(8 ft)", "(18\")", "(8\" x 8\")") eemaldatakse pealkirjast.
+//   Kümnendmärk = DECIMAL (profiilist). Rakendub ka JUBA-teisendatud pealkirjale ("2,44 m (8 ft)").
+const _IMP_PAREN_INNER = /["″]|\b(?:ft|feet|foot|in|inch|inches|lbs?|pounds?|gal|gallons?)\b|°F/i;
+const _MET_PAREN_INNER = /\b(?:mm|cm|m|kg|g|ml|L|W|kW|V|A|°C)\b|m²|m³/i;
+export function roundStripTitle(t) {
+  let s = String(t);
+  const decEsc = DECIMAL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // 1) ümardus: m ∈ [1,10) → MAX 1 koht. "m" PEAB olema eraldiseisev ühik (mitte sõna algus nagu
+  //    "mündisahtel"/"mängu" — eesti ä/ü/õ pole \w → vale \b). Lookahead: m järel pole tähte/²/³.
+  const mRe = new RegExp(`(\\d[\\d${decEsc}]*)\\s*m(?![\\p{L}²³])`, "gu");
+  s = s.replace(mRe, (full, num) => {
+    const v = parseFloat(num.replace(DECIMAL, "."));
+    if (!isFinite(v) || v < 1 || v >= 10) return full;      // ainult [1,10)
+    const r = Math.round(v * 10) / 10;
+    if (r < 1) return full;                                 // fail-closed: klass peab jääma ≥1 m
+    // ei lisa ,0 täisarvule (6 m → 6 m, MITTE 6,0 m); vähenda ainult liigsed kümnendkohad
+    const str = (Number.isInteger(r) ? String(r) : r.toFixed(1)).replace(".", DECIMAL);
+    return full.replace(num, str);
+  });
+  // 2) imperiaal-sulg VÄLJA: ( ... ) mis sisaldab imperiaali JA MITTE meetrilist
+  s = s.replace(/\s*\(([^()]*)\)/g, (full, inner) =>
+    _IMP_PAREN_INNER.test(inner) && !_MET_PAREN_INNER.test(inner) ? "" : full
+  );
+  return s.replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+}
+
 // ─────────────────────────── TÄIS-TRANSFORM ühe välja kohta ───────────────────────────
 /**
  * transformField(text, {source, isException}) → { out, changed, skip, reason, offenders }
  *   source = allikas-korpus (specid .d + orig title_et/desc_et) srcConflictGate jaoks.
  *   isException = kui toode on juba erand-tasandil märgitud → skip ilma teisenduseta.
  */
-export function transformField(text, { source = "", isException = null } = {}) {
+export function transformField(text, { source = "", isException = null, roundTitle = false } = {}) {
   const orig = String(text ?? "");
   if (!orig.trim()) return { out: orig, changed: false, skip: false, reason: "tühi", offenders: [] };
   if (isException) return { out: orig, changed: false, skip: true, reason: `erand:${isException}`, offenders: [] };
@@ -179,7 +210,15 @@ export function transformField(text, { source = "", isException = null } = {}) {
   // SKOOP-VÄRAV: lokaliseeri AINULT kui tegelik imperiaal-teisendus/pööre toimus.
   // Muidu pelk-meetriline väli (nt "30.5 cm", imperiaali POLE) muutuks ainult koma pärast —
   // see on GO-skoobist (imperiaal→meetriline) VÄLJAS. Dot→koma mass-fix = eraldi otsus.
-  if (conv === normed) return { out: orig, changed: false, skip: false, reason: "no-op", offenders: [] };
+  if (conv === normed) {
+    // Pole uut imperiaal-teisendust. AGA juba-teisendatud pealkiri ("2,44 m (8 ft)") vajab
+    // Faas 5 ümardust + imperiaal-strippi (varasem backfill-värav kehtis juba täpsel kujul).
+    if (roundTitle) {
+      const rt = roundStripTitle(orig);
+      if (rt && rt !== orig) return { out: rt, changed: true, skip: false, reason: "round-strip", offenders: [] };
+    }
+    return { out: orig, changed: false, skip: false, reason: "no-op", offenders: [] };
+  }
 
   let t = localizeEt(conv);         // koma-kümnend + token-korrastus (kogu väljal → järjepidevus)
   t = unmask(t, masks);             // foto-mõõdud tagasi (ORIGINAAL täpselt)
@@ -193,6 +232,14 @@ export function transformField(text, { source = "", isException = null } = {}) {
     ...srcConflictGate(clean, source).offenders,             // arvutatud meetriline vs allika-spets
   ];
   if (off.length) return { out: orig, changed: false, skip: true, reason: "värav", offenders: off.slice(0, 6) };
+
+  // FAAS 5 (title-only): pärast väravat — ümardus + imperiaal-strip. Gate kontrollis TÄPSET kuju
+  // (tagasiarvutus imperiaalist); pealkiri KUVAB ümara + strippiga. Specid/kirjeldus jäävad täpseks.
+  if (roundTitle) {
+    const rt = roundStripTitle(t);
+    if (rt && rt !== t) t = rt;
+  }
+  if (t === orig) return { out: orig, changed: false, skip: false, reason: "no-op", offenders: [] };
 
   return { out: t, changed: true, skip: false, reason: "ok", offenders: [] };
 }
