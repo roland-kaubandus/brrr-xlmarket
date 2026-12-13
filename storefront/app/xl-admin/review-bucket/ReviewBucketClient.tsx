@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { intlLocale } from "@/lib/medusa"
 
 // ── tüübid (peegeldab backend /admin/review-bucket vastust) ──────────
 
@@ -522,7 +523,7 @@ export default function ReviewBucketClient({ data }: { data: ReviewBucketData })
               {data.recent_decisions.map((d) => (
                 <tr key={d.id} className="border-b border-[#F1F5F9]">
                   <td className="py-1 pr-2 font-mono">{d.id}</td>
-                  <td className="py-1 pr-2 text-[#64748B]">{new Date(d.created_at).toLocaleString("et-EE")}</td>
+                  <td className="py-1 pr-2 text-[#64748B]">{new Date(d.created_at).toLocaleString(intlLocale("et"))}</td>
                   <td className="py-1 pr-2">{d.action}</td>
                   <td className="py-1 pr-2">{d.concept_key || "—"}</td>
                   <td className="py-1 pr-2 font-mono" title={d.target_handle || d.new_l3_name || ""}>

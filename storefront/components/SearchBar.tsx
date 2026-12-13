@@ -336,7 +336,7 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
                 activeIdx === results.hits.length ? "bg-[#f0fdf9]" : ""
               }`}
             >
-              View all results ({results.totalHits.toLocaleString("en-IE")}) &rarr;
+              View all results ({results.totalHits.toLocaleString(intlLocale(locale))}) &rarr;
             </button>
           )}
         </div>

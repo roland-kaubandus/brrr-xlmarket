@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { intlLocaleOf } from "@/lib/locale-profile"
 
 const MEDUSA_URL = process.env.NEXT_PUBLIC_MEDUSA_URL!
 const API_KEY = process.env.NEXT_PUBLIC_MEDUSA_KEY!
@@ -324,12 +325,15 @@ export async function getCmsContent(): Promise<CmsContent> {
 // --- Helpers ---
 
 /**
- * BCP-47 number-format tag. ET → "et-EE" ("1 403,44 €" — tühik tuhandeline,
- * koma kümnend, € lõpus). EN / määramata → "en-IE" ("€1,403.44").
- * Vaikimisi (ilma argumendita) jääb en-IE → senised kutsujad ei muutu.
+ * BCP-47 number-format tag — SSoT locale-profiilist (config/locales/<locale>.json).
+ * ET → "et-EE" ("1 403,44 €"), EN / määramata → "en-IE" ("€1,403.44").
+ * Delegeerib `intlLocaleOf`-ile (HARD RULE #14 §1): uus keel = uus profiil-fail, 0 koodi.
+ * Vaikimisi (ilma argumendita) → "en" profiil (en-IE) → senised kutsujad ei muutu.
  */
 export function intlLocale(locale?: string): string {
-  return locale === "et" ? "et-EE" : "en-IE"
+  // Käitumis-säiliv: ilma locale'ita → "en" profiil (en-IE), nagu vana ternaar.
+  // (defaultLocale on 'et', AGA hinna-helperi ajalooline vaikeväärtus = EN-vorming.)
+  return intlLocaleOf(locale || "en")
 }
 
 export function formatPrice(amount: number, currency = "EUR", locale?: string): string {
