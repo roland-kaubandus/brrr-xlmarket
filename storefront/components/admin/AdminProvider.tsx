@@ -24,7 +24,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     fetch("/api/admin-session/whoami", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!cancelled && d?.ok && typeof d.email === "string") setEmail(d.email)
+        if (!cancelled && d?.admin && typeof d.email === "string") setEmail(d.email)
       })
       .catch(() => {})
     return () => {
