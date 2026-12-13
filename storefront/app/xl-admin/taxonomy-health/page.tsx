@@ -13,6 +13,7 @@ import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 import { promisify } from "node:util"
+import { intlLocale } from "@/lib/medusa"
 
 const execFileAsync = promisify(execFile)
 
@@ -102,7 +103,7 @@ export default async function TaxonomyHealthPage() {
     <div>
       <h1 className="text-2xl font-bold mb-2">Taxonomy Health</h1>
       <p className="text-sm text-[#64748B] mb-6">
-        Generated at {new Date(generated_at).toLocaleString("en-IE")}
+        Generated at {new Date(generated_at).toLocaleString(intlLocale("et"))}
       </p>
 
       <div className={`rounded-lg border p-4 mb-8 ${overallBg}`}>

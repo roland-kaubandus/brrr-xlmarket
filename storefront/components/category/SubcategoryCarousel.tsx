@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback, useState, type ReactElement } from "rea
 import Link from "next/link"
 import CategoryThumb from "@/components/CategoryThumb"
 import { categoryPath, categoryName, type Locale } from "@/lib/i18n"
+import { intlLocale } from "@/lib/medusa"
 import type { ChildWithCount } from "@/lib/category-tree"
 
 interface SubcategoryCarouselProps {
@@ -203,11 +204,11 @@ export default function SubcategoryCarousel({
                 {childName}
               </span>
               <span className="text-[11px] tabular-nums text-[#94A3B8]">
-                {child.count.toLocaleString("en-GB")}{" "}
+                {child.count.toLocaleString(intlLocale(locale))}{" "}
                 {locale === "et" ? "toodet" : "products"}
                 {child.soldOutCount > 0 && (
                   <span className="text-[#B45309]">
-                    {" "}({child.soldOutCount.toLocaleString("en-GB")}{" "}
+                    {" "}({child.soldOutCount.toLocaleString(intlLocale(locale))}{" "}
                     {locale === "et" ? "väljamüüdud" : "sold out"})
                   </span>
                 )}

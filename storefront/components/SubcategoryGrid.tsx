@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "@/components/SafeLink"
+import { intlLocale } from "@/lib/medusa"
 
 type Subcategory = {
   id: string
@@ -16,6 +17,7 @@ type Props = {
   basePath: string
   queryParams: Record<string, string>
   initialLimit?: number
+  locale: string
 }
 
 function buildCatUrl(basePath: string, queryParams: Record<string, string>, catHandle: string) {
@@ -34,6 +36,7 @@ export default function SubcategoryGrid({
   basePath,
   queryParams,
   initialLimit = 8,
+  locale,
 }: Props) {
   const [expanded, setExpanded] = useState(false)
   const visible = expanded ? subcategories : subcategories.slice(0, initialLimit)
@@ -43,7 +46,7 @@ export default function SubcategoryGrid({
   return (
     <div className="mb-8">
       <h2 className="font-[family-name:var(--font-dm-sans)] font-[700] text-xl tracking-tight mb-5">
-        Product Groups
+        {locale === "et" ? "Tootegrupid" : "Product Groups"}
       </h2>
       <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
         {visible.map((sub) => {
@@ -85,7 +88,7 @@ export default function SubcategoryGrid({
                 {sub.name}
               </span>
               <span className="mt-1.5 text-[10px] text-muted">
-                {sub.count.toLocaleString("en-US")} products
+                {sub.count.toLocaleString(intlLocale(locale))} {locale === "et" ? "toodet" : "products"}
               </span>
             </Link>
           )

@@ -211,6 +211,7 @@ export default async function BranchLandingPage({ params, searchParams }: Props)
             {subcategories.length > 0 && (
               <SubcategoryGrid
                 subcategories={subcategories.map((s) => ({ id: s.id, name: s.name, handle: s.handle, count: s.count }))}
+                locale={locale}
                 selectedHandle={selectedSubcategory?.handle || null}
                 basePath={branchBasePath}
                 queryParams={{
