@@ -21,16 +21,29 @@
  *   → metricOffenders (tagasiarvutus) + srcConflictGate (allikas) → fail → skip + offenders
  */
 import { addMetric, metricOffenders, srcConflictGate } from "./en-master-clean.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+// ─────────────────────────── LOCALE-PROFIIL SSoT (HARD RULE #14 §2) ───────────────────────────
+// Erandsõnad + kümnendmärk tulevad locale-profiilist (config/locales/<locale>.json), MITTE kõvakoodist.
+// Uus keel = uus profiil-fail, 0 koodimuudatust. Host-skript loeb SSoT-i otse (repo-juur).
+const METRIC_LOCALE = process.env.METRIC_ET_LOCALE || "et";
+function loadLocaleProfile(locale) {
+  const here = dirname(fileURLToPath(import.meta.url)); // scripts/lib
+  const p = resolve(here, "..", "..", "config", "locales", `${locale}.json`);
+  return JSON.parse(readFileSync(p, "utf8"));
+}
+const PROFILE = loadLocaleProfile(METRIC_LOCALE);
+const DECIMAL = (PROFILE.number && PROFILE.number.decimal) || ",";
 
 // ─────────────────────────── ERANDID (toll Eestis standard → SKIP) ───────────────────────────
 // Kategooria-nime JA pealkirja/kirjelduse märksõna (velotrenažöör ei ole alati puhtas kategoorias).
 // TÜVED (eesti käänded) — ainult juhtiv \b, EI lõpu-\b (muidu "keermega"/"rehvid"/"ekraaniga" jääks püüdmata).
-const EXC_KEYWORD = [
-  ["rehv/velg", /\b(rehv|velg|velje|rattavahetük|rattadistants|rattaadapter|veljeadapter|poldimuster|poldijaotus)/i],
-  ["teler/ekraan", /\b(teler|ekraan|monitor|kuvar|projektor)/i],
-  ["toru/keere", /\b(toru|keere|keerme|liitmik|nippel|niple|ventiil|fitting|äärik|npt|bsp)/i],
-  ["jalgratas/velotrenažöör", /\b(jalgratt|ratturi|rattaraam|rattakett|rattarehv|velotrenažöör|velotrenaž|spinningrat)/i],
-];
+// Sõnad tulevad profiilist (unitExceptionWords) — regex ehitatakse samast sõnaloendist (juhtiv \b, /i).
+const EXC_KEYWORD = Object.entries(PROFILE.unitExceptionWords || {}).map(
+  ([name, words]) => [name, new RegExp("\\b(" + words.join("|") + ")", "i")]
+);
 /** Kas toode on erand (toll = standard-spetsifikatsioon) → kogu toode SKIP. Vaatab kat-nimed + title + desc. */
 export function excProduct({ title_et = "", description_et = "", cats = [] } = {}) {
   const hay = [(cats || []).join(" "), title_et, description_et].join("  ");
@@ -124,7 +137,7 @@ export function localizeEt(text) {
     const c = out[i];
     if (c === "(") depth++;
     else if (c === ")") depth = Math.max(0, depth - 1);
-    if (c === "." && depth === 0 && /\d/.test(out[i - 1] || "") && /\d/.test(out[i + 1] || "")) { res += ","; continue; }
+    if (c === "." && depth === 0 && /\d/.test(out[i - 1] || "") && /\d/.test(out[i + 1] || "")) { res += DECIMAL; continue; }
     res += c;
   }
   out = res;
