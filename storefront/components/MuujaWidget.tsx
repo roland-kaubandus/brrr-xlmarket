@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
+import { formatPrice } from "@/lib/medusa"
 
 type Product = {
   id: string
@@ -150,7 +151,7 @@ function MuujaBall({
 
 function ProductCard({ product, locale, noPrice }: { product: Product; locale: string; noPrice: string }) {
   const priceStr = product.price
-    ? (product.price / 100).toFixed(2).replace(".", ",") + " \u20AC"
+    ? formatPrice(product.price, "EUR", locale)
     : noPrice
 
   return (

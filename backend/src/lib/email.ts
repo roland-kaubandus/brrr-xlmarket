@@ -4,6 +4,7 @@ import { notifyTelegram } from "./telegram.js"
 import { computeInvoiceTotals } from "./invoice-totals.js"
 import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } from "./invoice-view.js"
 import type { InvoiceLocale } from "./invoice-view.js"
+import { decimalMark } from "./locale-profile.js"
 
 const SMTP_HOST = process.env.SMTP_HOST || "127.0.0.1"
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || "25", 10)
@@ -142,8 +143,10 @@ function escapeHtml(str: string | undefined | null): string {
     .replace(/'/g, "&#39;")
 }
 
-function formatPrice(amount: number, currency = "EUR"): string {
-  return (amount / 100).toFixed(2).replace(".", ",") + " " + (currency || "EUR").toUpperCase()
+// Kümnendmärk tuleb locale-profiilist (HR14 Faas 3): ET/ES="," · EN="." — EI hardcode.
+// locale vaikimisi "et" (admin-teade = eesti meeskond); kliendi-kirjad annavad resolveLocale(order).
+function formatPrice(amount: number, currency = "EUR", locale: string = "et"): string {
+  return (amount / 100).toFixed(2).replace(".", decimalMark(locale)) + " " + (currency || "EUR").toUpperCase()
 }
 
 // DD.MM.YYYY (Eesti formaat); created_at puudub → tänane (makse kinnitatud = täna).
@@ -304,8 +307,8 @@ export async function sendOrderConfirmation(order: OrderData) {
       <tbody>${itemsHtml}</tbody>
     </table>
     <div style="margin-top: 20px; padding-top: 15px; border-top: 2px solid #e5e7eb; text-align: right;">
-      ${order.shipping_total ? `<p style="margin: 5px 0; color: #6b7280;">${C.shipping}: ${formatPrice(order.shipping_total, order.currency_code)}</p>` : ""}
-      <p style="margin: 5px 0; font-size: 18px; font-weight: 700; color: #111827;">${C.total}: ${formatPrice(order.total, order.currency_code)}</p>
+      ${order.shipping_total ? `<p style="margin: 5px 0; color: #6b7280;">${C.shipping}: ${formatPrice(order.shipping_total, order.currency_code, locale)}</p>` : ""}
+      <p style="margin: 5px 0; font-size: 18px; font-weight: 700; color: #111827;">${C.total}: ${formatPrice(order.total, order.currency_code, locale)}</p>
     </div>
     ${
       order.shipping_address
@@ -408,8 +411,8 @@ export async function renderInvoiceHtml(order: OrderData, orderNum: string | num
       return `<tr>
         <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;color:#374151;">${escapeHtml(itemTitle(it, locale))}</td>
         <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:center;color:#374151;">${it.quantity}</td>
-        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(it.unit_price, it.currency_code || cur)}</td>
-        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(lineGross, it.currency_code || cur)}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(it.unit_price, it.currency_code || cur, locale)}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(lineGross, it.currency_code || cur, locale)}</td>
       </tr>`
     })
     .join("")
@@ -468,17 +471,17 @@ export async function renderInvoiceHtml(order: OrderData, orderNum: string | num
     <td></td>
     <td style="width:300px;">
       <table style="width:100%;border-collapse:collapse;">
-        <tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.subtotal}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.itemsGross, cur)}</td></tr>
-        ${t.shippingGross ? `<tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.shipping}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.shippingGross, cur)}</td></tr>` : ""}
+        <tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.subtotal}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.itemsGross, cur, locale)}</td></tr>
+        ${t.shippingGross ? `<tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.shipping}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.shippingGross, cur, locale)}</td></tr>` : ""}
         <tr><td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:4px;"></td></tr>
-        <tr><td style="padding:3px 0;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;">${L.total}:</td><td style="padding:3px 0 3px 16px;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;white-space:nowrap;">${formatPrice(t.grandTotal, cur)}</td></tr>
+        <tr><td style="padding:3px 0;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;">${L.total}:</td><td style="padding:3px 0 3px 16px;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;white-space:nowrap;">${formatPrice(t.grandTotal, cur, locale)}</td></tr>
         ${
           t.vat
             ? `<tr><td colspan="2" style="padding-top:10px;"></td></tr>
         <tr><td colspan="2" style="padding:0 0 4px;color:#9ca3af;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:right;">${L.vatSummaryTitle}</td></tr>
-        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.netAmount}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.net, cur)}</td></tr>
-        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.vatAmount(t.vatRate)}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.vat, cur)}</td></tr>
-        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.grandTotal}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.grandTotal, cur)}</td></tr>`
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.netAmount}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.net, cur, locale)}</td></tr>
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.vatAmount(t.vatRate)}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.vat, cur, locale)}</td></tr>
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.grandTotal}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(t.grandTotal, cur, locale)}</td></tr>`
             : ""
         }
       </table>
@@ -660,7 +663,7 @@ function renderOrderItems(order: OrderData, locale: InvoiceLocale = "et"): strin
         `<tr>
           <td style="padding: 8px 0; border-bottom: 1px solid #f3f4f6;">${escapeHtml(itemTitle(item, locale))}</td>
           <td style="padding: 8px 0; border-bottom: 1px solid #f3f4f6; text-align: center;">${item.quantity}</td>
-          <td style="padding: 8px 0; border-bottom: 1px solid #f3f4f6; text-align: right;">${formatPrice(item.unit_price * item.quantity, item.currency_code || order.currency_code)}</td>
+          <td style="padding: 8px 0; border-bottom: 1px solid #f3f4f6; text-align: right;">${formatPrice(item.unit_price * item.quantity, item.currency_code || order.currency_code, locale)}</td>
         </tr>`
     )
     .join("")

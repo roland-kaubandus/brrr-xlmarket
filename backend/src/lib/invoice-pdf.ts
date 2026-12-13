@@ -10,6 +10,7 @@ import {
   type InvoiceLocale,
 } from "./invoice-view.js"
 import { getPage } from "../modules/cms/db.js"
+import { decimalMark } from "./locale-profile.js"
 
 // Arve PDF-manus (Tarmo 2026-10-14). Kujundus uuendatud 2026-10-18 (Tarmo #4/#5): päris logo-kuju
 // (bränd-wordmark XL + market), pealkiri ARVE, müüja + ostja plokid kõrvuti, toodete tabel
@@ -66,8 +67,10 @@ function sanitize(s: string | undefined | null): string {
     .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "?")
 }
 
-function fmt(amount: number, currency = "EUR"): string {
-  return (amount / 100).toFixed(2).replace(".", ",") + " " + (currency || "EUR").toUpperCase()
+// Kümnendmärk locale-profiilist (HR14 Faas 3): ET/ES="," · EN="." — EI hardcode.
+// locale vaikimisi "et"; renderInvoice annab resolveLocale(order)/opts.locale.
+function fmt(amount: number, currency = "EUR", locale: string = "et"): string {
+  return (amount / 100).toFixed(2).replace(".", decimalMark(locale)) + " " + (currency || "EUR").toUpperCase()
 }
 
 // DD.MM.YYYY. created_at puudub → tänane (makse kinnitatud = täna).
@@ -234,8 +237,8 @@ export async function renderInvoicePdf(
         doc.fillColor("#374151")
         doc.text(title, COL_PRODUCT_X + 6, cy, { width: COL_PRODUCT_W - 12 })
         doc.text(String(it.quantity), COL_QTY_X, cy, { width: COL_QTY_W, align: "center" })
-        doc.text(fmt(unit, it.currency_code || cur), COL_UNIT_X, cy, { width: COL_UNIT_W, align: "right" })
-        doc.text(fmt(lineGross, it.currency_code || cur), COL_SUM_X, cy, { width: COL_SUM_W - 6, align: "right" })
+        doc.text(fmt(unit, it.currency_code || cur, locale), COL_UNIT_X, cy, { width: COL_UNIT_W, align: "right" })
+        doc.text(fmt(lineGross, it.currency_code || cur, locale), COL_SUM_X, cy, { width: COL_SUM_W - 6, align: "right" })
 
         y += rowH
         doc.moveTo(M, y).lineTo(RIGHT, y).strokeColor(ROWLINE).lineWidth(0.5).stroke()
@@ -258,12 +261,12 @@ export async function renderInvoicePdf(
         y += bold ? 20 : 15
       }
 
-      totalRow(`${L.subtotal}:`, fmt(t.itemsGross, cur))
-      if (t.shippingGross) totalRow(`${L.shipping}:`, fmt(t.shippingGross, cur))
+      totalRow(`${L.subtotal}:`, fmt(t.itemsGross, cur, locale))
+      if (t.shippingGross) totalRow(`${L.shipping}:`, fmt(t.shippingGross, cur, locale))
       y += 2
       doc.moveTo(totalsLabelX, y).lineTo(RIGHT, y).strokeColor(LINE).lineWidth(1).stroke()
       y += 6
-      totalRow(`${L.total}:`, fmt(t.grandTotal, cur), true, INK)
+      totalRow(`${L.total}:`, fmt(t.grandTotal, cur, locale), true, INK)
       // KM-kokkuvõte (KMS § 37: maksustatav väärtus + käibemaksu summa). Read jäävad bruto.
       if (t.vat) {
         y += 8
@@ -274,9 +277,9 @@ export async function renderInvoicePdf(
           characterSpacing: 0.5,
         })
         y += 12
-        totalRow(`${L.netAmount}:`, fmt(t.net, cur))
-        totalRow(`${L.vatAmount(t.vatRate)}:`, fmt(t.vat, cur))
-        totalRow(`${L.grandTotal}:`, fmt(t.grandTotal, cur))
+        totalRow(`${L.netAmount}:`, fmt(t.net, cur, locale))
+        totalRow(`${L.vatAmount(t.vatRate)}:`, fmt(t.vat, cur, locale))
+        totalRow(`${L.grandTotal}:`, fmt(t.grandTotal, cur, locale))
       }
 
       // ---------- JALUS (ettevõtte andmed, CMS global SSoT) ----------
