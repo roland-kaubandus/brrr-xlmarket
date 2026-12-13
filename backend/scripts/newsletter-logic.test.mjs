@@ -25,6 +25,7 @@ import {
   shouldSendCartReminder,
   parseReminderDelaysMin,
   DEFAULT_REMINDER_DELAYS_MIN,
+  evaluateEmailGate,
 } from "../src/modules/newsletter/logic.ts"
 
 let pass = 0
@@ -268,6 +269,40 @@ t("parseReminderDelaysMin: mitte-täisarv/prügi → vaikimisi", () => {
   assert.deepEqual(parseReminderDelaysMin("abc,10"), DEF)
   assert.deepEqual(parseReminderDelaysMin("5,xyz"), DEF)
   assert.deepEqual(parseReminderDelaysMin("NaN,10"), DEF)
+})
+
+// --- evaluateEmailGate (e-posti värava SSoT-otsus; email.ts delegeerib siia) ---
+// REGRESSIOON 2026-12-13: blokeeritud värav → allow=false → sendEmail sent=false → pooleli-korvi
+// job EI suurenda reminder_count'i ("meeldetuletust ei tule" bug: varem loendur kasvas, kiri ei läinud).
+t("gate: disabled=true blokib KÕIK (ka allowlistitud) — kill-switch esimene", () => {
+  assert.deepEqual(
+    evaluateEmailGate({ to: "tarmo@naissaar.eu", disabled: true, allowlist: ["tarmo@naissaar.eu"] }),
+    { allow: false, reason: "email-disabled" }
+  )
+})
+t("gate: allowlist peal + aadress allowlistis → allow (allowlist-pass)", () => {
+  assert.deepEqual(
+    evaluateEmailGate({ to: "tarmo@naissaar.eu", disabled: false, allowlist: ["tarmo@naissaar.eu"] }),
+    { allow: true, reason: "allowlist-pass" }
+  )
+})
+t("gate: allowlist peal + aadress POLE allowlistis → blokk (allowlist-block)", () => {
+  assert.deepEqual(
+    evaluateEmailGate({ to: "klient@example.com", disabled: false, allowlist: ["tarmo@naissaar.eu"] }),
+    { allow: false, reason: "allowlist-block" }
+  )
+})
+t("gate: prod (allowlist tühi, disabled maas) → saada kõigile (send)", () => {
+  assert.deepEqual(
+    evaluateEmailGate({ to: "klient@example.com", disabled: false, allowlist: [] }),
+    { allow: true, reason: "send" }
+  )
+})
+t("gate: aadress case/whitespace-normaliseeritud enne allowlist-võrdlust", () => {
+  assert.equal(
+    evaluateEmailGate({ to: "  TARMO@Naissaar.EU ", disabled: false, allowlist: ["tarmo@naissaar.eu"] }).allow,
+    true
+  )
 })
 
 console.log(`\n${fail === 0 ? "✅" : "🔴"} newsletter-logic: ${pass} õnnestus, ${fail} kukkus`)

@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer"
-import { buildListUnsubscribeHeaders } from "../modules/newsletter/logic.js"
+import { buildListUnsubscribeHeaders, evaluateEmailGate } from "../modules/newsletter/logic.js"
 import { notifyTelegram } from "./telegram.js"
 import { computeInvoiceTotals } from "./invoice-totals.js"
 import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } from "./invoice-view.js"
@@ -48,20 +48,14 @@ const EMAIL_ALLOWLIST = (process.env.EMAIL_ALLOWLIST || "")
 // EMAIL_DISABLED blokib KÕIK (ka allowlisti) ja on esimene, sest tema eksimise hind on ODAV
 // (kiri jääb saatmata, näed kohe); allowlisti eksimine tähendaks kirja PÄRIS kliendile (staging-DB
 // = prod-koopia). Kaks sõltumatut kaitset: jäme (DISABLED) + täpne (allowlist).
+// Delegeerib PUHTALE SSoT-otsusele (logic.ts#evaluateEmailGate) — env loetakse siin (call-ajal
+// EMAIL_DISABLED, laadimis-ajal EMAIL_ALLOWLIST), otsus on testitav ilma SMTP/env-ita.
 function emailGate(to: string): { allow: boolean; reason: string } {
-  const addr = (to || "").trim().toLowerCase()
-  // 1) JÄME eel-värav — kill-switch blokib KÕIK, ka allowlistitud aadressid.
-  if (process.env.EMAIL_DISABLED === "true") {
-    return { allow: false, reason: "email-disabled" }
-  }
-  // 2) Allowlist peal → AINULT allowlist (täpne staging-värav). Muu blokeeritud.
-  if (EMAIL_ALLOWLIST.length > 0) {
-    return EMAIL_ALLOWLIST.includes(addr)
-      ? { allow: true, reason: "allowlist-pass" }
-      : { allow: false, reason: "allowlist-block" }
-  }
-  // 3) Prod: allowlist tühi, kill-switch maas → saada.
-  return { allow: true, reason: "send" }
+  return evaluateEmailGate({
+    to,
+    disabled: process.env.EMAIL_DISABLED === "true",
+    allowlist: EMAIL_ALLOWLIST,
+  })
 }
 
 export interface EmailAttachment {
@@ -81,7 +75,18 @@ interface SendEmailOptions {
   listUnsubscribe?: { url: string; mailto?: string }
 }
 
-export async function sendEmail({ to, subject, html, bcc, attachments, listUnsubscribe }: SendEmailOptions) {
+// sendEmail tagastab, kas PÕHISAAJA (`to`) päriselt SMTP-sse anti (`sent`) või värav blokeeris
+// (`sent=false`). Kutsujad (nt pooleli-korvi meeldetuletus) tohivad "saadetud"-oleku märkida
+// AINULT siis, kui `sent=true` — muidu blokeeritud kiri loetaks ekslikult saadetuks (parandus
+// 2026-12-13: markReminderSent EI tohi suureneda blokeeritud saatmisel; kehtib ka prodis, kui
+// kill-switch (EMAIL_DISABLED) on cutover-/hädaolukorra ajal sees → korv jääb due'ks, saadab kui
+// kill-switch maas). `reason`: send | email-disabled | allowlist-block.
+export interface SendEmailResult {
+  sent: boolean
+  reason: string
+}
+
+export async function sendEmail({ to, subject, html, bcc, attachments, listUnsubscribe }: SendEmailOptions): Promise<SendEmailResult> {
   // SSoT-värav: allowlist (staging) → kill-switch → prod. Iga saaja (to JA bcc) läbib värava
   // SÕLTUMATULT (SSoT). BUG-FIX 2026-11-07: `to` blokk EI tohi kaotada bcc-koopiat —
   // nt staging'us ettevõtte-arve läheb kliendile (blokis) + raamatupidamise bcc-koopiale (lubatud);
@@ -104,7 +109,7 @@ export async function sendEmail({ to, subject, html, bcc, attachments, listUnsub
   // Ükski saaja ei läbinud väravat → mitte midagi ei saadeta (nähtavus logis).
   if (!toAllowed && bccList.length === 0) {
     console.log(`[EMAIL] BLOCKED (kõik saajad väraval blokis) — subject="${subject}"`)
-    return
+    return { sent: false, reason: gate.reason }
   }
   const att = attachments && attachments.length ? ` +${attachments.length} manus` : ""
   const toField = toAllowed ? to : undefined
@@ -122,6 +127,9 @@ export async function sendEmail({ to, subject, html, bcc, attachments, listUnsub
     ...(Object.keys(unsubHeaders).length ? { headers: unsubHeaders } : {}),
     ...(attachments && attachments.length ? { attachments } : {}),
   })
+  // `sent` = kas PÕHISAAJA (`to`) läbis värava. bcc-ainult-saatmine (to blokis) loeb põhisaaja
+  // kättesaamatuks → sent=false (nt meeldetuletuse klient ei saanud, ainult raamatupidamise bcc).
+  return { sent: toAllowed, reason: gate.reason }
 }
 
 function escapeHtml(str: string | undefined | null): string {
@@ -635,7 +643,9 @@ export async function sendAbandonedCartReminder(
     <p style="margin: 0; font-size: 13px; word-break: break-all;"><a href="${safeUnsub}" style="color: #d97706;">${T.unsubBtn}</a></p>
   `)
 
-  await sendEmail({
+  // Tagasta saatmise staatus → job märgib reminder_count'i AINULT kui sent=true (parandus
+  // 2026-12-13: blokeeritud saatmine EI tohi lugeda meeldetuletust saadetuks).
+  return sendEmail({
     to: email,
     subject: T.subject,
     html,

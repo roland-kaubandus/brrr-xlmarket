@@ -39,6 +39,7 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
     const base = storefrontBase()
     const due = await findDueReminders(new Date())
     let sent = 0
+    let blocked = 0
     let suppressed = 0
     let emptied = 0
     const failed: string[] = []
@@ -70,9 +71,19 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
         const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${tok}`
         const reminderNumber = cart.reminder_count + 1 // 1 = esimene (1h), 2 = teine (24h)
 
-        await sendAbandonedCartReminder(cart.email, locale, cartUrl, unsubscribeUrl, oneClickUrl, reminderNumber)
-        await markReminderSent(cart.id)
-        sent++
+        const result = await sendAbandonedCartReminder(
+          cart.email, locale, cartUrl, unsubscribeUrl, oneClickUrl, reminderNumber
+        )
+        if (result.sent) {
+          // Päriselt SMTP-sse antud → suurenda loendur (jõuab 2-ni → findDueReminders ei vali enam).
+          await markReminderSent(cart.id)
+          sent++
+        } else {
+          // Värav blokeeris (EMAIL_DISABLED kill-switch VÕI allowlist) → loendurit EI suurendata,
+          // korv jääb due'ks → proovib järgmisel tiksul uuesti (kill-switch cutover-akna järel maas →
+          // meeldetuletus läheb siis välja, mitte "vaikselt saadetuks märgitud ilma kirjata").
+          blocked++
+        }
       } catch (err) {
         // Üksik kukkumine → skip + jätka (HARD RULE #5 kukkumis-granulaarsus). EI peata kogu job'i.
         failed.push(cart.id)
@@ -84,10 +95,11 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
     const purged = await cleanupAbandonedCarts().catch(() => 0)
 
     if (due.length || purged) {
-      logger.info(
-        `[CART] Meeldetuletused: ${sent} saadetud, ${suppressed} loobunu-vahele, ` +
-          `${emptied} tühi-korv-vahele, ${failed.length} kukkus, ${purged} koristatud ` +
-          `(kokku vaadatud: ${due.length})`
+      // console.log (mitte logger.info) → garanteeritud nähtavus worker-logis, sama tase kui [EMAIL]
+      // (logger.info neelatakse worker'i log-tasemel). Nähtavus = HARD RULE #6.
+      console.log(
+        `[CART] ${due.length} korvi due — saadetud ${sent}, blokeeritud ${blocked}, ` +
+          `loobunu ${suppressed}, tühi-korv ${emptied}, vigu ${failed.length}, koristatud ${purged}`
       )
     }
     // Süsteemne viga: KÕIK partii kukkus (API maas) → Telegram (fail-loud).

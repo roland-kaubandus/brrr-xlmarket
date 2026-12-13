@@ -182,3 +182,30 @@ export function buildListUnsubscribeHeaders(
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
   }
 }
+
+// ── E-posti värav (PUHAS otsus, SSoT) ──────────────────────────────────────
+// email.ts#emailGate delegeerib siia → testitav ilma SMTP/env-ita. Järjekord KRIITILINE:
+//   1) disabled (kill-switch) blokib KÕIK, ka allowlisti — esimene, sest eksimise hind ODAV.
+//   2) allowlist mittetühi → AINULT allowlist (täpne staging-värav), muu blokeeritud.
+//   3) prod (allowlist tühi, kill-switch maas) → saada.
+// `reason`: email-disabled | allowlist-pass | allowlist-block | send.
+export interface EmailGateDecision {
+  allow: boolean
+  reason: "email-disabled" | "allowlist-pass" | "allowlist-block" | "send"
+}
+export function evaluateEmailGate(opts: {
+  to: string
+  disabled: boolean
+  allowlist: string[]
+}): EmailGateDecision {
+  const addr = (opts.to || "").trim().toLowerCase()
+  if (opts.disabled) {
+    return { allow: false, reason: "email-disabled" }
+  }
+  if (opts.allowlist.length > 0) {
+    return opts.allowlist.includes(addr)
+      ? { allow: true, reason: "allowlist-pass" }
+      : { allow: false, reason: "allowlist-block" }
+  }
+  return { allow: true, reason: "send" }
+}
