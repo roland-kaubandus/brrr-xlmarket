@@ -20,10 +20,11 @@ import { dirname, join } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC_DIR = join(ROOT, "config", "locales");
-const TARGETS = [
-  join(ROOT, "storefront", "lib", "locale", "locales.generated.json"),
-  join(ROOT, "backend", "src", "lib", "locales.generated.json"),
-];
+// storefront = .json (Next.js bundler inline'ib JSON-importi). backend = .ts: medusa build on
+// tsc per-fail (EI bundle .json) → .json-import = runtime require(".json") MODULE_NOT_FOUND
+// (0 .json /app/src-s). .ts kompileerub .js-ks → ALATI runtime'is olemas.
+const JSON_TARGET = join(ROOT, "storefront", "lib", "locale", "locales.generated.json");
+const TS_TARGET = join(ROOT, "backend", "src", "lib", "locales.generated.ts");
 const CHECK = process.argv.includes("--check");
 
 // Loe kõik SSoT-profiilid → üks objekt { et:{...}, en:{...}, es:{...} }
@@ -33,10 +34,19 @@ for (const f of readdirSync(SRC_DIR).filter((n) => n.endsWith(".json")).sort()) 
   combined[locale] = JSON.parse(readFileSync(join(SRC_DIR, f), "utf8"));
 }
 const banner = { _generated: "scripts/gen-locale-profiles.mjs — SSoT=config/locales/*.json — ÄRA MUUDA KÄSITSI" };
-const payload = JSON.stringify({ ...banner, ...combined }, null, 2) + "\n";
+const obj = { ...banner, ...combined };
+const jsonPayload = JSON.stringify(obj, null, 2) + "\n";
+const tsPayload =
+  `// ${banner._generated}\n` +
+  `// Backend-koopia (.ts, mitte .json): medusa build = tsc per-fail, EI bundle .json → .ts\n` +
+  `// kompileerub .js-ks ja on alati runtime'is. Loe: backend/src/lib/locale-profile.ts.\n` +
+  `/* eslint-disable */\n` +
+  `const LOCALES = ${JSON.stringify(obj, null, 2)} as const;\n` +
+  `export default LOCALES;\n`;
 
+const TARGETS = [[JSON_TARGET, jsonPayload], [TS_TARGET, tsPayload]];
 let drift = false;
-for (const t of TARGETS) {
+for (const [t, payload] of TARGETS) {
   let cur = null;
   try { cur = readFileSync(t, "utf8"); } catch { /* puudub */ }
   if (CHECK) {

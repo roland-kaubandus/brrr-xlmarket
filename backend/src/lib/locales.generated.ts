@@ -1,4 +1,8 @@
-{
+// scripts/gen-locale-profiles.mjs — SSoT=config/locales/*.json — ÄRA MUUDA KÄSITSI
+// Backend-koopia (.ts, mitte .json): medusa build = tsc per-fail, EI bundle .json → .ts
+// kompileerub .js-ks ja on alati runtime'is. Loe: backend/src/lib/locale-profile.ts.
+/* eslint-disable */
+const LOCALES = {
   "_generated": "scripts/gen-locale-profiles.mjs — SSoT=config/locales/*.json — ÄRA MUUDA KÄSITSI",
   "en": {
     "locale": "en",
@@ -196,4 +200,5 @@
       ]
     }
   }
-}
+} as const;
+export default LOCALES;
