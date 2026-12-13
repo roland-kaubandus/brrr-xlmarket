@@ -6,6 +6,7 @@ import VevorSearchFilters from "@/components/search/VevorSearchFilters"
 import VevorPagination from "@/components/search/VevorPagination"
 import SortSelect from "@/components/search/SortSelect"
 import { categoryPath } from "@/lib/i18n"
+import { intlLocaleOf } from "@/lib/locale-profile"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
 
@@ -188,7 +189,7 @@ export default async function SearchPage({ searchParams, params }: Props) {
               {pageTitle}
             </h1>
             <p className="text-sm text-[#64748B] mt-1">
-              <span className="font-semibold text-[#1a1a2e]">{totalHits.toLocaleString("en-IE")}</span> {locale === "et" ? "toodet" : "products"}
+              <span className="font-semibold text-[#1a1a2e]">{totalHits.toLocaleString(intlLocaleOf(locale))}</span> {locale === "et" ? "toodet" : "products"}
               {query && (
                 <span> {locale === "et" ? `päringule "${query}"` : `for "${query}"`}</span>
               )}

@@ -1,0 +1,32 @@
+{
+  "locale": "et",
+  "label": "Eesti",
+  "intlLocale": "et-EE",
+  "number": {
+    "decimal": ",",
+    "thousands": " "
+  },
+  "currency": {
+    "code": "EUR",
+    "position": "after",
+    "spaceBeforeSymbol": true
+  },
+  "units": {
+    "mm": "mm",
+    "cm": "cm",
+    "m": "m",
+    "km": "km",
+    "kg": "kg",
+    "g": "g",
+    "l": "l",
+    "ml": "ml",
+    "celsius": "°C",
+    "watt": "W"
+  },
+  "unitExceptionWords": {
+    "rehv/velg": ["rehv", "velg", "velje", "rattavahetük", "rattadistants", "rattaadapter", "veljeadapter", "poldimuster", "poldijaotus"],
+    "teler/ekraan": ["teler", "ekraan", "monitor", "kuvar", "projektor"],
+    "toru/keere": ["toru", "keere", "keerme", "liitmik", "nippel", "niple", "ventiil", "fitting", "äärik", "npt", "bsp"],
+    "jalgratas/velotrenažöör": ["jalgratt", "ratturi", "rattaraam", "rattakett", "rattarehv", "velotrenažöör", "velotrenaž", "spinningrat"]
+  }
+}
