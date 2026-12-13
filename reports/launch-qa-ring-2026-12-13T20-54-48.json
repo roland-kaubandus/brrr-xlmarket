@@ -1,0 +1,268 @@
+[
+  {
+    "loc": "et",
+    "step": "avaleht",
+    "url": "/et",
+    "status": 200,
+    "ttfb": 23,
+    "fcp": 364,
+    "lcp": 364,
+    "dcl": 83,
+    "load": 346,
+    "keyEl": 365,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "kategooriad",
+    "url": "/et/kategooriad",
+    "status": 200,
+    "ttfb": 11,
+    "fcp": 212,
+    "lcp": 212,
+    "dcl": 62,
+    "load": 230,
+    "keyEl": 250,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "L1",
+    "url": "/et/kategooriad/v4-tooriistad-ja-tarvikud",
+    "status": 200,
+    "ttfb": 40,
+    "fcp": 188,
+    "lcp": 0,
+    "dcl": 76,
+    "load": 190,
+    "keyEl": 126,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "L2",
+    "url": "/et/kategooriad/v4-tooriistad-ja-tarvikud-kasitooriistad",
+    "status": 200,
+    "ttfb": 47,
+    "fcp": 264,
+    "lcp": 0,
+    "dcl": 190,
+    "load": 259,
+    "keyEl": 182,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "L3",
+    "url": "/et/kategooriad/v4-tooriistad-ja-tarvikud-kasitooriistad-kruustangid",
+    "status": 200,
+    "ttfb": 29,
+    "fcp": 252,
+    "lcp": 488,
+    "dcl": 162,
+    "load": 262,
+    "keyEl": 48,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "otsing",
+    "url": "/et/otsing?q=kruustangid",
+    "status": 200,
+    "ttfb": 23,
+    "fcp": 232,
+    "lcp": 444,
+    "dcl": 140,
+    "load": 245,
+    "keyEl": 24,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "et",
+    "step": "PDP",
+    "url": "/et/toode/vevor-commercial-meat-tenderizer-heavy-duty-stainless-steel-meat-tende-sdrnj5ycyzlqqtaf7v0",
+    "status": 200,
+    "ttfb": 17,
+    "fcp": 208,
+    "lcp": 380,
+    "dcl": 119,
+    "load": 225,
+    "keyEl": 1,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "avaleht",
+    "url": "/en",
+    "status": 200,
+    "ttfb": 42,
+    "fcp": 260,
+    "lcp": 328,
+    "dcl": 85,
+    "load": 274,
+    "keyEl": 365,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "kategooriad",
+    "url": "/en/kategooriad",
+    "status": 200,
+    "ttfb": 10,
+    "fcp": 184,
+    "lcp": 184,
+    "dcl": 62,
+    "load": 227,
+    "keyEl": 250,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "L1",
+    "url": "/en/kategooriad/v4-tooriistad-ja-tarvikud",
+    "status": 200,
+    "ttfb": 34,
+    "fcp": 200,
+    "lcp": 0,
+    "dcl": 72,
+    "load": 212,
+    "keyEl": 126,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "L2",
+    "url": "/en/kategooriad/v4-tooriistad-ja-tarvikud-kasitooriistad",
+    "status": 200,
+    "ttfb": 50,
+    "fcp": 252,
+    "lcp": 0,
+    "dcl": 137,
+    "load": 262,
+    "keyEl": 182,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "L3",
+    "url": "/en/kategooriad/v4-tooriistad-ja-tarvikud-kasitooriistad-kruustangid",
+    "status": 200,
+    "ttfb": 48,
+    "fcp": 272,
+    "lcp": 508,
+    "dcl": 198,
+    "load": 280,
+    "keyEl": 48,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "otsing",
+    "url": "/en/otsing?q=kruustangid",
+    "status": 200,
+    "ttfb": 25,
+    "fcp": 244,
+    "lcp": 444,
+    "dcl": 144,
+    "load": 255,
+    "keyEl": 24,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  },
+  {
+    "loc": "en",
+    "step": "PDP",
+    "url": "/en/toode/vevor-commercial-meat-tenderizer-heavy-duty-stainless-steel-meat-tende-sdrnj5ycyzlqqtaf7v0",
+    "status": 200,
+    "ttfb": 20,
+    "fcp": 208,
+    "lcp": 388,
+    "dcl": 128,
+    "load": 224,
+    "keyEl": 1,
+    "brokenImgs": 0,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failedReq": [
+      "401 /api/admin-session/whoami"
+    ]
+  }
+]
