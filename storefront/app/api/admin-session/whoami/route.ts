@@ -6,7 +6,10 @@ export const dynamic = "force-dynamic"
 export async function GET() {
   const session = await readAdminSession()
   if (!session) {
-    return NextResponse.json({ ok: false }, { status: 401 })
+    // Mitte-admin külastaja EI ole viga — tavaseisund igal avalikul lehel.
+    // Tagasta 200 {admin:false} (MITTE 401), et brauseri konsool jääks puhtaks
+    // (AdminProvider fetchib seda iga lehe mount'il — vt launch-QA 2026-12-13).
+    return NextResponse.json({ admin: false })
   }
-  return NextResponse.json({ ok: true, email: session.email })
+  return NextResponse.json({ admin: true, email: session.email })
 }
