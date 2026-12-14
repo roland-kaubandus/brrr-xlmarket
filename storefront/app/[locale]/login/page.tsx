@@ -83,6 +83,11 @@ export default function LoginPage() {
               className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-[#1a1a2e] text-sm focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30 focus:border-[#0ea5a0] transition-all"
               placeholder={locale === "et" ? "Sinu parool" : "Your password"}
             />
+            <div className="mt-1.5 text-right">
+              <Link href={`/${locale}/reset-password`} className="text-xs text-[#0b7d79] hover:underline">
+                {locale === "et" ? "Unustasid parooli?" : "Forgot password?"}
+              </Link>
+            </div>
           </div>
 
           <button
