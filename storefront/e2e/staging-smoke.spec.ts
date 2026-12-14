@@ -699,3 +699,30 @@ test('S20: parooli-taastamine — no-leak (sama vastus) + vigane token 4xx (LEID
   expect(r3.status(), 'vigane token → 4xx').toBeGreaterThanOrEqual(400)
   expect(r3.status(), 'vigane token → 4xx (mitte 5xx)').toBeLessThan(500)
 })
+
+test('S21: PostHog EI lekita enne küpsiste-nõusolekut (GDPR-värav)', async ({ page }) => {
+  // 2026-12-14 leid: PostHogProvider initsialiseeris TINGIMUSTETA (autocapture +
+  // session_recording + pageview) ILMA consent-väravata. Staging'is magav (võti tühi),
+  // AGA cutoveril (staging→prod + võti) oleks lekkinud. Parandus: init AINULT
+  // localStorage xlmarket_cookie_consent === "all" korral. SEE test lukustab invariandi:
+  // ENNE nõusolekut EI tohi minna ÜHTEGI päringut posthog-hostile ega tekkida ph-küpsist.
+  const phRequests: string[] = []
+  page.on('request', (req) => {
+    const u = req.url()
+    if (/posthog\.com|\/ph\/|\/e\/\?|\/decide\//i.test(u)) phRequests.push(u)
+  })
+
+  // Värske sessioon (ei ole varem nõustunud) → küpsise-bänner peab ilmuma.
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  // Anna analüütikale aega käivituda, KUI ta ekslikult käivituks.
+  await page.waitForTimeout(3000)
+
+  expect(phRequests, `enne nõusolekut EI tohi olla posthog-päringuid (leiti: ${phRequests.join(', ')})`).toHaveLength(0)
+
+  const cookies = await page.context().cookies()
+  const phCookies = cookies.filter((c) => /^ph_|^__ph|posthog/i.test(c.name))
+  expect(phCookies.map((c) => c.name), 'enne nõusolekut EI tohi olla posthog-küpsiseid').toHaveLength(0)
+
+  // Bänner peab olema nähtav (tõestab, et oleme nõusoleku-eelses olekus).
+  await expect(page.getByText('Nõustun kõigiga')).toBeVisible({ timeout: 10000 })
+})
