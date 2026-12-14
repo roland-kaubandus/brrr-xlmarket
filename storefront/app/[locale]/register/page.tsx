@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
-import { register, createCustomerProfile, setToken } from "@/lib/auth"
+import { register, createCustomerProfile, login, setToken } from "@/lib/auth"
 import posthog from "posthog-js"
 
 export default function RegisterPage() {
@@ -29,6 +29,11 @@ export default function RegisterPage() {
       const { token } = await register(email, password)
       setToken(token)
       await createCustomerProfile(token, { email, first_name: firstName, last_name: lastName })
+      // Medusa v2: register-token actor_id on tühi (pre-customer auth-identiteet) → EI resolvi
+      // /store/customers/me. Pärast profiili loomist tuleb uuesti autentida, et saada
+      // kliendi-seotud token (actor_id täidetud), muidu konto-leht suunab login'i.
+      const { token: sessionToken } = await login(email, password)
+      setToken(sessionToken)
       posthog.identify(email, { email, first_name: firstName, last_name: lastName })
       posthog.capture("user_registered", { email })
       router.push(`/${locale}/account`)
