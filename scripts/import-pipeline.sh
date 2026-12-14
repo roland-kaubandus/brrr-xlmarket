@@ -576,5 +576,15 @@ if [ "$EXECUTE" = "1" ]; then
   DUR=$(( $(date -u +%s) - RUN_START ))
   slack "$(printf '✅ XLM import-pipeline OK (%ss)\nUusi tooteid: %s · dup-skip: %s · Review-bucketis ootab: %s (sünon+klass)' "$DUR" "${CREATED_N:-0}" "${SKIPPED_N:-0}" "$REVIEW_N")"
 fi
+
+# ── [8] PÄEVANE KULU-KOKKUVÕTE (Tarmo 2026-12-14) — kulu-trend + krediit-probe-staatus → Telegram ──
+# Mitte-gate (alati exit 0). EXECUTE-only (DRY ei saada päris-kokkuvõtet). Jookseb KA krediit-degrade'il
+# (ei vaja LLM-i; probe on 1-token). API EI anna krediidi $-jääki → see päevane trend + probe-staatus (OK/maas)
+# on Tarmo fallback jäägi-hoiatuse asemel (esimese-vea alert = alertCreditLow probe/mid-run juures).
+if [ "$EXECUTE" = "1" ]; then
+  echo ""
+  echo "[8] päevane kulu-kokkuvõte → Telegram"
+  node "$ROOT/scripts/credit-daily-summary.mjs" 2>&1 | sed 's/^/  /' || echo "  ⚠️ kulu-kokkuvõte rc!=0 (mitte-fataalne)"
+fi
 # NB: EI tee enam `trap - EXIT` — _pipeline_atexit PEAB jooksma normaalse lõpu korral (rc=0), et stack-lukk
 # vabaneks. rc=0 → vea-teadet ei prindi (rc-kontroll handleris), ainult release. (Vana `trap - EXIT` oli leke.)

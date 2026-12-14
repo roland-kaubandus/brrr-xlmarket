@@ -12,7 +12,7 @@
  *   Üks definitsioon → sammud ei lahkne (nagu [6.5] hook + backfill jagavad transform'i).
  */
 
-import { isUsageLimitError, alertUsageLimit } from "./spend-guard.mjs";
+import { isUsageLimitError, alertUsageLimit, alertCreditLow } from "./spend-guard.mjs";
 
 // Krediidi-/arve-tõrge. Anthropic tagastab HTTP 400 invalid_request_error "Your credit balance is too low".
 // (400/402 EI retry'ta — tuleb otse vea-stringina.) Regex katab ka billing/quota variandid + tulevased brändid.
@@ -49,13 +49,14 @@ export function degradeKind(err) {
 
 /**
  * alertDegradeOnce — mid-run FAIL-LOUD: usage-limit → alertUsageLimit (Telegram, 1×/protsess, dedup).
- *   Krediit-balance → EI eraldi Telegram (sammu CREDIT_DEGRADE-logi + orkestraatori raport piisab;
- *   per-toode alert oleks 18k×-spämm). Kutsu enne exit(3), kui degrade tuvastatud.
+ *   Krediit-balance → alertCreditLow (Telegram, 1×/protsess JA 1×/päev dedup — EI 18k×-spämm, AGA
+ *   "esimesel veal hoiata", Tarmo 2026-12-14). Kutsu enne exit(3), kui degrade tuvastatud.
  * @returns {'usage'|'credit'|null} tuvastatud liik
  */
 export function alertDegradeOnce(err, { ctx = "" } = {}) {
   if (isUsageLimitError(err)) { alertUsageLimit(err, { ctx }); return "usage"; }
-  return isCreditError(err) ? "credit" : null;
+  if (isCreditError(err)) { alertCreditLow(err, { ctx }); return "credit"; }
+  return null;
 }
 
 /**
