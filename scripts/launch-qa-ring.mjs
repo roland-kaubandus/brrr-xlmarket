@@ -394,8 +394,41 @@ async function run() {
     } catch (e) { addFinding("VAJA ÄRA TEHA", "Konto-voo test kukkus", String(e.message || e).slice(0, 200)); }
     await ctx.context.close();
   }
-  // Parooli taastamine = PUUDUV MARSRUUT (recon: ainult /login + /register).
-  addFinding("VAJA ÄRA TEHA", "Parooli taastamise voog PUUDUB", "Storefrontis pole 'unustasin parooli' / parooli-taastamise marsruuti (ainult /login + /register). Klient, kes parooli unustab, ei saa kontot taastada. Tarmo nimekirjas nõutud 'parooli taastamine' pole testitav, sest funktsionaalsus puudub.");
+  // --- Parooli taastamine (LEID 2, 2026-12-14): link login-lehel → reset-leht → no-leak + vigane token ---
+  console.log(`\n----- PAROOLI TAASTAMINE: link → reset-leht → no-leak (desktop/et) -----`);
+  {
+    const ctx = await newCtx(browser, { device: "desktop" });
+    try {
+      // (a) login-lehel "Unustasid parooli?" link → /reset-password
+      await ctx.page.goto(`${BASE}/et/login`, { waitUntil: "domcontentloaded", timeout: 45000 });
+      await ctx.page.waitForTimeout(700);
+      const resetLink = ctx.page.getByRole("link", { name: /Unustasid parool|Forgot password/i }).first();
+      if (await resetLink.count()) note("Parooli-taastamine: 'Unustasid parooli?' link login-lehel olemas ✓");
+      else addFinding("VAJA ÄRA TEHA", "Parooli-taastamise link puudub login-lehel", "login-lehel ei leitud 'Unustasid parooli?' linki");
+
+      // (b) /reset-password e-posti vorm renderdub
+      await ctx.page.goto(`${BASE}/et/reset-password`, { waitUntil: "domcontentloaded", timeout: 45000 });
+      await ctx.page.waitForTimeout(700);
+      await ctx.page.screenshot({ path: join(SHOTS, `desktop-et-reset-password.jpg`), type: "jpeg", quality: 55 }).catch(() => {});
+      const resetHeading = await ctx.page.getByRole("heading", { name: /Taasta parool|Reset password/i }).first().count();
+      const emailField = await ctx.page.locator("#email").count();
+      if (resetHeading && emailField) note("Parooli-taastamine: /reset-password e-posti vorm renderdub ✓");
+      else addFinding("VAJA ÄRA TEHA", "Reset-password leht ei renderdu", `heading=${resetHeading} email-väli=${emailField}`);
+
+      // (c) NO-LEAK: olematu JA allowlisti aadress → identne vastus (konto ei paljastata)
+      const r1 = await fetch(`${BASE}/api/account/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "tarmo@naissaar.eu", locale: "et" }) });
+      const r2 = await fetch(`${BASE}/api/account/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: `nonexistent-${Date.now()}@xlmarket.ee`, locale: "et" }) });
+      const b1 = await r1.text(); const b2 = await r2.text();
+      if (r1.status === 200 && r2.status === 200 && b1 === b2) note("Parooli-taastamine: no-leak ✓ (olemas/olematu aadress → identne 200-vastus)");
+      else addFinding("CRITICAL", "Parooli-taastamine PALJASTAB konto olemasolu", `status ${r1.status}/${r2.status}, vastused ${b1 === b2 ? "samad" : "ERINEVAD"} → konto-enumeratsioon võimalik`);
+
+      // (d) vigane token kinnitusel → 4xx (mitte 200, mitte 500)
+      const r3 = await fetch(`${BASE}/api/account/reset/confirm`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: "not.a.valid.token", password: "QaTest!2026xy" }) });
+      if (r3.status >= 400 && r3.status < 500) note("Parooli-taastamine: vigane token → 4xx ✓");
+      else addFinding("VAJA ÄRA TEHA", "Vigane reset-token ei anna 4xx", `oodati 4xx, saadi ${r3.status}`);
+    } catch (e) { addFinding("VAJA ÄRA TEHA", "Parooli-taastamise test kukkus", String(e.message || e).slice(0, 200)); }
+    await ctx.context.close();
+  }
 
   // --- Lemmikud ---
   console.log(`\n----- LEMMIKUD: lisa → leht (desktop/et) -----`);

@@ -34,7 +34,8 @@ export default async function passwordResetHandler({
   const email = (data.entity_id || "").trim()
   const token = data.token || ""
   if (!email || !token) {
-    logger.warn(`[RESET] auth.password_reset ilma e-posti/tokenita — vahele`)
+    // console.* — staging/prod konteineris LOG_LEVEL=error → logger.info/warn filtreeritakse välja.
+    console.warn(`[RESET] auth.password_reset ilma e-posti/tokenita — vahele`)
     return
   }
 
@@ -47,18 +48,20 @@ export default async function passwordResetHandler({
   const resetUrl = `${storeUrl}/${locale}/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`
 
   // Staging-test: kiri blokeeritakse allowlistiga → loeme tokeni logist (HR11: lipu taga, default off).
+  // console.log (MITTE logger.info) — staging/prod konteineris LOG_LEVEL=error filtreeriks logger.info
+  // välja → lipp oleks mittetoimiv (token ei jõuaks kunagi logisse). Lipp on default off → prodis vaikne.
   if (process.env.RESET_TOKEN_DEBUG_LOG === "true") {
-    logger.info(`[RESET][DEBUG] email=${email} token=${token}`)
-    logger.info(`[RESET][DEBUG] resetUrl=${resetUrl}`)
+    console.log(`[RESET][DEBUG] email=${email} token=${token}`)
+    console.log(`[RESET][DEBUG] resetUrl=${resetUrl}`)
   }
 
   try {
     const res = await sendPasswordReset(email, locale, resetUrl)
     if (res.sent) {
-      logger.info(`[RESET] Parooli-taastamise kiri saadetud (${email})`)
+      console.log(`[RESET] Parooli-taastamise kiri saadetud (${email})`)
     } else {
       // Väraval blokeeritud (staging allowlist / EMAIL_DISABLED) — nähtav logis, mitte viga.
-      logger.info(`[RESET] Parooli-taastamise kiri BLOKEERITUD väraval (${res.reason}) — ${email}`)
+      console.log(`[RESET] Parooli-taastamise kiri BLOKEERITUD väraval (${res.reason}) — ${email}`)
     }
   } catch (err) {
     const msg = (err as Error).message
