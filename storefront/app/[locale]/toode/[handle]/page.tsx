@@ -7,6 +7,7 @@ import JsonLdBreadcrumb from "@/components/JsonLdBreadcrumb"
 import ProductPageClient from "./ProductPageClient"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 import { categoryPath } from "@/lib/i18n"
+import { truncateAtSentence, stripHtml } from "@/lib/seo-meta"
 
 export const revalidate = 3600
 
@@ -28,12 +29,14 @@ export async function generateMetadata({ params }: Props) {
   const titleEt = typeof md.title_et === "string" && md.title_et.trim() ? md.title_et : null
   const descEt = typeof md.description_et === "string" && md.description_et.trim() ? md.description_et : null
   const title = locale === "et" && titleEt ? titleEt : product.title
+  // P5: meta-description = kärbitud kirjeldus lause-piiril ≤155 (truncateAtSentence);
+  // enne `.substring(0,160)` lõikas keset sõna + 160>155 (Google kärbib). Toodetel pole taglinet.
   const desc =
     locale === "et" && descEt
-      ? descEt.replace(/<[^>]*>/g, "").substring(0, 160)
+      ? truncateAtSentence(stripHtml(descEt))
       : product.description
-      ? product.description.replace(/<[^>]*>/g, "").substring(0, 160)
-      : product.title
+      ? truncateAtSentence(stripHtml(product.description))
+      : truncateAtSentence(product.title)
 
   // META TITLE: "{pealkiri} — {bränd} | XLmarket".
   //   · Bränd puudub (brand_name "") → ilma brändi-osata: "{pealkiri} | XLmarket".

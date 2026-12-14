@@ -16,6 +16,7 @@ import { categoryPath } from "@/lib/i18n"
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
+import { metaDescription, clampTitle, truncateAtSentence } from "@/lib/seo-meta"
 import {
   getNode,
   getChildren,
@@ -76,19 +77,22 @@ export async function generateMetadata({ params }: Props) {
   const displayName = node
     ? nodeName(node, locale)
     : (category?.name || humanize(handle))
-  // A1: loe SEO-tekst LOCALE-teadlikult (nagu nodeName). Enne luges alati *_en → ET-leht sai
-  // ingliskeelse meta. ET → _et (fallback _en), EN → _en. (Sisu täidab B1 SEO-generaator.)
-  const nodeDesc = locale === "et"
-    ? (node?.description_et ?? node?.tagline_et ?? node?.description_en ?? node?.tagline_en)
-    : (node?.description_en ?? node?.tagline_en)
-  const desc =
-    nodeDesc ||
-    (locale === "et"
-      ? `${displayName} — professionaalne varustus soodsa hinnaga. Kiire tarne Eestis.`
-      : `${displayName} — professional equipment at great prices. Fast delivery in Estonia.`)
+  // A1: loe SEO-tekst LOCALE-teadlikult (nagu nodeName). ET → _et (fallback _en), EN → _en.
+  // P5 (Variant 1): meta-description = KÄRBITUD kirjeldus lause-piiril ≤155 (metaDescription);
+  // enne läks toores description_et (~330 tähte) otse → Google kärbib. Tagline EI kasutata.
+  const descriptionField = locale === "et"
+    ? (node?.description_et ?? node?.description_en)
+    : node?.description_en
+  const fallback = locale === "et"
+    ? `${displayName} — professionaalne varustus soodsa hinnaga. Kiire tarne Eestis.`
+    : `${displayName} — professional equipment at great prices. Fast delivery in Estonia.`
+  const desc = metaDescription(descriptionField, truncateAtSentence(fallback))
+  // P5: title = AINULT nimi (clampTitle ≤60 koos template-sabaga); layout.title.template
+  // lisab " | XLmarket". Enne tagastas "${name} — XLmarket" → topelt-saba "— XLmarket | XLmarket".
+  const clampedName = clampTitle(displayName)
   const shouldNoindex = NOINDEX_HANDLES.has(handle)
   return {
-    title: `${displayName} — XLmarket`,
+    title: clampedName,
     description: desc,
     // A2: hreflang alternate'id (nagu toode/layout) — kategooria-lehel puudusid.
     alternates: {
@@ -98,7 +102,7 @@ export async function generateMetadata({ params }: Props) {
         en: `https://xlmarket.ee/en/kategooriad/${handle}`,
       },
     },
-    openGraph: { title: `${displayName} — XLmarket`, description: desc, type: "website" },
+    openGraph: { title: `${clampedName} | XLmarket`, description: desc, type: "website" },
     robots: shouldNoindex ? { index: false, follow: false } : undefined,
   }
 }
