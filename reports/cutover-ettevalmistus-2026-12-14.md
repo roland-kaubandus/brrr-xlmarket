@@ -79,6 +79,11 @@ Prod-dump (`medusa-db-*.sql`) taaste tõestatud varem (2026-11-07 Task 2b); cuto
 - [ ] G1 prod storefront redeploy (v4 SHA) + `xl_wait_stack_healthy`
 - [ ] G2 suitsutestid prod-domeenil: avaleht · kategooria · toode · otsing · **kassa + hinnad € (mitte €NaN)** · pildid
 - [ ] **KOGU staging-smoke prod-domeeni vastu (HARD RULE #13): smoke X/X roheline**
+- [ ] **G5 PostHog GDPR-värav prodis (staging'us testimata — võti puudub, SAMM 2 dormant):**
+      prod-võti olemas → (a) network-kontroll ENNE nõusolekut = **0 päringut** PostHogi (`posthog.com`/`/decide`/`/e/`);
+      (b) "Nõustu kõigiga" → PostHog KÄIVITUB (init + ~10% session-recording valim); (c) "Keeldu/necessary" →
+      **mitte kunagi** PostHog-päringut. (Staging S21 katab ainult (a) tühja võtmega; (b)/(c) vajavad päris võtit —
+      VÕI testi staging'us ajutise test-võtmega enne cutoverit.)
 - [ ] G3 `inv-taxonomy.mjs` 0 FAIL + Meili doc-count vs elus-tooted (hälve lubatud)
 - [ ] G4 uptime-kuma väline monitor `xlmarket.ee` roheline
 
