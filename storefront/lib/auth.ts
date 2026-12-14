@@ -1,5 +1,9 @@
-const MEDUSA_URL = process.env.NEXT_PUBLIC_MEDUSA_URL!
-const API_KEY = process.env.NEXT_PUBLIC_MEDUSA_KEY!
+// Kliendipoolne auth (ainult brauser). LEID 1 (2026-12-14): KÕIK kõned lähevad nüüd
+// SAMA-ORIGIN Next.js API-route'idele (/api/account/*), MITTE enam otse NEXT_PUBLIC_MEDUSA_URL
+// (= medusa:9000 konteineri-sisehost) peale. Varem: brauser → medusa:9000 → mixed-content +
+// lahendamatu host → register/login/konto/tellimused KATKI staging'us. localStorage-JWT mudel
+// SÄILIB: token hoitakse endiselt localStorage'is, edastatakse Authorization-päises meie proxy'le,
+// mis forwardib server-side'i kaudu Medusa'sse.
 
 export type Customer = {
   id: string
@@ -22,7 +26,7 @@ export type Customer = {
   }>
 }
 
-// Client-side auth helpers (browser only)
+const JSON_HEADERS = { "Content-Type": "application/json" }
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null
@@ -38,9 +42,9 @@ export function clearToken() {
 }
 
 export async function register(email: string, password: string): Promise<{ token: string }> {
-  const res = await fetch(`${MEDUSA_URL}/auth/customer/emailpass/register`, {
+  const res = await fetch(`/api/account/register`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-publishable-api-key": API_KEY },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ email, password }),
   })
   if (!res.ok) {
@@ -50,14 +54,13 @@ export async function register(email: string, password: string): Promise<{ token
   return res.json()
 }
 
-export async function createCustomerProfile(token: string, data: { email: string; first_name: string; last_name: string }): Promise<Customer> {
-  const res = await fetch(`${MEDUSA_URL}/store/customers`, {
+export async function createCustomerProfile(
+  token: string,
+  data: { email: string; first_name: string; last_name: string }
+): Promise<Customer> {
+  const res = await fetch(`/api/account/profile`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "x-publishable-api-key": API_KEY,
-    },
+    headers: { ...JSON_HEADERS, Authorization: `Bearer ${token}` },
     body: JSON.stringify(data),
   })
   if (!res.ok) {
@@ -69,9 +72,9 @@ export async function createCustomerProfile(token: string, data: { email: string
 }
 
 export async function login(email: string, password: string): Promise<{ token: string }> {
-  const res = await fetch(`${MEDUSA_URL}/auth/customer/emailpass`, {
+  const res = await fetch(`/api/account/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-publishable-api-key": API_KEY },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ email, password }),
   })
   if (!res.ok) {
@@ -82,11 +85,8 @@ export async function login(email: string, password: string): Promise<{ token: s
 }
 
 export async function getCustomer(token: string): Promise<Customer | null> {
-  const res = await fetch(`${MEDUSA_URL}/store/customers/me`, {
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "x-publishable-api-key": API_KEY,
-    },
+  const res = await fetch(`/api/account/me`, {
+    headers: { Authorization: `Bearer ${token}` },
   })
   if (!res.ok) return null
   const data = await res.json()
@@ -94,13 +94,32 @@ export async function getCustomer(token: string): Promise<Customer | null> {
 }
 
 export async function getOrders(token: string) {
-  const res = await fetch(`${MEDUSA_URL}/store/orders`, {
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "x-publishable-api-key": API_KEY,
-    },
+  const res = await fetch(`/api/account/orders`, {
+    headers: { Authorization: `Bearer ${token}` },
   })
   if (!res.ok) return []
   const data = await res.json()
   return data.orders || []
+}
+
+// Parooli-taastamine (LEID 2). requestPasswordReset tagastab ALATI edukalt (no-leak) —
+// server ei paljasta, kas konto on olemas.
+export async function requestPasswordReset(email: string, locale: string): Promise<void> {
+  await fetch(`/api/account/reset`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ email, locale }),
+  }).catch(() => {})
+}
+
+export async function confirmPasswordReset(token: string, password: string): Promise<void> {
+  const res = await fetch(`/api/account/reset/confirm`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ token, password }),
+  })
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}))
+    throw new Error(d.message || "Reset link is invalid or expired")
+  }
 }

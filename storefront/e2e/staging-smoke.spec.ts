@@ -589,3 +589,113 @@ test('S17: ET-lehel kaartide hind ET-vormingus + kaardi "Lisa korvi" lisab toote
   const items = (await cartRes.json())?.cart?.items || []
   expect(items.length, 'korvis peab olema vähemalt 1 toode').toBeGreaterThanOrEqual(1)
 })
+
+// === KONTO + LEID 1/LEID 2 (lisatud 2026-12-14) ===================================
+// Sisehostide muster (LEID 1): ükski BRAUSERI-päring EI tohi minna medusa:9000 / sisehostile.
+// NEXT_PUBLIC_MEDUSA_URL=http://medusa:9000 (Docker-sisene) oli varem kasutusel ka kliendipoolselt
+// (lib/auth.ts) → mixed-content + lahendamatu host → konto katki. Nüüd kõik läbi /api/account/*.
+function assertNoInternalHost(urls: string[]) {
+  const bad = urls.filter(
+    (u) => /:\/\/medusa(?:[:/]|$)/.test(u) || u.includes('medusa:9000') || /:9000(?:\/|$)/.test(u)
+  )
+  expect(bad, `brauser EI tohi kutsuda sisehosti (medusa:9000); leitud: ${bad.join(', ')}`).toEqual([])
+}
+
+test('S18: konto registreerimine + sisselogimine TÖÖTAB (LEID 1) + ükski päring sisehostile', async ({ page }) => {
+  const urls: string[] = []
+  page.on('request', (r) => urls.push(r.url()))
+
+  const email = `claude-code-test+smoke${Date.now()}@xlmarket.ee`
+  const password = 'Smoke-Test-8chars!'
+
+  // --- REGISTREERI (UI kaudu — päris brauseri-voog) ---
+  await page.goto(`${BASE}/et/register`, { waitUntil: 'domcontentloaded' })
+  await page.locator('#firstName').fill('Claude')
+  await page.locator('#lastName').fill('Smoke')
+  await page.locator('#email').fill(email)
+  await page.locator('#password').fill(password)
+  const [regResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/account/register') && r.request().method() === 'POST', { timeout: 20000 }),
+    page.getByRole('button', { name: /^Loo konto$/ }).click(),
+  ])
+  expect(regResp.status(), 'registreerimine (/api/account/register) peab vastama 200').toBe(200)
+
+  // Suunab konto-lehele + kuvab "Minu konto".
+  await expect(page).toHaveURL(/\/et\/account/, { timeout: 15000 })
+  await expect(page.getByRole('heading', { name: 'Minu konto' })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText(email)).toBeVisible({ timeout: 10000 })
+
+  // --- LOGI VÄLJA ---
+  await page.getByRole('button', { name: /^Logi välja$/ }).click()
+  await expect(page).toHaveURL(/\/et\/?$/, { timeout: 10000 })
+
+  // --- LOGI SISSE ---
+  await page.goto(`${BASE}/et/login`, { waitUntil: 'domcontentloaded' })
+  await page.locator('#email').fill(email)
+  await page.locator('#password').fill(password)
+  const [loginResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/account/login') && r.request().method() === 'POST', { timeout: 20000 }),
+    page.getByRole('button', { name: /^Logi sisse$/ }).click(),
+  ])
+  expect(loginResp.status(), 'sisselogimine (/api/account/login) peab vastama 200').toBe(200)
+  await expect(page).toHaveURL(/\/et\/account/, { timeout: 15000 })
+  await expect(page.getByRole('heading', { name: 'Minu konto' })).toBeVisible({ timeout: 15000 })
+
+  // SISEHOSTI-REEGEL: ükski brauseri-päring ei läinud medusa:9000-le.
+  assertNoInternalHost(urls)
+})
+
+test('S19: tellimuste ajalugu renderdub sisselogitud kasutajale (orders-proxy 200)', async ({ page }) => {
+  const urls: string[] = []
+  page.on('request', (r) => urls.push(r.url()))
+
+  const email = `claude-code-test+hist${Date.now()}@xlmarket.ee`
+  const password = 'Smoke-Test-8chars!'
+
+  // Registreeri (annab sisselogitud sessiooni) → konto-leht → "Tellimuste ajalugu" plokk renderdub.
+  await page.goto(`${BASE}/et/register`, { waitUntil: 'domcontentloaded' })
+  await page.locator('#firstName').fill('Claude')
+  await page.locator('#lastName').fill('Hist')
+  await page.locator('#email').fill(email)
+  await page.locator('#password').fill(password)
+  const [ordersResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/account/orders'), { timeout: 20000 }),
+    page.getByRole('button', { name: /^Loo konto$/ }).click(),
+  ])
+  // orders-proxy peab 200 tagastama (uus konto → tühi nimekiri, aga mitte viga).
+  expect(ordersResp.status(), '/api/account/orders peab vastama 200').toBe(200)
+
+  await expect(page.getByRole('heading', { name: 'Tellimuste ajalugu' })).toBeVisible({ timeout: 15000 })
+  // Uus konto → "Tellimusi veel pole" (graatsiline tühi seis, mitte viga).
+  await expect(page.getByText('Tellimusi veel pole')).toBeVisible({ timeout: 10000 })
+
+  assertNoInternalHost(urls)
+})
+
+test('S20: parooli-taastamine — no-leak (sama vastus) + vigane token 4xx (LEID 2)', async ({ page, request }) => {
+  // (a) reset-password leht avaneb (e-posti vorm).
+  const resp = await page.goto(`${BASE}/et/reset-password`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'reset-password leht peab vastama 200').toBe(200)
+  await expect(page.getByRole('heading', { name: 'Taasta parool' })).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('#email')).toBeVisible()
+
+  // (b) NO-LEAK: olemasolev-laadne JA ilmselgelt-olematu aadress → SAMA vastus (200 ok).
+  const r1 = await request.post(`${BASE}/api/account/reset`, {
+    data: { email: 'tarmo@naissaar.eu', locale: 'et' },
+  })
+  const r2 = await request.post(`${BASE}/api/account/reset`, {
+    data: { email: `nonexistent-${Date.now()}@xlmarket.ee`, locale: 'et' },
+  })
+  expect(r1.status(), 'reset olemasoleva aadressiga → 200').toBe(200)
+  expect(r2.status(), 'reset olematu aadressiga → 200 (konto ei paljastata)').toBe(200)
+  const b1 = await r1.json()
+  const b2 = await r2.json()
+  expect(JSON.stringify(b1), 'olemasoleva ja olematu vastus peab olema identne (no-leak)').toBe(JSON.stringify(b2))
+
+  // (c) vigane/võlts token kinnitusel → 4xx (mitte 200, mitte 500).
+  const r3 = await request.post(`${BASE}/api/account/reset/confirm`, {
+    data: { token: 'not.a.valid.token', password: 'Smoke-Test-8chars!' },
+  })
+  expect(r3.status(), 'vigane token → 4xx').toBeGreaterThanOrEqual(400)
+  expect(r3.status(), 'vigane token → 4xx (mitte 5xx)').toBeLessThan(500)
+})

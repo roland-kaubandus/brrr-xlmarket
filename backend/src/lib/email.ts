@@ -656,6 +656,49 @@ export async function sendAbandonedCartReminder(
   })
 }
 
+// PAROOLI TAASTAMISE KIRI (LEID 2, 2026-12-14). Saadetakse auth.password_reset subscriber'ist,
+// kui klient küsib parooli taastamist. Kiri = taastamise-link (nupp) + aegumise-märge.
+// emailGate (sendEmail sees) jõustab staging-allowlist'i — staging'us (EMAIL_DISABLED=true)
+// kiri BLOKEERITAKSE, test loeb tokeni konteineri-logist (RESET_TOKEN_DEBUG_LOG).
+// Turvalisus: reset-link sisaldab ühekordset 15-min JWT-d; link EI sisalda parooli.
+export async function sendPasswordReset(email: string, locale: string, resetUrl: string): Promise<SendEmailResult> {
+  const et = (locale || "et").toLowerCase().startsWith("et")
+  const T = et
+    ? {
+        subject: "Parooli taastamine — XLmarket.ee",
+        h: "Parooli taastamine",
+        p: "Saime taotluse sinu XLmarketi konto parooli taastamiseks. Uue parooli määramiseks vajuta allolevale nupule:",
+        btn: "Määra uus parool",
+        expiry: "Link kehtib 15 minutit ja seda saab kasutada ainult üks kord.",
+        ignore: "Kui sina seda taotlust ei teinud, võid selle kirja ohutult eirata — sinu parool jääb muutmata.",
+      }
+    : {
+        subject: "Password reset — XLmarket.ee",
+        h: "Password reset",
+        p: "We received a request to reset the password for your XLmarket account. Click the button below to set a new password:",
+        btn: "Set new password",
+        expiry: "The link is valid for 15 minutes and can be used only once.",
+        ignore: "If you didn't request this, you can safely ignore this email — your password will remain unchanged.",
+      }
+
+  const safeUrl = escapeHtml(resetUrl)
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
+    <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
+    <p style="margin: 0 0 24px;">
+      <a href="${safeUrl}" style="display: inline-block; background: #f59e0b; color: #ffffff; padding: 13px 28px; text-decoration: none; font-weight: 700; border-radius: 6px;">${T.btn}</a>
+    </p>
+    <p style="color: #6b7280; font-size: 13px; margin: 0 0 10px;">${T.expiry}</p>
+    <p style="color: #9ca3af; font-size: 12px; margin: 0; line-height: 1.6;">${T.ignore}</p>
+  `)
+
+  return sendEmail({
+    to: email,
+    subject: T.subject,
+    html,
+  })
+}
+
 function renderOrderItems(order: OrderData, locale: InvoiceLocale = "et"): string {
   return order.items
     .map(
