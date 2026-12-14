@@ -321,3 +321,12 @@ export function currentSpend() {
     workspace_usd: st.workspace_usd, workspace_scope: st.workspace_scope, workspace_checked: st.workspace_checked,
   };
 }
+
+// Puhas (IO-vaba) per-jooks kulu-kaitse otsus — testitav. Tagastab true kui jooksu-delta (hetk − algus) ≥ ülempiir.
+// maxUsd null/0/NaN/negatiivne → kaitse väljas (false). Negatiivne delta (nt kuu-vahetus state'is) ei vallanda.
+// Kasutus: snapshot currentSpend().total_usd jooksu alguses, kontrolli peale iga chunki (nt en-master-backfill --max-usd).
+export function costCapReached(startUsd, currentUsd, maxUsd) {
+  if (maxUsd == null || !(Number(maxUsd) > 0)) return false;
+  const delta = (Number(currentUsd) || 0) - (Number(startUsd) || 0);
+  return delta >= Number(maxUsd);
+}
