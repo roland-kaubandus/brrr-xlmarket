@@ -1,7 +1,8 @@
 {
-  "generatedAt": "2026-11-18T19:28:51.685Z",
+  "generatedAt": "2026-12-14T14:13:08.971Z",
   "count": 628,
   "productCount": 0,
+  "productHandleCount": 0,
   "redirects": {
     "12-volt-dc-automotive-circuit-tester": "automotive-electrical-tools",
     "20v-power-tool-batteries": "power-tool-batteries",
@@ -632,5 +633,6 @@
     "work-pants": "bottom-wear",
     "workwear": "safety-security-workwear"
   },
-  "productRedirects": {}
+  "productRedirects": {},
+  "productHandleRedirects": {}
 }

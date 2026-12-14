@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import slugRedirectsData from './lib/slug-redirects.generated.json'
+import { productHandleRedirectPath } from './lib/redirect-match'
 
 const locales = ['et', 'en']
 const defaultLocale = 'et'
@@ -38,6 +39,13 @@ const SLUG_REDIRECTS: Record<string, string> = (slugRedirectsData as {
 const PRODUCT_REDIRECTS: Record<string, string> = (slugRedirectsData as {
   productRedirects?: Record<string, string>
 }).productRedirects ?? {}
+
+// P11 (migration 013): toote-handle MUUTUMINE → uus toote-handle (/toode/{vana} → /toode/{uus}).
+// Nt SPU-splitt muudab handle'it. Eri nimeruum kui PRODUCT_REDIRECTS (see → kategooria).
+// Võib puududa vanas generated-JSON-is → tühi map (guard).
+const PRODUCT_HANDLE_REDIRECTS: Record<string, string> = (slugRedirectsData as {
+  productHandleRedirects?: Record<string, string>
+}).productHandleRedirects ?? {}
 
 /**
  * If `pathname` points to a category URL whose handle has been renamed,
@@ -92,6 +100,18 @@ function productSlugRedirect(pathname: string): string | null {
   return null
 }
 
+/**
+ * P11: if `pathname` is a product URL whose handle was renamed (e.g. SPU-split),
+ * return the new product URL; else null. Runs BEFORE productSlugRedirect so a
+ * re-slugged product points at its live successor (not its parent category).
+ * Pure matching lives in lib/redirect-match (unit-tested without next/server).
+ *
+ *   /et/toode/old-handle -> /et/toode/new-handle
+ */
+function productHandleRedirect(pathname: string): string | null {
+  return productHandleRedirectPath(pathname, locales, PRODUCT_PREFIX, PRODUCT_HANDLE_REDIRECTS)
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -101,6 +121,15 @@ export function middleware(request: NextRequest) {
     EXCLUDED.some(p => pathname.startsWith(p))
   ) {
     return NextResponse.next()
+  }
+
+  // P11 — product handle-change 301s (re-slug, e.g. SPU-split): /toode/{old} → /toode/{new}.
+  // Runs BEFORE productSlugRedirect so a renamed product points at its live successor.
+  const productHandleRewritten = productHandleRedirect(pathname)
+  if (productHandleRewritten) {
+    const url = request.nextUrl.clone()
+    url.pathname = productHandleRewritten
+    return NextResponse.redirect(url, 301)
   }
 
   // Product slug 301s — soft-removed products redirect to their parent category.

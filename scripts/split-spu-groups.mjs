@@ -35,6 +35,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { classifyProductSync } from "../backend/src/taxonomy/resolver.mjs";
+import { recordProductHandleRedirect } from "./lib/slug-redirect.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -335,24 +336,25 @@ async function splitGroup(group, feedCache, existingSkus, token, categoryIds, pg
 
   if (!EXECUTE) return createdInThisGroup;
 
-  // slug_redirect: only insert when the old product's handle is NOT also the handle
-  // of one of the new products we just created (same primary SKU genererates same slug).
-  // When one of the new products has the identical handle the old URL already serves
-  // the new product directly — a redirect would be dead code.
+  // product_handle_redirect (P11, migration 013): only insert when the old product's handle
+  // is NOT also the handle of one of the new products we just created (same primary SKU
+  // generates same slug). When one new product has the identical handle the old URL already
+  // serves the new product directly — a redirect would be dead code.
+  // NB: TOOTE→TOOTE redirect läheb product_handle_redirect (MITTE slug_redirect — see on
+  // kategooria-nimeruum ja middleware ei rakenda teda /toode/ segmendile → oli surnud kood).
   if (createdInThisGroup.length > 0) {
     const sameHandleExists = createdInThisGroup.some((x) => x.handle === group.product_handle);
     if (!sameHandleExists) {
       const firstNew = createdInThisGroup[0];
       try {
-        await pgClient.query(
-          `INSERT INTO slug_redirect (from_slug, to_slug, reason)
-           VALUES ($1, $2, 'merge')
-           ON CONFLICT (from_slug) DO UPDATE SET to_slug = EXCLUDED.to_slug, reason = EXCLUDED.reason, created_at = now()`,
-          [group.product_handle, firstNew.handle]
-        );
+        await recordProductHandleRedirect(pgClient, {
+          fromHandle: group.product_handle,
+          toHandle: firstNew.handle,
+          reason: "merge",
+        });
         stats.slugRedirects++;
       } catch (err) {
-        log(`  WARN slug_redirect insert failed for ${group.product_handle}: ${err.message}`);
+        log(`  WARN product_handle_redirect insert failed for ${group.product_handle}: ${err.message}`);
       }
     }
   }
