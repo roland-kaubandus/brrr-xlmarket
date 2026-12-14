@@ -39,7 +39,7 @@ import {
 } from "./lib/en-master-clean.mjs";
 import { runChunk, chunk as chunkArr } from "./lib/content-batch.mjs";
 import { acquireStackLock } from "./lib/stack-lock.mjs";
-import { sendTelegram, isUsageLimitError } from "./lib/spend-guard.mjs";
+import { sendTelegram, isUsageLimitError, currentSpend, costCapReached } from "./lib/spend-guard.mjs";
 // API-KUTSE SSoT (Faas 2, HARD RULE #5): inline parse-retry läbi jagatud kliendi → retry/usage-limit/
 //   recordSpend({task:"enmaster:backfill"}) ühes kohas. Batch-tee (runChunk) jääb content-batch'i.
 import { callMessages } from "./lib/llm-client.mjs";
@@ -69,6 +69,11 @@ const RESET_ATTEMPTS = has("--reset-attempts");
 //   kirjutab iga toote kohta {id, base (LLM enne addMetric), clean (addMetric järel), värava-otsus+offenders,
 //   allikas} JSON-faili. EI kirjuta DB-sse, EI tõsta en_master_attempts. Sisend Opus-auditile (review --from-file).
 const EMIT = val("--emit");
+// --max-usd N (Tarmo 2026-12-14, Variant 2 tingimus 2): KULU-KAITSE. Jooksu alguses snapshot currentSpend()
+//   kuu-kogusummast; peale IGA chunki kontrolli jooksu-delta (hetke − algus). Delta ≥ MAX_USD → safeStop +
+//   Telegram + peatu (break). Kaitseb regen-täisjooksu ülempiiri ($230). Kehtib ka DRY-s — API-kutse (GEN/JUDGE)
+//   maksab ka ilma DB-kirjutuseta; recordSpend jookseb runChunk-is sõltumata --execute'ist.
+const MAX_USD = val("--max-usd") ? Number(val("--max-usd")) : null;
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 if (!API_KEY) { console.error("🔴 ANTHROPIC_API_KEY puudub (set -a; . /opt/eumotors-tasks/.env; set +a)"); process.exit(2); }
@@ -226,6 +231,9 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
   let okCount = 0, skipCount = 0, metrCount = 0, regenCount = 0;
   const samples = [];
   const emit = EMIT ? [] : null; // Samm 4.3 tõeline-DRY eelvaade (vt --emit)
+  // KULU-KAITSE (--max-usd): snapshot kuu-kogusummast enne esimest chunki. Jooksu-delta = hetk − algus.
+  const runStartUsd = MAX_USD != null ? currentSpend().total_usd : 0;
+  if (MAX_USD != null) console.log(`💰 kulu-kaitse: --max-usd=${MAX_USD} · jooksu-algus kuu-kulu=$${runStartUsd.toFixed(2)}`);
   const skippedThisRun = []; // KATSE-CAP: GEN läbinud + kukkunud tooted → +1 en_master_attempts (jooksu lõpus)
 
   for (let gi = 0; gi < groups.length && !STOPPED; gi++) {
@@ -386,6 +394,15 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
       saveLedger(ledger);
     }
     console.log(`  → kirjutada ${toWrite.length} · skip ${grp.length - toWrite.length} (kumulatiiv ok=${okCount} skip=${skipCount})`);
+
+    // KULU-KAITSE: peale chunki kontrolli jooksu-delta. Delta ≥ MAX_USD → peatu ohutult (järgmine chunk ei alga).
+    if (MAX_USD != null) {
+      const nowUsd = currentSpend().total_usd;
+      if (costCapReached(runStartUsd, nowUsd, MAX_USD)) {
+        safeStop(`💰 kulu-kaitse: jooksu-kulu $${(nowUsd - runStartUsd).toFixed(2)} ≥ ülempiir $${MAX_USD} → peatun (jätka --batch-id ${BATCH_ID} kui ülempiir tõstetud)`, ledger);
+        break;
+      }
+    }
   }
 
   // ── KATSE-CAP: +1 en_master_attempts kõigile selle jooksu skip'idele; ATTEMPT_CAP → giveup + ÜKS Telegram ──
