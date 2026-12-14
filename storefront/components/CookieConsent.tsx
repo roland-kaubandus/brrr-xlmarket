@@ -24,7 +24,12 @@ export default function CookieConsent({ locale = "en" }: { locale?: string }) {
     return () => document.documentElement.removeAttribute("data-cookie-banner")
   }, [visible])
 
-  function accept() { localStorage.setItem("xlmarket_cookie_consent", "all"); setVisible(false) }
+  function accept() {
+    localStorage.setItem("xlmarket_cookie_consent", "all")
+    setVisible(false)
+    // Teata analüütika-komponentidele (PostHog) → init KOHE, ilma reloadita.
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("xlmarket-consent-changed"))
+  }
   function acceptNecessary() { localStorage.setItem("xlmarket_cookie_consent", "necessary"); setVisible(false) }
 
   if (!visible || !t) return null
