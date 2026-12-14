@@ -510,6 +510,28 @@ else
   echo "  [DRY] reindeks vahele (kirjutust polnud)"
 fi
 
+# ── [7.35] KIHT2-VOCAB-DEFICIT (host) — folk-sõnavara GENEREERIMINE uutele L3-dele ──
+# HARD RULE #5 hook: SAMA transform kui backfill (kiht2-vocab-gen.mjs), KAKS kutsujat. Kutsuja-sisend =
+# DEFICIT (kiht2-vocab-deficit.mjs): live-L3-d, millel pole veel folk-sõnavara reports/kiht2-sonavara-dry.json-is.
+# Deficit ⊇ delta: uus L3 ([4] auto-create / A2) = puudub OUT-ist → saab sõnavara. --merge täidab AINULT augud
+# (ei taasgenereeri olemas-L3-sid → ei reset'i). ENNE [7.4] folk-sync'i (värske JSON → sync product_synonym'i).
+# LLM → järgib krediit-degrade't (CREDIT_OK). Deficit-build ise = read-only (vaba). Mitte-fataalne: viga ≠ pood
+# katki (uued L3-d ilma folk-laienduseta kuni järgmine öö; otsing töötab L3-nime peal) → HOIATUS.
+echo "[7.35/7] kiht2-vocab-deficit (folk-sõnavara uutele L3-dele — DEFICIT, self-healing)"
+if [ "$EXECUTE" = "1" ]; then
+  node "$ROOT/scripts/kiht2-vocab-deficit.mjs" --out /tmp/kiht2-vocab-deficit.jsonl 2>&1 | sed 's/^/  /' || true
+  if [ "$CREDIT_OK" = "1" ] && [ -s /tmp/kiht2-vocab-deficit.jsonl ]; then
+    node "$ROOT/scripts/kiht2-vocab-gen.mjs" --input /tmp/kiht2-vocab-deficit.jsonl --merge --budget 3 2>&1 | sed 's/^/  /' \
+      || slack "⚠️ XLM kiht2-vocab-gen [7.35] nurjus — uued L3-d ilma rahvakeelse sõnavarata kuni järgmine öö (otsing töötab L3-nime peal). Käsitsi: node scripts/kiht2-vocab-deficit.mjs --out /tmp/d.jsonl && node scripts/kiht2-vocab-gen.mjs --input /tmp/d.jsonl --merge --budget 3"
+  elif [ "$CREDIT_OK" != "1" ] && [ -s /tmp/kiht2-vocab-deficit.jsonl ]; then
+    echo "  ⚠️ [7.35] KREDIIT/API-DEGRADE — vocab-gen vahele ($(wc -l < /tmp/kiht2-vocab-deficit.jsonl) L3 deficit ootab); [7.4] sync JÄTKUB olemas-JSON-iga"
+  else
+    echo "  deficit tühi → kõigil live-L3-del on folk-sõnavara (uusi pole)"
+  fi
+else
+  echo "  [DRY] kiht2-vocab-deficit vahele (DB-sõltuv live-L3 päring + LLM, ainult EXECUTE)"
+fi
+
 # ── [7.4] KIHT2-FOLK-SYNC (host) — rahvakeelne sõnavara → product_synonym (lang='et-kiht2') ──
 # HARD RULE #5 hook: SAMA transform kui backfill (kiht2-folk-sync.mjs). TÄIS-ASENDUS = delta (reconcilib
 # reports/kiht2-sonavara-dry.json → kanal), idempotentne. --no-sync: DB-write ENNE [7.5], mis sünkib Meili't.
