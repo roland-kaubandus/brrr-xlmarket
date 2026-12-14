@@ -11,7 +11,7 @@
  * Kasutus: node scripts/credit-probe.mjs [model]   (vaikimisi odav claude-haiku-4-5)
  */
 import { probeCredit } from "./lib/credit-guard.mjs";
-import { alertUsageLimit, checkWorkspaceSpendAlert } from "./lib/spend-guard.mjs";
+import { alertUsageLimit, alertCreditLow, checkWorkspaceSpendAlert } from "./lib/spend-guard.mjs";
 
 const KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.argv[2] || "claude-haiku-4-5";
@@ -36,5 +36,10 @@ if (res.status === "usage") {
   alertUsageLimit(res.detail, { ctx: "probe" });
   process.exit(3);
 }
-if (res.status === "credit") { console.log(`krediit maas (${res.detail})`); process.exit(3); }
+if (res.status === "credit") {
+  // Krediit-balance maas → KOHE Telegram (Tarmo 2026-12-14, esimesel veal; 1×/päev dedup). Exit 3 = degrade.
+  console.log(`krediit maas (${res.detail})`);
+  alertCreditLow(res.detail, { ctx: "probe" });
+  process.exit(3);
+}
 console.log(`API maas (${res.detail})`); process.exit(2);

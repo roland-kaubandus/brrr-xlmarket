@@ -119,6 +119,35 @@ Laoseis/hind/reindeks JÄTKUB (degrade); LLM-sisu ootab cap-i vabanemist.`;
   return true;
 }
 
+// Krediit-balance dedup: üks alert protsessi kohta (18k×retry spämmi vastu) + üks PÄEVAS risti-protsessi
+//   (öine pipeline = mitu eraldi LLM-protsessi [4]/[6]/[6.5] → muidu 3 Telegrami öös; "esimesel veal" = 1/päev).
+let _creditAlerted = false;
+/**
+ * alertCreditLow — KOHE Telegram, kui API tagastab krediit-balance-maas vea ("credit balance too low").
+ *   ERINEB alertUsageLimit'ist (= workspace spend-cap/tier). Dedup: 1×/protsess JA 1×/päev (state-fail).
+ *   Tarmo 2026-12-14: krediit-balance maas = esimesel veal hoiata (Anthropic API EI anna $-jääki →
+ *   tuvastus on binaarne "credit balance too low"; $-lävi pole võimalik ilma balance-endpointita).
+ * @returns {boolean} kas alert saadeti (false = juba saadetud täna / võti puudub)
+ */
+export function alertCreditLow(err, { ctx = "", force = false } = {}) {
+  if (_creditAlerted && !force) return false;
+  const dayKey = new Date().toISOString().slice(0, 10); // YYYY-MM-DD UTC
+  const mk = monthKey();
+  const st = readState(mk);
+  if (st.creditAlertDate === dayKey && !force) { _creditAlerted = true; return false; } // juba täna hoiatatud
+  _creditAlerted = true;
+  st.creditAlertDate = dayKey;
+  writeState(st);
+  const detail = String(err && err.message ? err.message : err || "").slice(0, 300);
+  const msg = `🔴 XLM KREDIIT-BALANCE MAAS${ctx ? ` (${ctx})` : ""} ${new Date().toISOString()}
+Ettemakstud krediit tühi ("credit balance too low") — LLM-sammud degrade'vad (laoseis/hind/reindeks JÄTKUB).
+Auto-reload peaks täitma; kui ei → lisa krediit console.anthropic.com (Plans & Billing).
+Viga: ${detail}
+NB: jagatud org-krediit → võis tühjeneda MUJALT (EU Motors). $-jääki API ei anna; see on esimese-vea hoiatus.`;
+  sendTelegram(msg);
+  return true;
+}
+
 // 1a dedup state (kuu kohta üks 80%-alert).
 function monthKey(d = new Date()) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
