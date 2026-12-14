@@ -290,6 +290,7 @@ export async function createL3Batch({
       psqlTx(`BEGIN;
         DELETE FROM product_category_product WHERE product_id IN (${pid});
         DELETE FROM taxonomy_node_meta WHERE node_id IN (${nid});
+        ${nid ? `DELETE FROM taxonomy_node_translation WHERE node_id IN (${nid});` : ""}
         DELETE FROM product_category WHERE id IN (${nid});
         ${restorePairs.length ? `INSERT INTO product_category_product (product_id, product_category_id) VALUES ${restorePairs.join(", ")} ON CONFLICT DO NOTHING;` : ""}
         ${pubRestore.length ? `UPDATE product SET status='published', updated_at=now() WHERE id IN (${pubRestore.join(",")});` : ""}
@@ -342,13 +343,41 @@ export async function createL3Batch({
     const auditSql = auditRows.length
       ? `INSERT INTO review_decision_log (actor, actor_detail, channel, bucket_type, action, target_handle, target_l2, new_l3_name, status, affected, meta) VALUES\n      ${auditRows.join(",\n      ")};\n      `
       : "";
+    // SEO + EN-nimi — MOOTORI SSoT (HARD RULE #5: üks transform, kõik kutsujad = etapp2/etapp3/öine/a2).
+    //   VARASEM LÜNK: mootor EI kirjutanud taxonomy_node_seo ega _translation(en) → uus L3 sai genyM stub-SEO
+    //   («nimi» — tooted.) päris Fable-SEO asemel (tõestus: a2-b1-2026-11-18 L3-d = EI-SEO|EI-EN).
+    //   Nüüd: kirjuta plaani assets-ist SAMAS [1b] transaktsioonis (atomaarne → rollback puhastab).
+    //   defs[i] ↔ plans[i].assets (LOODAVAD: DO UPDATE). routedPlans (olemas-live, SEO võib puududa): DO NOTHING (ära kirjuta head üle).
+    const sqN = (s) => (s == null || s === "") ? "NULL" : sqlStr(s);
+    // GUARD (HARD RULE #5 — ära regresseeri assets-ita kutsujaid): kirjuta SEO-rida AINULT kui description_et olemas.
+    //   Kutsuja ilma assets-ita (nt öine chain, mis veel SEO-d ei genereeri) → 0 rida → genyM stub (muutumatu käitumine).
+    const seoCreateVals = defs.map((d, i) => {
+      const a = (plans[i] && plans[i].assets) || {};
+      if (!a.description_et) return null;
+      return `(${sqlStr(d.id)}, ${sqN(a.description_et)}, ${sqN(a.description_en)}, ${sqN(a.tagline_et)}, ${sqN(a.tagline_en)}, ${sqlStr(BATCH)}, true)`;
+    }).filter(Boolean);
+    const transCreateVals = defs.map((d, i) => {
+      const a = (plans[i] && plans[i].assets) || {};
+      return a.name_en ? `(${sqlStr(d.id)}, 'en', ${sqlStr(a.name_en)})` : null;
+    }).filter(Boolean);
+    const seoRoutedVals = routedPlans.filter(m => m._routedTo && m.assets && m.assets.description_et)
+      .map(m => `(${sqlStr(m._routedTo)}, ${sqN(m.assets.description_et)}, ${sqN(m.assets.description_en)}, ${sqN(m.assets.tagline_et)}, ${sqN(m.assets.tagline_en)}, ${sqlStr(BATCH)}, true)`);
+    const transRoutedVals = routedPlans.filter(m => m._routedTo && m.assets && m.assets.name_en)
+      .map(m => `(${sqlStr(m._routedTo)}, 'en', ${sqlStr(m.assets.name_en)})`);
+    const seoSql = [
+      seoCreateVals.length ? `INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES ${seoCreateVals.join(", ")} ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, seo_gate_pass=true, updated_at=now();` : "",
+      transCreateVals.length ? `INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES ${transCreateVals.join(", ")} ON CONFLICT (node_id, locale) DO UPDATE SET name=EXCLUDED.name, updated_at=now();` : "",
+      seoRoutedVals.length ? `INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES ${seoRoutedVals.join(", ")} ON CONFLICT (node_id) DO NOTHING;` : "",
+      transRoutedVals.length ? `INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES ${transRoutedVals.join(", ")} ON CONFLICT (node_id, locale) DO NOTHING;` : "",
+    ].filter(Boolean).join("\n      ");
+    const seoSqlBlock = seoSql ? seoSql + "\n      " : "";
     psqlTx(`BEGIN;
       ${detachSql}INSERT INTO product_category_product (product_id, product_category_id) VALUES
       ${attachVals}
       ON CONFLICT DO NOTHING;
       UPDATE product SET status='published', updated_at=now() WHERE id IN (${pidList}) AND status='draft' AND deleted_at IS NULL;
       UPDATE classification_review SET status='resolved', updated_at=now() WHERE product_id IN (${pidList}) AND status='pending';
-      ${auditSql}COMMIT;`);
+      ${seoSqlBlock}${auditSql}COMMIT;`);
     dbApplied = true;
     auditWritten = true;
     const nowDistinct = +psql("SELECT count(DISTINCT product_id) FROM product_category_product;");
