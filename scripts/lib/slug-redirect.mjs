@@ -68,3 +68,30 @@ export async function recordCategoryRedirect(client, { fromSlug, toSlug, reason 
   // self-loop puhastus
   await client.query(`DELETE FROM slug_redirect WHERE from_slug = to_slug`);
 }
+
+/**
+ * Eksplitsiitne TOOTE-handle redirect (P11, migration 013): /toode/{vana} → /toode/{uus}.
+ * Eri nimeruum kui recordCategoryRedirect (slug_redirect = kategooria). Sama loogika:
+ * upsert + chain-collapse + self-loop puhastus. Jookseb kutsuja transaktsiooni SEES;
+ * moodul ise stack-lukku EI võta (nagu recordCategoryRedirect) — kutsuja vastutab.
+ * @param {import('pg').Client|import('pg').PoolClient} client  avatud client, soovitatavalt BEGIN sees
+ * @param {{fromHandle:string,toHandle:string,reason?:string}} opts  reason: 'reslug' | 'merge'
+ */
+export async function recordProductHandleRedirect(client, { fromHandle, toHandle, reason = "reslug" } = {}) {
+  if (!fromHandle || !toHandle) throw new Error("recordProductHandleRedirect: fromHandle/toHandle puudub");
+  if (fromHandle === toHandle) return; // self → no-op (URL juba serveerib uut toodet)
+  await client.query(
+    `INSERT INTO product_handle_redirect (from_handle, to_handle, reason)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (from_handle) DO UPDATE
+       SET to_handle = EXCLUDED.to_handle, reason = EXCLUDED.reason, created_at = NOW()`,
+    [fromHandle, toHandle, reason],
+  );
+  // chain-collapse: varasemad redirect'id vana handle'i peale → uuele sihile (väldi 2-hopi)
+  await client.query(
+    `UPDATE product_handle_redirect SET to_handle = $1 WHERE to_handle = $2 AND from_handle <> $1`,
+    [toHandle, fromHandle],
+  );
+  // self-loop puhastus (CHECK constraint hoiab ka insert'il, aga collapse võib tekitada)
+  await client.query(`DELETE FROM product_handle_redirect WHERE from_handle = to_handle`);
+}
