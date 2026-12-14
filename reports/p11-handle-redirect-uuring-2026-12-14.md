@@ -43,3 +43,34 @@ Read-only uuring k33g staging-DB vastu (suffix 20261214T134436). Kirjutamist EI 
 6. Deploy: 4-sammu pole vaja (ainult middleware+JSON) → build+redeploy. Smoke X/X (HARD RULE #13).
 
 **Alternatiiv B:** laienda olemas `product_redirect` tabelit veeruga `to_product_handle` (NULL=kategooria, väärtus=toode). Vähem tabeleid, aga segab kaks semantikat.
+
+---
+
+## 4. TÄIENDUS (Tarmo nõue, enne deploy'd) — grep KÕIK handle-muutjad + turvavõrk
+
+### Grep-audit: KÕIK kohad, mis muudavad `product.handle`
+
+| Koht | Muudab product.handle? | Redirect-helper? |
+|---|---|---|
+| `scripts/split-spu-groups.mjs` | JAH — SPU-split re-slugib (vana koond-handle → uus per-variant) | ✅ `recordProductHandleRedirect()` (rida 350, reason="merge") |
+| `scripts/import-vevor-feed.mjs` `createProduct`/`createProductFromGroup` | EI (loob UUE toote uue SKU-ga — pole handle-MUUTUS) | pole vaja (uus toode, mitte muutus) |
+| `scripts/import-vevor-feed.mjs` `updateProduct()` | EI — ei kirjuta `handle`-it (ainult status/thumbnail/metadata/images/categories/price) | — |
+| `backend/src/scripts/import-feed*.mjs` (v1-legacy/import-feed/v2) | EI (loovad UUSI tooteid; pole aktiivne importer) | pole vaja |
+| `pipeline-apply-metric-et.mjs`, en-master, title-strip, glossary, sisu-gen | EI — loevad `handle`-it, kirjutavad title/metadata/specs | — |
+| Admin API route'id (`backend/src/api`) | EI — ükski ei kirjuta product.handle | — |
+| `scripts/migrations/*` | EI — ükski ei `UPDATE product SET handle` | — |
+| Raw SQL `UPDATE product SET handle` | **0 esinemist kogu repos** | — |
+
+**Järeldus:** ainus toote-handle MUUTJA = `split-spu-groups.mjs`, ja see on **SSoT-helperiga ühendatud** (✅). Kõik muu loob uusi tooteid (pole muutus) või ei puuduta handle'it.
+
+### Turvavõrk (HARD RULE #6: masin ise + Telegram + undo)
+
+Kui tulevikus mõni UUS skript/admin/käsitsi-SQL muudab handle'it helperit MÖÖDA → öine kontroll püüab:
+
+- **`scripts/check-handle-drift.mjs`** — võrdleb tänast `product.handle`-seisu eilse snapshot'iga (`/opt/eumotors-tasks/reports/handle-drift-snapshot.json`). Surnud vana handle (ükski elus toode ei kasuta) + puuduv redirect → lisab turvavõrk-301 (`reason='drift-safety-net'`) + Telegram + undo-SQL teates.
+- **SSoT:** kirjutab `buildProductHandleRedirectSQL()` kaudu (slug-redirect.mjs) — SAMA 3-sammu loogika kui `recordProductHandleRedirect()`, literaal-SQL-ina (host-side docker-exec, pole node pg-klienti).
+- **Puhas loogika** `scripts/lib/handle-drift.mjs` (`computeHandleDrift`) — IO-vaba, **10 unit-testi rohelist**. Jagatud-handle (vana endiselt elus) → EI redirecti (nagu zombie-leid).
+- **Hook:** `import-pipeline.sh` **[7.7]** (pärast reindeks, mitte-fataalne HOIATUS, jookseb ka krediit-degrade'il). Pipeline hoiab juba stack-lukku (`XL_STACK_LOCK_HELD=1` → node acquire re-entrant no-op).
+- **Tõestus:** DRY k33g vastu → bootstrap (20050 toodet) → 0 triivi muutumatul → sünteetiline triiv (surnud vana handle) tuvastatud, DRY ei kirjutanud.
+
+**Kiht-kaitse kokkuvõte:** (1) PEAMINE = `recordProductHandleRedirect()` iga helperit-kutsuva muutja juures · (2) TURVAVÕRK = öine drift-kontroll helperit-möödunud muutustele · (3) NÄHTAVUS = Telegram + undo.

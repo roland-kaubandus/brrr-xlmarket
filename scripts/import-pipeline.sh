@@ -546,6 +546,20 @@ else
   echo "  [DRY] otsing-regress vahele (storefront päring = live-verifitseerimine, ainult EXECUTE)"
 fi
 
+# ── [7.7] HANDLE-DRIFT TURVAVÕRK (host) — P11: redirect iga handle-muutusele, mis läks helperit möödudes ──
+# recordProductHandleRedirect() on PEAMINE tee (split-spu). See kontroll püüab AINULT triivi, mis tekkis
+# helperit MÖÖDA (uus skript/admin/käsitsi-SQL/migratsioon). Võrdleb tänast handle-seisu eilse snapshot'iga →
+# surnud vana handle + puuduv redirect → lisab turvavõrk-301 + Telegram. Jookseb KA krediit-degrade'il (ei vaja
+# LLM-i). Pipeline hoiab juba stack-lukku (XL_STACK_LOCK_HELD=1 → node acquire = re-entrant no-op). Mitte-fataalne:
+# viga ≠ pood katki → HOIATUS. DRY: read-only, snapshot bootstrap'itakse esimesel jooksul.
+echo "[7.7/7] handle-drift turvavõrk (redirect helperit-möödunud handle-muutustele → Telegram kui leitud)"
+if [ "$EXECUTE" = "1" ]; then
+  node "$ROOT/scripts/check-handle-drift.mjs" --execute --notify --db "$DB_NAME" 2>&1 | sed 's/^/  /' \
+    || slack "⚠️ XLM handle-drift [7.7] rc!=0 (HOIATUS, mitte FAIL): handle-triivi-kontroll kukkus (stack-lukk/DB?). Pood uueneb. Triiv jääb järgmiseks jooksuks. Käsitsi: node scripts/check-handle-drift.mjs --execute --notify"
+else
+  node "$ROOT/scripts/check-handle-drift.mjs" --db "$DB_NAME" 2>&1 | sed 's/^/  /' || echo "  ⚠️ [DRY] handle-drift kontroll rc!=0 (mitte-fataalne)"
+fi
+
 # ── review-bucket nähtavus (alati — ka DRY) ──────────────────────────────────
 # Telegram-push ainult EXECUTE'l JA kui midagi ootab (digest ise gate'ib items>0 → ei spämmi).
 echo ""

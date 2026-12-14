@@ -95,3 +95,26 @@ export async function recordProductHandleRedirect(client, { fromHandle, toHandle
   // self-loop puhastus (CHECK constraint hoiab ka insert'il, aga collapse võib tekitada)
   await client.query(`DELETE FROM product_handle_redirect WHERE from_handle = to_handle`);
 }
+
+/**
+ * SAMA 3-sammu loogika kui recordProductHandleRedirect(), AGA literaal-SQL-ina
+ * (host-side batch, kus pole node pg-klienti — ainult `docker exec psql -f -`).
+ * SSoT: mõlemad elavad siin; kes muudab redirect-loogikat, muudab ühte faili.
+ * Kutsuja mähib tulemuse ise BEGIN/COMMIT (või --single-transaction) sisse.
+ * Tagastab ühe SQL-stringi (3 lauset `;`-ga). Handle'id = slug'id, aga escapime
+ * siiski `'` → `''` (defensiivne, kui tulevikus laiem charset).
+ * @param {{fromHandle:string,toHandle:string,reason?:string}} opts
+ * @returns {string}
+ */
+export function buildProductHandleRedirectSQL({ fromHandle, toHandle, reason = "reslug" } = {}) {
+  if (!fromHandle || !toHandle) throw new Error("buildProductHandleRedirectSQL: fromHandle/toHandle puudub");
+  if (fromHandle === toHandle) return ""; // self → no-op
+  const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  const f = q(fromHandle), t = q(toHandle), r = q(reason);
+  return [
+    `INSERT INTO product_handle_redirect (from_handle, to_handle, reason) VALUES (${f}, ${t}, ${r}) ` +
+      `ON CONFLICT (from_handle) DO UPDATE SET to_handle = EXCLUDED.to_handle, reason = EXCLUDED.reason, created_at = NOW();`,
+    `UPDATE product_handle_redirect SET to_handle = ${t} WHERE to_handle = ${f} AND from_handle <> ${t};`,
+    `DELETE FROM product_handle_redirect WHERE from_handle = to_handle;`,
+  ].join("\n");
+}
