@@ -25,6 +25,9 @@ ALLOW=(
   "scripts/en-master-review.mjs"
   "scripts/metric-et-audit.mjs"
   "scripts/credit-probe.mjs"
+  "scripts/dims-backfill.mjs"
+  "scripts/pipeline-dims-reconcile.mjs"
+  "scripts/dims-judge-validate.mjs"
 )
 
 die() { echo "with-llm-env: keeldun — $1" >&2; exit 97; }
