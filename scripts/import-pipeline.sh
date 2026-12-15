@@ -235,6 +235,31 @@ else
   echo "[4.5/7] naaber-reeval SKIP (krediit/API maas)"
 fi
 
+# ── [4.6] DIMS-RECONCILE (host; HARD RULE #5 HOOK) ───────────────────────────
+# pipeline-dims-reconcile.mjs = SAMA SSoT-transform kui backfill (scripts/lib/dims-reconcile.mjs ·
+# reconcileDimsFull: det + Haiku-kohtunik, fail-closed). DELTA-peal (/tmp/classify-skus.txt = selle öö
+# äsja-koduga published tooted). metadata.dimensions = VEVOR-feedi struktuur-veerud (High/Wide/Long) vs
+# kirjelduse "Size:" rida lahknevad süsteemselt → reconcile: labeldatud Size võidab + sanity; ambivalentne
+# → kohtunik; kohtunik ebakindel/viga → dims=null (spetsitabeli rida PEIDETUD, vale mõõtu EI kuvata).
+# ASUKOHT: PÄRAST [4] classify (delta valmis, tooted published), ENNE [6] spec → spec-ekstrakt näeb
+# korrigeeritud mõõte. Kirjutab aknas (03:00–04:30) nagu import/classify/price — EI ole en-master (see
+# ootab 04:30-ni). Stack-lukk sees. FAIL-LOUD: üksik toode → skip+count (rc=0); krediit (rc=3) → degrade
+# (defer, reindeks JÄTKUB); süsteemne → rc=1 Telegram. Display-kvaliteet, mitte stock/hind → rc=1 = HOIATUS.
+echo "[4.6/7] dims-reconcile (mõõtmete allika-vastuolu — delta, fail-closed null)"
+if [ "$CREDIT_OK" = "1" ] && [ -s /tmp/classify-skus.txt ]; then
+  DR_OUT=$(node "$ROOT/scripts/pipeline-dims-reconcile.mjs" --skus /tmp/classify-skus.txt \
+    $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) && DR_RC=0 || DR_RC=$?
+  echo "$DR_OUT" | sed 's/^/  /'
+  case "$DR_RC" in
+    0) : ;;
+    3) echo "  ⚠️ [4.6] KREDIIT-DEGRADE — dims-reconcile vahele, [5]+ JÄTKUB (mõõdud korrigeerib järgmine öö)" ;;
+    *) echo "  ⚠️ [4.6] dims-reconcile rc=$DR_RC — HOIATUS (ei blokeeri): [5]+ JÄTKUB (display-kvaliteet, mitte stock/hind)"
+       slack "⚠️ XLM dims-reconcile [4.6] rc=$DR_RC (HOIATUS, mitte FAIL): mõõtmete allika-vastuolu-parandus kukkus. Laoseis+hind+reindeks JÄTKUB. Self-heal järgmine öö või backfill." ;;
+  esac
+else
+  [ "$CREDIT_OK" = "1" ] && echo "  klassifitseeritud SKU-loend puudub → dims-reconcile vahele" || echo "  krediit/API maas → dims-reconcile SKIP (degrade)"
+fi
+
 # ── FEED-SNAPSHOT ÜHTLUSTUS (gap-fix 2026-07-25) ─────────────────────────────
 # [3] import loeb /data/vevor-feed-cache.json; [5] reprice loeb xlsx-i. MÕLEMAD peavad
 # tulema SAMAST allikast — /data/vevor-571.xlsx, mille [1] refresh laadis JA millest cache
