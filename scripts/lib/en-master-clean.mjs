@@ -255,6 +255,21 @@ const _SC_SEP = `(?:\\s*[-–—~]\\s*|\\s+to\\s+)`; // ~ = vahemiku-eraldaja (t
 //   haaratud eraldajad (-,–,—,~,to,x,×) EI käivita, sest siis algab match ESIMESEST arvust ja EES pole
 //   paljast partnerit. Kehtib EN + ET (metric-et taaskasutab addMetric'i).
 const RANGE_PARTNER_BEFORE = /(?:^|[^\d.,])\d+(?:[.,]\d+)?\s*(?:[-–—~/&]|\b(?:and|through|thru|between|or|to)\b)\s*$/i;
+// VARIANT 3 — PRE-EMISSIOON TAGASIARVUTUS-VÄRAV (Tarmo 2026-12-15): iga addMetric'i LISATAV meetriline
+//   väärtus võrreldakse TÄPSE (ümardamata) teisendusega; kui ümardus tõi suhtelise vea > läve (väike-
+//   väärtuse ümarduskollaps, nt 0.002"→0.1 mm = +97%), siis teisendust EI emiteerita — allikas jääb
+//   imperiaalseks (fail-closed). Püüab KÕIK aritmeetika/ümardus-garble-klassid, mitte ainult tänased.
+//   Pikkus: puhas suhteline (0 põrand), et sub-mm kollaps jääks vahele. Skalaar: väike abs-põrand (temp
+//   ~1.5°C nulli lähedal; muu 0.03) väldib nulli-lähedaste väärtuste vale-droppimist. SSoT: mõlemad
+//   konverterid (convScalar + convertLengths) kutsuvad SAMA väravat.
+const _MG_REL = 0.08;
+function metricRoundTrips(conv, exact, floor) {
+  for (let i = 0; i < conv.length; i++) {
+    const tol = Math.max(Math.abs(exact[i]) * _MG_REL, floor);
+    if (Math.abs(conv[i] - exact[i]) > tol) return false;
+  }
+  return true;
+}
 // convScalar: üksik VÕI vahemik; paren-kaitse; kõrval-meetriline → skip (allikas andis mõlemad); 1 sulg; vahemik aatomina.
 //   NEGATIIVNE allikas ("−4°F" = -4): märk HAARATAKSE tervikuna (teisendus -4°F→-20°C õige) ja algne märk ei jää orvuks
 //   (vana bug: "4°F"→"-16 °C" + orb "−" → "−-16 °C"; 21 temp-toodet). Vahemiku-kriips ("35-48") EI ole märk.
@@ -290,6 +305,11 @@ function convScalar(text, fam, addedPairs) {
     if (afterMet.test(after) || beforeMet.test(before)) return full; // meetriline kõrval → allikas duaalne, ära korda
     if (sameFamAfter.test(after) || sameFamBefore.test(before)) return full; // ühik-mõlemal-arvul vahemik → fail-closed
     if (RANGE_PARTNER_BEFORE.test(whole.slice(0, offset))) return full; // paljas vahemiku-partner ees → fail-closed (sidesõnast sõltumatu)
+    // FAIL-CLOSED SAMA-PEREKOND märgi-kaudu (Tarmo 2026-12-15 Variant 3, MÄRK): kui match ALGAB märgiga
+    //   (−/-), aga vahetult EES on SAMA perekonna ühik ("80°F-177°F" → match "-177°F"), siis kriips on
+    //   VAHEMIKU-ERALDAJA, mitte märk — see neelati märgiks, nii et sameFamBefore (nõuab saba-eraldajat)
+    //   jäi pimedaks ja 177 muutus ekslikult -177-ks (garble "80°F-116 °C (-177°F)"). Jäta allikatruuks.
+    if (/^[−-]/.test(body) && new RegExp(`(?:${fam.units})\\s*$`, "i").test(before)) return full;
     // märgi-teadlik arvude-haare: juhtiv "−"/"-" = märk; number ees → kriips on vahemik, mitte märk
     const nums = []; let m2;
     while ((m2 = NUMSIGN.exec(body))) {
@@ -298,7 +318,10 @@ function convScalar(text, fam, addedPairs) {
       nums.push((sign === "−" ? "-" : sign) + m2[2]); // normaliseeri U+2212 → ASCII (pNum jaoks)
     }
     if (!nums.length) return full;
-    const conv = nums.map((n) => { const cv = roundMet(fam.conv(pNum(n)), fam.to); addedPairs.add(`${normNum(String(cv))}|${normUnit(fam.to)}`); return cv; });
+    const exact = nums.map((n) => fam.conv(pNum(n)));
+    const conv = exact.map((e) => roundMet(e, fam.to));
+    if (!metricRoundTrips(conv, exact, fam.to === "°C" ? 1.5 : 0.03)) return full; // Variant 3: ei round-tripi → ära lisa
+    for (let i = 0; i < conv.length; i++) addedPairs.add(`${normNum(String(conv[i]))}|${normUnit(fam.to)}`);
     // separaator = arvude VAHEL (mitte juhtiv märk): otsi esimese arvu JÄREL
     let sep = "";
     if (nums.length > 1) { const sm = body.match(new RegExp(`${_SC_NUM}(${_SC_SEP})`)); sep = sm ? (/to/i.test(sm[1]) ? " to " : sm[1].trim()) : ""; }
@@ -381,6 +404,10 @@ function convertLengths(text, addedPairs) {
     } else {
       conv = rawMet.map((v) => lenRound(v, fam.u));
     }
+    // VARIANT 3 tagasiarvutus-värav (Tarmo 2026-12-15): võrdle emiteeritud väärtust TÄPSE teisendusega;
+    //   sub-mm/ümardus-kollaps (nt 0.002"→0.1 mm = +97%) → ära emiteeri, jäta allikatruuks (fail-closed).
+    const exactOut = outUnit === "mm" ? rawMet.map((v) => v * 10) : rawMet;
+    if (!metricRoundTrips(conv, exactOut, 0)) return full;
     for (const cv of conv) addedPairs.add(`${normNum(String(cv))}|${normUnit(outUnit)}`);
     // ühenda ORIGINAAL-struktuuriga: x-grupp → " x ", kriips-vahemik → sama kriipsumärk, "to"-vahemik → " to ".
     // Nii teiseneb vahemik TERVIKUNA ("28-32 inch" → "71.1-81.3 cm (28-32 inch)"), mitte pooleldi.
