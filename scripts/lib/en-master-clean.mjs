@@ -626,6 +626,50 @@ export function srcConflictGate(clean, srcText) {
   return { pass: off.length === 0, offenders: off };
 }
 
+// ─────────────── SEGADIMENSIOONI-KIT VÄRAV (Tarmo 2026-12-15 "Mõlemad fail-closed", HARD RULE #5/#6) ───────────────
+// Generaator üldistas ÜHE diameetri üle mitme-osalise kiti, mille osadel on ERI diameetrid (nt 8-osaline
+// summutitoru-kit: U-toru φ2/50.8mm, sirge toru φ3/76.2mm → clean väidab kõik "50.8 mm"). Toore allikas
+// (rich_description kaasa) ≥2 eri EKSPLITSIITSELT φ-prefiksiga diameetrit, AGA clean väidab TÄPSELT 1 → kollaps.
+// FAIL-CLOSED TÄPSUS: ainult φ/⌀/Ø-prefiks loeb diameetriks. W×H-mõõde ("2460 x 2500 mm" võrk), riba-laius
+//   (10.2 inch), traat-paksus (0.8 mm) EI ole φ-diameeter → neid EI loeta → väldib vale-positiive (markerid,
+//   stanchion-id, jalgpallivõrgud, sädemevõrgud, kus "mitu mõõtu" on ERI-LIIKI, mitte sama-liigi-kollaps).
+//   Flag AINULT kui raw ≥2 eri φ-diameetrit JA clean TÄPSELT 1 (clean=0 = väljajätt, ohutu, EI flagi).
+//   Loeb toor-rich (sourceCorpus EI sisalda rich-i → eraldi argument, isoleeritud).
+const MDX_PHI_U = /[φϕ⌀Ø]\s*(\d+(?:[.,]\d+)?)\s*(?:[x×]\s*\d+(?:[.,]\d+)?\s*)?(in(?:ch)?\b|mm\b|")/gi;
+const MDX_KIT = /\b(\d+\s*[- ]?(?:piece|pieces|pcs|pc)\b|\bkit\b|\bset\b)/i;
+const mdxNorm = (s) => parseFloat(String(s).replace(",", "."));
+function mdxDistinct(arr, tol) { const out = []; for (const v of arr) if (!out.some((u) => Math.abs(u - v) <= tol)) out.push(v); return out; }
+function mdxRawDia(text) {
+  const phi = []; let m;
+  MDX_PHI_U.lastIndex = 0; while ((m = MDX_PHI_U.exec(text))) { const u = m[2].toLowerCase(); phi.push(u === "mm" ? mdxNorm(m[1]) : mdxNorm(m[1]) * 25.4); }
+  return { phi: mdxDistinct(phi, 2) };
+}
+function mdxCleanDia(text) {
+  const vals = []; let m;
+  const r1 = /(\d+(?:[.,]\d+)?)\s*mm\s+(?:(?:pipe|tube|outer|inner|nominal)\s+){0,2}dia(?:meter)?\b/gi;
+  const r2 = /\bdia(?:meter)?\b(?:\s+(?:of|is))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi;
+  const r3 = /[φϕ⌀Ø]\s*(\d+(?:[.,]\d+)?)\s*mm/gi;
+  for (const r of [r1, r2, r3]) { r.lastIndex = 0; while ((m = r.exec(text))) vals.push(mdxNorm(m[1])); }
+  return mdxDistinct(vals, 0.05);
+}
+/** Toor-rich korpus (sisaldab rich_description — sourceCorpus EI). Segadim-värava sisend. */
+export function rawRichCorpus(p) {
+  return [p.title || "", p.description || "", p.rich || "", p.sanitized_rich || "", p.sanitized || ""].join("\n");
+}
+/** Segadimensiooni-kit värav. clean-objekt + toor-rich tekst → {pass, offenders}. Fail-closed. */
+export function mixedDimGate(clean, rawRichText) {
+  if (!rawRichText) return { pass: true, offenders: [] };
+  const raw = String(rawRichText).replace(/<[^>]*>/g, " ");
+  if (!MDX_KIT.test(raw)) return { pass: true, offenders: [] };           // ainult mitme-osalised kitid
+  const rd = mdxRawDia(raw);
+  if (rd.phi.length < 2) return { pass: true, offenders: [] };            // raw pole ≥2 eri φ-diameetrit
+  const cleanTxt = (clean.title_en_clean || "") + " \n " + (clean.description_en_clean || "");
+  const cd = mdxCleanDia(cleanTxt);
+  if (cd.length !== 1) return { pass: true, offenders: [] };              // kollaps = TÄPSELT 1; 0 = väljajätt (ohutu)
+  const dias = rd.phi.map((v) => Math.round(v * 10) / 10).join(", ");
+  return { pass: false, offenders: [`segadim-kit: toores ≥2 eri diameetrit [${dias} mm] → clean üldistas ühte [${cd[0]} mm]; loetle IGA osa diameeter ERALDI, ÄRA üldista ühte mõõtu`] };
+}
+
 // ─────────────────────────── PROMPTID ───────────────────────────
 export const CLEAN_SYS = `Sa oled XL e-poe (xlmarket.ee) ingliskeelse sisu MASTER-toimetaja. Sulle antakse TARNIJA (VEVOR) TOORE ingliskeelse toote title + müügipunktid + spetsifikatsioonid. Tee neist PUHAS, display-kvaliteediga ingliskeelne MASTER-title ja -kirjeldus.
 
