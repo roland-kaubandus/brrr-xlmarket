@@ -36,6 +36,7 @@ function loadLocaleProfile(locale) {
 }
 const PROFILE = loadLocaleProfile(METRIC_LOCALE);
 const DECIMAL = (PROFILE.number && PROFILE.number.decimal) || ",";
+const THOUSANDS = (PROFILE.number && PROFILE.number.thousands) || " ";
 
 // ─────────────────────────── ERANDID (toll Eestis standard → SKIP) ───────────────────────────
 // Kategooria-nime JA pealkirja/kirjelduse märksõna (velotrenažöör ei ole alati puhtas kategoorias).
@@ -127,8 +128,47 @@ export function flipInverted(text) {
 const UNIT_FIX = /(\d)\s*(FT|FEET|FOOT|INCHES|INCH|IN|LBS|LB|POUNDS|POUND|GALLONS|GALLON|GAL)\b(?![-\s]?\d)/gi;
 // Imperiaal-VAHEMIK: kaks arvu sidekriipsuga, kus mõõt-grupp kannab imperiaal-ühikut (vahetult VÕI "x N" järel).
 const RANGE_IMP = /\d[\d.,]*\s*[-–]\s*\d[\d.,]*(?:\s*[x×]\s*\d[\d.,]*)*\s*(?:["″]|\b(?:in|inch|inches|ft|feet|foot|lbs?|pounds?|gal|gallons?)\b)/i;
+// paren-sügavus positsioonil (tuhandete-pass peab, nagu kümnend-pass, jätma sulu-sisu puutumata).
+function _depthAt(s, idx) { let d = 0; for (let i = 0; i < idx; i++) { const c = s[i]; if (c === "(") d++; else if (c === ")") d = Math.max(0, d - 1); } return d; }
+// Kas tekstis on DEPTH-0 punkt-kümnend (nt "9.525 mm", "4.3\"") → tekst on EN-konventsioonis (värske tõlge:
+// punkt=kümnend, koma=tuhanded). Juba-lokaliseeritud ET-tekstis (uus jooks) depth-0 punkti POLE (kõik koma)
+// → koma on seal KÜMNEND → üksik koma-grupp EI tohi tuhandeks minna (fail-closed, väldib "9,525 mm" rikke).
+function _hasEnDecimal(s) {
+  let d = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "(") d++;
+    else if (c === ")") d = Math.max(0, d - 1);
+    else if (c === "." && d === 0 && /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "")) return true;
+  }
+  return false;
+}
+const _IMP_AFTER = /^\s*(?:lbs?|pounds?|ft|feet|foot|gal|gallons?|in\b|inch|inches|["″])/i;
 export function localizeEt(text) {
   let out = String(text);
+  // TUHANDETE-ERALDAJA (Tarmo 2026-12-15 ②, HARD RULE #14): allika EN-tuhanded (koma + ranged 3-numbri grupid,
+  //   väärtuse kontekst) → profiili thousands (ET " ") ENNE kümnend-passi. "tuvasta ENNE lokaliseerimist".
+  //   ÜHESELT tuhanded (teisenda ka lokaliseeritud teksti uuel jooksul — IDEMPOTENTNE, ei riku kümnendit):
+  //     (a) ≥2 koma-gruppi ("1,234,567") — kümnendil ei saa olla 2 koma;
+  //     (b) järgneb punkt-kümnend ("3,787.5") — koma on tuhanded, punkt on kümnend;
+  //     (c) järgneb IMPERIAAL-ühik ("13,200 LBS") — meetrilise kümnendi järel on meetriline ühik, mitte imperiaal.
+  //   TINGLIKULT tuhanded (AINULT EN-konventsioonis = depth-0 punkt-kümnend olemas → värske tõlge):
+  //     (d) üksik koma-grupp + meetriline/muu ühik ("23,723 kg") — värskel EN-sisendil koma=tuhanded üheselt;
+  //         lokaliseeritud uuel jooksul (punkti pole) → FAIL-CLOSED, jäta (koma võib olla kümnend).
+  //   Juhtiv MITTENULL + (?!\d) järel → "0,035\"" (kümnend) ja "1,2345" (ebavalid grupp) EI haara. Sulu-sisu
+  //   PUUTUMATA (verbatim allikas). "," ja profiili-tühik mõlemad 1 märk → offset ei nihku.
+  if (THOUSANDS !== ",") {
+    const enConv = _hasEnDecimal(out);
+    out = out.replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?!\d)/g, (m, off) => {
+      if (_depthAt(out, off) !== 0) return m;                                   // sulus = allikas
+      const multiGroup = /,\d{3},/.test(m);                                     // (a)
+      const rest = out.slice(off + m.length);
+      const dotFollows = /^\.\d/.test(rest);                                    // (b)
+      const impFollows = _IMP_AFTER.test(rest);                                 // (c)
+      if (multiGroup || dotFollows || impFollows || enConv) return m.replace(/,/g, THOUSANDS);
+      return m;                                                                 // (d) fail-closed
+    });
+  }
   // kümnend-punkt → koma AINULT väljaspool sulgu. Imperiaal on sulus (meetriline (imperiaal)) ja
   // peab jääma ALLIKA-kujule (nt "(2.5\")" MITTE "(2,5\")") — see on verbatim allika-viide, mille
   // srcConflictGate/metricOffenders tagasi arvutab. Ainult meetriline EES saab ET-koma.
