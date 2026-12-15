@@ -5,7 +5,7 @@
  * Tarmo 2026-11-19 (parandus B): kriips- ja "to"-vahemik teisenevad TERVIKUNA, mitte pooleldi.
  * Varem lõhkus addMetric vahemiku ("28-32 inch" → "28–81.3 cm (32 inch)") → ebasidus/vale ühik.
  */
-import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate } from "./en-master-clean.mjs";
+import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate, mixedDimGate } from "./en-master-clean.mjs";
 
 let fails = 0;
 function eq(label, input, want) {
@@ -431,6 +431,43 @@ eq("D-φ: Ø-prefiksiga kordus (meetriline ees)",
    "rod Ø5 mm / Ø5 mm (0.2 inch) thick", "rod Ø5 mm (0.2 inch) thick");
 eq("D-φ: ERINEV arv EI varise (fail-closed — 5 mm vs 6 mm jääb)",
    "φ5 mm (0.2 inch) / φ6 mm", "φ5 mm (0.2 inch) / φ6 mm");
+
+// ─────────── SEGADIMENSIOONI-KIT VÄRAV (Tarmo 2026-12-15 "Mõlemad fail-closed", HARD RULE #5/#6) ───────────
+console.log("\n=== SEGADIMENSIOONI-KIT VÄRAV (mixedDimGate) ===");
+function mdx(label, rawRich, clean, wantPass) {
+  const g = mixedDimGate(clean, rawRich);
+  const ok = g.pass === wantPass;
+  console.log(`${ok ? "✓" : "✗"} ${label}  (pass=${g.pass})${g.offenders.length ? `\n    off: ${g.offenders[0]}` : ""}${ok ? "" : `\n    OODATUD pass=${wantPass}`}`);
+  if (!ok) fails++;
+}
+// FAIL-CLOSED: 8-osaline summutitoru-kit, toores ≥2 φ-diameetrit (φ2 in=50.8, φ3 in=76.2), clean üldistas ühte
+//   (PÄRIS prod_01KNXXJHPN... vorming: "φ2 x 12 inch" = toll-nominaal × pikkus)
+mdx("exhaust-kit kollaps (φ2+φ3 → clean 50.8) → FAIL",
+  "8-Piece Exhaust Pipe Kit. U-Tube Size: φ2 x 12 inch. Straight Tube Size: φ3 x 47 inch. 45° Tube: φ2 x 15 inch.",
+  { title_en_clean: "8-Piece Exhaust Pipe Kit", description_en_clean: "Includes 8 pipes with a 50.8 mm diameter." },
+  false);
+// PASS: kit, aga toores üks diameeter (pole kollaps)
+mdx("kit üks diameeter → PASS",
+  "4-Piece Pipe Kit. Tube Size: φ2 x 12 inch. All tubes φ2 x 15 inch.",
+  { title_en_clean: "4-Piece Pipe Kit", description_en_clean: "Includes 4 pipes with a 50.8 mm diameter." },
+  true);
+// PASS: ei ole kit (üksik toode) — 2 φ ei ole kiti-kollaps
+mdx("mitte-kit (üksik toode) kahe φ-ga → PASS",
+  "Single Exhaust Pipe. φ2 x 12 inch inlet, φ3 x 47 inch outlet.",
+  { title_en_clean: "Single Exhaust Pipe", description_en_clean: "One pipe with a 50.8 mm diameter inlet." },
+  true);
+// PASS: kit + toores ≥2, AGA clean EI maini diameetrit (0) — väljajätt ohutu, EI ole vale väide
+mdx("kit multi-dia, clean 0 diameetrit (väljajätt) → PASS",
+  "8-Piece Exhaust Pipe Kit. U-Tube φ2 x 12 inch. Straight Tube φ3 x 47 inch.",
+  { title_en_clean: "8-Piece Exhaust Pipe Kit", description_en_clean: "A complete set of pipes for your exhaust system." },
+  true);
+// PASS: dual-unit SAMA diameeter (φ2 in = 50.8 mm; φ50.8 mm) ei ole kaks eri diameetrit
+mdx("kit dual-unit sama diameeter (φ2 in / φ50.8 mm) → PASS",
+  "4-Piece Kit. Tube Size: φ2 x 12 inch / φ50.8 x 300 mm. All four tubes identical.",
+  { title_en_clean: "4-Piece Kit", description_en_clean: "Four pipes with a 50.8 mm diameter." },
+  true);
+// PASS: rawRich puudub → ei saa hinnata → ei flagi
+mdx("rawRich puudub → PASS", "", { title_en_clean: "x", description_en_clean: "y" }, true);
 
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
 process.exit(fails === 0 ? 0 : 1);

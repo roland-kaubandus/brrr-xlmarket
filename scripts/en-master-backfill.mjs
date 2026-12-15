@@ -36,6 +36,7 @@ import {
   M_GEN, M_JUDGE, CLEAN_SYS, cleanUser, JUDGE_SYS, judgeUser, CLEAN_TOOL, cleanFromMessage,
   parseCleanJson, parseJudgeJson, sourceCorpus, numSet, srcUnitPairs, filterJudgeClaims,
   runDetGates, applyMetric, buildAvoidNote, rangeCoherenceGate, srcConflictGate,
+  rawRichCorpus, mixedDimGate,
 } from "./lib/en-master-clean.mjs";
 import { runChunk, chunk as chunkArr } from "./lib/content-batch.mjs";
 import { acquireStackLock } from "./lib/stack-lock.mjs";
@@ -135,7 +136,10 @@ const SOURCE_COND = `p.status='published' AND p.deleted_at IS NULL AND p.title I
 const COLS = `json_build_object(
   'id', p.id, 'title', p.title, 'description', p.description,
   'selling_points', p.metadata->'selling_points', 'specs', p.metadata->'specs',
-  'dimensions', p.metadata->'dimensions', 'vptype', p.metadata->>'vevor_product_type')`;
+  'dimensions', p.metadata->'dimensions', 'vptype', p.metadata->>'vevor_product_type',
+  'rich', p.metadata->>'rich_description',
+  'sanitized_rich', p.metadata->>'sanitized_rich_description',
+  'sanitized', p.metadata->>'sanitized_description')`;
 
 function loadTargets() {
   if (SKUS_FILE) {
@@ -225,7 +229,7 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
   if (!targets.length) { console.log("✓ kõik tehtud"); console.log(`STATUS=OK done=${Object.keys(ledger.done).length} skipped=${Object.keys(ledger.skipped).length}`); return; }
 
   // eelarvuta allikas-korpus igale tootele
-  for (const t of targets) { t._src = sourceCorpus(t); t._nums = numSet(t._src); t._pairs = srcUnitPairs(t._src); }
+  for (const t of targets) { t._src = sourceCorpus(t); t._nums = numSet(t._src); t._pairs = srcUnitPairs(t._src); t._rawrich = rawRichCorpus(t); }
 
   const groups = chunkArr(targets, CHUNK);
   let okCount = 0, skipCount = 0, metrCount = 0, regenCount = 0;
@@ -265,6 +269,8 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
       }
       if (!clean) { state.set(t.id, null); continue; }
       const det = runDetGates(clean, t._nums, t._pairs, t._src, null);
+      // SEGADIMENSIOONI-KIT (Tarmo 2026-12-15, HARD RULE #5/#6): fail-closed → detOff'i → regen avoid-note + skip.
+      const mdg = mixedDimGate(clean, t._rawrich); if (!mdg.pass) det.detOff.push(...mdg.offenders);
       state.set(t.id, { clean, det, orphans: det.orphans, needJudge: det.detOff.length === 0 });
     }
     if (STOPPED) break;
@@ -309,6 +315,7 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
         try { clean2 = cleanFromMessage(r?.message); } catch { clean2 = null; }
         if (!clean2) continue; // jääb kukkunuks → skip
         const det2 = runDetGates(clean2, t._nums, t._pairs, t._src, null);
+        const mdg2 = mixedDimGate(clean2, t._rawrich); if (!mdg2.pass) det2.detOff.push(...mdg2.offenders);
         let claim2 = [];
         if (det2.detOff.length === 0) {
           try { const jr = parseJudgeJson(await inlineCall(M_JUDGE, JUDGE_SYS, judgeUser(t, clean2, det2.orphans), 900)); claim2 = (jr && !jr.ok) ? filterJudgeClaims(jr.unsupported, t._pairs).map((x) => `VÄIDE «${x.claim}»`) : []; }
