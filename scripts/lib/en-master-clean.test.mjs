@@ -466,6 +466,11 @@ mdx("kit dual-unit sama diameeter (φ2 in / φ50.8 mm) → PASS",
   "4-Piece Kit. Tube Size: φ2 x 12 inch / φ50.8 x 300 mm. All four tubes identical.",
   { title_en_clean: "4-Piece Kit", description_en_clean: "Four pipes with a 50.8 mm diameter." },
   true);
+// FAIL-CLOSED: clean VÄLJENDAB kollapsi IMPERIAALIS ("3-inch diameter" = 76.2 mm) — mm-only detektor jättis mööda (auk-fix)
+mdx("exhaust-kit kollaps clean inch-is ('3-inch') → FAIL",
+  "8-Piece Exhaust Pipe Kit. U-Tube Size: φ2 x 12 inch. Straight Tube Size: φ3 x 47 inch.",
+  { title_en_clean: "8-Piece Exhaust Pipe Kit", description_en_clean: "Includes 8 pipes with a 3-inch diameter." },
+  false);
 // PASS: rawRich puudub → ei saa hinnata → ei flagi
 mdx("rawRich puudub → PASS", "", { title_en_clean: "x", description_en_clean: "y" }, true);
 
