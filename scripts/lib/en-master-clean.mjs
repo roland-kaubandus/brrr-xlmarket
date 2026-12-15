@@ -646,11 +646,16 @@ function mdxRawDia(text) {
 }
 function mdxCleanDia(text) {
   const vals = []; let m;
+  // mm-ühikus diameeter
   const r1 = /(\d+(?:[.,]\d+)?)\s*mm\s+(?:(?:pipe|tube|outer|inner|nominal)\s+){0,2}dia(?:meter)?\b/gi;
   const r2 = /\bdia(?:meter)?\b(?:\s+(?:of|is))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi;
   const r3 = /[φϕ⌀Ø]\s*(\d+(?:[.,]\d+)?)\s*mm/gi;
   for (const r of [r1, r2, r3]) { r.lastIndex = 0; while ((m = r.exec(text))) vals.push(mdxNorm(m[1])); }
-  return mdxDistinct(vals, 0.05);
+  // imperiaal-ühikus diameeter (regen võib kollapsi inch/"-i panna: "8 pipes with a 3-inch diameter") → mm-i (auk-fix)
+  const ri1 = /(\d+(?:[.,]\d+)?)[\s-]*(?:in(?:ch)?\b|")[\s-]*(?:(?:pipe|tube|outer|inner|nominal)\s+){0,2}dia(?:meter)?\b/gi;
+  const ri2 = /\bdia(?:meter)?\b(?:\s+(?:of|is))?\s*[:=]?\s*(\d+(?:[.,]\d+)?)[\s-]*(?:in(?:ch)?\b|")/gi;
+  for (const r of [ri1, ri2]) { r.lastIndex = 0; while ((m = r.exec(text))) vals.push(mdxNorm(m[1]) * 25.4); }
+  return mdxDistinct(vals, 2);   // tol 2mm: 3" (76.2) ≠ 2" (50.8) eristub; ümardus-müra ei lahkne
 }
 /** Toor-rich korpus (sisaldab rich_description — sourceCorpus EI). Segadim-värava sisend. */
 export function rawRichCorpus(p) {
@@ -667,7 +672,8 @@ export function mixedDimGate(clean, rawRichText) {
   const cd = mdxCleanDia(cleanTxt);
   if (cd.length !== 1) return { pass: true, offenders: [] };              // kollaps = TÄPSELT 1; 0 = väljajätt (ohutu)
   const dias = rd.phi.map((v) => Math.round(v * 10) / 10).join(", ");
-  return { pass: false, offenders: [`segadim-kit: toores ≥2 eri diameetrit [${dias} mm] → clean üldistas ühte [${cd[0]} mm]; loetle IGA osa diameeter ERALDI, ÄRA üldista ühte mõõtu`] };
+  const cdR = Math.round(cd[0] * 10) / 10;
+  return { pass: false, offenders: [`segadim-kit: toores ≥2 eri diameetrit [${dias} mm] → clean üldistas ühte [${cdR} mm]; loetle IGA osa diameeter ERALDI, ÄRA üldista ühte mõõtu`] };
 }
 
 // ─────────────────────────── PROMPTID ───────────────────────────
