@@ -5,7 +5,7 @@
  * Tarmo 2026-11-19 (parandus B): kriips- ja "to"-vahemik teisenevad TERVIKUNA, mitte pooleldi.
  * Varem lõhkus addMetric vahemiku ("28-32 inch" → "28–81.3 cm (32 inch)") → ebasidus/vale ühik.
  */
-import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate, mixedDimGate } from "./en-master-clean.mjs";
+import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate, mixedDimGate, extractDimsFromRaw, cleanUser } from "./en-master-clean.mjs";
 
 let fails = 0;
 function eq(label, input, want) {
@@ -473,6 +473,32 @@ mdx("exhaust-kit kollaps clean inch-is ('3-inch') → FAIL",
   false);
 // PASS: rawRich puudub → ei saa hinnata → ei flagi
 mdx("rawRich puudub → PASS", "", { title_en_clean: "x", description_en_clean: "y" }, true);
+
+// ─── extractDimsFromRaw (samm 1: GEN-sisend ⊇ allikas) ───
+function dimEq(label, raw, want) {
+  const got = extractDimsFromRaw(raw);
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  console.log(`${ok ? "✓" : "✗"} ${label}  => ${JSON.stringify(got)}${ok ? "" : `\n    OODATUD ${JSON.stringify(want)}`}`);
+  if (!ok) fails++;
+}
+// JUURPÕHJUS-LUKK: record-stand toores Size-rida → meetriline kolmik (imperiaal maha), mitte hallutsinatsioon
+dimEq("record-stand Size (mm eelistatud imperiaali üle)",
+  "3-Tier Record Player Stand. Size: 1133 x 360 x 765 mm / 44.61 x 14.17 x 30.12 inch.",
+  ["Size: 1133 x 360 x 765 mm"]);
+dimEq("imperiaal ainult (meetrilist pole) → imperiaal", "Dimensions: 20 x 10 x 5 in", ["Dimensions: 20 x 10 x 5 inch"]);
+dimEq("dup kolmik → üks", "x 10x5x3mm y 10x5x3mm z", ["10 x 5 x 3 mm"]);
+dimEq("pole kolmikut → tühi", "temperature range 25-30°F, weight 5 kg", []);
+dimEq("sildiga ette (Folded sildiga, Overall sildiga)",
+  "Overall: 100 x 50 x 25 cm. Folded: 60 x 50 x 20 cm.",
+  ["Overall: 100 x 50 x 25 cm", "Folded: 60 x 50 x 20 cm"]);
+// cleanUser ühendab mõõdud GEN-prompti (specs puudulik: ainult height)
+{
+  const p = { title: "Record Stand", description: "Size: 1133 x 360 x 765 mm / 44.61 inch", selling_points: ["Sturdy"], specs: { dimensions_height: 765 }, dimensions: null, vptype: "stand", sanitized: "" };
+  const prompt = cleanUser(p, "");
+  const ok = prompt.includes("1133 x 360 x 765 mm");
+  console.log(`${ok ? "✓" : "✗"} cleanUser MÕÕTMED sisaldab täis-kolmikut (1133 x 360 x 765 mm)`);
+  if (!ok) fails++;
+}
 
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
 process.exit(fails === 0 ? 0 : 1);

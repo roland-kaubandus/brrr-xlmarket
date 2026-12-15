@@ -676,6 +676,39 @@ export function mixedDimGate(clean, rawRichText) {
   return { pass: false, offenders: [`segadim-kit: toores ≥2 eri diameetrit [${dias} mm] → clean üldistas ühte [${cdR} mm]; loetle IGA osa diameeter ERALDI, ÄRA üldista ühte mõõtu`] };
 }
 
+// ─────────── GEN-SISEND ⊇ ALLIKAS: ÜLDMÕÕDU-EKSTRAKT (Tarmo 2026-12-15 samm 1, HARD RULE #5/#6) ───────────
+// JUURPÕHJUS (record-stand `87 x 43.5 x 15.5 cm` hallutsinatsioon): cleanUser GEN-prompt EI sisaldanud
+//   toorest kirjeldust, ja specs-ekstrakt oli PUUDULIK (ainult dimensions_height:765, laius+sügavus kadunud),
+//   kuigi toores "Size: 1133 x 360 x 765 mm / 44.61 x 14.17 x 30.12 inch" olemas → GEN ei näinud täismõõtu →
+//   leiutas. Väravad (sourceCorpus) JA kohtunik nägid toorest → GEN pime. Parandus: toome EKSPLITSIITSED
+//   üldmõõdu-kolmikud (sildiga Size/Dimensions eelistatud) toorest allikast GEN-i MÕÕTMED-sektsiooni.
+// FAIL-CLOSED: AINULT "A x B x C ühik" kolmikud (ei leiuta); meetriline eelistatud (imperiaal ainult kui
+//   meetrilist pole); HTML stripitud, degNorm; cap 6; dedup. Nii väravad kui GEN näevad nüüd SAMA täis-mõõtu.
+const RAW_TRIPLE_G = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m|inch(?:es)?|in|")(?![a-zA-Z])/gi;
+const DIM_LABEL_BEFORE = /([A-Za-z][A-Za-z \/-]{1,22})\s*[:：]\s*$/;
+export function extractDimsFromRaw(rawText) {
+  if (!rawText) return [];
+  const txt = degNorm(String(rawText).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ");
+  const metric = [], imperial = [];
+  const seen = new Set();
+  let m; RAW_TRIPLE_G.lastIndex = 0;
+  while ((m = RAW_TRIPLE_G.exec(txt))) {
+    const rawU = m[4].toLowerCase();
+    const isImp = rawU === '"' || rawU.startsWith("in");
+    const unit = isImp ? "inch" : rawU; // mm/cm/m säilib
+    const dkey = `${normNum(m[1])}x${normNum(m[2])}x${normNum(m[3])}|${unit}`;
+    if (seen.has(dkey)) continue; seen.add(dkey);
+    const before = txt.slice(Math.max(0, m.index - 25), m.index);
+    const lm = DIM_LABEL_BEFORE.exec(before);
+    const label = lm ? lm[1].trim() : "";
+    const entry = { labeled: !!label, text: `${label ? label + ": " : ""}${m[1]} x ${m[2]} x ${m[3]} ${unit}` };
+    (isImp ? imperial : metric).push(entry);
+  }
+  const pick = metric.length ? metric : imperial;
+  pick.sort((x, y) => (y.labeled ? 1 : 0) - (x.labeled ? 1 : 0)); // sildiga (Size/Dimensions) ette
+  return pick.slice(0, 6).map((e) => e.text);
+}
+
 // ─────────────────────────── PROMPTID ───────────────────────────
 export const CLEAN_SYS = `Sa oled XL e-poe (xlmarket.ee) ingliskeelse sisu MASTER-toimetaja. Sulle antakse TARNIJA (VEVOR) TOORE ingliskeelse toote title + müügipunktid + spetsifikatsioonid. Tee neist PUHAS, display-kvaliteediga ingliskeelne MASTER-title ja -kirjeldus.
 
@@ -713,11 +746,17 @@ export const CLEAN_TOOL = {
 export function cleanUser(p, avoidNote) {
   const sp = Array.isArray(p.selling_points) ? p.selling_points.map((s) => `  • ${s}`).join("\n") : "  (pole)";
   const specs = specsLines(p.specs).map((l) => `  • ${l}`).join("\n") || "  (pole)";
-  const dims = p.dimensions && typeof p.dimensions === "object" ? `  • ${JSON.stringify(p.dimensions)}` : "  (pole)";
+  // MÕÕTMED: struktuurne dimensions-JSON (võib olla puudulik) + EKSPLITSIITSED üldmõõdu-kolmikud toorest
+  //   allikast (description + sanitized_description). GEN-sisend ⊇ allikas → ei hallutsineeri mõõte (samm 1).
+  const rawDims = extractDimsFromRaw([p.description || "", p.sanitized || ""].join("\n"));
+  const dimParts = [];
+  if (p.dimensions && typeof p.dimensions === "object") dimParts.push(`  • ${JSON.stringify(p.dimensions)}`);
+  for (const d of rawDims) dimParts.push(`  • ${d}`);
+  const dims = dimParts.length ? dimParts.join("\n") : "  (pole)";
   return `TOORE TITLE (VEVOR):\n${p.title}\n
 MÜÜGIPUNKTID (allikas, puhas proosa):\n${sp}\n
 SPETSIFIKATSIOONID (allikas — numbrid+ühikud):\n${specs}\n
-MÕÕTMED:\n${dims}\n
+MÕÕTMED (allikast — kopeeri TÄPSELT, ära leiuta ega üldista):\n${dims}\n
 TOOTE-TÜÜP: ${p.vptype || p.vevor_product_type || ""}\n${avoidNote ? `\n⚠️ EELMINE KATSE KUKKUS. ${avoidNote}\n` : ""}
 Tee puhas EN master-title + kirjeldus. Kõik faktid ja numbrid AINULT ülaltoodud allikast. Ära teisenda ühikuid.`;
 }
