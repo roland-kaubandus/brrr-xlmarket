@@ -66,6 +66,11 @@ for (const r of rows) {
     VALUES (${dq(r.id)},${dq(r.name)},${dq(r.description)},${dq(r.handle)},${dq(r.mpath)},true,false,${Number(r.rank)},${dq(r.parent_id)},now(),now());`)
   sql.push(`INSERT INTO taxonomy_node_meta (node_id,level,status,source,show_in_mega_menu,product_count_cached,created_at,updated_at)
     VALUES (${dq(r.id)},3,'active','manual',true,0,now(),now());`)
+  // HOOK (HARD RULE #5): uus elus kategooria EI TOHI olla vananenud slug_redirect-i allikas —
+  //   muidu edge-middleware 301-redirectib uue L3 mujale (vaikne nähtamatus). Kustuta kollideeruv
+  //   redirect SAMAS loomistransaktsioonis. (Juurpõhjus 2026-12-15: A2 lõi L3 handle'itega, millel
+  //   oli 2026-11-18 deprecate-redirect → kõik 13 uut L3 301→L2-vanem.)
+  sql.push(`DELETE FROM slug_redirect WHERE from_slug=${dq(r.handle)};`)
 }
 sql.push("COMMIT;")
 try { execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -v ON_ERROR_STOP=1 -q -f -`, { input: sql.join("\n") }) }
