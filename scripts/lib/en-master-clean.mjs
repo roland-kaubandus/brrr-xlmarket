@@ -353,17 +353,29 @@ function convertLengths(text, addedPairs) {
     const fam = LEN[key];
     const nums = body.match(/\d+(?:[.,]\d+)?/g) || [];
     if (!nums.length) return full;
-    const conv = nums.map((n) => {
-      const met = lenRound(Number(n.replace(",", ".")) * fam.f, fam.u);
-      addedPairs.add(`${normNum(String(met))}|${normUnit(fam.u)}`);
-      return met;
-    });
+    // SUB-CM parandus (Tarmo 2026-12-15 #1 muster B, ümarduskollaps): toll→cm GRUPP, kus KÕIK teisendatud
+    //   väärtused < 1 cm, kaotab 1-koha cm-ümardusel eristuse (0.035"→0.0889 ja 0.045"→0.1143 → MÕLEMAD
+    //   "0.1 cm" — kaks eri läbimõõtu kokku varisenud; Opus-audit FAIL prod_01KNXXKFN3JXWE2DX86H3BSDNQ).
+    //   Lahendus: väljenda mm-des (0.9 mm vs 1.1 mm — eristus säilib + loetavam väikesele pikkusele).
+    //   FAIL-CLOSED: kui mm ümardub 0.0-ks (< 0.05 mm) → ÄRA emiteeri meetrilist (jäta imperiaalne; kadunud/
+    //   vale meetriline on halvem kui puuduv). AINULT cm-perekond (toll); m-perekond (jalg) ≥ 0.3 m → ei
+    //   kollapseeru. Grupi ühik on ÜKS (kõik mm VÕI kõik cm) → sidus (x-grupp + vahemik jäävad aatomiks).
+    const rawMet = nums.map((n) => Number(n.replace(",", ".")) * fam.f); // fam.u ühikus (cm või m)
+    let outUnit = fam.u, conv;
+    if (fam.u === "cm" && rawMet.every((v) => v < 1)) {
+      const mm = rawMet.map((v) => rnd(v * 10, 1));
+      if (mm.some((v) => v === 0)) return full;              // fail-closed: alla 0.05 mm → jäta imperiaalseks
+      outUnit = "mm"; conv = mm;
+    } else {
+      conv = rawMet.map((v) => lenRound(v, fam.u));
+    }
+    for (const cv of conv) addedPairs.add(`${normNum(String(cv))}|${normUnit(outUnit)}`);
     // ühenda ORIGINAAL-struktuuriga: x-grupp → " x ", kriips-vahemik → sama kriipsumärk, "to"-vahemik → " to ".
     // Nii teiseneb vahemik TERVIKUNA ("28-32 inch" → "71.1-81.3 cm (28-32 inch)"), mitte pooleldi.
     let sep = " x ";
     if (isRange && isDashRange) { const m = body.match(/[-–—~]/); sep = m ? m[0] : "-"; }
     else if (isRange && isToRange) { sep = " to "; }
-    return `${conv.join(sep)} ${fam.u} (${full.trim()})`;
+    return `${conv.join(sep)} ${outUnit} (${full.trim()})`;
   });
 }
 

@@ -376,5 +376,33 @@ confTest("tuhande-koma: 4989.5 kg vs allikas 4989,5 kg (11,000 lbs) → pass",
   { title_en_clean: "Winch 4989.5 kg (11000 lbs)", description_en_clean: "Strong." },
   "Max pull: 4989,5 kg (11,000 lbs)", true);
 
+console.log("\n=== REGRESSIOON: Opus N=100 audit FAIL-juhtumid (Tarmo 2026-12-15 #1) ===");
+// MUSTER B — sub-cm toll-KOLLAPS (prod_01KNXXKFN3JXWE2DX86H3BSDNQ, 250A MIG keevituspüstol).
+//   Vana bug: 0.035"=0.0889cm ja 0.045"=0.1143cm MÕLEMAD → "0.1 cm" (eri läbimõõdud kokku varisenud).
+//   Parandus: väikesed toll-väärtused → mm (eristus säilib).
+eq("B: sub-cm kaks tolli (MIG wire)", 'supports both 0.035" and 0.045" wire diameters',
+   'supports both 0.9 mm (0.035") and 1.1 mm (0.045") wire diameters');
+eq("B: sub-cm üksik toll", '0.035" contact tip', '0.9 mm (0.035") contact tip');
+eq("B: sub-cm vahemik → mm aatomina", 'gap 0.02-0.06 inch wide', 'gap 0.5-1.5 mm (0.02-0.06 inch) wide');
+eq("B: ≥1cm jääb cm-ks (ei regresseeru)", 'blade 20 inch long', 'blade 50.8 cm (20 inch) long');
+eq("B: segane grupp (üks ≥1cm) → cm (mitte mm)", 'from 0.5 to 2 in', 'from 1.3 to 5.1 cm (0.5 to 2 in)');
+// fail-closed: liiga väike (< 0.05 mm) → jäta imperiaalseks (ära emiteeri "0.0 mm")
+eq("B: fail-closed ülipisike toll", 'tolerance 0.001" max', 'tolerance 0.001" max');
+
+// MUSTER C — märgi/nulli-kadu negatiivses temperatuuris (prod_01M6FJ90T9QWF68TQGYDHFQ17F, 12-Gang paneel).
+//   Vana-tee stale clean DB-s: "-40°F" → "-4 °C (40F)" (märk+null kadunud). SSoT on JUBA parandatud
+//   (patch-ring C) — need guardid tõestavad, et praegune addMetric EI tooda märgi-kadu + ei regresseeru.
+eq("C: neg üksik °F säilitab märgi", "operate down to -40°F", "operate down to -40 °C (-40°F)");
+eq("C: neg vahemik ühik-mõlemal → fail-closed (ei garbi)", "operate from -40°F to 221°F", "operate from -40°F to 221°F");
+eq("C: neg vahemik ühik-lõpus teiseneb aatomina", "range -22 to 122°F cold", "range -30 to 50 °C (-22 to 122°F) cold");
+
+// MUSTER D — duaalühiku-prügi ℃+°F (prod_01KNXXDDGNBVY9SA0HJADW4Q9F, suhkruvatimasin).
+//   Vana-tee stale clean DB-s: "118 °C (244.9°F)/118.3℃" (℃ U+2103 + topelt-teisendus). SSoT on JUBA
+//   parandatud (℃→°C normaliseerimine + kõrval-meetrilise skip) — guardid tõestavad puhast väljundit.
+eq("D: ℃ ligatuur normaliseeritud + ei topelt-teisenda",
+   "heat from 118℃(244.9°F) to 226℃(439.2°F)", "heat from 118°C(244.9°F) to 226°C(439.2°F)");
+eq("D: ascii °C+°F duaal puutumata (ei lisa teist)",
+   "from 118°C(244.9°F) to 226°C(439.2°F)", "from 118°C(244.9°F) to 226°C(439.2°F)");
+
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
 process.exit(fails === 0 ? 0 : 1);
