@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-18T19:33:17.406Z",
+  "generated_at": "2026-12-15T19:07:16.285Z",
   "nodes": {
     "v4-tooriistad-ja-tarvikud": {
       "handle": "v4-tooriistad-ja-tarvikud",
@@ -71,8 +71,8 @@
         "v4-tooriistad-ja-tarvikud-kasitooriistad-postirammijad",
         "v4-tooriistad-ja-tarvikud-kasitooriistad-katuse-ja-sindlitooriistad",
         "v4-tooriistad-ja-tarvikud-kasitooriistad-uldtooriistakomplektid",
-        "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad",
-        "v4-tooriistad-ja-tarvikud-kasitooriistad-kiviplaatide-paigaldustooriistad"
+        "v4-tooriistad-ja-tarvikud-kasitooriistad-kiviplaatide-paigaldustooriistad",
+        "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad"
       ],
       "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-kasitooriistad-lookpadrunite-komplektid.webp",
       "image_source": "inherited",
@@ -418,20 +418,6 @@
       "tagline_en": "All the tools you need in one set",
       "tagline_et": "Kõik vajalikud tööriistad ühes komplektis"
     },
-    "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad": {
-      "handle": "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad",
-      "name_en": "Steering System Tools",
-      "name_et": "Roolisüsteemi tööriistad",
-      "level": 3,
-      "parent_handle": "v4-tooriistad-ja-tarvikud-kasitooriistad",
-      "child_handles": [],
-      "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad.webp",
-      "image_source": "direct",
-      "description_en": "Here you'll find specialized tools for servicing and repairing steering systems and tie rods, suitable for both professional mechanics and home garage use. The selection includes various removal and installation tools along with adapters that make loosening stuck or hard-to-reach parts easier. Choose the right set based on your vehicle type and the required tool size or fitting.",
-      "description_et": "Siit leiad spetsiaalsed tööriistad roolisüsteemi ja rooliotste hooldamiseks ning parandamiseks, mis sobivad nii automeistrile kui ka kodusele garaažimeistrile. Valikus on erinevad eemaldus- ja paigaldustööriistad ning adapterid, mis hõlbustavad kinnikiilunud või raskesti ligipääsetavate detailide lahtivõtmist. Vali sobiv komplekt lähtuvalt sõiduki tüübist ja vajalikust tööriista otsast või suurusest.",
-      "tagline_en": "Reliable tools for steering system repair",
-      "tagline_et": "Tugevad tööriistad roolisüsteemi hoolduseks"
-    },
     "v4-tooriistad-ja-tarvikud-kasitooriistad-kiviplaatide-paigaldustooriistad": {
       "handle": "v4-tooriistad-ja-tarvikud-kasitooriistad-kiviplaatide-paigaldustooriistad",
       "name_en": "Stone Slab Installation Tools",
@@ -445,6 +431,20 @@
       "description_et": "Siit leiad tööriistad kiviplaatide, marmori ja graniitplaatide paigaldamiseks ning vuukide ühtlustamiseks. Sobivad professionaalsetele paigaldajatele ja kodumeistritele, kes soovivad siledaid ja täpseid liitekohti. Vali tööle sobiv haaramismehhanism ja materjal, arvestades plaadi tüüpi ja suurust.",
       "tagline_en": "Smooth seams, precise installation",
       "tagline_et": "Siledad vuugid, täpne paigaldus"
+    },
+    "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad": {
+      "handle": "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad",
+      "name_en": "Steering System Tools",
+      "name_et": "Roolisüsteemi tööriistad",
+      "level": 3,
+      "parent_handle": "v4-tooriistad-ja-tarvikud-kasitooriistad",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad.webp",
+      "image_source": "direct",
+      "description_en": "Here you'll find specialized tools for servicing and repairing steering systems and tie rods, suitable for both professional mechanics and home garage use. The selection includes various removal and installation tools along with adapters that make loosening stuck or hard-to-reach parts easier. Choose the right set based on your vehicle type and the required tool size or fitting.",
+      "description_et": "Siit leiad spetsiaalsed tööriistad roolisüsteemi ja rooliotste hooldamiseks ning parandamiseks, mis sobivad nii automeistrile kui ka kodusele garaažimeistrile. Valikus on erinevad eemaldus- ja paigaldustööriistad ning adapterid, mis hõlbustavad kinnikiilunud või raskesti ligipääsetavate detailide lahtivõtmist. Vali sobiv komplekt lähtuvalt sõiduki tüübist ja vajalikust tööriista otsast või suurusest.",
+      "tagline_en": "Reliable tools for steering system repair",
+      "tagline_et": "Tugevad tööriistad roolisüsteemi hoolduseks"
     },
     "v4-tooriistad-ja-tarvikud-elektrilised-tooriistad": {
       "handle": "v4-tooriistad-ja-tarvikud-elektrilised-tooriistad",
@@ -3123,7 +3123,8 @@
         "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-lisaseadmed",
         "v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-kinnise-ruumi-paastekolmjalad",
         "v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-posti-eemaldajad",
-        "v4-tooriistad-ja-tarvikud-tosteseadmed-vedrutasakaalustid"
+        "v4-tooriistad-ja-tarvikud-tosteseadmed-vedrutasakaalustid",
+        "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid"
       ],
       "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-elektrilised-talid.webp",
       "image_source": "inherited",
@@ -3426,6 +3427,20 @@
       "description_et": "Vedrutasakaalustid aitavad hoida tööriistu ja seadmeid käepärast, vähendades käte koormust ja hoides töökoha korras. Sobivad tööstuses, autoremondis ja montaažiliinidel, kus tööriista tuleb korduvalt kasutada ja vabalt lasta. Valikul tasub jälgida kinnitusviisi, troppimisvõimalust ja sobivust kasutatava tööriista tüübiga.",
       "tagline_en": "Keep tools handy, free your hands",
       "tagline_et": "Hoia tööriist käepärast, vabasta käed"
+    },
+    "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid": {
+      "handle": "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid",
+      "name_en": "Forklift Safety Cages & Work Platforms",
+      "name_et": "Kahveltõstuki turvakorvid ja tööplatvormid",
+      "level": 3,
+      "parent_handle": "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid.webp",
+      "image_source": "direct",
+      "description_en": "Forklift-mounted safety cages and work platforms that allow workers to perform tasks at height safely. Ideal for warehouses, manufacturing facilities and construction sites where maintenance, installation or inventory work is needed. When choosing, consider platform size, foldability and compatibility with your forklift.",
+      "description_et": "Kahveltõstukile paigaldatavad turvakorvid ja tööplatvormid, mis võimaldavad töötajatel ohutult kõrgustes töötada. Sobivad laohoonetesse, tootmisettevõtetesse ja ehitusobjektidele, kus on vaja teha hooldus-, paigaldus- või inventuuritöid. Valikul tasub jälgida platvormi mõõtmeid, kokkupandavust ja sobivust oma tõstukiga.",
+      "tagline_en": "Safe work at height – straight from your forklift",
+      "tagline_et": "Ohutu töö kõrgustes – otse kahveltõstukiga"
     },
     "v4-tooriistad-ja-tarvikud-tomburid-ja-pressid": {
       "handle": "v4-tooriistad-ja-tarvikud-tomburid-ja-pressid",
@@ -5550,7 +5565,8 @@
       "level": 2,
       "parent_handle": "v4-garaaziseadmed-ja-autoremont",
       "child_handles": [
-        "v4-garaaziseadmed-mehaaniku-tooriistad-piduri-ohutus-ja-remonditooriistad"
+        "v4-garaaziseadmed-mehaaniku-tooriistad-piduri-ohutus-ja-remonditooriistad",
+        "v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad"
       ],
       "image_path": "/cat-thumbs/v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad.webp",
       "image_source": "fuzzy",
@@ -5572,6 +5588,20 @@
       "description_et": "Siit leiad tööriistad piduri- ja sidurisüsteemi õhutamiseks, vedeliku vahetamiseks ning piduritorude remondiks. Sobivad nii kodusele garaažile kui professionaalsele töökojale, aidates teha hooldustöid kiiremini ja puhtamalt. Vali komplekt lähtuvalt oma sõiduki tüübist ja vajalikest liitmikest.",
       "tagline_en": "Clean brake fluid, easy bleeding",
       "tagline_et": "Puhas pidurivedelik, mugav õhutamine"
+    },
+    "v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad": {
+      "handle": "v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad",
+      "name_en": "Brake Line Flaring & Bending Tools",
+      "name_et": "Piduritoru flaari- ja painutustööriistad",
+      "level": 3,
+      "parent_handle": "v4-garaaziseadmed-pidurisysteem",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad.webp",
+      "image_source": "direct",
+      "description_en": "In this category you will find brake line flaring, bending and cutting tools and kits for both DIY mechanics and professional workshops. The selection includes various types of flaring tools, tube benders, tube cutters and repair kits for installing and repairing brake system lines. When choosing, make sure the tool matches your tube material, size and the required flare type.",
+      "description_et": "Siit kategooriast leiad piduritorude flaarimise, painutamise ja lõikamise tööriistad ning komplektid nii hobimehaanikule kui ka professionaalsele töökojale. Valikus on erinevat tüüpi flaaritööriistad, torupainutajad, torulõikurid ja remondikomplektid pidurisüsteemi torustiku paigalduseks ja parandamiseks. Valikul jälgi, et tööriist sobiks sinu toru materjali, suuruse ja soovitud flaaritüübiga.",
+      "tagline_en": "Precise flares and bends for brake line repairs",
+      "tagline_et": "Täpsed flaarid ja painutused piduritorude remondiks"
     },
     "v4-garaaziseadmed-rehvitood": {
       "handle": "v4-garaaziseadmed-rehvitood",
@@ -9670,9 +9700,9 @@
         "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-voodipohjad-ja-latialused",
         "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-vooditelgid",
         "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-voodipeatsid",
-        "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid",
+        "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid",
         "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid",
-        "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid"
+        "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid"
       ],
       "image_path": "/cat-thumbs/v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kummutid-ja-sahtlikapid.webp",
       "image_source": "inherited",
@@ -9794,19 +9824,19 @@
       "tagline_en": "A stylish finish for your bed",
       "tagline_et": "Stiilne viimistlus sinu voodile"
     },
-    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid": {
-      "handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid",
-      "name_en": "Weighted Blankets",
-      "name_et": "Raskustekid",
+    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid": {
+      "handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid",
+      "name_en": "Folding Guest Beds",
+      "name_et": "Kokkupandavad külalisvoodid",
       "level": 3,
       "parent_handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu",
       "child_handles": [],
-      "image_path": "/cat-thumbs/v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid.webp",
+      "image_path": "/cat-thumbs/v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid.webp",
       "image_source": "direct",
-      "description_en": "Weighted blankets are filled blankets that provide gentle, even pressure to help you relax and sleep better. Designed for adults looking for relief from stress and restless nights, they come in various sizes, fabrics, and covers. When choosing, pay attention to blanket size, fabric type, and suitability for your body weight.",
-      "description_et": "Raskustekid on täidisega tekid, mis loovad ühtlase ja rahustava surve, aidates lõõgastuda ning und parandada. Sobivad täiskasvanutele, kes otsivad abi pingete ja rahutu une vastu, valikus erinevad suurused, materjalid ja katted. Valides tasub jälgida teki suurust, kattematerjali ja sobivust oma kehakaalule.",
-      "tagline_en": "Soothing weight for better sleep",
-      "tagline_et": "Rahustav raskus parema une jaoks"
+      "description_en": "Folding guest beds are a practical solution for extra sleeping space when room is limited or guests arrive unexpectedly. Models with a sturdy frame and comfortable mattress suit both adults and children, and fold away easily for storage. When choosing, consider the bed's size, build quality, and how compactly it stores away.",
+      "description_et": "Kokkupandavad külalisvoodid on praktiline lahendus lisamagamiskohale, kui ruumi on vähe või külalisi tuleb ootamatult. Tugeva raami ja mugava madratsiga mudelid sobivad nii täiskasvanutele kui lastele ning on kergesti kokkupandavad ja hoiustatavad. Valikul tasub jälgida voodi suurust, materjali kvaliteeti ning kui lihtsalt see kokku pannes ruumi mahub.",
+      "tagline_en": "Comfortable extra bed, folds away with ease",
+      "tagline_et": "Mugav lisavoodi külalistele, lihtsalt kokkupandav"
     },
     "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid": {
       "handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid",
@@ -9822,19 +9852,19 @@
       "tagline_en": "Better sleep without a new mattress",
       "tagline_et": "Mugavam uni ilma uue madratsita"
     },
-    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid": {
-      "handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid",
-      "name_en": "Folding Guest Beds",
-      "name_et": "Kokkupandavad külalisvoodid",
+    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid": {
+      "handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid",
+      "name_en": "Weighted Blankets",
+      "name_et": "Raskustekid",
       "level": 3,
       "parent_handle": "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu",
       "child_handles": [],
-      "image_path": "/cat-thumbs/v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid.webp",
+      "image_path": "/cat-thumbs/v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid.webp",
       "image_source": "direct",
-      "description_en": "Folding guest beds are a practical solution for extra sleeping space when room is limited or guests arrive unexpectedly. Models with a sturdy frame and comfortable mattress suit both adults and children, and fold away easily for storage. When choosing, consider the bed's size, build quality, and how compactly it stores away.",
-      "description_et": "Kokkupandavad külalisvoodid on praktiline lahendus lisamagamiskohale, kui ruumi on vähe või külalisi tuleb ootamatult. Tugeva raami ja mugava madratsiga mudelid sobivad nii täiskasvanutele kui lastele ning on kergesti kokkupandavad ja hoiustatavad. Valikul tasub jälgida voodi suurust, materjali kvaliteeti ning kui lihtsalt see kokku pannes ruumi mahub.",
-      "tagline_en": "Comfortable extra bed, folds away with ease",
-      "tagline_et": "Mugav lisavoodi külalistele, lihtsalt kokkupandav"
+      "description_en": "Weighted blankets are filled blankets that provide gentle, even pressure to help you relax and sleep better. Designed for adults looking for relief from stress and restless nights, they come in various sizes, fabrics, and covers. When choosing, pay attention to blanket size, fabric type, and suitability for your body weight.",
+      "description_et": "Raskustekid on täidisega tekid, mis loovad ühtlase ja rahustava surve, aidates lõõgastuda ning und parandada. Sobivad täiskasvanutele, kes otsivad abi pingete ja rahutu une vastu, valikus erinevad suurused, materjalid ja katted. Valides tasub jälgida teki suurust, kattematerjali ja sobivust oma kehakaalule.",
+      "tagline_en": "Soothing weight for better sleep",
+      "tagline_et": "Rahustav raskus parema une jaoks"
     },
     "v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid": {
       "handle": "v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid",
@@ -14986,8 +15016,8 @@
         "v4-auto-madratsid",
         "v4-autovaruosad-ja-tarvikud-salongitarvikud-pagasiruumi-matid-ja-katted",
         "v4-autovaruosad-ja-tarvikud-salongitarvikud-voidusoiduistmed",
-        "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid",
-        "v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid"
+        "v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid",
+        "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid"
       ],
       "image_path": "/cat-thumbs/v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-porandamatid.webp",
       "image_source": "inherited",
@@ -15067,20 +15097,6 @@
       "tagline_en": "Sporty support for every drive",
       "tagline_et": "Sportlik tugi igale sõidule"
     },
-    "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid": {
-      "handle": "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid",
-      "name_en": "Center Consoles & Storage Boxes",
-      "name_et": "Auto konsoolid ja hoiukastid",
-      "level": 3,
-      "parent_handle": "v4-autovaruosad-ja-tarvikud-salongitarvikud",
-      "child_handles": [],
-      "image_path": "/cat-thumbs/v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid.webp",
-      "image_source": "direct",
-      "description_en": "This category features car center consoles and storage boxes designed to keep your cabin organized and add extra storage between or behind seats. Suitable for a wide range of vehicles, from sedans to vans and SUVs. When choosing, consider fit for your seat layout and any extra features you may want, such as cup holders or phone mounts.",
-      "description_et": "Siit leiad auto vahekonsoolid ja hoiukastid, mis aitavad hoida salongi korras ning pakuvad lisahoiuruumi esi- ja tagaistmetele. Sobivad erinevat tüüpi sõidukitele alates sedaanidest kuni kaubikute ja maasturiteni. Valikul tasub jälgida sobivust oma auto istmerea ja salongi paigutusega ning soovitud lisafunktsioone, nagu joogitopside hoidjad või telefoni ase.",
-      "tagline_en": "Smart storage and order for your car interior",
-      "tagline_et": "Mugav kord ja hoiuruum sinu auto salongis"
-    },
     "v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid": {
       "handle": "v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid",
       "name_en": "Steering Wheels",
@@ -15094,6 +15110,20 @@
       "description_et": "Autoroolid eri mudelitele – asendusroolid, mis sobivad kindlatele automarkidele ja -mudelitele. Sobivad juhtidele, kes soovivad uuendada salongi väljanägemist või parandada roolis hoidmise mugavust. Vali sobivus oma auto mudeli ja tootmisaasta järgi ning jälgi materjali ja viimistluse kvaliteeti.",
       "tagline_en": "Upgrade your car's steering style and comfort",
       "tagline_et": "Uuenda oma auto rooli stiili ja mugavust"
+    },
+    "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid": {
+      "handle": "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid",
+      "name_en": "Center Consoles & Storage Boxes",
+      "name_et": "Auto konsoolid ja hoiukastid",
+      "level": 3,
+      "parent_handle": "v4-autovaruosad-ja-tarvikud-salongitarvikud",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid.webp",
+      "image_source": "direct",
+      "description_en": "This category features car center consoles and storage boxes designed to keep your cabin organized and add extra storage between or behind seats. Suitable for a wide range of vehicles, from sedans to vans and SUVs. When choosing, consider fit for your seat layout and any extra features you may want, such as cup holders or phone mounts.",
+      "description_et": "Siit leiad auto vahekonsoolid ja hoiukastid, mis aitavad hoida salongi korras ning pakuvad lisahoiuruumi esi- ja tagaistmetele. Sobivad erinevat tüüpi sõidukitele alates sedaanidest kuni kaubikute ja maasturiteni. Valikul tasub jälgida sobivust oma auto istmerea ja salongi paigutusega ning soovitud lisafunktsioone, nagu joogitopside hoidjad või telefoni ase.",
+      "tagline_en": "Smart storage and order for your car interior",
+      "tagline_et": "Mugav kord ja hoiuruum sinu auto salongis"
     },
     "v4-autovaruosad-ja-tarvikud-valistarvikud-ja-rehvitarvikud": {
       "handle": "v4-autovaruosad-ja-tarvikud-valistarvikud-ja-rehvitarvikud",
@@ -15327,7 +15357,8 @@
         "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-ohususteemi-komplektid",
         "v4-autovaruosad-ja-tarvikud-veoauto-autohaagise-madratsid",
         "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-klaasi-transpordiraamid",
-        "v4-autovaruosad-ja-tarvikud-autovaruosad-autopesu-filtrid-ja-taited"
+        "v4-autovaruosad-ja-tarvikud-autovaruosad-autopesu-filtrid-ja-taited",
+        "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau"
       ],
       "image_path": "/cat-thumbs/v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-tooriistakastid.webp",
       "image_source": "inherited",
@@ -15546,6 +15577,20 @@
       "description_et": "Siin leiad deioniseeritud vee filtrid ja täitematerjalid autopesusüsteemidele, mis aitavad saavutada laiguvaba tulemuse autodel, haagissuvilatel ja veesõidukitel. Sobivad nii kodusele kui professionaalsele kasutajale, kes soovib vältida veeplekke ja mineraalijääke pesemisel. Valikul tasub jälgida süsteemi tüüpi ja täite sobivust oma seadmega.",
       "tagline_en": "Spot-free wash, every single time",
       "tagline_et": "Laiguvaba pesutulemus ilma veeplekkideta"
+    },
+    "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau": {
+      "handle": "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau",
+      "name_en": "Pickup Tonneau Covers",
+      "name_et": "Pikapi kastikatted (tonneau)",
+      "level": 3,
+      "parent_handle": "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau.webp",
+      "image_source": "direct",
+      "description_en": "Here you will find pickup truck bed covers that protect your cargo from the weather and prying eyes while giving your truck a clean, finished look. The selection includes folding covers for various makes and bed lengths. Before purchasing, make sure the cover matches your specific vehicle model and bed dimensions.",
+      "description_et": "Siit leiad pikapi kasti katted, mis kaitsevad veost ilmastiku ja võõraste pilkude eest ning annavad autole korrastatud välimuse. Valikus on kokkuvolditavad katted erinevatele automarkidele ja kastipikkustele. Enne ostu veendu, et kate sobib just sinu sõiduki mudeli ja kastimõõtudega.",
+      "tagline_en": "Protect your truck bed in style",
+      "tagline_et": "Kaitse oma pikapi kasti stiilselt ja mugavalt"
     },
     "v4-autovaruosad-ja-tarvikud-katuse-ja-koormakandjad": {
       "handle": "v4-autovaruosad-ja-tarvikud-katuse-ja-koormakandjad",
@@ -16153,7 +16198,8 @@
         "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-vibreerivad-massaazirullid-ja-pallid",
         "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-reguleeritavad-kettlebellid",
         "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-treeningu-laualauad",
-        "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-rootsi-redelid-ja-voimlemisjaamad"
+        "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-rootsi-redelid-ja-voimlemisjaamad",
+        "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused"
       ],
       "image_path": "/cat-thumbs/v4-sport-air-track-voimlemismatid.webp",
       "image_source": "inherited",
@@ -16736,6 +16782,20 @@
       "description_et": "Siit leiad seinale kinnitatavad Rootsi redelid ja mitmekülgsed võimlemisjaamad nii lastele kui täiskasvanutele. Sobivad trenniks ja mänguks kodus, aitavad arendada jõudu, tasakaalu ja ronimisoskust. Valikul tasub jälgida materjali kvaliteeti, kinnitusviisi ja seda, millised lisaelemendid (rõngad, kiik, ronimislaud) kaasas on.",
       "tagline_en": "Active training and play at home",
       "tagline_et": "Aktiivne trenn ja mäng kodus"
+    },
+    "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused": {
+      "handle": "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused",
+      "name_en": "Bike Trainer Stands",
+      "name_et": "Jalgratta trenažööri-alused",
+      "level": 3,
+      "parent_handle": "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused.webp",
+      "image_source": "direct",
+      "description_en": "Bike trainer stands turn your regular bicycle into a convenient indoor training setup. Suitable for both road and mountain bike owners who want to train at home all year round, regardless of the weather. When choosing, consider compatibility with your bike, resistance adjustment options and foldability.",
+      "description_et": "Jalgratta trenažööri-alused muudavad sinu tavalise ratta mugavaks sisetreeningu vahendiks. Sobivad nii maantee- kui ka mägirataste omanikele, kes soovivad treenida aastaringselt kodus sõltumata ilmast. Valikul tasub jälgida ratta sobivust alusega, takistuse reguleerimise võimalusi ja seadme kokkupandavust.",
+      "tagline_en": "Train on your own bike at home, whatever the weather!",
+      "tagline_et": "Treeni oma rattaga kodus iga ilmaga!"
     },
     "v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport": {
       "handle": "v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport",
@@ -19138,7 +19198,8 @@
         "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-pvc-ribakardinad-ja-eesriided",
         "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-revisiooni-ja-juurdepaasuluugid",
         "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-talakonksud-ja-sarikakinnitused",
-        "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-saloon-ja-poorduksed"
+        "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-saloon-ja-poorduksed",
+        "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned"
       ],
       "image_path": "/cat-thumbs/v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-lukanduste-riistvara-ja-komplektid.webp",
       "image_source": "inherited",
@@ -19315,6 +19376,20 @@
       "description_et": "Siit leiad kahepoolselt avanevad saloon- ja pöördukse, mis sobivad nii köögi, baari kui ka kodu vahepiirdeks. Tooted erinevad kuju, materjali ja suuruse poolest, nii et vali avale ja sisustusstiilile vastav mudel. Komplektis on tavaliselt vajalikud hinged ja kinnitustarvikud lihtsaks paigalduseks.",
       "tagline_en": "Stylish swing doors for every entrance",
       "tagline_et": "Stiilsed pöördused igale sissepääsule"
+    },
+    "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned": {
+      "handle": "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned",
+      "name_en": "Manhole Covers",
+      "name_et": "Kaevuluugid ja kanalisatsioonikaaned",
+      "level": 3,
+      "parent_handle": "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned.webp",
+      "image_source": "direct",
+      "description_en": "Browse manhole covers and sewer access lids with frames – from recessed invisible designs to classic solutions for covering inspection openings. Suitable for pavements, gardens, patios and yards where tidy access to septic tanks or drainage is needed. When choosing, consider the right size, material and installation location.",
+      "description_et": "Siit leiad kaevuluugid ja kanalisatsioonikaaned koos raamidega – nii peidetud süvistatavad kui ka klassikalised lahendused hooldusavade katmiseks. Sobivad kõnniteedele, aedadesse, terrassidele ja hoovialadele, kus on vaja korrektset ligipääsu septikule või drenaažile. Valikul tasub jälgida sobivat suurust, materjali ja paigalduskoha iseärasusi.",
+      "tagline_en": "Neat and discreet access to your manhole",
+      "tagline_et": "Korralik ja märkamatu ligipääs sinu kaevule"
     },
     "v4-ehitus-remont-ja-varvid-trepid-ja-trepiosad": {
       "handle": "v4-ehitus-remont-ja-varvid-trepid-ja-trepiosad",
@@ -20783,8 +20858,8 @@
         "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-kaasaskantavad-elektrijaamad",
         "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-tuulegeneraatorid",
         "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-generaatori-katted",
-        "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid",
-        "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud"
+        "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud",
+        "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid"
       ],
       "image_path": "/cat-thumbs/v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikeseenergia-komplektid.webp",
       "image_source": "inherited",
@@ -20962,20 +21037,6 @@
       "tagline_en": "Protect your generator in any weather",
       "tagline_et": "Kaitse oma generaatorit igas ilmas"
     },
-    "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid": {
-      "handle": "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid",
-      "name_en": "Solar Panel Storage & Carrying Bags",
-      "name_et": "Päikesepaneelide hoiu- ja kandekotid",
-      "level": 3,
-      "parent_handle": "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid",
-      "child_handles": [],
-      "image_path": "/cat-thumbs/v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid.webp",
-      "image_source": "direct",
-      "description_en": "Bags and covers designed for storing and transporting foldable solar panels. Ideal for camping, road trips and everyday protection against dust, dirt and scratches. Choose a bag based on panel size and material durability.",
-      "description_et": "Kotid ja katted kokkupandavate päikesepaneelide hoidmiseks ja transportimiseks. Sobivad matkamiseks, autoga reisimiseks ja paneelide igapäevaseks kaitsmiseks tolmu, mustuse ja kriimustuste eest. Vali kott vastavalt paneeli suurusele ja materjali vastupidavusele.",
-      "tagline_en": "Keep your solar panels safely protected",
-      "tagline_et": "Hoia oma päikesepaneelid turvaliselt kaitstuna"
-    },
     "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud": {
       "handle": "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud",
       "name_en": "Energy Storage Batteries",
@@ -20989,6 +21050,20 @@
       "description_et": "Energiasalvestusakud sobivad kodumajapidamisele, matkamiseks, autoelamutele ja päikeseenergia süsteemidele, pakkudes varustust elektrikatkestuste ja väljaspool võrku kasutamise jaoks. Valikus on erinevat tüüpi ja suurusega akud ning laiendusmoodulid, mis ühilduvad erinevate seadmete ja väljunditega. Vali oma vajadustele sobiv akutüüp, ühenduste arv ja kasutuskeskkond.",
       "tagline_en": "Reliable power for every situation",
       "tagline_et": "Usaldusväärne energia igaks olukorraks"
+    },
+    "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid": {
+      "handle": "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid",
+      "name_en": "Solar Panel Storage & Carrying Bags",
+      "name_et": "Päikesepaneelide hoiu- ja kandekotid",
+      "level": 3,
+      "parent_handle": "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid.webp",
+      "image_source": "direct",
+      "description_en": "Bags and covers designed for storing and transporting foldable solar panels. Ideal for camping, road trips and everyday protection against dust, dirt and scratches. Choose a bag based on panel size and material durability.",
+      "description_et": "Kotid ja katted kokkupandavate päikesepaneelide hoidmiseks ja transportimiseks. Sobivad matkamiseks, autoga reisimiseks ja paneelide igapäevaseks kaitsmiseks tolmu, mustuse ja kriimustuste eest. Vali kott vastavalt paneeli suurusele ja materjali vastupidavusele.",
+      "tagline_en": "Keep your solar panels safely protected",
+      "tagline_et": "Hoia oma päikesepaneelid turvaliselt kaitstuna"
     },
     "v4-elektritarvikud-ja-valgustus-mootorid-ja-osad": {
       "handle": "v4-elektritarvikud-ja-valgustus-mootorid-ja-osad",
@@ -24035,7 +24110,8 @@
         "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-stantsimis-ja-reljeefpressimismasinad",
         "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-roivatrukk-vaibategemis-tuftingriistad",
         "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumstantsimise-fooliumid",
-        "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumstantsimise-stambid"
+        "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumstantsimise-stambid",
+        "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud"
       ],
       "image_path": "/cat-thumbs/v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumpressid.webp",
       "image_source": "inherited",
@@ -24240,6 +24316,20 @@
       "description_et": "Siit leiad messingist tähe- ja numbristambid ning muud kuumstantsimise tööriistad, mis sobivad erinevatele markeerimis- ja stantsimismasinatele. Mõeldud käsitöölistele ja ettevõtetele, kes soovivad nahale, puidule või tekstiilile jäädavat ja täpset kirja jäädvustada. Valides pööra tähelepanu stambi materjalile ning sobivusele oma seadmega.",
       "tagline_en": "Precise, durable hot stamping for every material",
       "tagline_et": "Täpne ja vastupidav kuumstantsimine igale materjalile"
+    },
+    "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud": {
+      "handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud",
+      "name_en": "Button & Badge Supplies and Blanks",
+      "name_et": "Nööbi- ja märgitarvikud ning toorikud",
+      "level": 3,
+      "parent_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud.webp",
+      "image_source": "direct",
+      "description_en": "Here you will find supplies and blanks for making pin-back buttons – sets with metal parts, clear films and paper blanks, as well as interchangeable moulds for badge machines. Perfect for hobbyists and businesses producing promotional badges, gifts or event souvenirs. Choose supplies according to your machine type and desired badge size.",
+      "description_et": "Siit leiad tarvikud ja toorikud nööpmärkide valmistamiseks – komplektid metallosade, kilede ja paberitoorikutega ning vahetatavad vormid märgimasinatele. Sobib ideaalselt nii hobimeisterdajatele kui ka ettevõtetele, kes toodavad reklaammärke, kingitusi või ürituste meeneid. Vali tarvikud vastavalt oma masina tüübile ja soovitud märgi suurusele.",
+      "tagline_en": "Everything you need for making pin-back buttons!",
+      "tagline_et": "Kõik vajalik nööpmärkide valmistamiseks ühest kohast!"
     },
     "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc": {
       "handle": "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc",
@@ -24701,7 +24791,8 @@
         "v4-elektritarvikud-ja-valgustus-elektroonika-stuudiovarustuse-kohvrid",
         "v4-elektritarvikud-ja-valgustus-elektroonika-kehakaamerad",
         "v4-elektritarvikud-ja-valgustus-elektroonika-gimbal-stabilisaatorid",
-        "v4-elektritarvikud-ja-valgustus-elektroonika-digitaalsed-fotoraamid"
+        "v4-elektritarvikud-ja-valgustus-elektroonika-digitaalsed-fotoraamid",
+        "v4-elektroonika-foto-video-foto-valguskastid-lightboxid"
       ],
       "image_path": "/cat-thumbs/v4-elektroonika-foto-video-foto-valguskastid-lightboxid.webp",
       "image_source": "fuzzy",
@@ -24807,6 +24898,20 @@
       "description_et": "Digitaalsed fotoraamid on nutikas viis kuvada oma lemmikfotosid ja -videoid ilma pidevalt printimata. Sobivad kingituseks lähedastele, koju või kontorisse, kus soovid meeldivaid mälestusi alati silme ees hoida. Vali sobiva ekraanisuuruse, ühenduvuse ja juhtimisviisi (puuteekraan, äpp või mälukaart) järgi, mis vastab sinu vajadustele.",
       "tagline_en": "Keep your memories always in view",
       "tagline_et": "Hoia mälestused alati silme ees"
+    },
+    "v4-elektroonika-foto-video-foto-valguskastid-lightboxid": {
+      "handle": "v4-elektroonika-foto-video-foto-valguskastid-lightboxid",
+      "name_en": "Photo Light Boxes",
+      "name_et": "Foto valguskastid (lightboxid)",
+      "level": 3,
+      "parent_handle": "v4-elektroonika-foto-video",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-elektroonika-foto-video-foto-valguskastid-lightboxid.webp",
+      "image_source": "direct",
+      "description_en": "Photo light boxes help you capture professional-looking product photos with even lighting and a clean background. Perfect for online store owners, content creators and hobby photographers shooting at home or in a studio. The range includes various sizes — choose a box based on the dimensions of your items and the backdrop colours you need.",
+      "description_et": "Foto valguskastid ehk lightboxid aitavad teha professionaalse välimusega tootefotosid ühtlase valguse ja puhta taustaga. Sobivad suurepäraselt e-poe pidajatele, sisuloojatele ja hobifotograafidele, kes soovivad pildistada kodus või stuudios. Valikus on erineva suurusega mudelid — vali kast vastavalt pildistatavate esemete mõõtudele ja soovitud taustavärvidele.",
+      "tagline_en": "Professional product photos made simple!",
+      "tagline_et": "Professionaalsed tootefotod lihtsalt ja kiiresti!"
     },
     "v4-elektroonika-kinnitused": {
       "handle": "v4-elektroonika-kinnitused",
@@ -25869,8 +25974,9 @@
         "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-vaakumvalamismasinad",
         "v4-tooriistad-ja-tarvikud-kasitooriistad-kellaparandustooriistad",
         "v4-tooriistad-ja-tarvikud-sulatustiiglid",
-        "v4-hobi-ehtekunst-graafikapressid",
-        "v4-hobi-ehtekunst-sormuste-suuruse-muutmise-tooriistad"
+        "v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid",
+        "v4-hobi-ehtekunst-sormuste-suuruse-muutmise-tooriistad",
+        "v4-hobi-ehtekunst-graafikapressid"
       ],
       "image_path": "/cat-thumbs/v4-tooriistad-ja-tarvikud-moote-vaakumkambrid.webp",
       "image_source": "inherited",
@@ -26006,19 +26112,19 @@
       "tagline_en": "Durable crucibles for melting metal",
       "tagline_et": "Vastupidavad tiiglid metalli sulatamiseks"
     },
-    "v4-hobi-ehtekunst-graafikapressid": {
-      "handle": "v4-hobi-ehtekunst-graafikapressid",
-      "name_en": "Printmaking Presses",
-      "name_et": "Graafikapressid",
+    "v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid": {
+      "handle": "v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid",
+      "name_en": "Rolling Mill Replacement Rollers",
+      "name_et": "Ehte-rullpressi varuvaltsid",
       "level": 3,
       "parent_handle": "v4-hobi-ehtekunst",
       "child_handles": [],
-      "image_path": "/cat-thumbs/v4-hobi-ehtekunst-graafikapressid.webp",
+      "image_path": "/cat-thumbs/v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid.webp",
       "image_source": "direct",
-      "description_en": "Printmaking presses are designed for etching, linocut and other print techniques, suited for hobbyists and studios needing consistent, repeatable pressure for quality prints. The range includes presses of different sizes and build types, from beginner-friendly to professional models. When choosing a press, consider the working surface size, build durability and ease of use in your workspace.",
-      "description_et": "Graafikapressid on mõeldud süvatrüki, linolõike ja muude trükitehnikate harrastajatele ning ateljeedele, kes vajavad ühtlast ja korduvat survet kvaliteetse jälje saamiseks. Valikus on erineva suuruse ja konstruktsiooniga pressid nii algajale kui kogenud kunstnikule. Sobiva mudeli valikul tasub jälgida töölaua suurust, materjali vastupidavust ja kasutusmugavust oma stuudios.",
-      "tagline_en": "Precise pressure for every print",
-      "tagline_et": "Täpne surve, selge jälg igale trükile"
+      "description_en": "Replacement rollers for jewelry rolling mills – a selection of rollers with various profiles and grooves for shaping soft precious metals. Suitable for both hobby jewelers and workshops looking to expand their rolling mill's capabilities or replace a worn roller. When choosing, make sure the roller profile and dimensions match your rolling mill and the desired result.",
+      "description_et": "Varuvaltsid ja vahetusrullid ehete valtspressidele – valikus eri profiilide ja soontega rullid pehmete väärismetallide vormimiseks. Sobivad nii hobikorras ehtemeistritele kui ka töökodadele, kes soovivad oma valtspressi võimalusi laiendada või kulunud rulli välja vahetada. Valikul jälgi, et rulli profiil ja mõõdud sobiksid sinu valtspressi ja soovitud töötulemusega.",
+      "tagline_en": "Give your rolling mill a new life",
+      "tagline_et": "Uus elu sinu ehtevaltspressile"
     },
     "v4-hobi-ehtekunst-sormuste-suuruse-muutmise-tooriistad": {
       "handle": "v4-hobi-ehtekunst-sormuste-suuruse-muutmise-tooriistad",
@@ -26033,6 +26139,20 @@
       "description_et": "Siit leiad tööriistad sõrmuste suuruse muutmiseks ja vormimiseks – venitajad, mandrelid ja abivahendid nii kodukasutajale kui ehtemeistrile. Sobivad sõrmuste laiendamiseks või kuju korrigeerimiseks, aidates ehteid mugavalt ja täpselt kohandada. Vali tööriist vastavalt materjalile ja kasutuseesmärgile, et töö tuleks puhas ja täpne.",
       "tagline_en": "Precise ring fitting for every need",
       "tagline_et": "Täpne sõrmuste sobitamine iga vajaduse jaoks"
+    },
+    "v4-hobi-ehtekunst-graafikapressid": {
+      "handle": "v4-hobi-ehtekunst-graafikapressid",
+      "name_en": "Printmaking Presses",
+      "name_et": "Graafikapressid",
+      "level": 3,
+      "parent_handle": "v4-hobi-ehtekunst",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-hobi-ehtekunst-graafikapressid.webp",
+      "image_source": "direct",
+      "description_en": "Printmaking presses are designed for etching, linocut and other print techniques, suited for hobbyists and studios needing consistent, repeatable pressure for quality prints. The range includes presses of different sizes and build types, from beginner-friendly to professional models. When choosing a press, consider the working surface size, build durability and ease of use in your workspace.",
+      "description_et": "Graafikapressid on mõeldud süvatrüki, linolõike ja muude trükitehnikate harrastajatele ning ateljeedele, kes vajavad ühtlast ja korduvat survet kvaliteetse jälje saamiseks. Valikus on erineva suuruse ja konstruktsiooniga pressid nii algajale kui kogenud kunstnikule. Sobiva mudeli valikul tasub jälgida töölaua suurust, materjali vastupidavust ja kasutusmugavust oma stuudios.",
+      "tagline_en": "Precise pressure for every print",
+      "tagline_et": "Täpne surve, selge jälg igale trükile"
     },
     "v4-hobi-keraamika-ja-pottsepatoo": {
       "handle": "v4-hobi-keraamika-ja-pottsepatoo",
@@ -26316,7 +26436,9 @@
         "v4-sport-ja-vaba-aeg-manguasjad-lastele-liiva-ja-veemangud",
         "v4-lastekaubad-kiikhobud",
         "v4-lastekaubad-veelauad",
-        "v4-sport-ja-vaba-aeg-manguasjad-lastele-manguvaljakud-ja-libamaed"
+        "v4-sport-ja-vaba-aeg-manguasjad-lastele-manguvaljakud-ja-libamaed",
+        "v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid",
+        "v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad"
       ],
       "image_path": "/cat-thumbs/v4-sport-ja-vaba-aeg-manguasjad-lastele-ronimismanguasjad-ja-ronimiskomplektid.webp",
       "image_source": "inherited",
@@ -26451,6 +26573,34 @@
       "description_et": "Libamäed lastele sise- ja õuekasutuseks, sobivad nii kodu aeda kui mänguväljakule. Valikus on erineva suuruse ja kujundusega mudeleid, sealhulgas ronimisredeliga ja veemänguks kohandatud variandid. Vali lapse vanusele ja kasvule sobiv suurus ning kontrolli materjali vastupidavust ja stabiilset püsivust pinnal.",
       "tagline_en": "Fun slides for indoor and outdoor play",
       "tagline_et": "Lõbus liumäng lastele sise- ja õuekasutuseks"
+    },
+    "v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid": {
+      "handle": "v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid",
+      "name_en": "Foam Climbing Blocks",
+      "name_et": "Vahtmaterjalist ronimisklotsid",
+      "level": 3,
+      "parent_handle": "v4-lastekaubad-ouemanguasjad",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid.webp",
+      "image_source": "direct",
+      "description_en": "Soft foam climbing blocks and playsets for toddlers to safely climb, crawl and slide indoors. They help develop motor skills, balance and confidence through active play. When choosing, consider the set size, variety of shapes and how easy the covers are to clean.",
+      "description_et": "Pehmed vahtmaterjalist ronimisklotsid ja -komplektid väikelastele turvaliseks ronimiseks, roomamiseks ja liugumiseks toas. Need arendavad lapse motoorikat, tasakaalu ja julgust mängulisel viisil. Valikul tasub jälgida komplekti suurust, kuju mitmekesisust ja kattematerjali puhastatavust.",
+      "tagline_en": "Safe climbing fun for little explorers",
+      "tagline_et": "Turvaline ronimisrõõm kõige pisematele"
+    },
+    "v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad": {
+      "handle": "v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad",
+      "name_en": "Ride-On Animal Toys",
+      "name_et": "Ratastel ratsutusmänguasjad",
+      "level": 3,
+      "parent_handle": "v4-lastekaubad-ouemanguasjad",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad.webp",
+      "image_source": "direct",
+      "description_en": "Discover wheeled ride-on toys that let children gallop around on a horse, pony, unicorn or dinosaur, indoors and outdoors. These toys encourage active play, balance and imagination, suiting both toddlers and older kids. When choosing, consider a size appropriate for the child's age, seat comfort and the presence of handles.",
+      "description_et": "Siit leiad ratastel ratsutusmänguasjad, millega laps saab hobuse, poni, ükssarviku või dinosauruse seljas mööda tuba ja õue kihutada. Need mänguasjad arendavad liikumisrõõmu, tasakaalu ja fantaasiat ning sobivad nii väikelastele kui ka vanematele lastele. Valikul tasub jälgida lapse vanusele sobivat suurust, istme mugavust ja käepidemete olemasolu.",
+      "tagline_en": "Ride and roll — active fun for every child!",
+      "tagline_et": "Ratsuta ja kihuta — liikumisrõõm igale lapsele!"
     },
     "v4-lastekaubad-rollimangud": {
       "handle": "v4-lastekaubad-rollimangud",
@@ -26719,7 +26869,8 @@
       "child_handles": [
         "v4-sport-ja-vaba-aeg-manguasjad-lastele-tasakaalu-ja-liikumismanguasjad",
         "v4-sport-ja-vaba-aeg-manguasjad-lastele-trampoliinid-ja-batuudid",
-        "v4-sport-ja-vaba-aeg-manguasjad-lastele-korvpallikorvid-lastele"
+        "v4-sport-ja-vaba-aeg-manguasjad-lastele-korvpallikorvid-lastele",
+        "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid"
       ],
       "image_path": "/cat-thumbs/v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid.webp",
       "image_source": "fuzzy",
@@ -26769,6 +26920,20 @@
       "description_et": "Lastele mõeldud korvpallikorvid ja -komplektid sisemängimiseks ning õue mängimiseks. Sobivad erineva vanuse ja pikkusega lastele, osadel mudelitel saab korvi kõrgust reguleerida ja alust stabiilsemaks muuta. Vali materjal, suurus ja tüüp vastavalt lapse vanusele ja kasutuskohale.",
       "tagline_en": "Basketball fun for every young player",
       "tagline_et": "Korvpallirõõm lastele igas vanuses"
+    },
+    "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid": {
+      "handle": "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid",
+      "name_en": "Kids' Gymnastic Kip Bars",
+      "name_et": "Laste võimlemiskangid (kip-kangid)",
+      "level": 3,
+      "parent_handle": "v4-lastekaubad-lastesport",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid.webp",
+      "image_source": "direct",
+      "description_en": "Discover children's gymnastic kip bars, perfect for practising at home both indoors and outdoors. These training tools help young gymnasts build strength, balance and confidence while mastering skills at their own pace. When choosing, consider a suitable height range, your child's age and the available space.",
+      "description_et": "Siit leiad laste võimlemiskangid ehk kip-kangid, mis sobivad suurepäraselt kodus harjutamiseks nii toas kui ka õues. Need treeningvahendid aitavad noorel võimlejal arendada jõudu, tasakaalu ja enesekindlust ning harjutada võtteid omas tempos. Valikul tasub jälgida sobivat kõrgust, lapse vanust ja saadaolevat ruumi.",
+      "tagline_en": "Gymnastics fun at home – train like a champion!",
+      "tagline_et": "Võimlemisrõõm koju – harjuta nagu päris võimleja!"
     },
     "v4-lastekaubad-lastesoidukid": {
       "handle": "v4-lastekaubad-lastesoidukid",
@@ -28196,7 +28361,9 @@
         "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-hammaste-valgendusvahendid",
         "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-kristallheli-teraapiavahendid",
         "v4-tervis-hooldus-ja-ilu-karvaeemaldus-ipl-ja-laser",
-        "v4-tervis-hooldus-ja-ilu-tatoveerimisseadmed"
+        "v4-tervis-hooldus-ja-ilu-tatoveerimisseadmed",
+        "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid",
+        "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid"
       ],
       "image_path": "/cat-thumbs/v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-juuksehooldusseadmed.webp",
       "image_source": "inherited",
@@ -28513,6 +28680,34 @@
       "description_et": "Tätoveerimisseadmete kategooriast leiad tööriistad ja abivahendid tätoveerijatele ning entusiastidele, sealhulgas šabloonide printimise ja ülekande lahendused. Sobib nii alustavale kui kogenud meistrile, kes vajab töökindlat ja mugavalt kasutatavat seadet. Vali toode vastavalt oma töövoole, kasutatavale pinnale ja ühenduvusvajadustele.",
       "tagline_en": "Professional tools for precise tattooing",
       "tagline_et": "Professionaalsed tööriistad täpseks tätoveerimiseks"
+    },
+    "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid": {
+      "handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid",
+      "name_en": "Foot Massagers",
+      "name_et": "Jalamassöörid",
+      "level": 3,
+      "parent_handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid.webp",
+      "image_source": "direct",
+      "description_en": "Foot massagers help relieve tension in tired feet and support daily relaxation at home. This category includes various types of devices – electric foot stimulators as well as compression massagers for calves and legs. When choosing, consider the massage type, adjustability options and how well the device suits your needs.",
+      "description_et": "Jalamassöörid aitavad leevendada väsinud jalgade pinget ja toetavad igapäevast lõõgastumist kodus. Kategooriast leiad erinevat tüüpi seadmeid – elektrilisi jalastimulaatoreid ning sääri ja jalgu masseerivaid kompressioonmassööre. Valikul tasub jälgida massaažitüüpi, reguleerimisvõimalusi ja seadme sobivust sinu vajadustega.",
+      "tagline_en": "Relaxation for tired feet at home",
+      "tagline_et": "Lõõgastus väsinud jalgadele otse kodus"
+    },
+    "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid": {
+      "handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid",
+      "name_en": "Eye Massagers",
+      "name_et": "Silmamassöörid",
+      "level": 3,
+      "parent_handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed",
+      "child_handles": [],
+      "image_path": "/cat-thumbs/v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid.webp",
+      "image_source": "direct",
+      "description_en": "Eye massagers help relieve eye fatigue and tension after long days in front of a screen. Here you will find massage masks and devices that offer relaxation at home, in the office or while travelling. When choosing, consider the fit, ease of use and the massage modes you prefer.",
+      "description_et": "Silmamassöörid aitavad leevendada silmade väsimust ja pingeid pärast pikka päeva ekraani taga. Siit leiad massaažimaskid ja -seadmed, mis pakuvad lõõgastust nii kodus, kontoris kui ka reisil. Valikul tasub jälgida sobivat kuju, kasutusmugavust ja soovitud massaažirežiime.",
+      "tagline_en": "Relaxation for tired eyes anytime",
+      "tagline_et": "Lõõgastus väsinud silmadele igal hetkel"
     },
     "v4-tervis-hooldus-ja-ilu-salongi-ja-spaaseadmed": {
       "handle": "v4-tervis-hooldus-ja-ilu-salongi-ja-spaaseadmed",
@@ -29957,8 +30152,8 @@
     "v4-tooriistad-ja-tarvikud-kasitooriistad-postirammijad",
     "v4-tooriistad-ja-tarvikud-kasitooriistad-katuse-ja-sindlitooriistad",
     "v4-tooriistad-ja-tarvikud-kasitooriistad-uldtooriistakomplektid",
-    "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad",
     "v4-tooriistad-ja-tarvikud-kasitooriistad-kiviplaatide-paigaldustooriistad",
+    "v4-tooriistad-ja-tarvikud-kasitooriistad-roolisusteemi-tooriistad",
     "v4-tooriistad-ja-tarvikud-elektrilised-tooriistad",
     "v4-tooriistad-ja-tarvikud-elektrilised-tooriistad-magnetpuurid",
     "v4-tooriistad-ja-tarvikud-elektrilised-tooriistad-teemantpuurmasinad",
@@ -30157,6 +30352,7 @@
     "v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-kinnise-ruumi-paastekolmjalad",
     "v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-posti-eemaldajad",
     "v4-tooriistad-ja-tarvikud-tosteseadmed-vedrutasakaalustid",
+    "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid",
     "v4-tooriistad-ja-tarvikud-tomburid-ja-pressid",
     "v4-garaaziseadmed-mehaaniku-tooriistad-laagri-ja-tihendivaljavotjad-ning-press-tooriistad",
     "v4-garaaziseadmed-mehaaniku-tooriistad-hammasratta-ja-rihmaratta-tomburid",
@@ -30298,6 +30494,7 @@
     "v4-garaaziseadmed-olivahetus-ja-hooldus-olifiltri-mutrivotmed",
     "v4-garaaziseadmed-pidurisysteem",
     "v4-garaaziseadmed-mehaaniku-tooriistad-piduri-ohutus-ja-remonditooriistad",
+    "v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad",
     "v4-garaaziseadmed-rehvitood",
     "v4-garaaziseadmed-rehvitood-rehvivahetusseadmed-ja-vahetid",
     "v4-garaaziseadmed-rehvitood-rehvivahetuse-tooriistakomplektid",
@@ -30575,9 +30772,9 @@
     "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-voodipohjad-ja-latialused",
     "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-vooditelgid",
     "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-voodipeatsid",
-    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid",
-    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid",
     "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid",
+    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid",
+    "v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid",
     "v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid",
     "v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid-jalatsikapid",
     "v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid-jalatsipingid-ja-istmed",
@@ -30922,8 +31119,8 @@
     "v4-auto-madratsid",
     "v4-autovaruosad-ja-tarvikud-salongitarvikud-pagasiruumi-matid-ja-katted",
     "v4-autovaruosad-ja-tarvikud-salongitarvikud-voidusoiduistmed",
-    "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid",
     "v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid",
+    "v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid",
     "v4-autovaruosad-ja-tarvikud-valistarvikud-ja-rehvitarvikud",
     "v4-autovaruosad-ja-tarvikud-valistarvikud-jeep-maasturi-valisosad",
     "v4-autovaruosad-ja-tarvikud-valistarvikud-rehvitarvikud-ja-lumeketid",
@@ -30954,6 +31151,7 @@
     "v4-autovaruosad-ja-tarvikud-veoauto-autohaagise-madratsid",
     "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-klaasi-transpordiraamid",
     "v4-autovaruosad-ja-tarvikud-autovaruosad-autopesu-filtrid-ja-taited",
+    "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau",
     "v4-autovaruosad-ja-tarvikud-katuse-ja-koormakandjad",
     "v4-autovaruosad-ja-tarvikud-katuse-ja-koormakandjad-katusekandurid",
     "v4-autovaruosad-ja-tarvikud-katuse-ja-koormakandjad-koorma-ja-kaubavorgud",
@@ -31032,6 +31230,7 @@
     "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-reguleeritavad-kettlebellid",
     "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-treeningu-laualauad",
     "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-rootsi-redelid-ja-voimlemisjaamad",
+    "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused",
     "v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport",
     "v4-sport-ja-vaba-aeg-ouesport-ja-valimangud-pesapalli-treeningvorgud-ja-puurid",
     "v4-sport-ja-vaba-aeg-ouesport-ja-valimangud-taispuhutavad-porke-ja-zorb-pallid",
@@ -31202,6 +31401,7 @@
     "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-revisiooni-ja-juurdepaasuluugid",
     "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-talakonksud-ja-sarikakinnitused",
     "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-saloon-ja-poorduksed",
+    "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned",
     "v4-ehitus-remont-ja-varvid-trepid-ja-trepiosad",
     "v4-ehitus-remont-ja-varvid-trepid-trepikasipuud",
     "v4-ehitus-remont-ja-varvid-trepid-trepibalustrid",
@@ -31310,8 +31510,8 @@
     "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-kaasaskantavad-elektrijaamad",
     "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-tuulegeneraatorid",
     "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-generaatori-katted",
-    "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid",
     "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud",
+    "v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid",
     "v4-elektritarvikud-ja-valgustus-mootorid-ja-osad",
     "v4-elektritarvikud-ja-valgustus-mootorid-ja-osad-lineaaraktuaatorid",
     "v4-elektritarvikud-ja-valgustus-mootorid-ja-osad-harjadeta-alalisvoolumootorid",
@@ -31525,6 +31725,7 @@
     "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-roivatrukk-vaibategemis-tuftingriistad",
     "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumstantsimise-fooliumid",
     "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumstantsimise-stambid",
+    "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud",
     "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc",
     "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-lineaarjuhikud-ja-liikumissusteemid",
     "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-lasergraveerijad-ja-loikurid",
@@ -31562,6 +31763,7 @@
     "v4-elektritarvikud-ja-valgustus-elektroonika-kehakaamerad",
     "v4-elektritarvikud-ja-valgustus-elektroonika-gimbal-stabilisaatorid",
     "v4-elektritarvikud-ja-valgustus-elektroonika-digitaalsed-fotoraamid",
+    "v4-elektroonika-foto-video-foto-valguskastid-lightboxid",
     "v4-elektroonika-kinnitused",
     "v4-elektritarvikud-ja-valgustus-elektroonika-tv-seinakinnitused",
     "v4-elektritarvikud-ja-valgustus-elektroonika-kaasaskantavad-monitorilaiendid",
@@ -31640,8 +31842,9 @@
     "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-vaakumvalamismasinad",
     "v4-tooriistad-ja-tarvikud-kasitooriistad-kellaparandustooriistad",
     "v4-tooriistad-ja-tarvikud-sulatustiiglid",
-    "v4-hobi-ehtekunst-graafikapressid",
+    "v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid",
     "v4-hobi-ehtekunst-sormuste-suuruse-muutmise-tooriistad",
+    "v4-hobi-ehtekunst-graafikapressid",
     "v4-hobi-keraamika-ja-pottsepatoo",
     "v4-hobi-keraamika-pottsepakettad-ja-keraamikarattad",
     "v4-hobi-kunst-ja-maalimine",
@@ -31669,6 +31872,8 @@
     "v4-lastekaubad-kiikhobud",
     "v4-lastekaubad-veelauad",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-manguvaljakud-ja-libamaed",
+    "v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid",
+    "v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad",
     "v4-lastekaubad-rollimangud",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-mangukoogid-ja-toidumangud",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-mangu-ja-tegevuslauad",
@@ -31690,6 +31895,7 @@
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-tasakaalu-ja-liikumismanguasjad",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-trampoliinid-ja-batuudid",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-korvpallikorvid-lastele",
+    "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid",
     "v4-lastekaubad-lastesoidukid",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-laste-soidukid-ja-pedaalautod",
     "v4-sport-ja-vaba-aeg-manguasjad-lastele-lastekohvrid-ja-veovankrid",
@@ -31804,6 +32010,8 @@
     "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-kristallheli-teraapiavahendid",
     "v4-tervis-hooldus-ja-ilu-karvaeemaldus-ipl-ja-laser",
     "v4-tervis-hooldus-ja-ilu-tatoveerimisseadmed",
+    "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid",
+    "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid",
     "v4-tervis-hooldus-ja-ilu-salongi-ja-spaaseadmed",
     "v4-tervis-hooldus-ja-ilu-salongi-ja-spaaseadmed-salongimoobel",
     "v4-tervis-ratikusoojendid",

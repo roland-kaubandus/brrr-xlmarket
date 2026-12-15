@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-11-18T12:32:54.491Z",
+  "generated_at": "2026-12-14T18:22:47.080Z",
   "mode": "plan",
   "batch_size": 60,
   "usage": {
-    "input": 46030,
-    "output": 14497,
+    "input": 46057,
+    "output": 14397,
     "calls": 31
   },
   "tpUsage": {
     "claude-opus-4-8": {
-      "in": 91064,
-      "out": 10243
+      "in": 89625,
+      "out": 9886
     },
     "claude-sonnet-5": {
-      "in": 43749,
-      "out": 792
+      "in": 47347,
+      "out": 858
     },
     "claude-fable-5": {
       "in": 0,
@@ -115,11 +115,11 @@
       ],
       "assets": {
         "name_en": "Button & Badge Supplies and Blanks",
-        "description_et": "Siit leiad toorikud ja tarvikud rinnamärkide ning nööpmärkide valmistamiseks – komplektid metallist pealiskestade, tagaosade, kaitsekilede ja trükipaberitega, samuti vahetatavad vormid märgimasinatele. Sobivad ideaalselt üritusturunduseks, kingituste personaliseerimiseks ja väiketootmiseks. Vali oma masinale ja soovitud märgisuurusele sobivad komplektid.",
-        "description_en": "Here you will find blanks and supplies for making pin-back buttons and badges – sets with metal shells, backs, clear films and printable papers, as well as interchangeable moulds for button maker machines. Ideal for event marketing, personalised gifts and small-scale production. Choose sets that match your machine and desired badge size.",
-        "tagline_et": "Kõik vajalik oma märkide valmistamiseks!",
-        "tagline_en": "Everything you need to make your own badges!",
-        "image_desc_et": "Heledal valgel taustal komplekt ümmargusi märgitoorikuid – metallkestad, nõelaga tagaosad ja läbipaistvad kiled kuhjakestena.",
+        "description_et": "Siit leiad tarvikud ja toorikud nööpmärkide valmistamiseks – komplektid metallosade, kilede ja paberitoorikutega ning vahetatavad vormid märgimasinatele. Sobib ideaalselt nii hobimeisterdajatele kui ka ettevõtetele, kes toodavad reklaammärke, kingitusi või ürituste meeneid. Vali tarvikud vastavalt oma masina tüübile ja soovitud märgi suurusele.",
+        "description_en": "Here you will find supplies and blanks for making pin-back buttons – sets with metal parts, clear films and paper blanks, as well as interchangeable moulds for badge machines. Perfect for hobbyists and businesses producing promotional badges, gifts or event souvenirs. Choose supplies according to your machine type and desired badge size.",
+        "tagline_et": "Kõik vajalik nööpmärkide valmistamiseks ühest kohast!",
+        "tagline_en": "Everything you need for making pin-back buttons!",
+        "image_desc_et": "Heledal valgel taustal nööpmärgi tooriku komplekt – metallkestad, kinnitusosad, läbipaistvad kiled ja ümmargused paberitoorikud.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -127,10 +127,10 @@
         }
       },
       "type_profile": {
-        "description": "Nööpide ja märkide valmistamise toorikud ja tarvikud nööbimärkide koostamiseks: toorikukomplektid (button badge parts/supplies) metallkaante, kestade, kiledega ja tühjade paberiketastega; vahetatavad vormid (interchangeable button maker mold); magnet-, pudeliavaja- ja võtmehoidja-tagused. EI sisalda valmistamise masinaid ennast (need: Nööpide ja märkide valmistamise masinad).",
+        "description": "Nööpmärkide ja -rinnamärkide valmistamise toorikud ning kuluosade komplektid: metallkorpused ja -tagaosad, nööpnõela- või magnetkinnitusega tagaküljed (pin back / magnetic back), kilekatted (clear film) ja tühjad ümmargused paberid (blank papers), ka vahetatavad vormid (interchangeable mold). EI sisalda nööbivalmistamise masinaid endid (need: Nööpide ja märkide valmistamise masinad).",
         "ok": true,
         "consensus": "OK",
-        "attempts": 3
+        "attempts": 1
       },
       "completeness": {
         "checks": [
@@ -258,11 +258,11 @@
       ],
       "assets": {
         "name_en": "Climbing Domes",
-        "description_et": "Ronimiskuplid on geomeetrilised ronimisraamid, mis muudavad koduaia laste lemmikmänguväljakuks. Need arendavad lapse tasakaalu, jõudu ja julgust ning pakuvad aktiivset tegevust värskes õhus. Valikul tasub arvestada kupli suurust, laste vanust ja saadaolevaid lisasid, nagu kiiged või ronimisvõrgud.",
-        "description_en": "Climbing domes are geometric climbing frames that turn your backyard into kids' favourite playground. They develop balance, strength and confidence while offering active outdoor fun. When choosing, consider the dome size, children's age and available add-ons such as swings or climbing nets.",
-        "tagline_et": "Aktiivne ronimislõbu otse koduaeda!",
-        "tagline_en": "Active climbing fun for your backyard!",
-        "image_desc_et": "Heledal valgel taustal värviline geomeetriline ronimiskuppel, mille metalltorudest raam moodustab poolkerakujulise laste ronimisatraktsiooni.",
+        "description_et": "Geomeetrilised ronimiskuplid muudavad koduaia tõeliseks seiklusmaaks, kus lapsed saavad turvaliselt ronida, mängida ja liikumisrõõmu nautida. Valikus on erineva suurusega kuplid, millest osa on varustatud lisadega nagu kiiged, võrgud või mängukorvid. Valikul tasub arvestada laste vanust, saadaolevat ruumi õues ning soovitud lisavõimalusi.",
+        "description_en": "Geometric climbing domes turn your backyard into a real adventure playground where kids can safely climb, play and enjoy active movement. The selection includes domes in various sizes, some equipped with extras such as swings, nets or play hoops. When choosing, consider the children's age, the available outdoor space and desired add-ons.",
+        "tagline_et": "Ronimisrõõm ja seiklused otse koduaeda!",
+        "tagline_en": "Climbing fun and adventure right in your backyard!",
+        "image_desc_et": "Heledal valgel taustal värviline geomeetriline ronimiskuppel, mis on mõeldud laste õues mängimiseks ja ronimiseks.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -270,7 +270,7 @@
         }
       },
       "type_profile": {
-        "description": "Poolkerakujulised ronimiskuplid lastele õue/sisetingimustesse: geomeetrilised kuplid (climbing dome / dome climber), džunglivõre-ronimiskeskused (jungle gym), lisatarvikutega mudelid nagu kiik, võrkkiik, liumägi või korvpallirõngas. EI sisalda eraldiseisvaid kiikesid ega ronimisseinu/raame (need: Kiiged, Ronimismänguasjad ja ronimiskomplektid).",
+        "description": "Poolkerakujulised ronimiskuplid lastele ronimiseks ja õuemänguks: geomeetrilised kuppelronilad (climbing dome / geometric dome climber), džunglronila-kuplid (jungle gym dome), lisadega mudelid (võrk, kiik, riputusvõrk, liumägi, korvpallirõngas). EI sisalda tavalisi ronimisraame ega -komplekte (need: Ronimismänguasjad ja ronimiskomplektid) ega eraldi kiikesid (need: Kiiged).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -389,11 +389,11 @@
       ],
       "assets": {
         "name_en": "Foam Climbing Blocks",
-        "description_et": "Pehmed vahtmaterjalist ronimisklotsid ja -komplektid väikelastele, mis muudavad ronimise, roomamise ja liugumise turvaliseks toas mängimiseks. Sobivad suurepäraselt motoorika, tasakaalu ja liikumisjulguse arendamiseks. Valikul tasub jälgida komplekti sobivust lapse vanusele, kuju mitmekesisust ja katte puhastatavust.",
-        "description_en": "Soft foam climbing blocks and playsets for little ones, turning climbing, crawling and sliding into safe indoor play. Great for developing motor skills, balance and confidence in movement. When choosing, consider the set's suitability for your child's age, the variety of shapes and how easy the cover is to clean.",
+        "description_et": "Pehmed vahtmaterjalist ronimisklotsid ja -komplektid väikelastele turvaliseks ronimiseks, roomamiseks ja liugumiseks toas. Need arendavad lapse motoorikat, tasakaalu ja julgust mängulisel viisil. Valikul tasub jälgida komplekti suurust, kuju mitmekesisust ja kattematerjali puhastatavust.",
+        "description_en": "Soft foam climbing blocks and playsets for toddlers to safely climb, crawl and slide indoors. They help develop motor skills, balance and confidence through active play. When choosing, consider the set size, variety of shapes and how easy the covers are to clean.",
         "tagline_et": "Turvaline ronimisrõõm kõige pisematele",
-        "tagline_en": "Safe climbing fun for the littlest ones",
-        "image_desc_et": "Heledal valgel taustal värviline pehmetest vahtklotsidest ronimiskomplekt trepi ja kaldteega.",
+        "tagline_en": "Safe climbing fun for little explorers",
+        "image_desc_et": "Heledal valgel taustal värviline vahtmaterjalist ronimisklotside komplekt trepi, kaldtee ja tunneliga väikelastele.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -401,7 +401,7 @@
         }
       },
       "type_profile": {
-        "description": "Pehmest vahtmaterjalist siseruumi ronimis- ja roomamiskomplektid väikelastele: vahtronimisklotsid (foam climbing blocks), ronimiskomplektid trepi ja kaldteega (climb and crawl playset), pehmed tunnelid (tunnel climber), PU-kattega ronimismoodulid. EI sisalda õue- või raammaterjalist ronimisraame (need: Ronimismänguasjad ja ronimiskomplektid).",
+        "description": "Pehmest vahtmaterjalist ronimis- ja roomamisklotsid väikelastele sisetegevuseks: vahtklotside komplektid (foam climbing blocks set), PU-nahkkattega ronimisklotsid, trepi- ja kaldteedega komplektid, pehmed tunnelid-labürindid (soft play tunnel maze). EI sisalda kindla raamiga ronimisredeleid ja kolmnurkronijaid (need: Ronimismänguasjad ja ronimiskomplektid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -474,7 +474,7 @@
         "a2:pcat_1flift:pcat_e2_kahveltostukiturvakorvid"
       ],
       "name_et": "Kahveltõstuki turvakorvid ja tööplatvormid",
-      "name_en": "Forklift Safety Cages",
+      "name_en": "Forklift Safety Cages & Work Platforms",
       "handle": "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid",
       "handleCollisionResolved": false,
       "parentL2": "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid",
@@ -523,12 +523,12 @@
         }
       ],
       "assets": {
-        "name_en": "Forklift Safety Cages",
-        "description_et": "Kahveltõstuki turvakorvid ja tööplatvormid võimaldavad teostada kõrgtöid ohutult ja mugavalt. Sobivad ladudesse, tootmishoonetesse ja ehitusplatsidele, kus on vaja töötajaid turvaliselt kõrgustesse tõsta. Valikul jälgi platvormi mõõtmeid, kokkupandavust ja sobivust oma tõstukiga.",
-        "description_en": "Forklift safety cages and work platforms allow aerial work to be carried out safely and conveniently. Ideal for warehouses, production facilities and construction sites where workers need to be lifted securely. When choosing, consider the platform dimensions, foldability and compatibility with your forklift.",
-        "tagline_et": "Turvaline kõrgtöö kahveltõstukiga – kindel ja mugav",
-        "tagline_en": "Safe aerial work with your forklift",
-        "image_desc_et": "Heledal valgel taustal metallist kahveltõstuki turvakorv kaitsepiirete ja ratastega, valmis kõrgtöödeks.",
+        "name_en": "Forklift Safety Cages & Work Platforms",
+        "description_et": "Kahveltõstukile paigaldatavad turvakorvid ja tööplatvormid, mis võimaldavad töötajatel ohutult kõrgustes töötada. Sobivad laohoonetesse, tootmisettevõtetesse ja ehitusobjektidele, kus on vaja teha hooldus-, paigaldus- või inventuuritöid. Valikul tasub jälgida platvormi mõõtmeid, kokkupandavust ja sobivust oma tõstukiga.",
+        "description_en": "Forklift-mounted safety cages and work platforms that allow workers to perform tasks at height safely. Ideal for warehouses, manufacturing facilities and construction sites where maintenance, installation or inventory work is needed. When choosing, consider platform size, foldability and compatibility with your forklift.",
+        "tagline_et": "Ohutu töö kõrgustes – otse kahveltõstukiga",
+        "tagline_en": "Safe work at height – straight from your forklift",
+        "image_desc_et": "Heledal valgel taustal metallist kahveltõstuki turvakorv piirete ja ratastega, valmis kõrgtöödeks.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -536,7 +536,7 @@
         }
       },
       "type_profile": {
-        "description": "Kahveltõstukile või teleskooplaadurile paigaldatavad turvakorvid ja tööplatvormid inimeste tõstmiseks kõrgtöödel: kahveltõstuki turvakorvid (forklift safety cage), töömehe korvid (forklift man basket), kokkupandavad tööplatvormid ratastega (collapsible work platform), teleskooplaaduri korvid (telehandler work platform). EI sisalda kaubakäärtõstukeid (need: Käärtõstelauad ja -tõstukid).",
+        "description": "Kahveltõstuki ja teleskooplaaduri külge kinnitatavad turvakorvid ja tööplatvormid inimese kõrgele tõstmiseks: kahveltõstuki turvakorvid (forklift safety cage), töökorvid (forklift man basket), kokkuklapitavad tööplatvormid (collapsible work platform), teleskooplaaduri platvormid (telehandler work platform). EI sisalda käär- ega iseliikuvaid tõstukeid (need: Käärtõstelauad ja -tõstukid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -556,7 +556,7 @@
           {
             "n": "3 name_en (Fable)",
             "pass": true,
-            "note": "Forklift Safety Cages"
+            "note": "Forklift Safety Cages & Work Platforms"
           },
           {
             "n": "4 nav parent-L2 kehtiv",
@@ -609,7 +609,7 @@
         "a2:pcat_el_12x2_16:pcat_e2_lastevoimlemiskangidkipk"
       ],
       "name_et": "Laste võimlemiskangid (kip-kangid)",
-      "name_en": "Kids Gymnastic Kip Bars",
+      "name_en": "Kids' Gymnastic Kip Bars",
       "handle": "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid",
       "handleCollisionResolved": false,
       "parentL2": "v4-lastekaubad-lastesport",
@@ -650,12 +650,12 @@
         }
       ],
       "assets": {
-        "name_en": "Kids Gymnastic Kip Bars",
-        "description_et": "Siit leiad lastele mõeldud võimlemiskangid ehk kip-kangid, mis sobivad suurepäraselt võimlemisharjutuste harjutamiseks kodus nii toas kui ka õues. Reguleeritava kõrgusega ja kokkupandavad kangid kasvavad koos lapsega ning on lihtne pärast treeningut hoiule panna. Valides jälgi lapse pikkusele sobivat reguleerimisvahemikku, stabiilset alust ja seda, kas komplekti kuulub pehmendav matt.",
-        "description_en": "Here you will find gymnastic kip bars designed for children, perfect for practising gymnastics moves at home, both indoors and outdoors. Height-adjustable and foldable bars grow with your child and are easy to store away after training. When choosing, consider a suitable adjustment range for your child's height, a stable base and whether a protective mat is included.",
-        "tagline_et": "Võimlemisrõõm koju – turvaliselt ja mugavalt!",
-        "tagline_en": "Gymnastics fun at home – safe and easy!",
-        "image_desc_et": "Heledal valgel taustal värviline reguleeritava kõrgusega laste võimlemiskang koos pehme matiga selle all.",
+        "name_en": "Kids' Gymnastic Kip Bars",
+        "description_et": "Siit leiad laste võimlemiskangid ehk kip-kangid, mis sobivad suurepäraselt kodus harjutamiseks nii toas kui ka õues. Need treeningvahendid aitavad noorel võimlejal arendada jõudu, tasakaalu ja enesekindlust ning harjutada võtteid omas tempos. Valikul tasub jälgida sobivat kõrgust, lapse vanust ja saadaolevat ruumi.",
+        "description_en": "Discover children's gymnastic kip bars, perfect for practising at home both indoors and outdoors. These training tools help young gymnasts build strength, balance and confidence while mastering skills at their own pace. When choosing, consider a suitable height range, your child's age and the available space.",
+        "tagline_et": "Võimlemisrõõm koju – harjuta nagu päris võimleja!",
+        "tagline_en": "Gymnastics fun at home – train like a champion!",
+        "image_desc_et": "Heledal valgel taustal värviline laste võimlemiskang koos pehme matiga, reguleeritava kõrguse ja stabiilse raamiga.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -663,7 +663,7 @@
         }
       },
       "type_profile": {
-        "description": "Lastele mõeldud võimlemiskangid rippumis- ja pöörlemisharjutusteks: reguleeritava kõrgusega kokkupandavad kip-kangid (kip bar), horisontaalkangid (gymnastic horizontal bar), sageli kaasas harjutusmatt. Sise- ja välitingimustesse. EI sisalda tasakaalupoome ega liikumismänguasju (need: Tasakaalu- ja liikumismänguasjad) ega trampoliine (need: Trampoliinid ja batuudid).",
+        "description": "Laste võimlemiskangid võimlemisharjutuste ja rööbaskangi treeningu jaoks kodus: reguleeritava kõrgusega kokkupandavad kip-kangid (kip bar), horisontaalsed võimlemiskangid (gymnastic horizontal bar), sageli kaasas matt (mat). EI sisalda tasakaalu- ja liikumismänguasju ega trampoliine (need: naaber-L3-d).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -683,7 +683,7 @@
           {
             "n": "3 name_en (Fable)",
             "pass": true,
-            "note": "Kids Gymnastic Kip Bars"
+            "note": "Kids' Gymnastic Kip Bars"
           },
           {
             "n": "4 nav parent-L2 kehtiv",
@@ -737,8 +737,8 @@
       ],
       "name_et": "Patarei-punktkeevitusaparaadid",
       "name_en": "Battery Spot Welders",
-      "handle": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid",
-      "handleCollisionResolved": false,
+      "handle": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid-2",
+      "handleCollisionResolved": true,
       "parentL2": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine",
       "parentL2_name": "Keevitus ja jootmine",
       "n": 6,
@@ -778,11 +778,11 @@
       ],
       "assets": {
         "name_en": "Battery Spot Welders",
-        "description_et": "Patarei-punktkeevitusaparaadid on mõeldud akuelementide ja nikkelribade kiireks ning täpseks ühendamiseks ilma elemente üle kuumutamata. Sobivad nii hobikorras akupakkide ehitajatele kui ka töökodadele, kes tegelevad akude remondi ja koostamisega. Valikul tasub jälgida seadme võimsusklassi, keevituspea tüüpi ja reguleerimisvõimalusi vastavalt oma töödele.",
-        "description_en": "Battery spot welders are designed for fast and precise joining of battery cells and nickel strips without overheating the cells. They suit both hobbyists building battery packs and workshops handling battery repair and assembly. When choosing, consider the power class, welding pen type and adjustment options to match your projects.",
+        "description_et": "Patarei-punktkeevitusaparaadid akupakkide koostamiseks ja remondiks – sobivad nii hobimeistritele kui ka professionaalsetele töökodadele. Siit leiad erineva võimsusega impulss-punktkeevitajaid nikkelribade kinnitamiseks akuelementide külge. Valikul jälgi seadme võimsusklassi, keevituspliiatsi tüüpi ja reguleerimisvõimalusi vastavalt oma tööde mahule.",
+        "description_en": "Battery spot welders for assembling and repairing battery packs – suitable for hobbyists and professional workshops alike. Here you will find pulse spot welders of various power classes for attaching nickel strips to battery cells. When choosing, consider the power class, welding pen type and adjustment options to match your workload.",
         "tagline_et": "Täpne punktkeevitus akupakkide ehitamiseks ja remondiks",
-        "tagline_en": "Precise spot welding for battery pack building",
-        "image_desc_et": "Heledal valgel taustal kompaktne punktkeevitusaparaat koos keevituspliiatsi ja akuelementidega.",
+        "tagline_en": "Precise spot welding for building and repairing battery packs",
+        "image_desc_et": "Kompaktne impulss-punktkeevitusaparaat digitaalse näidiku ja keevituspliiatsiga heledal valgel taustal.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -790,7 +790,7 @@
         }
       },
       "type_profile": {
-        "description": "Kondensaator- ja impulss-punktkeevitusseadmed akuplokkide ühendamiseks: patarei-punktkeevitajad (battery spot welder), kondensaatorenergia-salvestiga impulssseadmed (capacitor energy storage pulse welder) niklilindi/akuelementide (18650) keevitamiseks keevituspliiatsi ja jalgpedaaliga. EI sisalda üldisi kere-punktkeevitajaid ega mõlgieemaldust (need: Punktkeevitusaparaadid ja mõlgieemaldusseadmed).",
+        "description": "Kondensaator-/superkondensaator-põhised impulss-punktkeevitusseadmed akupakkide koostamiseks: punktkeevitusaparaadid nikkelriba kinnitamiseks akuelementidele (battery spot welder), keevituspliiatsi ja fikseeritud peaga mudelid, AT/MT režiimidega impulsskeevitajad (pulse spot welder). Mõeldud 18650/14500 jm elementide ühendamiseks. EI sisalda üldisi plekikeevitus- ja mõlgieemaldusseadmeid (need: Punktkeevitusaparaadid ja mõlgieemaldusseadmed).",
         "ok": false,
         "consensus": "GATE_FAIL",
         "attempts": 4
@@ -800,7 +800,7 @@
           {
             "n": "1 handle unikaalne",
             "pass": true,
-            "note": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid"
+            "note": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid-2"
           },
           {
             "n": "2 name_et (nimevärav)",
@@ -825,7 +825,7 @@
           {
             "n": "6 webp genereeritav",
             "pass": true,
-            "note": "cat-thumbs/v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid.webp (build-cat-thumbs-l3.mjs)"
+            "note": "cat-thumbs/v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid-2.webp (build-cat-thumbs-l3.mjs)"
           },
           {
             "n": "7 SEO (ET+EN kirj.+tagline, kategooria-tasand, 0 numbrit/lubadust)",
@@ -905,11 +905,11 @@
       ],
       "assets": {
         "name_en": "Electric Fence Netting",
-        "description_et": "Elektrikarjuse võrkaiad on teisaldatavad aiavõrgud kariloomade ja kodulindude turvaliseks piiramiseks ning kiskjate eemalehoidmiseks. Sobivad nii farmidele kui ka koduaedadesse – lammaste, kitsede, kanade ja muude loomade tarbeks. Valikul tasub jälgida sobivat võrgu kõrgust, pikkust ja silmasuurust vastavalt loomaliigile.",
-        "description_en": "Electric fence netting offers portable mesh fencing to safely contain livestock and poultry while keeping predators out. Suitable for farms, ranches, and backyards – ideal for sheep, goats, chickens, and other animals. When choosing, consider the right net height, length, and mesh size for your animals.",
-        "tagline_et": "Mobiilne elektriaed loomade turvaliseks karjatamiseks",
-        "tagline_en": "Portable electric fencing for safe grazing",
-        "image_desc_et": "Heledal valgel taustal elektrikarjuse võrkaed koos postide ja maavaiadega, osaliselt lahti rullitud.",
+        "description_et": "Siit leiad teisaldatavad elektrikarjuse võrkaiad kariloomade, lindude ja muude loomade turvaliseks piiramiseks. Võrkaiad sobivad hästi lammaste, kitsede, kodulindude ja teiste loomade karjatamiseks nii talus, aias kui ka karjamaal. Valikul tasub jälgida sobivat kõrgust, pikkust ja seda, millisele loomaliigile võrk on mõeldud.",
+        "description_en": "Here you will find portable electric fence netting for safely containing livestock, poultry and other animals. The nets are well suited for grazing sheep, goats, poultry and other animals on farms, in gardens and on pastures. When choosing, pay attention to a suitable height, length and the animal species the net is designed for.",
+        "tagline_et": "Teisaldatav võrkaed loomade turvaliseks karjatamiseks",
+        "tagline_en": "Portable netting for safe animal grazing",
+        "image_desc_et": "Heledal valgel taustal elektrikarjuse võrkaed koos postidega, osaliselt lahti rullitud.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -917,10 +917,10 @@
         }
       },
       "type_profile": {
-        "description": "Teisaldatavad elektrikarjuse võrkaiad loomade piiramiseks: integreeritud postide ja maasse surutavate vaiadega PE-võrkaed (electric fence netting), komplektid võrgu ja postidega, osadel päikesepaneeliga laadija. Mõeldud lammastele, kitsedele, kodulindudele jne. EI sisalda elektrikarjuse generaatoreid ega juhtmeid eraldi (need: Elektrikarjused ja tarvikud) ega mitte-elektrilisi võrke (need: Tarad ja võrgud).",
-        "ok": false,
-        "consensus": "GATE_FAIL",
-        "attempts": 4
+        "description": "Teisaldatavad elektrikarjuse võrkaiad loomade piiramiseks: PE-võrk integreeritud postide ja maasse surutavate teravikega (electric fence netting, net fencing with posts and stakes), komplektid kitsedele, lammastele, kodulindudele jne, osa komplekte päikesepaneeliga. EI sisalda eraldi elektrikarjuse generaatoreid (need: Elektrikarjused ja tarvikud) ega tavalisi tarasid (need: Tarad ja võrgud).",
+        "ok": true,
+        "consensus": "OK",
+        "attempts": 3
       },
       "completeness": {
         "checks": [
@@ -1060,11 +1060,11 @@
       ],
       "assets": {
         "name_en": "Hardware Cloth",
-        "description_et": "Siit leiad tsingitud peenvõrgud rullides, mis sobivad kodulindude aedikute, puuride ja väikeloomade tarandike ehitamiseks ning aia ja taimede kaitseks näriliste eest. Valikus on erineva silmasuuruse, laiuse ja pikkusega võrgud, et leiaksid just oma projektile sobiva lahenduse. Vali võrk vastavalt kaitstavale loomale, paigalduskohale ja soovitud silmatihedusele.",
-        "description_en": "Here you will find galvanized hardware cloth rolls suitable for building poultry runs, cages and small animal enclosures, as well as protecting gardens and plants from rodents. The selection includes meshes with various opening sizes, widths and lengths, so you can find the right fit for your project. Choose your mesh based on the animal, installation site and desired mesh density.",
-        "tagline_et": "Vastupidav peenvõrk aedikutele ja aia kaitseks",
-        "tagline_en": "Durable wire mesh for coops and garden protection",
-        "image_desc_et": "Heledal valgel taustal osaliselt lahti rullitud tsingitud peenvõrgu rull, millel on selgelt näha tihe keevitatud võrgumuster.",
+        "description_et": "Tsingitud peenvõrgud on vastupidavad metallvõrgu rullid, mis sobivad kanalate, lindlate ja väikeloomade aedikute ehitamiseks ning taimede kaitsmiseks närilistest. Kategooriast leiad erineva silmasuuruse, laiuse ja pikkusega võrke nii hobitalunikule kui ka suurema majapidamise tarbeks. Valikul jälgi sobivat silmasuurust, rulli mõõte ja pinnakatet vastavalt oma projektile.",
+        "description_en": "Hardware cloth rolls are durable metal mesh products ideal for building chicken coops, poultry enclosures and small animal pens, as well as protecting plants from rodents. The category offers meshes in various opening sizes, widths and lengths for both hobby farmers and larger households. When choosing, consider the mesh size, roll dimensions and coating that best suit your project.",
+        "tagline_et": "Vastupidav võrk lindlale ja aiale",
+        "tagline_en": "Durable mesh for coops and gardens",
+        "image_desc_et": "Heledal valgel taustal tsingitud peenvõrgu rull, millel on näha tihe ruudukujuline metallvõrk.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1072,7 +1072,7 @@
         }
       },
       "type_profile": {
-        "description": "Tsingitud keevisvõrgu rullid loomapidamiseks ja aiabarjääriks: peenvõrk ehk hardware cloth (hardware cloth), tsingitud traatvõrgu rull (galvanized wire mesh roll), linnumajade ja puuride võrk (chicken wire fence), näriliste/maovastane võrk. Ruudukujulise väikese silmaga keevisvõrk. EI sisalda tarapaneele ega aiavõrke (need: Tarad ja võrgud).",
+        "description": "Tsingitud keevisvõrgu rullid barjääri ja aedikute ehituseks: peenvõrk (hardware cloth), kuumtsingitud keevisvõrk (galvanized welded wire mesh roll), vinüülkattega traatvõrk linnu-, küüliku- ja kahjuripiirete jaoks (chicken wire fence roll, poultry enclosure mesh). EI sisalda aiapostide ja -paneelidega tarasid (need: Tarad ja võrgud) ega heinavõrke (need: Heinasööturid ja heinavõrgud).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -1145,7 +1145,7 @@
         "a2:pcat_ag2_3x2_3:pcat_e2_pikapikastikattedtonneau"
       ],
       "name_et": "Pikapi kastikatted (tonneau)",
-      "name_en": "Tonneau Covers",
+      "name_en": "Pickup Tonneau Covers",
       "handle": "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau",
       "handleCollisionResolved": false,
       "parentL2": "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud",
@@ -1198,12 +1198,12 @@
         }
       ],
       "assets": {
-        "name_en": "Tonneau Covers",
-        "description_et": "Pikapi kastikatted kaitsevad veokasti ja selles olevat lasti ilmastiku, tolmu ja võõraste pilkude eest. Sobivad nii igapäevaseks töösõiduks kui ka vaba aja veetmiseks – kaup püsib kuiv ja turvaliselt varjul. Valikul jälgi, et kate sobiks sinu pikapi margi, mudeli ja kasti suurusega.",
-        "description_en": "Tonneau covers protect your truck bed and cargo from weather, dust and prying eyes. Ideal for both daily work use and leisure trips – your gear stays dry and safely out of sight. When choosing, make sure the cover matches your truck's make, model and bed size.",
-        "tagline_et": "Kaitse oma pikapi kasti iga ilmaga!",
-        "tagline_en": "Protect your truck bed in any weather!",
-        "image_desc_et": "Heledal valgel taustal must kokkuvolditav pikapi kastikate, osaliselt avatud asendis veokasti kohal.",
+        "name_en": "Pickup Tonneau Covers",
+        "description_et": "Siit leiad pikapi kasti katted, mis kaitsevad veost ilmastiku ja võõraste pilkude eest ning annavad autole korrastatud välimuse. Valikus on kokkuvolditavad katted erinevatele automarkidele ja kastipikkustele. Enne ostu veendu, et kate sobib just sinu sõiduki mudeli ja kastimõõtudega.",
+        "description_en": "Here you will find pickup truck bed covers that protect your cargo from the weather and prying eyes while giving your truck a clean, finished look. The selection includes folding covers for various makes and bed lengths. Before purchasing, make sure the cover matches your specific vehicle model and bed dimensions.",
+        "tagline_et": "Kaitse oma pikapi kasti stiilselt ja mugavalt",
+        "tagline_en": "Protect your truck bed in style",
+        "image_desc_et": "Heledal valgel taustal must kokkuvolditav pikapi kastikate, osaliselt avatud asendis.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1211,7 +1211,7 @@
         }
       },
       "type_profile": {
-        "description": "Pikapi lastikasti katted kasti sisu katmiseks ja kaitsmiseks: kokkuvolditavad katted (tri-fold / quad-fold tonneau cover), rulluvad katted (roll-up tonneau cover), mudelispetsiifilised kastikatted. EI sisalda üldisi koormakatteid ega presente (need: Koormakatted ja presendid).",
+        "description": "Pikapi kastikatted lastiruumi katmiseks ja kaitseks: kokkuvolditavad katted (tri-fold/quad-fold tonneau cover), rullitavad katted (roll-up tonneau cover), mudelispetsiifilised kastikatted (truck bed cover). EI sisalda üldisi koormakatteid ega presente (need: Koormakatted ja presendid) ega kasti sisekomplekte (need: Veoauto kasti tarvikud).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -1231,7 +1231,7 @@
           {
             "n": "3 name_en (Fable)",
             "pass": true,
-            "note": "Tonneau Covers"
+            "note": "Pickup Tonneau Covers"
           },
           {
             "n": "4 nav parent-L2 kehtiv",
@@ -1330,11 +1330,11 @@
       ],
       "assets": {
         "name_en": "Rolling Mill Replacement Rollers",
-        "description_et": "Siit leiad varuvaltsid ehete rullpressidele – erineva profiiliga rullikud pehmete metallide, nagu kuld, hõbe ja vask, vormimiseks ja pressimiseks. Valikus on eri kuju ja soontega valtsid, mis sobivad nii ehtekunstnikele kui ka hobimeistritele. Vali oma rullpressi mudeliga sobiv valts ja soovitud profiil vastavalt tööle, mida teha plaanid.",
-        "description_en": "Here you will find replacement rollers for jewelry rolling mills – rollers with various profiles for shaping and pressing ductile metals such as gold, silver and copper. The selection includes rollers of different shapes and groove patterns, suitable for both jewelry artists and hobby makers. Choose a roller that fits your rolling mill model and matches the profile you need for your work.",
-        "tagline_et": "Sobiv valts igaks ehtetööks",
-        "tagline_en": "The right roller for every jewelry project",
-        "image_desc_et": "Heledal valgel taustal läikivast terasest rullpressi varuvalts, millel on nähtavad erineva suurusega sooned.",
+        "description_et": "Varuvaltsid ja vahetusrullid ehete valtspressidele – valikus eri profiilide ja soontega rullid pehmete väärismetallide vormimiseks. Sobivad nii hobikorras ehtemeistritele kui ka töökodadele, kes soovivad oma valtspressi võimalusi laiendada või kulunud rulli välja vahetada. Valikul jälgi, et rulli profiil ja mõõdud sobiksid sinu valtspressi ja soovitud töötulemusega.",
+        "description_en": "Replacement rollers for jewelry rolling mills – a selection of rollers with various profiles and grooves for shaping soft precious metals. Suitable for both hobby jewelers and workshops looking to expand their rolling mill's capabilities or replace a worn roller. When choosing, make sure the roller profile and dimensions match your rolling mill and the desired result.",
+        "tagline_et": "Uus elu sinu ehtevaltspressile",
+        "tagline_en": "Give your rolling mill a new life",
+        "image_desc_et": "Heledal valgel taustal läikivad terasest valtsrullid eri profiilides soontega, kõrvuti asetatuna.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1342,7 +1342,7 @@
         }
       },
       "type_profile": {
-        "description": "Ehte-rullpressi varuvaltsid metalli lapiks või traadiks pressimiseks: vahetatavad valtsrullid (replacement roller) soontega profiilidele – ümarad (round), ovaalsed (oval), ruudu- (square), kuplja (domed), poolümara ja lapiku (half-round, flat) soonega rullid juveliiritööks. EI sisalda terviklikku rullpressi (need: Ehte-rullpressid).",
+        "description": "Ehte-rullpressi varuvaltsid metalli lamendamiseks ja profileerimiseks: vahetusvaltsid soonte ja mustritega (replacement roller), sh lamevaltsid, poolümmargused, ümarad, ovaalsed, ruudu- ja kuplikujulised soontega valtsid (grooved roller). Sobivad kullale, hõbedale, vasele. EI sisalda terviklikku rullpressi (need: Ehte-rullpressid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -1461,11 +1461,11 @@
       ],
       "assets": {
         "name_en": "Brake Line Flaring & Bending Tools",
-        "description_et": "Siit leiad tööriistad ja komplektid piduritorude otste vormimiseks, painutamiseks, lõikamiseks ja parandamiseks. Sobivad nii autoremonditöökodadele kui ka hobikorras meistritele, kes soovivad pidurisüsteemi torustikku ise hooldada. Vali komplekt vastavalt torude materjalile, vajalikule vormimistüübile ja tööde mahule.",
-        "description_en": "Here you will find tools and kits for forming, bending, cutting and repairing brake line ends. Suitable for both auto repair shops and DIY enthusiasts who want to maintain brake system tubing themselves. Choose a kit based on tube material, the type of flare needed and the scope of your work.",
-        "tagline_et": "Täpne piduritorude vormimine ja parandus iseseisvalt",
-        "tagline_en": "Precise brake line forming and repair made easy",
-        "image_desc_et": "Heledal valgel taustal piduritoru flaaritööriista komplekt koos vormimisraamide, adapterite ja torulõikuriga avatud tööriistakastis.",
+        "description_et": "Siit kategooriast leiad piduritorude flaarimise, painutamise ja lõikamise tööriistad ning komplektid nii hobimehaanikule kui ka professionaalsele töökojale. Valikus on erinevat tüüpi flaaritööriistad, torupainutajad, torulõikurid ja remondikomplektid pidurisüsteemi torustiku paigalduseks ja parandamiseks. Valikul jälgi, et tööriist sobiks sinu toru materjali, suuruse ja soovitud flaaritüübiga.",
+        "description_en": "In this category you will find brake line flaring, bending and cutting tools and kits for both DIY mechanics and professional workshops. The selection includes various types of flaring tools, tube benders, tube cutters and repair kits for installing and repairing brake system lines. When choosing, make sure the tool matches your tube material, size and the required flare type.",
+        "tagline_et": "Täpsed flaarid ja painutused piduritorude remondiks",
+        "tagline_en": "Precise flares and bends for brake line repairs",
+        "image_desc_et": "Heledal valgel taustal piduritoru flaaritööriista komplekt koos vormimismatriitside ja vasktoru jupiga.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1473,10 +1473,10 @@
         }
       },
       "type_profile": {
-        "description": "Tööriistad piduritorude otste vormimiseks ja painutamiseks: flaaritööriistad ja -komplektid (brake line flaring tool), nii ühe- kui kaheastmelise flaari ja mulli-flaari jaoks, torupainutajad (tube bender), torulõikurid (tube cutter), kraatide eemaldajad (deburrer), adapterid ja torukomplektid. EI sisalda pidurite õhutustööriistu (need: Piduri õhutus- ja remonditööriistad).",
-        "ok": true,
-        "consensus": "OK",
-        "attempts": 2
+        "description": "Tööriistad piduritorude otste flaarimiseks ja painutamiseks pidurisüsteemi remondil: flaari-tööriistakomplektid single/double/bubble servade vormimiseks (brake line flaring tool), torupainutajad (tube bender), torulõikurid (tube cutter) ja kraadieemaldid (deburrer), sageli koos vormimismatriitside, liitmike ja torustikuga. EI sisalda piduri õhutus- ja remonditööriistu (need: Piduri õhutus- ja remonditööriistad).",
+        "ok": false,
+        "consensus": "GATE_FAIL",
+        "attempts": 4
       },
       "completeness": {
         "checks": [
@@ -1588,11 +1588,11 @@
       ],
       "assets": {
         "name_en": "Manhole Covers",
-        "description_et": "Siit leiad kaevuluugid ja kanalisatsioonikaaned hoovide, kõnniteede, terrasside ja aedade tarbeks. Valikus on nii nähtamatud süvistatavad luugid, mille sisse saab paigaldada ümbritseva katte, kui ka klassikalised raamiga kaaned septiku- ja kontrollkaevudele. Valikul tasub jälgida ava mõõtudele vastavat suurust, sobivat materjali ja paigalduskoha koormust.",
-        "description_en": "Here you will find manhole covers and drainage access lids for yards, pavements, patios and gardens. The range includes both invisible recessed covers that can be filled with the surrounding surface material, and classic framed lids for septic tanks and inspection chambers. When choosing, consider the size matching your opening, a suitable material and the expected load at the installation site.",
-        "tagline_et": "Vastupidavad kaevuluugid hoovi ja aeda",
-        "tagline_en": "Durable manhole covers for yard and garden",
-        "image_desc_et": "Heledal valgel taustal kandiline metallist raamiga kaevuluuk, mille süvistatav kaas on avatud asendis.",
+        "description_et": "Siit leiad kaevuluugid ja kanalisatsioonikaaned koos raamidega – nii peidetud süvistatavad kui ka klassikalised lahendused hooldusavade katmiseks. Sobivad kõnniteedele, aedadesse, terrassidele ja hoovialadele, kus on vaja korrektset ligipääsu septikule või drenaažile. Valikul tasub jälgida sobivat suurust, materjali ja paigalduskoha iseärasusi.",
+        "description_en": "Browse manhole covers and sewer access lids with frames – from recessed invisible designs to classic solutions for covering inspection openings. Suitable for pavements, gardens, patios and yards where tidy access to septic tanks or drainage is needed. When choosing, consider the right size, material and installation location.",
+        "tagline_et": "Korralik ja märkamatu ligipääs sinu kaevule",
+        "tagline_en": "Neat and discreet access to your manhole",
+        "image_desc_et": "Heledal valgel taustal ruudukujuline metallist kaevuluuk koos raamiga, mille süvistatud kaane keskel on tõstmisavad.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1600,10 +1600,10 @@
         }
       },
       "type_profile": {
-        "description": "Kaevuluugid ja kanalisatsioonikaaned maapinna või sillutise ava katmiseks ja juurdepääsuks: raamiga kaevuluugid (manhole cover with frame), süvistatavad peidetud revisioonikaaned (invisible recessed access cover), septiku- ja drenaažikaaned (septic tank lid, drain inspection cover). EI sisalda sisemisi seina-/laeluuke (need: Revisiooni- ja juurdepääsuluugid).",
+        "description": "Kaevuluugid ja kanalisatsioonikaaned maapinna, teede ja hoovide juurdepääsuavade katmiseks: raamiga kaevuluugid (manhole cover with frame), süvistatavad peidetud luugid (invisible recessed access cover), septiku- ja drenaažikaaned (septic tank lid, drain inspection cover). EI sisalda sisehoonete revisiooniluuke (need: Revisiooni- ja juurdepääsuluugid).",
         "ok": true,
         "consensus": "OK",
-        "attempts": 1
+        "attempts": 2
       },
       "completeness": {
         "checks": [
@@ -1727,22 +1727,22 @@
       ],
       "assets": {
         "name_en": "Tennis Ball Hoppers & Carts",
-        "description_et": "Tennisepallikorvid ja -kärud teevad pallide kogumise, hoiustamise ja väljakul liigutamise lihtsaks. Sobivad nii treeneritele, klubidele kui ka harrastajatele, kes soovivad treeningul aega kokku hoida. Valikul tasub jälgida sobivat suurust, kokkupandavust ja mugavat teisaldatavust.",
-        "description_en": "Tennis ball hoppers and carts make collecting, storing and moving balls around the court quick and effortless. Ideal for coaches, clubs and recreational players who want to save time during practice. When choosing, consider a suitable size, foldability and ease of transport.",
-        "tagline_et": "Kogu pallid kiirelt ja treeni mugavalt!",
-        "tagline_en": "Pick up balls fast, train with ease!",
-        "image_desc_et": "Heledal valgel taustal kokkupandav metallraamiga tennisepallikorv ratastel, täidetud kollaste tennisepallidega.",
+        "description_et": "Tennisepallikorvid ja -kärud teevad pallide kogumise ja hoiustamise treeningul kiireks ja mugavaks. Valikus on erinevas suuruses korve ja ratastega kärusid nii tennise- kui ka pickleball-pallidele – sobivad treeneritele, klubidele ja hobimängijatele. Vali sobiv suurus, kokkupandavus ja transporditavus vastavalt oma treeningvajadustele.",
+        "description_en": "Tennis ball hoppers and carts make collecting and storing balls quick and convenient during practice. The range includes baskets and wheeled carts in various sizes for both tennis and pickleball – ideal for coaches, clubs and recreational players. Choose the right size, foldability and portability to match your training needs.",
+        "tagline_et": "Kogu pallid kiiresti – rohkem aega mänguks!",
+        "tagline_en": "Pick up balls fast – more time to play!",
+        "image_desc_et": "Heledal valgel taustal kokkupandav ratastega tennisepallikorv, mis on täidetud kollaste tennisepallidega.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
-          "attempts": 2
+          "attempts": 1
         }
       },
       "type_profile": {
-        "description": "Tennise- ja pickleball-pallide kogumis- ja hoiukorvid ning -kärud treeninguks: ratastega kokkupandavad pallikorvid (tennis ball hopper), pallikärud kiirkorjeks (pickleball basket cart), teisaldatavad caddy-hoidjad eemaldatava koti ja kandekäepidemega (ball caddy with wheels). EI sisalda üldisi spordivarustuse kärusid (need: Pallihoidjad ja spordivarustuse kärud) ega pallimasinaid (need: Tennise pallimasinad ja -korvid).",
-        "ok": false,
-        "consensus": "GATE_FAIL",
-        "attempts": 4
+        "description": "Pallide korjamise ja hoiustamise korvid ja kärud tennise- ja pickleball-treeninguks: kokkupandavad pallikorvid ratastega (tennis ball hopper), korjetoruga käru (pickleball basket cart), teisaldatavad pallikäru caddy'd eemaldatava koti ja käepidemega. EI sisalda pallimasinaid (need: Tennise pallimasinad ja -korvid) ega üldisi spordivarustuse käru (need: Pallihoidjad ja spordivarustuse kärud).",
+        "ok": true,
+        "consensus": "OK",
+        "attempts": 1
       },
       "completeness": {
         "checks": [
@@ -1850,11 +1850,11 @@
       ],
       "assets": {
         "name_en": "Eye Massagers",
-        "description_et": "Silmamassöörid aitavad leevendada silmade väsimust ja pingeid pärast pikka päeva ekraani taga. Siit leiad massaažimaskid ja -seadmed, mis pakuvad lõõgastust nii kodus kui ka reisil. Valikul tasub jälgida massaažirežiime, lisafunktsioone ja mugavat istuvust näole.",
-        "description_en": "Eye massagers help relieve eye fatigue and tension after long days in front of a screen. Here you will find massage masks and devices that offer relaxation at home or while travelling. When choosing, consider the massage modes, extra features and a comfortable fit for your face.",
-        "tagline_et": "Lõõgastus väsinud silmadele – iga päev",
-        "tagline_en": "Relaxation for tired eyes – every day",
-        "image_desc_et": "Heledal valgel taustal must kokkupandav silmamassaažimask, mis katab silmade piirkonda.",
+        "description_et": "Silmamassöörid aitavad leevendada silmade väsimust ja pingeid pärast pikka päeva ekraani taga. Siit leiad massaažimaskid ja -seadmed, mis pakuvad lõõgastust nii kodus, kontoris kui ka reisil. Valikul tasub jälgida sobivat kuju, kasutusmugavust ja soovitud massaažirežiime.",
+        "description_en": "Eye massagers help relieve eye fatigue and tension after long days in front of a screen. Here you will find massage masks and devices that offer relaxation at home, in the office or while travelling. When choosing, consider the fit, ease of use and the massage modes you prefer.",
+        "tagline_et": "Lõõgastus väsinud silmadele igal hetkel",
+        "tagline_en": "Relaxation for tired eyes anytime",
+        "image_desc_et": "Hele valgel taustal kokkupandav silmamassaaži mask, mida kasutatakse silmade lõõgastamiseks.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1862,7 +1862,7 @@
         }
       },
       "type_profile": {
-        "description": "Silmapiirkonna massaažiseadmed silmade väsimuse ja pinge leevendamiseks: soojendusega massaažimaskid (eye massager), surve- ja vibratsioonirežiimidega silmahooldusmaskid, kokkupandavad Bluetooth-muusikaga silmamassöörid (heated eye massage mask) kuivade silmade ja tumedate silmaaluste jaoks. EI sisalda näo- ega kehamassaažiseadmeid (need: Keha-massöörid).",
+        "description": "Silmapiirkonna massaažiseadmed silmade väsimuse ja pinge leevendamiseks: soojendusega silmamassaažimaskid (heated eye massager), vibratsiooni- ja õhksurve-režiimidega silmahooldusmaskid (eye care massager), kokkuvolditavad maskid tumedate silmaaluste ja migreeni leevenduseks. EI sisalda üldisi keha- või näomassööre (need: Keha-massöörid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -1985,11 +1985,11 @@
       ],
       "assets": {
         "name_en": "Foot Massagers",
-        "description_et": "Jalamassöörid aitavad leevendada väsinud jalgade pinget ja toetavad igapäevast lõõgastumist kodus. Valikus on erinevat tüüpi seadmeid – elektrilised jalastimulaatorid ning õhkkompressiooniga sääre- ja jalamassöörid, mis sobivad nii aktiivse eluviisiga inimestele kui ka neile, kes veedavad palju aega püsti või istudes. Valikul tasub arvestada massaažitüübi, reguleerimisvõimaluste ja kasutusmugavusega.",
-        "description_en": "Foot massagers help relieve tension in tired feet and support daily relaxation at home. The range includes different types of devices – electric foot stimulators as well as air compression leg and foot massagers, suitable for active people and those who spend long hours standing or sitting. When choosing, consider the massage type, adjustment options and ease of use.",
+        "description_et": "Jalamassöörid aitavad leevendada väsinud jalgade pinget ja toetavad igapäevast lõõgastumist kodus. Kategooriast leiad erinevat tüüpi seadmeid – elektrilisi jalastimulaatoreid ning sääri ja jalgu masseerivaid kompressioonmassööre. Valikul tasub jälgida massaažitüüpi, reguleerimisvõimalusi ja seadme sobivust sinu vajadustega.",
+        "description_en": "Foot massagers help relieve tension in tired feet and support daily relaxation at home. This category includes various types of devices – electric foot stimulators as well as compression massagers for calves and legs. When choosing, consider the massage type, adjustability options and how well the device suits your needs.",
         "tagline_et": "Lõõgastus väsinud jalgadele otse kodus",
         "tagline_en": "Relaxation for tired feet at home",
-        "image_desc_et": "Heledal valgel taustal modernne elektriline jalamassöör, mille massaažialusel on näha jalgade asetuskohad.",
+        "image_desc_et": "Heledal valgel taustal moodne elektriline jalamassöör, millel on juhtpaneel ja mugavad jalatoed.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -1997,7 +1997,7 @@
         }
       },
       "type_profile": {
-        "description": "Jalgade ja säärte massaažiseadmed vereringe ja valu leevendamiseks: EMS/TENS jala-stimulaatorid (foot circulation stimulator), shiatsu soojendusega jalamassöörid rulli- ja survemassaažiga (shiatsu foot massager), õhksurve sääremassöörid (leg compression massager). EI sisalda üldisi keha-massööre ega massaažipüstoleid (need: Keha-massöörid, Massaažipüstolid).",
+        "description": "Jalgade ja säärte massaažiseadmed vereringe, lõdvestuse ja valu leevendamiseks: EMS/TENS jalastimulaatorid (foot circulation stimulator), shiatsu soojendusega jalamassöörid rulli- ja survemassaažiga (shiatsu foot massager), õhksurve sääre-/jalamassöörid (air compression leg massager). EI sisalda üldisi keha-massööreid ega massaažipüstoleid (need: Keha-massöörid, Massaažipüstolid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2120,11 +2120,11 @@
       ],
       "assets": {
         "name_en": "Golf Cart & Go-Kart Clutches",
-        "description_et": "Siit leiad sidurid ja veoajami komponendid golfiautodele, go-kartidele ja teistele väikemasinatele. Sobivad nii remondiks kui ka kulunud osade väljavahetamiseks, et masin püsiks töökindel ja sõit sujuv. Vali oma mootori ja mudeliga ühilduv sidur ning jälgi sobivat kinnitusviisi ja konstruktsiooni.",
-        "description_en": "Here you will find clutches and drive components for golf carts, go-karts and other small vehicles. Suitable for repairs as well as replacing worn parts to keep your machine reliable and your ride smooth. Choose a clutch compatible with your engine and model, and pay attention to the right fit and construction.",
-        "tagline_et": "Töökindlad sidurid golfiautole ja go-kardile",
-        "tagline_en": "Reliable clutches for golf carts and go-karts",
-        "image_desc_et": "Heledal valgel taustal metallist veosidur koos rihmarattaga, tüüpiline golfiauto või go-kardi varuosa.",
+        "description_et": "Siit leiad vedavad ja veetavad sidurid golfiautodele, go-kartidele ja teistele väikemasinatele. Sobivad nii remondiks kui ka kulunud siduri väljavahetamiseks, et jõuülekanne töötaks taas sujuvalt. Enne ostu veendu, et sidur sobib sinu mootori ja masina mudeliga.",
+        "description_en": "Here you will find drive and driven clutches for golf carts, go-karts and other small vehicles. Suitable for repairs as well as replacing a worn clutch to restore smooth power transmission. Before purchasing, make sure the clutch matches your engine and vehicle model.",
+        "tagline_et": "Sujuv jõuülekanne golfiautole ja go-kartile",
+        "tagline_en": "Smooth power transmission for carts and karts",
+        "image_desc_et": "Metallist veosidur golfiautole või go-kartile heledal valgel taustal.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2132,7 +2132,7 @@
         }
       },
       "type_profile": {
-        "description": "Golfiautode, go-kartide ja väikemootoriga sõidukite variaator-sidurid jõuülekandeks: veo- ehk esisidurid (drive clutch), veetavad ehk tagasidurid (driven clutch), sidurikomplektid rihma ja vedruga (clutch kit). Sobivad Yamaha, Club Car jm golfiautodele ning kartidele/UTV-dele. EI sisalda tava-autode sidurikomplekte (need: Sidurikomplektid) ega muid golfikäru osi (need: Golfikäru ja go-kart osad).",
+        "description": "Golfiautode, go-kartide ja väikemootorite siduridetailid jõuülekandeks: veosidurid (drive clutch), ajamisidurid (driven clutch), sekundaarsidurid koos rihma ja vedruga (secondary clutch kit). Sobivad bensiinimootoritega golfiautodele ja kartidele. EI sisalda täissõiduki sidurikomplekte (need: Sidurikomplektid) ega muid golfiauto osi (need: Golfikäru ja go-kart osad).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2206,8 +2206,8 @@
       ],
       "name_et": "Golfiauto kiirusekontrollerid",
       "name_en": "Golf Cart Speed Controllers",
-      "handle": "v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid",
-      "handleCollisionResolved": false,
+      "handle": "v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid-2",
+      "handleCollisionResolved": true,
       "parentL2": "v4-autovaruosad-ja-tarvikud-autovaruosad",
       "parentL2_name": "Autovaruosad",
       "n": 5,
@@ -2243,11 +2243,11 @@
       ],
       "assets": {
         "name_en": "Golf Cart Speed Controllers",
-        "description_et": "Siit leiad kiirusekontrollerid golfiautode elektrimootorite juhtimiseks ja vananenud originaalosade asendamiseks. Sobivad erinevatele tuntud golfiauto markidele ja mudelitele, aidates taastada sõiduki sujuva kiirendamise ja töökindluse. Enne ostu veendu, et kontroller sobib just sinu golfiauto mudeli ja mootoritüübiga.",
-        "description_en": "Here you will find speed controllers for managing golf cart electric motors and replacing worn-out original parts. They fit a range of well-known golf cart brands and models, helping restore smooth acceleration and reliable performance. Before purchasing, make sure the controller matches your golf cart model and motor type.",
-        "tagline_et": "Taasta oma golfiauto sujuv sõit!",
-        "tagline_en": "Restore your golf cart's smooth ride!",
-        "image_desc_et": "Heledal valgel taustal golfiauto kiirusekontroller — kompaktne metallkorpusega elektroonikamoodul ühendusklemmidega.",
+        "description_et": "Siit leiad kiirusekontrollerid golfiautode elektrimootorite juhtimiseks – sobivad asendusvaruosad, kui vana kontroller on rikkis või vajab väljavahetamist. Valikus on mudelid erinevatele tuntud golfiauto markidele ja aastakäikudele. Enne ostu veendu, et kontroller sobib sinu sõiduki mudeli ja elektrisüsteemiga.",
+        "description_en": "Here you will find speed controllers for managing golf cart electric motors – suitable replacement parts when the old controller fails or needs upgrading. The selection includes models for various well-known golf cart brands and model years. Before purchasing, make sure the controller matches your vehicle's model and electrical system.",
+        "tagline_et": "Töökindel sõit algab õigest kontrollerist",
+        "tagline_en": "Reliable driving starts with the right controller",
+        "image_desc_et": "Heledal valgel taustal metallkorpusega golfiauto kiirusekontroller koos ühendusklemmidega.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2255,7 +2255,7 @@
         }
       },
       "type_profile": {
-        "description": "Golfiautode elektroonilised kiiruse- ja mootorikontrollerid alalisvoolumootori juhtimiseks: DC-mootori kiirusekontrollerid (DC motor speed controller), asenduskontrollerid golfiautodele ja go-kartidele (golf cart controller replacement). EI sisalda golfikäru muid mehaanilisi osi (need: Golfikäru ja go-kart osad).",
+        "description": "Golfiautode elektroonilised kiiruse- ja mootorikontrollerid DC-ajami juhtimiseks: alalisvoolu mootorikontrollerid (DC motor controller), kiirusekontrollerid golfikärudele (golf cart speed controller) EZGO, Club Car jm mudelitele. EI sisalda muid golfikäru mehaanilisi osi (need: Golfikäru ja go-kart osad).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2265,7 +2265,7 @@
           {
             "n": "1 handle unikaalne",
             "pass": true,
-            "note": "v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid"
+            "note": "v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid-2"
           },
           {
             "n": "2 name_et (nimevärav)",
@@ -2290,7 +2290,7 @@
           {
             "n": "6 webp genereeritav",
             "pass": true,
-            "note": "cat-thumbs/v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid.webp (build-cat-thumbs-l3.mjs)"
+            "note": "cat-thumbs/v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid-2.webp (build-cat-thumbs-l3.mjs)"
           },
           {
             "n": "7 SEO (ET+EN kirj.+tagline, kategooria-tasand, 0 numbrit/lubadust)",
@@ -2370,11 +2370,11 @@
       ],
       "assets": {
         "name_en": "Winch Snatch Blocks",
-        "description_et": "Vintsi taasteplokid ehk snatch-plokid aitavad suunata vintsitrossi ja suurendada tõmbejõudu maastikul või pukseerimistöödel. Sobivad veoautode, traktorite, ATV-de ja UTV-de taastetöödeks nii hobikasutajale kui professionaalile. Valikul jälgi oma vintsi, trossi tüübi ja sõiduki suurusega sobivust.",
-        "description_en": "Winch snatch blocks help redirect the winch line and increase pulling power during off-road recovery or towing work. Suitable for recovery operations on trucks, tractors, ATVs and UTVs, for both hobby users and professionals. When choosing, make sure the block matches your winch, rope type and vehicle size.",
-        "tagline_et": "Rohkem tõmbejõudu igaks taastetööks",
+        "description_et": "Vintsi taasteplokid ehk snatch-plokid aitavad suunata trossi liikumist ja suurendada vintsi tõmbejõudu keerulistes päästeolukordades. Sobivad maastikusõidukite, veoautode, traktorite ja puksiirautode omanikele, kes vajavad töökindlat abivahendit pukseerimisel ja kinnijäänud sõiduki vabastamisel. Valikul tasub jälgida sobivust kasutatava trossi tüübi ja sõiduki kaaluga.",
+        "description_en": "Winch snatch blocks help redirect the winch line and multiply pulling power in demanding recovery situations. Ideal for off-road vehicle, truck, tractor and tow truck owners who need a reliable aid for towing and freeing stuck vehicles. When choosing, consider compatibility with your rope type and vehicle weight.",
+        "tagline_et": "Rohkem tõmbejõudu igas päästeolukorras",
         "tagline_en": "More pulling power for every recovery",
-        "image_desc_et": "Heledal valgel taustal vastupidav metallist snatch-plokk avatava külje ja pöörleva rullikuga, mõeldud vintsitrossi suunamiseks.",
+        "image_desc_et": "Heledal valgel taustal massiivne terasest snatch-plokk pöörleva rihmarattaga, mille ümber on paigaldatud vintsitross.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2382,7 +2382,7 @@
         }
       },
       "type_profile": {
-        "description": "Vintsi taasteplokid vintsi tõmbejõu ümbersuunamiseks ja jõu kahekordistamiseks maastikusõidukite väljatõmbamisel: plokirattaga taasteplokid (snatch block pulley), pöördkonksu või šakliga plokid (swivel shackle/hook block), ketiga plokid troosile/sünteettrossile. EI sisalda terastrosse ega sünteettrosse (need: Vintsi trossid ja taasteplokid) ega šakleid eraldi (need: Šaklid ja D-rõngad).",
+        "description": "Vintsi taasteplokid trossi suuna muutmiseks ja tõmbejõu kahekordistamiseks maastikupääste ja pukseerimise korral: plokiratta-süsteemid (snatch block), pöördkonksu või šakliga plokid (snatch block pulley), keti- ja šakliühendusega plokid. Sobivad teras- ja sünteettrossile. EI sisalda terastrosse ega taasterihmu (need: Vintsi trossid, Pukseerimisrihmad), šakleid eraldi (need: Šaklid ja D-rõngad).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2501,11 +2501,11 @@
       ],
       "assets": {
         "name_en": "Photo Light Boxes",
-        "description_et": "Foto valguskastid aitavad teha ühtlase ja professionaalse valgustusega tootefotosid kodus või stuudios. Sobivad e-poe pidajatele, sisuloojatele ja hobifotograafidele, kes soovivad pildistada esemeid puhtal taustal. Valikus on erineva suuruse ja valgustusvõimalustega mudelid – vali kast pildistatavate esemete mõõtude ja soovitud taustavärvide järgi.",
-        "description_en": "Photo light boxes help you capture evenly lit, professional-looking product photos at home or in a studio. Ideal for online sellers, content creators and hobby photographers who want to shoot items on a clean background. The range includes models in various sizes with different lighting options – choose based on the size of your items and the backdrop colours you need.",
-        "tagline_et": "Professionaalsed tootefotod lihtsalt ja kiirelt",
-        "tagline_en": "Professional product photos made simple",
-        "image_desc_et": "Avatud foto valguskast sisse lülitatud LED-valgustuse ja valge taustaga, mille sees on pildistamiseks asetatud väike ese.",
+        "description_et": "Foto valguskastid ehk lightboxid aitavad teha professionaalse välimusega tootefotosid ühtlase valguse ja puhta taustaga. Sobivad suurepäraselt e-poe pidajatele, sisuloojatele ja hobifotograafidele, kes soovivad pildistada kodus või stuudios. Valikus on erineva suurusega mudelid — vali kast vastavalt pildistatavate esemete mõõtudele ja soovitud taustavärvidele.",
+        "description_en": "Photo light boxes help you capture professional-looking product photos with even lighting and a clean background. Perfect for online store owners, content creators and hobby photographers shooting at home or in a studio. The range includes various sizes — choose a box based on the dimensions of your items and the backdrop colours you need.",
+        "tagline_et": "Professionaalsed tootefotod lihtsalt ja kiiresti!",
+        "tagline_en": "Professional product photos made simple!",
+        "image_desc_et": "Avatud valgustatud fotokast valge taustaga, mille sees on pildistamiseks asetatud väike ese.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2513,7 +2513,7 @@
         }
       },
       "type_profile": {
-        "description": "Valgustatud tootefoto-telgid ja -kastid esemete pildistamiseks hajutatud valguses: LED-valgusega fotostuudio valguskastid (photo studio light box), reguleeritava värvitemperatuuriga valgustelgid koos taustadega (light tent). EI sisalda eraldiseisvaid stuudiovalgusteid (need: Fotostuudio valgustid).",
+        "description": "Tootefotograafia valguskastid (lightbox) väikeesemete ühtlaseks valgustamiseks ja pildistamiseks: sisseehitatud LED-valgustusega kokkupandavad fotoboksid (photo studio light box), reguleeritava värvitemperatuuriga, vahetatavate värvitaustadega (color backdrops). EI sisalda eraldiseisvaid stuudiovalgusteid (need: Fotostuudio valgustid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2632,11 +2632,11 @@
       ],
       "assets": {
         "name_en": "Soccer Rebounders",
-        "description_et": "Jalgpalli tagasipõrkelauad on suurepärased treeningvahendid söötude, vastuvõtu ja löögitäpsuse harjutamiseks – ka siis, kui treeningpartnerit pole käepärast. Siit leiad erinevas suuruses ja kujunduses põrkelaudu nii lastele kui ka täiskasvanutele, mis sobivad kasutamiseks aias, hoovis või treeningväljakul. Valikul tasub jälgida sobivat suurust, põrkenurga reguleeritavust ning hoiustamise ja kaasaskandmise mugavust.",
-        "description_en": "Soccer rebounders are excellent training tools for practising passing, ball control and shooting accuracy – even when you don't have a training partner at hand. Here you'll find rebound boards in various sizes and designs for both kids and adults, suitable for use in the garden, backyard or on the training pitch. When choosing, consider the right size, adjustability of the rebound angle, and ease of storage and transport.",
-        "tagline_et": "Treeni sööte ja lööke ka üksinda!",
-        "tagline_en": "Practise passing and shooting – even solo!",
-        "image_desc_et": "Heledal valgel taustal seisab kaldu asetatud kokkupandav jalgpalli tagasipõrkelaud, mille ees on jalgpall.",
+        "description_et": "Jalgpalli tagasipõrkelauad aitavad lihvida söötmist, vastuvõttu ja löögitäpsust ka üksi treenides. Siit leiad kaasaskantavaid ja kokkupandavaid treeninglaudu nii lastele kui ka täiskasvanutele – koduhoovi, trenniplatsile või klubitreeninguks. Valikul tasub jälgida sobivat suurust, materjali vastupidavust ja põrkenurga reguleerimise võimalusi.",
+        "description_en": "Soccer rebounder boards help sharpen passing, first touch and shooting accuracy even when training alone. Browse portable and foldable training boards for kids and adults alike – perfect for the backyard, training pitch or club sessions. When choosing, consider the right size, material durability and rebound angle adjustment options.",
+        "tagline_et": "Treeni sööte ja lööke igal ajal, igal pool",
+        "tagline_en": "Practice passing and shooting anytime, anywhere",
+        "image_desc_et": "Heledal valgel taustal seisab kaldu asetatud jalgpalli tagasipõrkelaud, mille ees on jalgpall.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2644,7 +2644,7 @@
         }
       },
       "type_profile": {
-        "description": "Jalgpalli tagasipõrkeseinad palli söötmise ja löögi harjutamiseks: kokkupandavad põrkelauad (soccer rebounder board), reguleeritava nurgaga tagasilöögiseinad (kickback rebound wall), kahepoolsed treeningseinad (dual-sided rebound trainer). EI sisalda võrgust põrkeraame ega väravaid (need: Barjääri- ja praktikavõrgud, Jalgpalliväravad).",
+        "description": "Jalgpalli tagasipõrkeseinad palli söötmise ja löögi harjutamiseks: kokkupandavad põrkelauad (soccer rebounder board), reguleeritava nurgaga kickback-seinad (kickback rebound wall), maapiikidega kinnitatavad põrketreenerid (rebound trainer). EI sisalda jalgpalliväravaid (need: Jalgpalliväravad) ega barjäärivõrke (need: Barjääri- ja praktikavõrgud).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2763,11 +2763,11 @@
       ],
       "assets": {
         "name_en": "Bike Trainer Stands",
-        "description_et": "Jalgratta trenažööri-alused muudavad sinu tavalise ratta mugavaks sisetreeningu vahendiks – treeni kodus sõltumata ilmast ja aastaajast. Sobivad nii harrastajatele kui ka aktiivsetele ratturitele, kes soovivad vormi hoida aastaringselt. Valikul tasub jälgida sobivust oma ratta rattasuurusega, takistuse reguleerimise võimalusi ja seadme kokkupandavust.",
-        "description_en": "Bike trainer stands turn your regular bicycle into a convenient indoor training setup – exercise at home regardless of weather or season. Suitable for both casual riders and active cyclists who want to stay in shape all year round. When choosing, pay attention to compatibility with your wheel size, resistance adjustment options and foldability.",
-        "tagline_et": "Treeni oma rattaga kodus aastaringselt!",
-        "tagline_en": "Train indoors with your own bike all year!",
-        "image_desc_et": "Heledal valgel taustal kokkupandav jalgratta trenažööri-alus, mille külge on kinnitatud jalgratta tagaratas.",
+        "description_et": "Jalgratta trenažööri-alused muudavad sinu tavalise ratta mugavaks sisetreeningu vahendiks. Sobivad nii maantee- kui ka mägirataste omanikele, kes soovivad treenida aastaringselt kodus sõltumata ilmast. Valikul tasub jälgida ratta sobivust alusega, takistuse reguleerimise võimalusi ja seadme kokkupandavust.",
+        "description_en": "Bike trainer stands turn your regular bicycle into a convenient indoor training setup. Suitable for both road and mountain bike owners who want to train at home all year round, regardless of the weather. When choosing, consider compatibility with your bike, resistance adjustment options and foldability.",
+        "tagline_et": "Treeni oma rattaga kodus iga ilmaga!",
+        "tagline_en": "Train on your own bike at home, whatever the weather!",
+        "image_desc_et": "Kokkupandav jalgratta trenažööri-alus koos kinnitatud jalgrattaga heledal valgel taustal.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2775,7 +2775,7 @@
         }
       },
       "type_profile": {
-        "description": "Siseruumi trenažööri-alused tavalise jalgratta muutmiseks statsionaarseks treeningmasinaks: magnetilised trenažöörid (magnetic bike trainer), vedeliktrenažöörid (fluid trainer stand), kokkupandavad takistusega alused tagaratta kinnitusega ning esiratta tõstuklotsid (front wheel riser). EI sisalda velotrenažööre ega jooksulinte (need: Velotrenažöörid, Jooksulindid).",
+        "description": "Alused tavalise jalgratta muutmiseks statsionaarseks siseruumi-trenažööriks: magnettakistusega trenažööri-alused (magnetic bike trainer stand), vedelik-/fluid-trenažöörid (fluid trainer), kokkupandavad alused tagaratta kinnitamiseks koos esiratta tõstuki ja kiirkinnitusega (front wheel riser, quick-release). EI sisalda terviklikke velotrenažööre (need: Velotrenažöörid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2848,7 +2848,7 @@
         "a2:pcat_f4_13x1_2:pcat_e2_co2laseritoiteplokid"
       ],
       "name_et": "CO2 laseri toiteplokid",
-      "name_en": "Laser Tube Power Supplies",
+      "name_en": "CO2 Laser Power Supplies",
       "handle": "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-co2-laseri-toiteplokid",
       "handleCollisionResolved": false,
       "parentL2": "v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc",
@@ -2893,12 +2893,12 @@
         }
       ],
       "assets": {
-        "name_en": "Laser Tube Power Supplies",
-        "description_et": "Siit leiad toiteplokid laseritorudega graveerimis- ja lõikemasinatele. Need tagavad laseritorule stabiilse toite ning on varustatud kaitsefunktsioonide ja tõhusa jahutusega. Sobivad nii remondiks kui ka masina uuendamiseks — vali oma laseritoru võimsusklassile ja masinale sobiv mudel.",
-        "description_en": "Here you will find power supplies for laser tube engraving and cutting machines. They provide stable power to the laser tube and come with protection features and efficient cooling. Suitable for repairs as well as machine upgrades — choose a model that matches your laser tube's power class and machine.",
+        "name_en": "CO2 Laser Power Supplies",
+        "description_et": "Toiteplokid süsihappegaasilaseriga graveerimis- ja lõikemasinatele. Sobivad laseritoru töökorras hoidmiseks nii hobikasutajale kui ka töökojale, pakkudes stabiilset voolu ja kaitset tavapäraste rikete eest. Valikul jälgi, et toiteplokk sobiks sinu laseritoru võimsuse ja masina margiga.",
+        "description_en": "Power supplies for carbon dioxide laser engraving and cutting machines. Suitable for keeping your laser tube running reliably, whether in a hobby setup or a workshop, with stable output and protection against common faults. When choosing, make sure the unit matches your laser tube and machine model.",
         "tagline_et": "Töökindel toide sinu lasergraveerijale ja -lõikurile",
         "tagline_en": "Reliable power for your laser engraver and cutter",
-        "image_desc_et": "Heledal valgel taustal metallkorpusega laseritoru toiteplokk, millel on nähtavad jahutusavad ja ühendusklemmid.",
+        "image_desc_et": "Metallkorpusega laseri toiteplokk ventilatsiooniavade ja ühendusklemmidega heledal valgel taustal.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -2906,7 +2906,7 @@
         }
       },
       "type_profile": {
-        "description": "CO2-laseri toiteplokid laseri toru pingega varustamiseks graveerijates ja lõikurites: kõrgepinge-toiteplokid (laser power supply), toitekastid (laser power box) erineva võimsusega torudele. Püsivoolu- ja avatud ahela kaitsega. EI sisalda laserite CO2-torusid endid (need: Lasertorud ja toiteplokid) ega spindlimootorite toiteid.",
+        "description": "CO2-laseri toiteplokid lasertoru kõrgepinge-toite tagamiseks graveerijatel ja lõikuritel: CO2 laseri toiteplokk (CO2 laser power supply), laseri toitekast (laser power box) erinevatele toru-võimsusklassidele. EI sisalda lasertorusid ennast (need: Lasertorud ja toiteplokid) ega vesijahuteid (need: Tööstuslikud vesijahutid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -2926,7 +2926,7 @@
           {
             "n": "3 name_en (Fable)",
             "pass": true,
-            "note": "Laser Tube Power Supplies"
+            "note": "CO2 Laser Power Supplies"
           },
           {
             "n": "4 nav parent-L2 kehtiv",
@@ -3025,19 +3025,19 @@
       ],
       "assets": {
         "name_en": "Vacuum Freeze Dryers",
-        "description_et": "Vaakum-külmkuivatid võimaldavad kodus ja väiketootmises säilitada puuvilju, köögivilju, marju ja liha, hoides alles maitse, värvi ja toitained. Kategooriast leiad nii kompaktsed tööpinnale sobivad mudelid kui ka suurema mahuga ratastel seadmed. Valikul tasub jälgida sobivat partii suurust, aluste arvu ja juhtimisvõimalusi.",
-        "description_en": "Vacuum freeze dryers let you preserve fruits, vegetables, berries and meat at home or in small-scale production while retaining flavour, colour and nutrients. This category includes both compact countertop models and larger freestanding units on wheels. When choosing, consider the batch size, number of trays and control options that suit your needs.",
-        "tagline_et": "Säilita toidu maitse ja toitained aastateks",
+        "description_et": "Vaakum-külmkuivatid võimaldavad kodus ja väiketootmises toitu pikaajaliselt säilitada, hoides alles maitse, kuju ja toiteväärtuse. Sobivad puuviljade, köögiviljade, liha ja valmistoitude kuivatamiseks nii hobikokale kui matka- ja varutoidu valmistajale. Valikul tasub lähtuda sellest, kui palju toitu korraga soovid töödelda ja kuhu seade paigutada plaanid.",
+        "description_en": "Vacuum freeze dryers let you preserve food for the long term at home or in small-scale production, retaining flavour, shape and nutrients. Ideal for drying fruit, vegetables, meat and ready meals, whether you are a home cook or preparing camping and emergency food supplies. When choosing, consider how much food you want to process at once and where the unit will be placed.",
+        "tagline_et": "Säilita toidu maitse ja toiteväärtus aastateks",
         "tagline_en": "Preserve flavour and nutrients for years",
-        "image_desc_et": "Heledal valgel taustal moodne vaakum-külmkuvati koos väljatõmmatud alustega, millel värvilised külmkuivatatud puuviljad.",
+        "image_desc_et": "Heledal valgel taustal seisev moodne vaakum-külmkuivati, mille avatud uksest paistavad restid kuivatatud puuviljadega.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
-          "attempts": 1
+          "attempts": 2
         }
       },
       "type_profile": {
-        "description": "Vaakum-külmkuivatid toidu vee eemaldamiseks külmutamise ja vaakumi abil (sublimatsioon) säilitamiseks: alustega lauapealsed või põrandal seisvad külmkuivatusseadmed (vacuum freeze dryer) puu-, köögivilja ja liha jaoks, vaakumpumba ja temperatuuriregulaatoriga. EI sisalda sooja õhuga toidukuivateid (need: Toidukuivatid ja külmkuivatid).",
+        "description": "Vaakum-külmkuivatid toidu säilitamiseks külmutamise ja vaakumi abil niiskuse eemaldamisega (sublimatsioon): sahtlitega külmkuivati seadmed puuviljadele, köögiviljadele ja lihale (vacuum freeze dryer), lauapealsed ja põrandal seisvad mudelid vaakumpumbaga. EI sisalda kuuma õhuga toidukuivateid (need: Toidukuivatid ja külmkuivatid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -3148,11 +3148,11 @@
       ],
       "assets": {
         "name_en": "Mahjong Tables",
-        "description_et": "Mahjongilauad on spetsiaalselt lauamängude jaoks loodud mängulauad, mis sobivad nii mahjongi, doomino kui ka kaardimängude mängimiseks pere ja sõpradega. Paljud mudelid on kokkupandavad ja kergesti transporditavad, mistõttu sobivad need nii koju, suvilasse kui ka üritustele. Valikul tasub jälgida laua suurust, lauaplaadi materjali ja lisamugavusi nagu topsihoidjad või kandekäepide.",
-        "description_en": "Mahjong tables are game tables designed specifically for board and tile games, perfect for playing mahjong, dominoes and card games with family and friends. Many models are foldable and easy to transport, making them suitable for home, summer house or events. When choosing, consider the table size, tabletop material and extra conveniences such as cup holders or a carrying handle.",
-        "tagline_et": "Mugav mängulaud igaks mahjongi- ja kaardiõhtuks",
-        "tagline_en": "The perfect table for every mahjong night",
-        "image_desc_et": "Heledal valgel taustal kokkupandav roheline mahjongilaud, millel on mahjongikivid ja topsihoidjad.",
+        "description_et": "Kokkupandavad mängulauad mahjongi, doomino, pokkeri ja teiste seltskonnamängude mängimiseks. Sobivad nii koju, suvilasse kui ka väliüritustele – kerge kaasa võtta ja hoiustada. Valiku tegemisel jälgi laua suurust, lauaplaadi materjali ja lisamugavusi, näiteks topsihoidjaid või kaasasolevat mängukomplekti.",
+        "description_en": "Foldable game tables for playing mahjong, dominoes, poker and other social games. Great for home, the summer house or outdoor gatherings – easy to carry and store. When choosing, consider the table size, tabletop material and extra conveniences such as cup holders or an included game set.",
+        "tagline_et": "Kokkupandav mängulaud igaks seltskonnaõhtuks!",
+        "tagline_en": "A folding game table for every game night!",
+        "image_desc_et": "Heledal valgel taustal kokkupandav ruudukujuline mängulaud rohelise lauaplaadiga, millel on mahjongikivid.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3160,7 +3160,7 @@
         }
       },
       "type_profile": {
-        "description": "Mahjongi ja kaardimängude mängulauad 4 mängijale: kokkuklapitavad ja kantavad ruudukujulised lauad kulumiskindla rohelise mänguplatiga (mahjong table, folding card table), sageli komplektis mahjongi/doominokividega, topsihoidjate ja žetoonisalvedega. EI sisalda pokerilaudu/katteid (need: Pokerilauad ja lauakatted) ega lauatennise/piljardilaudu.",
+        "description": "Mahjongi mängimiseks mõeldud kokkupandavad mängulauad: 4 mängija ruudukujulised kaardilauad kulumiskindla rohelise mänguvpinnaga (mahjong table), kokkuvolditavad kandekäepidemega laud (folding card table), tihti joogihoidikute ja žetoonisalvedega. Sageli komplektis mahjongi/doomino kivid ja täringud. EI sisalda pokerilaudu (need: Pokerilauad ja lauakatted) ega lauajalgpalli (need: Lauajalgpall ja kombineeritud mängulauad).",
         "ok": false,
         "consensus": "GATE_FAIL",
         "attempts": 4
@@ -3233,7 +3233,7 @@
         "a2:pcat_t3f_7_7:pcat_e2_keevituslaatsedjakaitsek"
       ],
       "name_et": "Keevitusläätsed ja kaitseklaasid",
-      "name_en": "Welding Lenses & Protective Glasses",
+      "name_en": "Welding Lenses & Protective Covers",
       "handle": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-keevituslaatsed-ja-kaitseklaasid",
       "handleCollisionResolved": false,
       "parentL2": "v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine",
@@ -3270,12 +3270,12 @@
         }
       ],
       "assets": {
-        "name_en": "Welding Lenses & Protective Glasses",
-        "description_et": "Siit leiad keevitusläätsed ja kaitseklaasid keevitusmaskide jaoks – nii isetumenevad läätsed kui ka vahetatavad kaitsekatted. Sobivad nii hobikeevitajale kui ka professionaalile, kes soovib silmi kaitsta ja hoida vaatevälja selgena. Valikul jälgi sobivust oma maski mudeliga ning kasutatavale keevitusviisile vastavat tumedusastet.",
-        "description_en": "Here you will find welding lenses and protective glasses for welding helmets – both auto-darkening lenses and replaceable cover lenses. Suitable for hobby welders and professionals alike who want to protect their eyes and keep a clear view. When choosing, check compatibility with your helmet model and a shade level that matches your welding method.",
-        "tagline_et": "Selge vaade ja kaitstud silmad igal keevitusel",
-        "tagline_en": "Clear view and protected eyes for every weld",
-        "image_desc_et": "Isetumenev keevituslääts tumeda klaasiga heledal valgel taustal.",
+        "name_en": "Welding Lenses & Protective Covers",
+        "description_et": "Siit leiad keevitusläätsed ja kaitseklaasid, mis sobivad keevitusmaskide varuosadeks ning silmade kaitsmiseks keevitustööde ajal. Valikus on nii isetumenevad läätsed kui ka vahetatavad väliskaitseklaasid erinevat tüüpi keevitustöödeks. Vali lääts, mille mõõt ja tumedus sobivad sinu maski ja töömeetodiga.",
+        "description_en": "Here you will find welding lenses and protective cover lenses that serve as replacement parts for welding helmets and protect your eyes during welding work. The selection includes both auto-darkening lenses and replaceable outer cover lenses for various types of welding. Choose a lens with the size and shade that suit your helmet and working method.",
+        "tagline_et": "Selge vaade ja kindel kaitse keevitamisel",
+        "tagline_en": "Clear view and reliable protection while welding",
+        "image_desc_et": "Heledal valgel taustal ristkülikukujuline isetumenev keevituslääts tumeda filterklaasi ja anduritega.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3283,7 +3283,7 @@
         }
       },
       "type_profile": {
-        "description": "Keevitusmaski läätsed ja kaitseklaasid silmade kaitseks ja filtreerimiseks: automaatselt tumenevad keevitusläätsed (auto darkening welding lens), fikseeritud või reguleeritava tumedusastmega filtrid (shade filter), vahetatavad läbipaistvad kaitseklaasid/katteklaasid (outer/inner cover lens). EI sisalda terveid keevitusmaske ega peakatteid (need: Keevitusmaskid ja filtrid).",
+        "description": "Keevitusmaski vahetatavad läätsed ja kaitseklaasid silmade kaitseks keevitamisel: automaatselt tumenevad keevitusläätsed (auto darkening welding lens), fikseeritud või reguleeritava tumedusastmega filterläätsed (shade filter lens), läbipaistvad väliskaitseklaasid/katteklaasid (outer cover protective lens). EI sisalda terveid keevitusmaske (need: Keevitusmaskid ja filtrid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -3303,7 +3303,7 @@
           {
             "n": "3 name_en (Fable)",
             "pass": true,
-            "note": "Welding Lenses & Protective Glasses"
+            "note": "Welding Lenses & Protective Covers"
           },
           {
             "n": "4 nav parent-L2 kehtiv",
@@ -3398,11 +3398,11 @@
       ],
       "assets": {
         "name_en": "Absorbent Underpads",
-        "description_et": "Siit leiad ühekordsed ja pestavad imavad voodialused, mis kaitsevad voodit, diivanit ja madratsit niiskuse eest. Sobivad nii eakate ja laste hooldamisel kui ka lemmikloomadele. Vali enda vajadusele vastav suurus, tüüp ja pakendi kogus.",
-        "description_en": "Here you'll find disposable and washable absorbent underpads that protect beds, sofas and mattresses from moisture. Suitable for caring for the elderly and children, as well as for pets. Choose the size, type and pack quantity that fits your needs.",
-        "tagline_et": "Kindel kaitse voodile ja mööblile",
-        "tagline_en": "Reliable protection for beds and furniture",
-        "image_desc_et": "Heledal valgel taustal volditud valge imav voodialus, mille kõrval on näha pakendist väljavõetud alused virnas.",
+        "description_et": "Siit leiad imavad voodialused voodi, diivani ja madratsi kaitsmiseks nii ühekordseks kasutamiseks kui ka pestavad variandid. Need sobivad eakate ja laste hooldamiseks, inkontinentsi korral ning ka lemmikloomadele. Valikul tasub jälgida sobivat suurust, pakendi kogust ja seda, kas eelistad ühekordset või korduvkasutatavat lahendust.",
+        "description_en": "Here you will find absorbent underpads to protect beds, sofas and mattresses, available as both disposable and washable options. They are suitable for caring for the elderly and children, managing incontinence, and also for pets. When choosing, consider the right size, pack quantity and whether you prefer a disposable or reusable solution.",
+        "tagline_et": "Mugav kaitse voodile ja madratsile iga päev",
+        "tagline_en": "Everyday comfortable protection for beds and mattresses",
+        "image_desc_et": "Heledal valgel taustal kokku volditud pehme imav voodialus, mille kõrval on näha selle siledat pealispinda.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3410,10 +3410,10 @@
         }
       },
       "type_profile": {
-        "description": "Imavad voodi- ja pinnakaitsealused vedelike/inkontinentsi vastu: ühekordsed imavad alused (disposable underpads, chux pads), pestavad korduvkasutatavad alused (washable reusable bed pads), kihilise imavusega voodi-, diivani- ja madratsikaitsed inimestele ja lemmikloomadele. EI sisalda kehal kantavaid mähkmeid ega sidemeid (need: Inkontinentsitooted) ega uuringulaua katmispaberit (need: Ühekordsed katte- ja aluspaberid).",
-        "ok": false,
-        "consensus": "GATE_FAIL",
-        "attempts": 4
+        "description": "Imavad voodi- ja pinnaalused vedeliku ja inkontinentsi vastu: ühekordsed imavad aluslinad (disposable underpad), pestavad korduvkasutatavad alused (washable underpad, chux pad) voodi, diivani ja madratsi kaitseks. EI sisalda keha külge käivaid mähkmeid ega sidemeid (need: Inkontinentsitooted), ega protseduurilaua katte- ja aluspabereid (need: Ühekordsed katte- ja aluspaberid).",
+        "ok": true,
+        "consensus": "OK",
+        "attempts": 3
       },
       "completeness": {
         "checks": [
@@ -3521,11 +3521,11 @@
       ],
       "assets": {
         "name_en": "Ride-On Animal Toys",
-        "description_et": "Ratastel ratsutusmänguasjad pakuvad lastele rõõmsat liikumist nii toas kui õues – siit leiad ponisid, ükssarvikuid, dinosaurusi ja teisi sõbralikke tegelasi, kellel laps saab ise hoogu anda. Need mänguasjad arendavad tasakaalu ja koordinatsiooni ning sobivad suurepäraselt aktiivseks mänguks. Valikul jälgi lapse vanusele ja kasvule sobivat suurust ning istme mugavust.",
-        "description_en": "Ride-on animal toys bring joyful movement for kids both indoors and outdoors – discover ponies, unicorns, dinosaurs and other friendly characters that children propel themselves. These toys help develop balance and coordination and are perfect for active play. When choosing, consider the right size for your child's age and height as well as seat comfort.",
-        "tagline_et": "Hoogne ratsasõit igale väikesele seiklejale!",
-        "tagline_en": "Galloping fun for every little adventurer!",
-        "image_desc_et": "Heledal valgel taustal värviline ratastel ratsutatav poni-mänguasi pehme istme ja käepidemetega.",
+        "description_et": "Siit leiad ratastel ratsutusmänguasjad, millega laps saab hobuse, poni, ükssarviku või dinosauruse seljas mööda tuba ja õue kihutada. Need mänguasjad arendavad liikumisrõõmu, tasakaalu ja fantaasiat ning sobivad nii väikelastele kui ka vanematele lastele. Valikul tasub jälgida lapse vanusele sobivat suurust, istme mugavust ja käepidemete olemasolu.",
+        "description_en": "Discover wheeled ride-on toys that let children gallop around on a horse, pony, unicorn or dinosaur, indoors and outdoors. These toys encourage active play, balance and imagination, suiting both toddlers and older kids. When choosing, consider a size appropriate for the child's age, seat comfort and the presence of handles.",
+        "tagline_et": "Ratsuta ja kihuta — liikumisrõõm igale lapsele!",
+        "tagline_en": "Ride and roll — active fun for every child!",
+        "image_desc_et": "Heledal valgel taustal värviline ratastel ratsutamishobune pehme istme ja käepidemetega.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3533,7 +3533,7 @@
         }
       },
       "type_profile": {
-        "description": "Ratastel pealeistutavad loommänguasjad lastele sõitmiseks ja liikumiseks: ratsutushobused (ride on horse), ükssarved (riding unicorn), ponid (riding pony), dinosaurused (riding dinosaur) ratastel, istme, käepidemete ja pedaalidega. EI sisalda õõtsuvaid kiikhobuseid (need: Kiikhobud) ega mootoriga elektriautosid (need: Kiikautod).",
+        "description": "Ratastel pealeistutavad loommänguasjad lastele sõitmiseks ja liikumiseks: ratastega ratsuhobused (ride on horse), ükssarved (ride on unicorn), ponid (riding pony) ja dinosaurused (riding dinosaur) istmega, käepidemete ja pedaalidega. EI sisalda õõtsuvaid kiikhobuseid ilma ratasteta (need: Kiikhobud).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -3664,11 +3664,11 @@
       ],
       "assets": {
         "name_en": "Infrared Sauna Blankets",
-        "description_et": "Infrapuna saunatekid toovad sauna mõnusa soojuse otse koju – lamades ja lõõgastudes. Siit leiad kaasaskantavad saunatekid koduseks lõõgastumiseks, taastumiseks ja heaolurutiini täiendamiseks. Valikul tasub jälgida sobivat suurust, materjali ning mugavaid lisavõimalusi nagu reguleeritav soojus ja taimer.",
-        "description_en": "Infrared sauna blankets bring the cosy warmth of a sauna straight to your home – simply lie back and relax. Here you'll find portable sauna blankets for home relaxation, recovery and wellness routines. When choosing, consider the right size, material and convenient features such as adjustable heat and a timer.",
-        "tagline_et": "Sauna soojus ja lõõgastus mugavalt kodus",
-        "tagline_en": "Sauna warmth and relaxation at home",
-        "image_desc_et": "Heledal valgel taustal avatud infrapuna saunatekk, millel on nähtav sile pind, tõmblukk ja juhtpult.",
+        "description_et": "Infrapuna saunatekid toovad sauna lõõgastuse koju – mugavad kehamähised, mis soojendavad keha ühtlaselt ja aitavad lõdvestuda pärast pikka päeva. Sobivad suurepäraselt koduseks taastumiseks, heaoluhetkedeks ja treeningujärgseks lõõgastuseks. Valikul tasub jälgida teki suurust, materjali ja juhtimisvõimalusi, et leida just endale sobiv lahendus.",
+        "description_en": "Infrared sauna blankets bring the relaxation of a sauna into your home – comfortable body wraps that warm the body evenly and help you unwind after a long day. Perfect for home recovery, wellness moments and post-workout relaxation. When choosing, consider the blanket's size, material and control options to find the right fit for you.",
+        "tagline_et": "Sauna lõõgastus mugavalt kodus",
+        "tagline_en": "Sauna relaxation in the comfort of home",
+        "image_desc_et": "Kokku keeratav must infrapuna saunatekk juhtpuldiga heledal valgel taustal.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3676,7 +3676,7 @@
         }
       },
       "type_profile": {
-        "description": "Kaasaskantavad infrapuna-saunatekid keha ümbritsevaks kuumutamiseks ja detoksiks kodus: kauginfrapuna-kütteteki/-kotiga mähised (infrared sauna blanket, sauna bag), käeavadega mudelid, süsinikkiud-küttega, temperatuuri- ja taimerijuhtimisega, PU- või Oxford-kangast. EI sisalda infrapuna-saunakabiine (need: Infrapunasaunad) ega saunaahje/keriseid.",
+        "description": "Kaasaskantavad infrapuna-saunatekid keha ümbritsemiseks ja higistamiseks kodus: far-infrared kütteteki/-kotiga tekid (infrared sauna blanket), süsinikkiud-küttega higistamiskotid (carbon fiber heating sauna bag), käeavadega tekid (sauna blanket with arm holes), temperatuuri- ja taimerijuhtimisega mähised. EI sisalda kabiinseid infrapunasaunu (need: Infrapunasaunad).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1
@@ -3835,11 +3835,11 @@
       ],
       "assets": {
         "name_en": "Kids Play Tents & Tunnels",
-        "description_et": "Siit leiad värvikirevad mängutelgid, roomamistunnelid ja nende kombinatsioonid, mis muudavad nii toa kui ka õue põnevaks seiklusmaaks. Sobivad beebidele, väikelastele ja suurematele mudilastele mängimiseks, peitusepaikadeks ja aktiivseks liikumiseks. Valikul tasub jälgida teemat, värvilahendust ning kui lihtsalt telk kokku käib ja kaasa võtta annab.",
-        "description_en": "Discover colorful play tents, crawl tunnels and combined playsets that turn any room or backyard into an exciting adventure zone. Suitable for babies, toddlers and older kids for playing, hiding and active fun. When choosing, consider the theme, colors and how easily the tent folds up and travels along.",
-        "tagline_et": "Lapse oma seiklusmaa – toas ja õues!",
-        "tagline_en": "Your child's own adventure world, indoors and out!",
-        "image_desc_et": "Värviline laste pop-up mängutelk koos roomamistunneliga heledal valgel taustal.",
+        "description_et": "Siit leiad lastele mõeldud mängutelgid, roomamistunnelid ja pop-up mängumajad, mis sobivad kasutamiseks nii toas kui ka õues. Need arendavad lapse liikumisoskust, kujutlusvõimet ja pakuvad tunde mängurõõmu nii väikelastele kui ka suurematele. Valikul tasub jälgida sobivat teemat, värvilahendust ja seda, kui lihtsalt telk kokku pannakse ja hoiustatakse.",
+        "description_en": "Discover play tents, crawl tunnels and pop-up playhouses for children, suitable for both indoor and outdoor use. They support kids' motor skills and imagination, offering hours of fun for babies, toddlers and older children alike. When choosing, consider the theme, colours and how easily the tent folds up for storage and transport.",
+        "tagline_et": "Oma mängumaailm igale lapsele – toas ja õues!",
+        "tagline_en": "A play world of their own – indoors and out!",
+        "image_desc_et": "Heledal valgel taustal värviline laste pop-up mängutelk, mille külge kinnitub roomamistunnel.",
         "_seoGate": {
           "pass": true,
           "offenders": [],
@@ -3847,7 +3847,7 @@
         }
       },
       "type_profile": {
-        "description": "Laste mängutelgid ja roomamistunnelid sise- ja välismänguks: pop-up mängutelgid (pop up play tent), 3-in-1/5-in-1 telk-tunnel komplektid (play tent with tunnel), roomamistunnelid (crawl tunnel), tipi/vigvam-telgid (teepee tent), puit- või kiudklaasraamiga mängumajad matiga (playhouse with mat). Mõeldud väikelastele. EI sisalda matkatelke.",
+        "description": "Laste mängutelgid ja roomamistunnelid sise- ja välismänguks: pop-up mängutelgid (pop up play tent), teepee/tipi-telgid (teepee tent), mängumajad raamiga ja alusmatiga (playhouse), roomamistunnelid (crawl tunnel), 3-in-1/5-in-1 komplektid korvirõngaga, kandekotiga. EI sisalda täispuhutavaid batuute ega suuri aiamängumaju (need: Mängumajad ja telgid).",
         "ok": true,
         "consensus": "OK",
         "attempts": 1

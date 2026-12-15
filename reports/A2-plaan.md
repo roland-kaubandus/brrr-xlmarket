@@ -1,8 +1,8 @@
 # A2 GRAB-BAG JAGAMINE — PLAAN (uued L3, ENNE DB-kirjutust)
 
-> 2026-11-18T12:32:54.491Z · `scripts/a2-create.mjs` · allikas `reports/a2-assign.json` (LIVE kontseptsioonitest)
+> 2026-12-14T18:22:47.080Z · `scripts/a2-create.mjs` · allikas `reports/a2-assign.json` (LIVE kontseptsioonitest)
 > Mootor = `scripts/lib/l3-create-engine.mjs` (SAMA kui ETAPP3 + öine auto-create, HARD RULE #5).
-> Fable SEO: 31 kutset (~$1.19) · tüübiprofiil {"claude-opus-4-8":"91064/10243","claude-sonnet-5":"43749/792","claude-fable-5":"0/0"}
+> Fable SEO: 31 kutset (~$1.18) · tüübiprofiil {"claude-opus-4-8":"89625/9886","claude-sonnet-5":"47347/858","claude-fable-5":"0/0"}
 
 **25 allikat → 29 uut L3 · 226 toodet liigutatakse.** Täielikkus+SEO: ✅ kõik
 
@@ -16,223 +16,223 @@
 
 ### «Nööbi- ja märgitarvikud ning toorikud» (×17)
 - EN: Button & Badge Supplies and Blanks · handle `v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud` · L2 Tekstiili- ja rõivatrükk (`v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk`)
-- **SEO (ET):** Siit leiad toorikud ja tarvikud rinnamärkide ning nööpmärkide valmistamiseks – komplektid metallist pealiskestade, tagaosade, kaitsekilede ja trükipaberitega, samuti vahetatavad vormid märgimasinatele. Sobivad ideaalselt üritusturunduseks, kingituste personaliseerimiseks ja väiketootmiseks. Vali oma masinale ja soovitud märgisuurusele sobivad komplektid.
-- tüübiprofiil/piir: Nööpide ja märkide valmistamise toorikud ja tarvikud nööbimärkide koostamiseks: toorikukomplektid (button badge parts/supplies) metallkaante, kestade, kiledega 
-- **Pilt:** Heledal valgel taustal komplekt ümmargusi märgitoorikuid – metallkestad, nõelaga tagaosad ja läbipaistvad kiled kuhjakestena. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad tarvikud ja toorikud nööpmärkide valmistamiseks – komplektid metallosade, kilede ja paberitoorikutega ning vahetatavad vormid märgimasinatele. Sobib ideaalselt nii hobimeisterdajatele kui ka ettevõtetele, kes toodavad reklaammärke, kingitusi või ürituste meeneid. Vali tarvikud vastavalt oma masina tüübile ja soovitud märgi suurusele.
+- tüübiprofiil/piir: Nööpmärkide ja -rinnamärkide valmistamise toorikud ning kuluosade komplektid: metallkorpused ja -tagaosad, nööpnõela- või magnetkinnitusega tagaküljed (pin back
+- **Pilt:** Heledal valgel taustal nööpmärgi tooriku komplekt – metallkestad, kinnitusosad, läbipaistvad kiled ja ümmargused paberitoorikud. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Ronimismänguasjad ja ronimiskomplektid `pcat_el_12x2_5` → 2 uut L3
 
 ### «Ronimiskuplid» (×10)
 - EN: Climbing Domes · handle `v4-lastekaubad-ouemanguasjad-ronimiskuplid` · L2 Õuemänguasjad ja mänguväljak (`v4-lastekaubad-ouemanguasjad`)
-- **SEO (ET):** Ronimiskuplid on geomeetrilised ronimisraamid, mis muudavad koduaia laste lemmikmänguväljakuks. Need arendavad lapse tasakaalu, jõudu ja julgust ning pakuvad aktiivset tegevust värskes õhus. Valikul tasub arvestada kupli suurust, laste vanust ja saadaolevaid lisasid, nagu kiiged või ronimisvõrgud.
-- tüübiprofiil/piir: Poolkerakujulised ronimiskuplid lastele õue/sisetingimustesse: geomeetrilised kuplid (climbing dome / dome climber), džunglivõre-ronimiskeskused (jungle gym), l
-- **Pilt:** Heledal valgel taustal värviline geomeetriline ronimiskuppel, mille metalltorudest raam moodustab poolkerakujulise laste ronimisatraktsiooni. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Geomeetrilised ronimiskuplid muudavad koduaia tõeliseks seiklusmaaks, kus lapsed saavad turvaliselt ronida, mängida ja liikumisrõõmu nautida. Valikus on erineva suurusega kuplid, millest osa on varustatud lisadega nagu kiiged, võrgud või mängukorvid. Valikul tasub arvestada laste vanust, saadaolevat ruumi õues ning soovitud lisavõimalusi.
+- tüübiprofiil/piir: Poolkerakujulised ronimiskuplid lastele ronimiseks ja õuemänguks: geomeetrilised kuppelronilad (climbing dome / geometric dome climber), džunglronila-kuplid (ju
+- **Pilt:** Heledal valgel taustal värviline geomeetriline ronimiskuppel, mis on mõeldud laste õues mängimiseks ja ronimiseks. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ### «Vahtmaterjalist ronimisklotsid» (×7)
 - EN: Foam Climbing Blocks · handle `v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid` · L2 Õuemänguasjad ja mänguväljak (`v4-lastekaubad-ouemanguasjad`)
-- **SEO (ET):** Pehmed vahtmaterjalist ronimisklotsid ja -komplektid väikelastele, mis muudavad ronimise, roomamise ja liugumise turvaliseks toas mängimiseks. Sobivad suurepäraselt motoorika, tasakaalu ja liikumisjulguse arendamiseks. Valikul tasub jälgida komplekti sobivust lapse vanusele, kuju mitmekesisust ja katte puhastatavust.
-- tüübiprofiil/piir: Pehmest vahtmaterjalist siseruumi ronimis- ja roomamiskomplektid väikelastele: vahtronimisklotsid (foam climbing blocks), ronimiskomplektid trepi ja kaldteega (
-- **Pilt:** Heledal valgel taustal värviline pehmetest vahtklotsidest ronimiskomplekt trepi ja kaldteega. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Pehmed vahtmaterjalist ronimisklotsid ja -komplektid väikelastele turvaliseks ronimiseks, roomamiseks ja liugumiseks toas. Need arendavad lapse motoorikat, tasakaalu ja julgust mängulisel viisil. Valikul tasub jälgida komplekti suurust, kuju mitmekesisust ja kattematerjali puhastatavust.
+- tüübiprofiil/piir: Pehmest vahtmaterjalist ronimis- ja roomamisklotsid väikelastele sisetegevuseks: vahtklotside komplektid (foam climbing blocks set), PU-nahkkattega ronimisklots
+- **Pilt:** Heledal valgel taustal värviline vahtmaterjalist ronimisklotside komplekt trepi, kaldtee ja tunneliga väikelastele. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Kahveltõstuki lisaseadmed `pcat_1flift` → 1 uut L3
 
 ### «Kahveltõstuki turvakorvid ja tööplatvormid» (×8)
-- EN: Forklift Safety Cages · handle `v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid` · L2 Tõsteseadmed ja talid (`v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid`)
-- **SEO (ET):** Kahveltõstuki turvakorvid ja tööplatvormid võimaldavad teostada kõrgtöid ohutult ja mugavalt. Sobivad ladudesse, tootmishoonetesse ja ehitusplatsidele, kus on vaja töötajaid turvaliselt kõrgustesse tõsta. Valikul jälgi platvormi mõõtmeid, kokkupandavust ja sobivust oma tõstukiga.
-- tüübiprofiil/piir: Kahveltõstukile või teleskooplaadurile paigaldatavad turvakorvid ja tööplatvormid inimeste tõstmiseks kõrgtöödel: kahveltõstuki turvakorvid (forklift safety cag
-- **Pilt:** Heledal valgel taustal metallist kahveltõstuki turvakorv kaitsepiirete ja ratastega, valmis kõrgtöödeks. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Forklift Safety Cages & Work Platforms · handle `v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid` · L2 Tõsteseadmed ja talid (`v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid`)
+- **SEO (ET):** Kahveltõstukile paigaldatavad turvakorvid ja tööplatvormid, mis võimaldavad töötajatel ohutult kõrgustes töötada. Sobivad laohoonetesse, tootmisettevõtetesse ja ehitusobjektidele, kus on vaja teha hooldus-, paigaldus- või inventuuritöid. Valikul tasub jälgida platvormi mõõtmeid, kokkupandavust ja sobivust oma tõstukiga.
+- tüübiprofiil/piir: Kahveltõstuki ja teleskooplaaduri külge kinnitatavad turvakorvid ja tööplatvormid inimese kõrgele tõstmiseks: kahveltõstuki turvakorvid (forklift safety cage), 
+- **Pilt:** Heledal valgel taustal metallist kahveltõstuki turvakorv piirete ja ratastega, valmis kõrgtöödeks. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Tasakaalu- ja liikumismänguasjad `pcat_el_12x2_16` → 1 uut L3
 
 ### «Laste võimlemiskangid (kip-kangid)» (×6)
-- EN: Kids Gymnastic Kip Bars · handle `v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid` · L2 Laste sport ja aktiiv (`v4-lastekaubad-lastesport`)
-- **SEO (ET):** Siit leiad lastele mõeldud võimlemiskangid ehk kip-kangid, mis sobivad suurepäraselt võimlemisharjutuste harjutamiseks kodus nii toas kui ka õues. Reguleeritava kõrgusega ja kokkupandavad kangid kasvavad koos lapsega ning on lihtne pärast treeningut hoiule panna. Valides jälgi lapse pikkusele sobivat reguleerimisvahemikku, stabiilset alust ja seda, kas komplekti kuulub pehmendav matt.
-- tüübiprofiil/piir: Lastele mõeldud võimlemiskangid rippumis- ja pöörlemisharjutusteks: reguleeritava kõrgusega kokkupandavad kip-kangid (kip bar), horisontaalkangid (gymnastic hor
-- **Pilt:** Heledal valgel taustal värviline reguleeritava kõrgusega laste võimlemiskang koos pehme matiga selle all. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Kids' Gymnastic Kip Bars · handle `v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid` · L2 Laste sport ja aktiiv (`v4-lastekaubad-lastesport`)
+- **SEO (ET):** Siit leiad laste võimlemiskangid ehk kip-kangid, mis sobivad suurepäraselt kodus harjutamiseks nii toas kui ka õues. Need treeningvahendid aitavad noorel võimlejal arendada jõudu, tasakaalu ja enesekindlust ning harjutada võtteid omas tempos. Valikul tasub jälgida sobivat kõrgust, lapse vanust ja saadaolevat ruumi.
+- tüübiprofiil/piir: Laste võimlemiskangid võimlemisharjutuste ja rööbaskangi treeningu jaoks kodus: reguleeritava kõrgusega kokkupandavad kip-kangid (kip bar), horisontaalsed võiml
+- **Pilt:** Heledal valgel taustal värviline laste võimlemiskang koos pehme matiga, reguleeritava kõrguse ja stabiilse raamiga. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Punktkeevitusaparaadid ja mõlgieemaldusseadmed `pcat_t3f_7_5` → 1 uut L3
 
 ### «Patarei-punktkeevitusaparaadid» (×6)
-- EN: Battery Spot Welders · handle `v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid` · L2 Keevitus ja jootmine (`v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine`)
-- **SEO (ET):** Patarei-punktkeevitusaparaadid on mõeldud akuelementide ja nikkelribade kiireks ning täpseks ühendamiseks ilma elemente üle kuumutamata. Sobivad nii hobikorras akupakkide ehitajatele kui ka töökodadele, kes tegelevad akude remondi ja koostamisega. Valikul tasub jälgida seadme võimsusklassi, keevituspea tüüpi ja reguleerimisvõimalusi vastavalt oma töödele.
-- tüübiprofiil/piir: Kondensaator- ja impulss-punktkeevitusseadmed akuplokkide ühendamiseks: patarei-punktkeevitajad (battery spot welder), kondensaatorenergia-salvestiga impulsssea
-- **Pilt:** Heledal valgel taustal kompaktne punktkeevitusaparaat koos keevituspliiatsi ja akuelementidega. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Battery Spot Welders · handle `v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid-2` (disambig) · L2 Keevitus ja jootmine (`v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine`)
+- **SEO (ET):** Patarei-punktkeevitusaparaadid akupakkide koostamiseks ja remondiks – sobivad nii hobimeistritele kui ka professionaalsetele töökodadele. Siit leiad erineva võimsusega impulss-punktkeevitajaid nikkelribade kinnitamiseks akuelementide külge. Valikul jälgi seadme võimsusklassi, keevituspliiatsi tüüpi ja reguleerimisvõimalusi vastavalt oma tööde mahule.
+- tüübiprofiil/piir: Kondensaator-/superkondensaator-põhised impulss-punktkeevitusseadmed akupakkide koostamiseks: punktkeevitusaparaadid nikkelriba kinnitamiseks akuelementidele (b
+- **Pilt:** Kompaktne impulss-punktkeevitusaparaat digitaalse näidiku ja keevituspliiatsiga heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Tarad ja võrgud `pcat_ag_2_5` → 2 uut L3
 
 ### «Elektrikarjuse võrkaiad» (×6)
 - EN: Electric Fence Netting · handle `v4-pollumajandus-ja-loomakasvatus-kariloomad-elektrikarjuse-vorkaiad` · L2 Kariloomad (`v4-pollumajandus-ja-loomakasvatus-kariloomad`)
-- **SEO (ET):** Elektrikarjuse võrkaiad on teisaldatavad aiavõrgud kariloomade ja kodulindude turvaliseks piiramiseks ning kiskjate eemalehoidmiseks. Sobivad nii farmidele kui ka koduaedadesse – lammaste, kitsede, kanade ja muude loomade tarbeks. Valikul tasub jälgida sobivat võrgu kõrgust, pikkust ja silmasuurust vastavalt loomaliigile.
-- tüübiprofiil/piir: Teisaldatavad elektrikarjuse võrkaiad loomade piiramiseks: integreeritud postide ja maasse surutavate vaiadega PE-võrkaed (electric fence netting), komplektid v
-- **Pilt:** Heledal valgel taustal elektrikarjuse võrkaed koos postide ja maavaiadega, osaliselt lahti rullitud. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad teisaldatavad elektrikarjuse võrkaiad kariloomade, lindude ja muude loomade turvaliseks piiramiseks. Võrkaiad sobivad hästi lammaste, kitsede, kodulindude ja teiste loomade karjatamiseks nii talus, aias kui ka karjamaal. Valikul tasub jälgida sobivat kõrgust, pikkust ja seda, millisele loomaliigile võrk on mõeldud.
+- tüübiprofiil/piir: Teisaldatavad elektrikarjuse võrkaiad loomade piiramiseks: PE-võrk integreeritud postide ja maasse surutavate teravikega (electric fence netting, net fencing wi
+- **Pilt:** Heledal valgel taustal elektrikarjuse võrkaed koos postidega, osaliselt lahti rullitud. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ### «Tsingitud peenvõrk (hardware cloth)» (×13)
 - EN: Hardware Cloth · handle `v4-pollumajandus-ja-loomakasvatus-kariloomad-tsingitud-peenvork-hardware-cloth` · L2 Kariloomad (`v4-pollumajandus-ja-loomakasvatus-kariloomad`)
-- **SEO (ET):** Siit leiad tsingitud peenvõrgud rullides, mis sobivad kodulindude aedikute, puuride ja väikeloomade tarandike ehitamiseks ning aia ja taimede kaitseks näriliste eest. Valikus on erineva silmasuuruse, laiuse ja pikkusega võrgud, et leiaksid just oma projektile sobiva lahenduse. Vali võrk vastavalt kaitstavale loomale, paigalduskohale ja soovitud silmatihedusele.
-- tüübiprofiil/piir: Tsingitud keevisvõrgu rullid loomapidamiseks ja aiabarjääriks: peenvõrk ehk hardware cloth (hardware cloth), tsingitud traatvõrgu rull (galvanized wire mesh rol
-- **Pilt:** Heledal valgel taustal osaliselt lahti rullitud tsingitud peenvõrgu rull, millel on selgelt näha tihe keevitatud võrgumuster. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Tsingitud peenvõrgud on vastupidavad metallvõrgu rullid, mis sobivad kanalate, lindlate ja väikeloomade aedikute ehitamiseks ning taimede kaitsmiseks närilistest. Kategooriast leiad erineva silmasuuruse, laiuse ja pikkusega võrke nii hobitalunikule kui ka suurema majapidamise tarbeks. Valikul jälgi sobivat silmasuurust, rulli mõõte ja pinnakatet vastavalt oma projektile.
+- tüübiprofiil/piir: Tsingitud keevisvõrgu rullid barjääri ja aedikute ehituseks: peenvõrk (hardware cloth), kuumtsingitud keevisvõrk (galvanized welded wire mesh roll), vinüülkatte
+- **Pilt:** Heledal valgel taustal tsingitud peenvõrgu rull, millel on näha tihe ruudukujuline metallvõrk. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Koormakatted ja presendid `pcat_ag2_3x2_3` → 1 uut L3
 
 ### «Pikapi kastikatted (tonneau)» (×9)
-- EN: Tonneau Covers · handle `v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau` · L2 Veoauto tarvikud (`v4-autovaruosad-ja-tarvikud-veoauto-tarvikud`)
-- **SEO (ET):** Pikapi kastikatted kaitsevad veokasti ja selles olevat lasti ilmastiku, tolmu ja võõraste pilkude eest. Sobivad nii igapäevaseks töösõiduks kui ka vaba aja veetmiseks – kaup püsib kuiv ja turvaliselt varjul. Valikul jälgi, et kate sobiks sinu pikapi margi, mudeli ja kasti suurusega.
-- tüübiprofiil/piir: Pikapi lastikasti katted kasti sisu katmiseks ja kaitsmiseks: kokkuvolditavad katted (tri-fold / quad-fold tonneau cover), rulluvad katted (roll-up tonneau cove
-- **Pilt:** Heledal valgel taustal must kokkuvolditav pikapi kastikate, osaliselt avatud asendis veokasti kohal. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Pickup Tonneau Covers · handle `v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau` · L2 Veoauto tarvikud (`v4-autovaruosad-ja-tarvikud-veoauto-tarvikud`)
+- **SEO (ET):** Siit leiad pikapi kasti katted, mis kaitsevad veost ilmastiku ja võõraste pilkude eest ning annavad autole korrastatud välimuse. Valikus on kokkuvolditavad katted erinevatele automarkidele ja kastipikkustele. Enne ostu veendu, et kate sobib just sinu sõiduki mudeli ja kastimõõtudega.
+- tüübiprofiil/piir: Pikapi kastikatted lastiruumi katmiseks ja kaitseks: kokkuvolditavad katted (tri-fold/quad-fold tonneau cover), rullitavad katted (roll-up tonneau cover), mudel
+- **Pilt:** Heledal valgel taustal must kokkuvolditav pikapi kastikate, osaliselt avatud asendis. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Ehte-rullpressid `pcat_13roll` → 1 uut L3
 
 ### «Ehte-rullpressi varuvaltsid» (×7)
 - EN: Rolling Mill Replacement Rollers · handle `v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid` · L2 Ehte- ja metallitöö (`v4-hobi-ehtekunst`)
-- **SEO (ET):** Siit leiad varuvaltsid ehete rullpressidele – erineva profiiliga rullikud pehmete metallide, nagu kuld, hõbe ja vask, vormimiseks ja pressimiseks. Valikus on eri kuju ja soontega valtsid, mis sobivad nii ehtekunstnikele kui ka hobimeistritele. Vali oma rullpressi mudeliga sobiv valts ja soovitud profiil vastavalt tööle, mida teha plaanid.
-- tüübiprofiil/piir: Ehte-rullpressi varuvaltsid metalli lapiks või traadiks pressimiseks: vahetatavad valtsrullid (replacement roller) soontega profiilidele – ümarad (round), ovaal
-- **Pilt:** Heledal valgel taustal läikivast terasest rullpressi varuvalts, millel on nähtavad erineva suurusega sooned. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Varuvaltsid ja vahetusrullid ehete valtspressidele – valikus eri profiilide ja soontega rullid pehmete väärismetallide vormimiseks. Sobivad nii hobikorras ehtemeistritele kui ka töökodadele, kes soovivad oma valtspressi võimalusi laiendada või kulunud rulli välja vahetada. Valikul jälgi, et rulli profiil ja mõõdud sobiksid sinu valtspressi ja soovitud töötulemusega.
+- tüübiprofiil/piir: Ehte-rullpressi varuvaltsid metalli lamendamiseks ja profileerimiseks: vahetusvaltsid soonte ja mustritega (replacement roller), sh lamevaltsid, poolümmargused,
+- **Pilt:** Heledal valgel taustal läikivad terasest valtsrullid eri profiilides soontega, kõrvuti asetatuna. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Piduri õhutus- ja remonditööriistad `pcat_ag2_2x1_15` → 1 uut L3
 
 ### «Piduritoru flaari- ja painutustööriistad» (×7)
 - EN: Brake Line Flaring & Bending Tools · handle `v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad` · L2 Pidurisüsteemi tööriistad (`v4-garaaziseadmed-pidurisysteem`)
-- **SEO (ET):** Siit leiad tööriistad ja komplektid piduritorude otste vormimiseks, painutamiseks, lõikamiseks ja parandamiseks. Sobivad nii autoremonditöökodadele kui ka hobikorras meistritele, kes soovivad pidurisüsteemi torustikku ise hooldada. Vali komplekt vastavalt torude materjalile, vajalikule vormimistüübile ja tööde mahule.
-- tüübiprofiil/piir: Tööriistad piduritorude otste vormimiseks ja painutamiseks: flaaritööriistad ja -komplektid (brake line flaring tool), nii ühe- kui kaheastmelise flaari ja mull
-- **Pilt:** Heledal valgel taustal piduritoru flaaritööriista komplekt koos vormimisraamide, adapterite ja torulõikuriga avatud tööriistakastis. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit kategooriast leiad piduritorude flaarimise, painutamise ja lõikamise tööriistad ning komplektid nii hobimehaanikule kui ka professionaalsele töökojale. Valikus on erinevat tüüpi flaaritööriistad, torupainutajad, torulõikurid ja remondikomplektid pidurisüsteemi torustiku paigalduseks ja parandamiseks. Valikul jälgi, et tööriist sobiks sinu toru materjali, suuruse ja soovitud flaaritüübiga.
+- tüübiprofiil/piir: Tööriistad piduritorude otste flaarimiseks ja painutamiseks pidurisüsteemi remondil: flaari-tööriistakomplektid single/double/bubble servade vormimiseks (brake 
+- **Pilt:** Heledal valgel taustal piduritoru flaaritööriista komplekt koos vormimismatriitside ja vasktoru jupiga. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Revisiooni- ja juurdepääsuluugid `pcat_es_9x3_10` → 1 uut L3
 
 ### «Kaevuluugid ja kanalisatsioonikaaned» (×6)
 - EN: Manhole Covers · handle `v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned` · L2 Uksed, aknad ja luugid (`v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid`)
-- **SEO (ET):** Siit leiad kaevuluugid ja kanalisatsioonikaaned hoovide, kõnniteede, terrasside ja aedade tarbeks. Valikus on nii nähtamatud süvistatavad luugid, mille sisse saab paigaldada ümbritseva katte, kui ka klassikalised raamiga kaaned septiku- ja kontrollkaevudele. Valikul tasub jälgida ava mõõtudele vastavat suurust, sobivat materjali ja paigalduskoha koormust.
-- tüübiprofiil/piir: Kaevuluugid ja kanalisatsioonikaaned maapinna või sillutise ava katmiseks ja juurdepääsuks: raamiga kaevuluugid (manhole cover with frame), süvistatavad peidetu
-- **Pilt:** Heledal valgel taustal kandiline metallist raamiga kaevuluuk, mille süvistatav kaas on avatud asendis. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad kaevuluugid ja kanalisatsioonikaaned koos raamidega – nii peidetud süvistatavad kui ka klassikalised lahendused hooldusavade katmiseks. Sobivad kõnniteedele, aedadesse, terrassidele ja hoovialadele, kus on vaja korrektset ligipääsu septikule või drenaažile. Valikul tasub jälgida sobivat suurust, materjali ja paigalduskoha iseärasusi.
+- tüübiprofiil/piir: Kaevuluugid ja kanalisatsioonikaaned maapinna, teede ja hoovide juurdepääsuavade katmiseks: raamiga kaevuluugid (manhole cover with frame), süvistatavad peidetu
+- **Pilt:** Heledal valgel taustal ruudukujuline metallist kaevuluuk koos raamiga, mille süvistatud kaane keskel on tõstmisavad. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Tennise pallimasinad ja -korvid `pcat_el_12x1_24` → 1 uut L3
 
 ### «Tennisepallikorvid ja -kärud» (×9)
 - EN: Tennis Ball Hoppers & Carts · handle `v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport-tennisepallikorvid-ja-karud` · L2 Pallimängud ja väljakusport (`v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport`)
-- **SEO (ET):** Tennisepallikorvid ja -kärud teevad pallide kogumise, hoiustamise ja väljakul liigutamise lihtsaks. Sobivad nii treeneritele, klubidele kui ka harrastajatele, kes soovivad treeningul aega kokku hoida. Valikul tasub jälgida sobivat suurust, kokkupandavust ja mugavat teisaldatavust.
-- tüübiprofiil/piir: Tennise- ja pickleball-pallide kogumis- ja hoiukorvid ning -kärud treeninguks: ratastega kokkupandavad pallikorvid (tennis ball hopper), pallikärud kiirkorjeks 
-- **Pilt:** Heledal valgel taustal kokkupandav metallraamiga tennisepallikorv ratastel, täidetud kollaste tennisepallidega. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Tennisepallikorvid ja -kärud teevad pallide kogumise ja hoiustamise treeningul kiireks ja mugavaks. Valikus on erinevas suuruses korve ja ratastega kärusid nii tennise- kui ka pickleball-pallidele – sobivad treeneritele, klubidele ja hobimängijatele. Vali sobiv suurus, kokkupandavus ja transporditavus vastavalt oma treeningvajadustele.
+- tüübiprofiil/piir: Pallide korjamise ja hoiustamise korvid ja kärud tennise- ja pickleball-treeninguks: kokkupandavad pallikorvid ratastega (tennis ball hopper), korjetoruga käru 
+- **Pilt:** Heledal valgel taustal kokkupandav ratastega tennisepallikorv, mis on täidetud kollaste tennisepallidega. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Keha-massöörid `pcat_15keha` → 2 uut L3
 
 ### «Silmamassöörid» (×5)
 - EN: Eye Massagers · handle `v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid` · L2 Isikuhooldusseadmed (`v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed`)
-- **SEO (ET):** Silmamassöörid aitavad leevendada silmade väsimust ja pingeid pärast pikka päeva ekraani taga. Siit leiad massaažimaskid ja -seadmed, mis pakuvad lõõgastust nii kodus kui ka reisil. Valikul tasub jälgida massaažirežiime, lisafunktsioone ja mugavat istuvust näole.
-- tüübiprofiil/piir: Silmapiirkonna massaažiseadmed silmade väsimuse ja pinge leevendamiseks: soojendusega massaažimaskid (eye massager), surve- ja vibratsioonirežiimidega silmahool
-- **Pilt:** Heledal valgel taustal must kokkupandav silmamassaažimask, mis katab silmade piirkonda. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Silmamassöörid aitavad leevendada silmade väsimust ja pingeid pärast pikka päeva ekraani taga. Siit leiad massaažimaskid ja -seadmed, mis pakuvad lõõgastust nii kodus, kontoris kui ka reisil. Valikul tasub jälgida sobivat kuju, kasutusmugavust ja soovitud massaažirežiime.
+- tüübiprofiil/piir: Silmapiirkonna massaažiseadmed silmade väsimuse ja pinge leevendamiseks: soojendusega silmamassaažimaskid (heated eye massager), vibratsiooni- ja õhksurve-režii
+- **Pilt:** Hele valgel taustal kokkupandav silmamassaaži mask, mida kasutatakse silmade lõõgastamiseks. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ### «Jalamassöörid» (×8)
 - EN: Foot Massagers · handle `v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid` · L2 Isikuhooldusseadmed (`v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed`)
-- **SEO (ET):** Jalamassöörid aitavad leevendada väsinud jalgade pinget ja toetavad igapäevast lõõgastumist kodus. Valikus on erinevat tüüpi seadmeid – elektrilised jalastimulaatorid ning õhkkompressiooniga sääre- ja jalamassöörid, mis sobivad nii aktiivse eluviisiga inimestele kui ka neile, kes veedavad palju aega püsti või istudes. Valikul tasub arvestada massaažitüübi, reguleerimisvõimaluste ja kasutusmugavusega.
-- tüübiprofiil/piir: Jalgade ja säärte massaažiseadmed vereringe ja valu leevendamiseks: EMS/TENS jala-stimulaatorid (foot circulation stimulator), shiatsu soojendusega jalamassööri
-- **Pilt:** Heledal valgel taustal modernne elektriline jalamassöör, mille massaažialusel on näha jalgade asetuskohad. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Jalamassöörid aitavad leevendada väsinud jalgade pinget ja toetavad igapäevast lõõgastumist kodus. Kategooriast leiad erinevat tüüpi seadmeid – elektrilisi jalastimulaatoreid ning sääri ja jalgu masseerivaid kompressioonmassööre. Valikul tasub jälgida massaažitüüpi, reguleerimisvõimalusi ja seadme sobivust sinu vajadustega.
+- tüübiprofiil/piir: Jalgade ja säärte massaažiseadmed vereringe, lõdvestuse ja valu leevendamiseks: EMS/TENS jalastimulaatorid (foot circulation stimulator), shiatsu soojendusega j
+- **Pilt:** Heledal valgel taustal moodne elektriline jalamassöör, millel on juhtpaneel ja mugavad jalatoed. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Golfikäru ja go-kart osad `pcat_ag2_3x4_13` → 2 uut L3
 
 ### «Golfiauto ja go-kart sidurid» (×8)
 - EN: Golf Cart & Go-Kart Clutches · handle `v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-ja-go-kart-sidurid` · L2 Autovaruosad (`v4-autovaruosad-ja-tarvikud-autovaruosad`)
-- **SEO (ET):** Siit leiad sidurid ja veoajami komponendid golfiautodele, go-kartidele ja teistele väikemasinatele. Sobivad nii remondiks kui ka kulunud osade väljavahetamiseks, et masin püsiks töökindel ja sõit sujuv. Vali oma mootori ja mudeliga ühilduv sidur ning jälgi sobivat kinnitusviisi ja konstruktsiooni.
-- tüübiprofiil/piir: Golfiautode, go-kartide ja väikemootoriga sõidukite variaator-sidurid jõuülekandeks: veo- ehk esisidurid (drive clutch), veetavad ehk tagasidurid (driven clutch
-- **Pilt:** Heledal valgel taustal metallist veosidur koos rihmarattaga, tüüpiline golfiauto või go-kardi varuosa. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad vedavad ja veetavad sidurid golfiautodele, go-kartidele ja teistele väikemasinatele. Sobivad nii remondiks kui ka kulunud siduri väljavahetamiseks, et jõuülekanne töötaks taas sujuvalt. Enne ostu veendu, et sidur sobib sinu mootori ja masina mudeliga.
+- tüübiprofiil/piir: Golfiautode, go-kartide ja väikemootorite siduridetailid jõuülekandeks: veosidurid (drive clutch), ajamisidurid (driven clutch), sekundaarsidurid koos rihma ja 
+- **Pilt:** Metallist veosidur golfiautole või go-kartile heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ### «Golfiauto kiirusekontrollerid» (×5)
-- EN: Golf Cart Speed Controllers · handle `v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid` · L2 Autovaruosad (`v4-autovaruosad-ja-tarvikud-autovaruosad`)
-- **SEO (ET):** Siit leiad kiirusekontrollerid golfiautode elektrimootorite juhtimiseks ja vananenud originaalosade asendamiseks. Sobivad erinevatele tuntud golfiauto markidele ja mudelitele, aidates taastada sõiduki sujuva kiirendamise ja töökindluse. Enne ostu veendu, et kontroller sobib just sinu golfiauto mudeli ja mootoritüübiga.
-- tüübiprofiil/piir: Golfiautode elektroonilised kiiruse- ja mootorikontrollerid alalisvoolumootori juhtimiseks: DC-mootori kiirusekontrollerid (DC motor speed controller), asendusk
-- **Pilt:** Heledal valgel taustal golfiauto kiirusekontroller — kompaktne metallkorpusega elektroonikamoodul ühendusklemmidega. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Golf Cart Speed Controllers · handle `v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid-2` (disambig) · L2 Autovaruosad (`v4-autovaruosad-ja-tarvikud-autovaruosad`)
+- **SEO (ET):** Siit leiad kiirusekontrollerid golfiautode elektrimootorite juhtimiseks – sobivad asendusvaruosad, kui vana kontroller on rikkis või vajab väljavahetamist. Valikus on mudelid erinevatele tuntud golfiauto markidele ja aastakäikudele. Enne ostu veendu, et kontroller sobib sinu sõiduki mudeli ja elektrisüsteemiga.
+- tüübiprofiil/piir: Golfiautode elektroonilised kiiruse- ja mootorikontrollerid DC-ajami juhtimiseks: alalisvoolu mootorikontrollerid (DC motor controller), kiirusekontrollerid gol
+- **Pilt:** Heledal valgel taustal metallkorpusega golfiauto kiirusekontroller koos ühendusklemmidega. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Vintsi trossid ja taasteplokid `pcat_ag2_3x1_13` → 1 uut L3
 
 ### «Vintsi taasteplokid (snatch-plokid)» (×6)
 - EN: Winch Snatch Blocks · handle `v4-autovaruosad-ja-tarvikud-pukseerimisseadmed-vintsi-taasteplokid-snatch-plokid` · L2 Pukseerimisseadmed (`v4-autovaruosad-ja-tarvikud-pukseerimisseadmed`)
-- **SEO (ET):** Vintsi taasteplokid ehk snatch-plokid aitavad suunata vintsitrossi ja suurendada tõmbejõudu maastikul või pukseerimistöödel. Sobivad veoautode, traktorite, ATV-de ja UTV-de taastetöödeks nii hobikasutajale kui professionaalile. Valikul jälgi oma vintsi, trossi tüübi ja sõiduki suurusega sobivust.
-- tüübiprofiil/piir: Vintsi taasteplokid vintsi tõmbejõu ümbersuunamiseks ja jõu kahekordistamiseks maastikusõidukite väljatõmbamisel: plokirattaga taasteplokid (snatch block pulley
-- **Pilt:** Heledal valgel taustal vastupidav metallist snatch-plokk avatava külje ja pöörleva rullikuga, mõeldud vintsitrossi suunamiseks. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Vintsi taasteplokid ehk snatch-plokid aitavad suunata trossi liikumist ja suurendada vintsi tõmbejõudu keerulistes päästeolukordades. Sobivad maastikusõidukite, veoautode, traktorite ja puksiirautode omanikele, kes vajavad töökindlat abivahendit pukseerimisel ja kinnijäänud sõiduki vabastamisel. Valikul tasub jälgida sobivust kasutatava trossi tüübi ja sõiduki kaaluga.
+- tüübiprofiil/piir: Vintsi taasteplokid trossi suuna muutmiseks ja tõmbejõu kahekordistamiseks maastikupääste ja pukseerimise korral: plokiratta-süsteemid (snatch block), pöördkonk
+- **Pilt:** Heledal valgel taustal massiivne terasest snatch-plokk pöörleva rihmarattaga, mille ümber on paigaldatud vintsitross. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Fotostuudio valgustid `pcat_el_11x6_5` → 1 uut L3
 
 ### «Foto valguskastid (lightboxid)» (×7)
 - EN: Photo Light Boxes · handle `v4-elektroonika-foto-video-foto-valguskastid-lightboxid` · L2 Foto ja video (`v4-elektroonika-foto-video`)
-- **SEO (ET):** Foto valguskastid aitavad teha ühtlase ja professionaalse valgustusega tootefotosid kodus või stuudios. Sobivad e-poe pidajatele, sisuloojatele ja hobifotograafidele, kes soovivad pildistada esemeid puhtal taustal. Valikus on erineva suuruse ja valgustusvõimalustega mudelid – vali kast pildistatavate esemete mõõtude ja soovitud taustavärvide järgi.
-- tüübiprofiil/piir: Valgustatud tootefoto-telgid ja -kastid esemete pildistamiseks hajutatud valguses: LED-valgusega fotostuudio valguskastid (photo studio light box), reguleeritav
-- **Pilt:** Avatud foto valguskast sisse lülitatud LED-valgustuse ja valge taustaga, mille sees on pildistamiseks asetatud väike ese. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Foto valguskastid ehk lightboxid aitavad teha professionaalse välimusega tootefotosid ühtlase valguse ja puhta taustaga. Sobivad suurepäraselt e-poe pidajatele, sisuloojatele ja hobifotograafidele, kes soovivad pildistada kodus või stuudios. Valikus on erineva suurusega mudelid — vali kast vastavalt pildistatavate esemete mõõtudele ja soovitud taustavärvidele.
+- tüübiprofiil/piir: Tootefotograafia valguskastid (lightbox) väikeesemete ühtlaseks valgustamiseks ja pildistamiseks: sisseehitatud LED-valgustusega kokkupandavad fotoboksid (photo
+- **Pilt:** Avatud valgustatud fotokast valge taustaga, mille sees on pildistamiseks asetatud väike ese. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Barjääri- ja praktikavõrgud `pcat_el_12x1_38` → 1 uut L3
 
 ### «Jalgpalli tagasipõrkelauad (rebounder)» (×7)
 - EN: Soccer Rebounders · handle `v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport-jalgpalli-tagasiporkelauad-rebounder` · L2 Pallimängud ja väljakusport (`v4-sport-ja-vaba-aeg-pallimangud-ja-valjakusport`)
-- **SEO (ET):** Jalgpalli tagasipõrkelauad on suurepärased treeningvahendid söötude, vastuvõtu ja löögitäpsuse harjutamiseks – ka siis, kui treeningpartnerit pole käepärast. Siit leiad erinevas suuruses ja kujunduses põrkelaudu nii lastele kui ka täiskasvanutele, mis sobivad kasutamiseks aias, hoovis või treeningväljakul. Valikul tasub jälgida sobivat suurust, põrkenurga reguleeritavust ning hoiustamise ja kaasaskandmise mugavust.
-- tüübiprofiil/piir: Jalgpalli tagasipõrkeseinad palli söötmise ja löögi harjutamiseks: kokkupandavad põrkelauad (soccer rebounder board), reguleeritava nurgaga tagasilöögiseinad (k
-- **Pilt:** Heledal valgel taustal seisab kaldu asetatud kokkupandav jalgpalli tagasipõrkelaud, mille ees on jalgpall. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Jalgpalli tagasipõrkelauad aitavad lihvida söötmist, vastuvõttu ja löögitäpsust ka üksi treenides. Siit leiad kaasaskantavaid ja kokkupandavaid treeninglaudu nii lastele kui ka täiskasvanutele – koduhoovi, trenniplatsile või klubitreeninguks. Valikul tasub jälgida sobivat suurust, materjali vastupidavust ja põrkenurga reguleerimise võimalusi.
+- tüübiprofiil/piir: Jalgpalli tagasipõrkeseinad palli söötmise ja löögi harjutamiseks: kokkupandavad põrkelauad (soccer rebounder board), reguleeritava nurgaga kickback-seinad (kic
+- **Pilt:** Heledal valgel taustal seisab kaldu asetatud jalgpalli tagasipõrkelaud, mille ees on jalgpall. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Velotrenažöörid `pcat_el_12x3_17` → 1 uut L3
 
 ### «Jalgratta trenažööri-alused» (×7)
 - EN: Bike Trainer Stands · handle `v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused` · L2 Fitness ja treeningseadmed (`v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed`)
-- **SEO (ET):** Jalgratta trenažööri-alused muudavad sinu tavalise ratta mugavaks sisetreeningu vahendiks – treeni kodus sõltumata ilmast ja aastaajast. Sobivad nii harrastajatele kui ka aktiivsetele ratturitele, kes soovivad vormi hoida aastaringselt. Valikul tasub jälgida sobivust oma ratta rattasuurusega, takistuse reguleerimise võimalusi ja seadme kokkupandavust.
-- tüübiprofiil/piir: Siseruumi trenažööri-alused tavalise jalgratta muutmiseks statsionaarseks treeningmasinaks: magnetilised trenažöörid (magnetic bike trainer), vedeliktrenažöörid
-- **Pilt:** Heledal valgel taustal kokkupandav jalgratta trenažööri-alus, mille külge on kinnitatud jalgratta tagaratas. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Jalgratta trenažööri-alused muudavad sinu tavalise ratta mugavaks sisetreeningu vahendiks. Sobivad nii maantee- kui ka mägirataste omanikele, kes soovivad treenida aastaringselt kodus sõltumata ilmast. Valikul tasub jälgida ratta sobivust alusega, takistuse reguleerimise võimalusi ja seadme kokkupandavust.
+- tüübiprofiil/piir: Alused tavalise jalgratta muutmiseks statsionaarseks siseruumi-trenažööriks: magnettakistusega trenažööri-alused (magnetic bike trainer stand), vedelik-/fluid-t
+- **Pilt:** Kokkupandav jalgratta trenažööri-alus koos kinnitatud jalgrattaga heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Lasertorud ja toiteplokid `pcat_f4_13x1_2` → 1 uut L3
 
 ### «CO2 laseri toiteplokid» (×7)
-- EN: Laser Tube Power Supplies · handle `v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-co2-laseri-toiteplokid` · L2 Laser, graveerimine ja CNC (`v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc`)
-- **SEO (ET):** Siit leiad toiteplokid laseritorudega graveerimis- ja lõikemasinatele. Need tagavad laseritorule stabiilse toite ning on varustatud kaitsefunktsioonide ja tõhusa jahutusega. Sobivad nii remondiks kui ka masina uuendamiseks — vali oma laseritoru võimsusklassile ja masinale sobiv mudel.
-- tüübiprofiil/piir: CO2-laseri toiteplokid laseri toru pingega varustamiseks graveerijates ja lõikurites: kõrgepinge-toiteplokid (laser power supply), toitekastid (laser power box)
-- **Pilt:** Heledal valgel taustal metallkorpusega laseritoru toiteplokk, millel on nähtavad jahutusavad ja ühendusklemmid. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: CO2 Laser Power Supplies · handle `v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-co2-laseri-toiteplokid` · L2 Laser, graveerimine ja CNC (`v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc`)
+- **SEO (ET):** Toiteplokid süsihappegaasilaseriga graveerimis- ja lõikemasinatele. Sobivad laseritoru töökorras hoidmiseks nii hobikasutajale kui ka töökojale, pakkudes stabiilset voolu ja kaitset tavapäraste rikete eest. Valikul jälgi, et toiteplokk sobiks sinu laseritoru võimsuse ja masina margiga.
+- tüübiprofiil/piir: CO2-laseri toiteplokid lasertoru kõrgepinge-toite tagamiseks graveerijatel ja lõikuritel: CO2 laseri toiteplokk (CO2 laser power supply), laseri toitekast (lase
+- **Pilt:** Metallkorpusega laseri toiteplokk ventilatsiooniavade ja ühendusklemmidega heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Toidukuivatid ja külmkuivatid `pcat_ks_4x1_4` → 1 uut L3
 
 ### «Vaakum-külmkuivatid» (×7)
 - EN: Vacuum Freeze Dryers · handle `v4-kodumasinad-ja-kodutehnika-koogitehnika-vaakum-kulmkuivatid` · L2 Köögitehnika (`v4-kodumasinad-ja-kodutehnika-koogitehnika`)
-- **SEO (ET):** Vaakum-külmkuivatid võimaldavad kodus ja väiketootmises säilitada puuvilju, köögivilju, marju ja liha, hoides alles maitse, värvi ja toitained. Kategooriast leiad nii kompaktsed tööpinnale sobivad mudelid kui ka suurema mahuga ratastel seadmed. Valikul tasub jälgida sobivat partii suurust, aluste arvu ja juhtimisvõimalusi.
-- tüübiprofiil/piir: Vaakum-külmkuivatid toidu vee eemaldamiseks külmutamise ja vaakumi abil (sublimatsioon) säilitamiseks: alustega lauapealsed või põrandal seisvad külmkuivatussea
-- **Pilt:** Heledal valgel taustal moodne vaakum-külmkuvati koos väljatõmmatud alustega, millel värvilised külmkuivatatud puuviljad. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Vaakum-külmkuivatid võimaldavad kodus ja väiketootmises toitu pikaajaliselt säilitada, hoides alles maitse, kuju ja toiteväärtuse. Sobivad puuviljade, köögiviljade, liha ja valmistoitude kuivatamiseks nii hobikokale kui matka- ja varutoidu valmistajale. Valikul tasub lähtuda sellest, kui palju toitu korraga soovid töödelda ja kuhu seade paigutada plaanid.
+- tüübiprofiil/piir: Vaakum-külmkuivatid toidu säilitamiseks külmutamise ja vaakumi abil niiskuse eemaldamisega (sublimatsioon): sahtlitega külmkuivati seadmed puuviljadele, köögivi
+- **Pilt:** Heledal valgel taustal seisev moodne vaakum-külmkuivati, mille avatud uksest paistavad restid kuivatatud puuviljadega. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Lauamängud ja malekomplektid `pcat_el_12x1_31` → 1 uut L3
 
 ### «Mahjongilauad» (×5)
 - EN: Mahjong Tables · handle `v4-sport-ja-vaba-aeg-mangulauad-ja-sisemangud-mahjongilauad` · L2 Mängulauad ja sisemängud (`v4-sport-ja-vaba-aeg-mangulauad-ja-sisemangud`)
-- **SEO (ET):** Mahjongilauad on spetsiaalselt lauamängude jaoks loodud mängulauad, mis sobivad nii mahjongi, doomino kui ka kaardimängude mängimiseks pere ja sõpradega. Paljud mudelid on kokkupandavad ja kergesti transporditavad, mistõttu sobivad need nii koju, suvilasse kui ka üritustele. Valikul tasub jälgida laua suurust, lauaplaadi materjali ja lisamugavusi nagu topsihoidjad või kandekäepide.
-- tüübiprofiil/piir: Mahjongi ja kaardimängude mängulauad 4 mängijale: kokkuklapitavad ja kantavad ruudukujulised lauad kulumiskindla rohelise mänguplatiga (mahjong table, folding c
-- **Pilt:** Heledal valgel taustal kokkupandav roheline mahjongilaud, millel on mahjongikivid ja topsihoidjad. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Kokkupandavad mängulauad mahjongi, doomino, pokkeri ja teiste seltskonnamängude mängimiseks. Sobivad nii koju, suvilasse kui ka väliüritustele – kerge kaasa võtta ja hoiustada. Valiku tegemisel jälgi laua suurust, lauaplaadi materjali ja lisamugavusi, näiteks topsihoidjaid või kaasasolevat mängukomplekti.
+- tüübiprofiil/piir: Mahjongi mängimiseks mõeldud kokkupandavad mängulauad: 4 mängija ruudukujulised kaardilauad kulumiskindla rohelise mänguvpinnaga (mahjong table), kokkuvolditava
+- **Pilt:** Heledal valgel taustal kokkupandav ruudukujuline mängulaud rohelise lauaplaadiga, millel on mahjongikivid. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Keevitusmaskid ja filtrid `pcat_t3f_7_7` → 1 uut L3
 
 ### «Keevitusläätsed ja kaitseklaasid» (×5)
-- EN: Welding Lenses & Protective Glasses · handle `v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-keevituslaatsed-ja-kaitseklaasid` · L2 Keevitus ja jootmine (`v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine`)
-- **SEO (ET):** Siit leiad keevitusläätsed ja kaitseklaasid keevitusmaskide jaoks – nii isetumenevad läätsed kui ka vahetatavad kaitsekatted. Sobivad nii hobikeevitajale kui ka professionaalile, kes soovib silmi kaitsta ja hoida vaatevälja selgena. Valikul jälgi sobivust oma maski mudeliga ning kasutatavale keevitusviisile vastavat tumedusastet.
-- tüübiprofiil/piir: Keevitusmaski läätsed ja kaitseklaasid silmade kaitseks ja filtreerimiseks: automaatselt tumenevad keevitusläätsed (auto darkening welding lens), fikseeritud võ
-- **Pilt:** Isetumenev keevituslääts tumeda klaasiga heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- EN: Welding Lenses & Protective Covers · handle `v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-keevituslaatsed-ja-kaitseklaasid` · L2 Keevitus ja jootmine (`v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine`)
+- **SEO (ET):** Siit leiad keevitusläätsed ja kaitseklaasid, mis sobivad keevitusmaskide varuosadeks ning silmade kaitsmiseks keevitustööde ajal. Valikus on nii isetumenevad läätsed kui ka vahetatavad väliskaitseklaasid erinevat tüüpi keevitustöödeks. Vali lääts, mille mõõt ja tumedus sobivad sinu maski ja töömeetodiga.
+- tüübiprofiil/piir: Keevitusmaski vahetatavad läätsed ja kaitseklaasid silmade kaitseks keevitamisel: automaatselt tumenevad keevitusläätsed (auto darkening welding lens), fikseeri
+- **Pilt:** Heledal valgel taustal ristkülikukujuline isetumenev keevituslääts tumeda filterklaasi ja anduritega. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Inkontinentsitooted `pcat_f4_16x2_4` → 1 uut L3
 
 ### «Imavad voodialused» (×6)
 - EN: Absorbent Underpads · handle `v4-meditsiin-ja-liikumisabi-meditsiinitarvikud-imavad-voodialused` · L2 Meditsiinitarvikud (`v4-meditsiin-ja-liikumisabi-meditsiinitarvikud`)
-- **SEO (ET):** Siit leiad ühekordsed ja pestavad imavad voodialused, mis kaitsevad voodit, diivanit ja madratsit niiskuse eest. Sobivad nii eakate ja laste hooldamisel kui ka lemmikloomadele. Vali enda vajadusele vastav suurus, tüüp ja pakendi kogus.
-- tüübiprofiil/piir: Imavad voodi- ja pinnakaitsealused vedelike/inkontinentsi vastu: ühekordsed imavad alused (disposable underpads, chux pads), pestavad korduvkasutatavad alused (
-- **Pilt:** Heledal valgel taustal volditud valge imav voodialus, mille kõrval on näha pakendist väljavõetud alused virnas. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad imavad voodialused voodi, diivani ja madratsi kaitsmiseks nii ühekordseks kasutamiseks kui ka pestavad variandid. Need sobivad eakate ja laste hooldamiseks, inkontinentsi korral ning ka lemmikloomadele. Valikul tasub jälgida sobivat suurust, pakendi kogust ja seda, kas eelistad ühekordset või korduvkasutatavat lahendust.
+- tüübiprofiil/piir: Imavad voodi- ja pinnaalused vedeliku ja inkontinentsi vastu: ühekordsed imavad aluslinad (disposable underpad), pestavad korduvkasutatavad alused (washable und
+- **Pilt:** Heledal valgel taustal kokku volditud pehme imav voodialus, mille kõrval on näha selle siledat pealispinda. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Kiikhobud `pcat_24hobu` → 1 uut L3
 
 ### «Ratastel ratsutusmänguasjad» (×5)
 - EN: Ride-On Animal Toys · handle `v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad` · L2 Õuemänguasjad ja mänguväljak (`v4-lastekaubad-ouemanguasjad`)
-- **SEO (ET):** Ratastel ratsutusmänguasjad pakuvad lastele rõõmsat liikumist nii toas kui õues – siit leiad ponisid, ükssarvikuid, dinosaurusi ja teisi sõbralikke tegelasi, kellel laps saab ise hoogu anda. Need mänguasjad arendavad tasakaalu ja koordinatsiooni ning sobivad suurepäraselt aktiivseks mänguks. Valikul jälgi lapse vanusele ja kasvule sobivat suurust ning istme mugavust.
-- tüübiprofiil/piir: Ratastel pealeistutavad loommänguasjad lastele sõitmiseks ja liikumiseks: ratsutushobused (ride on horse), ükssarved (riding unicorn), ponid (riding pony), dino
-- **Pilt:** Heledal valgel taustal värviline ratastel ratsutatav poni-mänguasi pehme istme ja käepidemetega. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad ratastel ratsutusmänguasjad, millega laps saab hobuse, poni, ükssarviku või dinosauruse seljas mööda tuba ja õue kihutada. Need mänguasjad arendavad liikumisrõõmu, tasakaalu ja fantaasiat ning sobivad nii väikelastele kui ka vanematele lastele. Valikul tasub jälgida lapse vanusele sobivat suurust, istme mugavust ja käepidemete olemasolu.
+- tüübiprofiil/piir: Ratastel pealeistutavad loommänguasjad lastele sõitmiseks ja liikumiseks: ratastega ratsuhobused (ride on horse), ükssarved (ride on unicorn), ponid (riding pon
+- **Pilt:** Heledal valgel taustal värviline ratastel ratsutamishobune pehme istme ja käepidemetega. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Infrapuna-soojendus + Infrapunasaunad (ühendatud) `merge:pcat_e2_infrapunasaunatekid` → 1 uut L3
 
 ### «Infrapuna saunatekid» (×10)
 - EN: Infrared Sauna Blankets · handle `v4-saun-infrapuna-saunatekid` · L2 Saun (`v4-saun`)
-- **SEO (ET):** Infrapuna saunatekid toovad sauna mõnusa soojuse otse koju – lamades ja lõõgastudes. Siit leiad kaasaskantavad saunatekid koduseks lõõgastumiseks, taastumiseks ja heaolurutiini täiendamiseks. Valikul tasub jälgida sobivat suurust, materjali ning mugavaid lisavõimalusi nagu reguleeritav soojus ja taimer.
-- tüübiprofiil/piir: Kaasaskantavad infrapuna-saunatekid keha ümbritsevaks kuumutamiseks ja detoksiks kodus: kauginfrapuna-kütteteki/-kotiga mähised (infrared sauna blanket, sauna b
-- **Pilt:** Heledal valgel taustal avatud infrapuna saunatekk, millel on nähtav sile pind, tõmblukk ja juhtpult. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Infrapuna saunatekid toovad sauna lõõgastuse koju – mugavad kehamähised, mis soojendavad keha ühtlaselt ja aitavad lõdvestuda pärast pikka päeva. Sobivad suurepäraselt koduseks taastumiseks, heaoluhetkedeks ja treeningujärgseks lõõgastuseks. Valikul tasub jälgida teki suurust, materjali ja juhtimisvõimalusi, et leida just endale sobiv lahendus.
+- tüübiprofiil/piir: Kaasaskantavad infrapuna-saunatekid keha ümbritsemiseks ja higistamiseks kodus: far-infrared kütteteki/-kotiga tekid (infrared sauna blanket), süsinikkiud-kütte
+- **Pilt:** Kokku keeratav must infrapuna saunatekk juhtpuldiga heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
 ## Ronimismänguasjad + Mängumajad (ühendatud) `merge:pcat_e2_lastemangutelgidjatunnel` → 1 uut L3
 
 ### «Laste mängutelgid ja tunnelid» (×17)
 - EN: Kids Play Tents & Tunnels · handle `v4-lastekaubad-ouemanguasjad-laste-mangutelgid-ja-tunnelid` · L2 Õuemänguasjad ja mänguväljak (`v4-lastekaubad-ouemanguasjad`)
-- **SEO (ET):** Siit leiad värvikirevad mängutelgid, roomamistunnelid ja nende kombinatsioonid, mis muudavad nii toa kui ka õue põnevaks seiklusmaaks. Sobivad beebidele, väikelastele ja suurematele mudilastele mängimiseks, peitusepaikadeks ja aktiivseks liikumiseks. Valikul tasub jälgida teemat, värvilahendust ning kui lihtsalt telk kokku käib ja kaasa võtta annab.
-- tüübiprofiil/piir: Laste mängutelgid ja roomamistunnelid sise- ja välismänguks: pop-up mängutelgid (pop up play tent), 3-in-1/5-in-1 telk-tunnel komplektid (play tent with tunnel)
-- **Pilt:** Värviline laste pop-up mängutelk koos roomamistunneliga heledal valgel taustal. · täielikkus: ✅ 11/11 · SEO-värav ✓
+- **SEO (ET):** Siit leiad lastele mõeldud mängutelgid, roomamistunnelid ja pop-up mängumajad, mis sobivad kasutamiseks nii toas kui ka õues. Need arendavad lapse liikumisoskust, kujutlusvõimet ja pakuvad tunde mängurõõmu nii väikelastele kui ka suurematele. Valikul tasub jälgida sobivat teemat, värvilahendust ja seda, kui lihtsalt telk kokku pannakse ja hoiustatakse.
+- tüübiprofiil/piir: Laste mängutelgid ja roomamistunnelid sise- ja välismänguks: pop-up mängutelgid (pop up play tent), teepee/tipi-telgid (teepee tent), mängumajad raamiga ja alus
+- **Pilt:** Heledal valgel taustal värviline laste pop-up mängutelk, mille külge kinnitub roomamistunnel. · täielikkus: ✅ 11/11 · SEO-värav ✓
 
