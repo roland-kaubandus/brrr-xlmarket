@@ -414,6 +414,23 @@ eq("C: neg üksik °F säilitab märgi", "operate down to -40°F", "operate down
 eq("C: neg vahemik ühik-mõlemal → fail-closed (ei garbi)", "operate from -40°F to 221°F", "operate from -40°F to 221°F");
 eq("C: neg vahemik ühik-lõpus teiseneb aatomina", "range -22 to 122°F cold", "range -30 to 50 °C (-22 to 122°F) cold");
 
+console.log("\n=== VARIANT 3: PRE-EMISSIOON TAGASIARVUTUS-VÄRAV (Tarmo 2026-12-15, re-audit 4 FAIL) ===");
+// #4 HOT-BOX — °F-vahemik kriipsuga ("80°F-177°F"): kriips neelati 177 MÄRGIKS → "-116 °C (-177°F)" garble,
+//   mida metricOffenders ei püüdnud (metric↔paren ise-sidus). Parandus: kriips SAMA-perekonna ühiku järel
+//   = vahemiku-eraldaja, mitte märk → fail-closed, jäta allikatruuks (nagu "to"-vahemik juba teeb).
+eq("#4 hot-box °F-vahemik kriipsuga → fail-closed (ei garbi)", "adjustable range 80°F-177°F max", "adjustable range 80°F-177°F max");
+eq("#4 hot-box °F-vahemik 'to' (juba OK, ei regresseeru)", "adjustable range 80°F to 177°F max", "adjustable range 80°F to 177°F max");
+eq("#4 hot-box ℉-ligatuur kriipsuga → fail-closed", "range 80℉-177℉ max", "range 80°F-177°F max");
+// TÕELINE negatiivne (märk, MITTE vahemik) teiseneb endiselt õigesti — ühikut EES ei ole
+eq("#4 kontroll: tõeline neg üksik (ühikut ees pole) teiseneb", "cools to -177°F deep", "cools to -116 °C (-177°F) deep");
+// #1 VISE — sub-mm ümarduskollaps ("0.002\"" → 0.0508 mm → ümardus 0.1 mm = +97% viga). metricRoundTrips
+//   võrdleb emiteeritut täpsega → suhteline viga üle läve → ära emiteeri, jäta imperiaalseks.
+eq("#1 vise sub-mm 0.002\" → fail-closed (ei 0.1 mm)", 'accurate to 0.002" tolerance', 'accurate to 0.002" tolerance');
+eq("#1 kontroll: 0.035\" säilib (round-tripib, ei vale-dropi)", '0.035" wire', '0.9 mm (0.035") wire');
+// #2 CONES — 28in → 71.1 cm on ARITMEETILISELT ÕIGE (allika sise-vastuolu 730 mm kehaga = SIGNAAL, mitte
+//   meie viga). Värav EI tohi seda droppida (round-tripib täpselt).
+eq("#2 cones 28in → 71.1 cm (õige, EI droppi)", "28in safety cones", "71.1 cm (28in) safety cones");
+
 // MUSTER D — duaalühiku-prügi ℃+°F (prod_01KNXXDDGNBVY9SA0HJADW4Q9F, suhkruvatimasin).
 //   Vana-tee stale clean DB-s: "118 °C (244.9°F)/118.3℃" (℃ U+2103 + topelt-teisendus). SSoT on JUBA
 //   parandatud (℃→°C normaliseerimine + kõrval-meetrilise skip) — guardid tõestavad puhast väljundit.
