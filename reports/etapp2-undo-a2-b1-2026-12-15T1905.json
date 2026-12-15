@@ -1,0 +1,1280 @@
+{
+  "batch_id": "a2-b1-2026-12-15T1905",
+  "created_at": "2026-12-15T19:05:12.449Z",
+  "actor": "claude-code-test",
+  "label": "A2-split p1/1",
+  "new_l3": [
+    {
+      "id": "pcat_e2_buttonbadgesuppliesandbl",
+      "handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-noobi-ja-margitarvikud-ning-toorikud",
+      "name": "Nööbi- ja märgitarvikud ning toorikud",
+      "parent_id": "pcat_v4_l13_tex"
+    },
+    {
+      "id": "pcat_e2_foamclimbingblocks",
+      "handle": "v4-lastekaubad-ouemanguasjad-vahtmaterjalist-ronimisklotsid",
+      "name": "Vahtmaterjalist ronimisklotsid",
+      "parent_id": "pcat_24oue"
+    },
+    {
+      "id": "pcat_e2_forkliftsafetycagesworkp",
+      "handle": "v4-tooriistad-ja-tarvikud-tosteseadmed-ja-talid-kahveltostuki-turvakorvid-ja-tooplatvormid",
+      "name": "Kahveltõstuki turvakorvid ja tööplatvormid",
+      "parent_id": "pcat_t3l2_10"
+    },
+    {
+      "id": "pcat_e2_kidsgymnastickipbars",
+      "handle": "v4-lastekaubad-lastesport-laste-voimlemiskangid-kip-kangid",
+      "name": "Laste võimlemiskangid (kip-kangid)",
+      "parent_id": "pcat_24sprt"
+    },
+    {
+      "id": "pcat_e2_pickuptonneaucovers",
+      "handle": "v4-autovaruosad-ja-tarvikud-veoauto-tarvikud-pikapi-kastikatted-tonneau",
+      "name": "Pikapi kastikatted (tonneau)",
+      "parent_id": "pcat_v4_l3_2"
+    },
+    {
+      "id": "pcat_e2_rollingmillreplacementro",
+      "handle": "v4-hobi-ehtekunst-ehte-rullpressi-varuvaltsid",
+      "name": "Ehte-rullpressi varuvaltsid",
+      "parent_id": "pcat_25ehte"
+    },
+    {
+      "id": "pcat_e2_brakelineflaringbendingt",
+      "handle": "v4-garaaziseadmed-pidurisysteem-piduritoru-flaari-ja-painutustooriistad",
+      "name": "Piduritoru flaari- ja painutustööriistad",
+      "parent_id": "pcat_md3"
+    },
+    {
+      "id": "pcat_e2_manholecovers",
+      "handle": "v4-ehitus-remont-ja-varvid-uksed-aknad-ja-luugid-kaevuluugid-ja-kanalisatsioonikaaned",
+      "name": "Kaevuluugid ja kanalisatsioonikaaned",
+      "parent_id": "pcat_v4_l9_3"
+    },
+    {
+      "id": "pcat_e2_eyemassagers",
+      "handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-silmamassoorid",
+      "name": "Silmamassöörid",
+      "parent_id": "pcat_v4_l15_1"
+    },
+    {
+      "id": "pcat_e2_footmassagers",
+      "handle": "v4-tervis-hooldus-ja-ilu-isikuhooldusseadmed-jalamassoorid",
+      "name": "Jalamassöörid",
+      "parent_id": "pcat_v4_l15_1"
+    },
+    {
+      "id": "pcat_e2_photolightboxes",
+      "handle": "v4-elektroonika-foto-video-foto-valguskastid-lightboxid",
+      "name": "Foto valguskastid (lightboxid)",
+      "parent_id": "pcat_23foto"
+    },
+    {
+      "id": "pcat_e2_biketrainerstands",
+      "handle": "v4-sport-ja-vaba-aeg-fitness-ja-treeningseadmed-jalgratta-trenazoori-alused",
+      "name": "Jalgratta trenažööri-alused",
+      "parent_id": "pcat_v4_l12_3"
+    },
+    {
+      "id": "pcat_e2_rideonanimaltoys",
+      "handle": "v4-lastekaubad-ouemanguasjad-ratastel-ratsutusmanguasjad",
+      "name": "Ratastel ratsutusmänguasjad",
+      "parent_id": "pcat_24oue"
+    }
+  ],
+  "attach": [
+    {
+      "product_id": "prod_01KNXX7Y2ATQJ1D1DA8Q9XSTEG",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KNXX7Y1G750BY6XR88A2QDF4",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KNXX7Y2D2BVP7MYP389N83SX",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KNXX7Y2C36PJSTE1RR3RPW1J",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01M62PDH2ZCW9JNKDZMMNG7Q8H",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01M62PDH2ZJGDV36KSKBN5DWHE",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01M62PDH2ZVX0V0MXSTPM4TADQ",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01M62PDH303V2KY7SNGJTF03Y4",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZWA76FET80KP9WY1PNG5E9C",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ7Q1DXY81M74T7P4DS79YGF",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ7Q1DZQER2YAZ6AYS22KEKM",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZSQTH90EY85QHR8P336BC2S",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ54MRXQMYXWXHVMB1HXT46R",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ54MRZD9811WSZWD11NWTXQ",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ7Q1E373B0ZBYZ0H8PA8P1W",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KZ7Q1E1GVVWSR2C2JKR9C6QW",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KYK3VS6WB51QVR40WR5Z2MF2",
+      "cat_id": "pcat_e2_buttonbadgesuppliesandbl"
+    },
+    {
+      "product_id": "prod_01KNXXMQB195KM8203WD9K1YEH",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXMQC83ZA08DF30EK533M6",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXMNM9PTRFD4AKD5PX0BYF",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXMPFGWKPTST2GQQ6DMVVZ",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXMMPRECAEA30GA3CYB8G3",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXBJTSG8X3YM1PQ1C883HJ",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXXBKRRGW0C8XZ1MMHBDQ19",
+      "cat_id": "pcat_e2_foamclimbingblocks"
+    },
+    {
+      "product_id": "prod_01KNXX7YZYPE3JPTS3W30YYVFZ",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KY5F2JJRQBZT64FWTM44FRNT",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KZA9E691PWZB6X85P0RBJRRR",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KY5F2QEDSDQP4DV30NNAFG7N",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KNXX94ZBPX3RJTEAXTT2Y9WY",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KYK3VQXPR2SVZX6GB9G62PVM",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KY5F2FTVCMHSQYS0K3NJFFNT",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KY5F20GSVVRE5Y371814QTS9",
+      "cat_id": "pcat_e2_forkliftsafetycagesworkp"
+    },
+    {
+      "product_id": "prod_01KY5F1M52JF74FEQH562GQSVF",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KY5F1KK42A40ENSR7P35HV8X",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KY5F1K089Y5CNCVA88JPFXHE",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KY5F1MHH97YKE35GGYRBYED8",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KY5F1NQCAKRRNY0YJP6SS22W",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KY5F1MYDV6GN3R46704BTE4G",
+      "cat_id": "pcat_e2_kidsgymnastickipbars"
+    },
+    {
+      "product_id": "prod_01KNXXEQS44BF7FPENPC3K2HYY",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXDXR6THY88DAY9KED8RKM",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXE0DCVWZF0D8W5TS2EY1Q",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXDXQF2GR3KY2TA4179VWQ",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXDWTDC3GDHA4049Q6R6H2",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXE0DEQ43RBMH4ZSPHVP5F",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXE0D703P8E87THXRWZ59P",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXDXQG49N079X7ZPD2E1MX",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01KNXXDJ0F80MDC76M993AEFNE",
+      "cat_id": "pcat_e2_pickuptonneaucovers"
+    },
+    {
+      "product_id": "prod_01M0RMK6RSZ8KC6A2KM62WXNDY",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK6YA0B8S48Y719YKHWB4",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK6WR9S5J1FWZ3JSHVB5C",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK71W5Z670N0A7Z4GVYZ0",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK6PWPNVRXZ29BYG9AQ63",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK703FSY18QRDMVQ4AHJH",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01M0RMK73WCHKD4ZANJ0BKABVA",
+      "cat_id": "pcat_e2_rollingmillreplacementro"
+    },
+    {
+      "product_id": "prod_01KPJVGVPTBKMR94NTEGKC5AK2",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KNXXBHXZW39WMZ0FJGNPEN19",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KPJVGV3P5657PE3A5BXYYWJE",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KPJVGTYE2ZQR28Y85B5PEG8F",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KNXXRZRY31S1CEBMGG16PTN9",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KPJVGVXGAN2BRRDRB3TWGVA6",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KPJVGW38KPYXP4PEP8E1DZNW",
+      "cat_id": "pcat_e2_brakelineflaringbendingt"
+    },
+    {
+      "product_id": "prod_01KPJVDA30BYM8C665VMGBGBM8",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KPJVD9GH0716F6K7ERM7JAYD",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KPJVD9PPR82GAJXJXYJEE61R",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KPJVDA8PPA76N8AMYNH2X48X",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KPJVD9WTRAB12YV3P8TW9T3J",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KPJVDAF8Q6STTN64DT69QNP6",
+      "cat_id": "pcat_e2_manholecovers"
+    },
+    {
+      "product_id": "prod_01KNXXEPWH1MYVDQKKC05C0P96",
+      "cat_id": "pcat_e2_eyemassagers"
+    },
+    {
+      "product_id": "prod_01KNXXEPWMC6657BFXFMNGF7WY",
+      "cat_id": "pcat_e2_eyemassagers"
+    },
+    {
+      "product_id": "prod_01KNXXEPVKJ60AXRS7PCXC7E7W",
+      "cat_id": "pcat_e2_eyemassagers"
+    },
+    {
+      "product_id": "prod_01KNXXENZARB9GWAFM6E8BYQ0W",
+      "cat_id": "pcat_e2_eyemassagers"
+    },
+    {
+      "product_id": "prod_01KNXXEPVKZJWH54APNASDR8AA",
+      "cat_id": "pcat_e2_eyemassagers"
+    },
+    {
+      "product_id": "prod_01KNXXGT1F82TS8E4RWJQTKERY",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01KNXXGS5NDA0PWV9WA62R1P4Q",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01KNXXGTYXDJ5JGT275KP0KXHM",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01M1QHC4HYPBW36WKK64NVF3X0",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01M1QHC4HY9JQC80YNYP8F51FT",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01M1QHC4HY8QPJYNRY50CK4B47",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01M1QHC4HYZDDZ2VC90VWA4FDX",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01KNXXHNXD0J6PR0CHN2PXRFJX",
+      "cat_id": "pcat_e2_footmassagers"
+    },
+    {
+      "product_id": "prod_01KNXXFN9CS52QQK1V6D2HTRD9",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXFMDA725XRR91H1MD3157",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXFMCE2QFYYRZ6C013VCMY",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXFNAFYRA2BRNHHY4HE3W1",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXFSXHNFG56225B4Z525GX",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXFMCFBBYDVWETZD8KZ9BR",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXXF4H9P7CKCN5W42AAXF0H",
+      "cat_id": "pcat_e2_photolightboxes"
+    },
+    {
+      "product_id": "prod_01KNXX76QZR8M9HRA6GA8722EY",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KNXXC4WWDKP2708VAAGWTB8W",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KNXXC5THC58R9G1NKWWD2AY4",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KNXXC5SZ44NB3NBTH71H7N45",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KNXXC4X907ZR4M5P8Q4RX3YB",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KP6FC1J569CFZDV7PJHFJTVW",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KP6FC4NF9JBGF8N523RQH7P2",
+      "cat_id": "pcat_e2_biketrainerstands"
+    },
+    {
+      "product_id": "prod_01KY5F0663HPZ7SSYWAWM2S7MF",
+      "cat_id": "pcat_e2_rideonanimaltoys"
+    },
+    {
+      "product_id": "prod_01KY5F0579RPDS2QXEGPJD9V0Y",
+      "cat_id": "pcat_e2_rideonanimaltoys"
+    },
+    {
+      "product_id": "prod_01KY5F042AZ08ZEVHT621PWQYF",
+      "cat_id": "pcat_e2_rideonanimaltoys"
+    },
+    {
+      "product_id": "prod_01KY5F03WM6BM3ZRCNCSFMTHJD",
+      "cat_id": "pcat_e2_rideonanimaltoys"
+    },
+    {
+      "product_id": "prod_01KY5F05DQSKVJJH34TEDPX5DQ",
+      "cat_id": "pcat_e2_rideonanimaltoys"
+    }
+  ],
+  "product_ids": [
+    "prod_01KNXX7Y2ATQJ1D1DA8Q9XSTEG",
+    "prod_01KNXX7Y1G750BY6XR88A2QDF4",
+    "prod_01KNXX7Y2D2BVP7MYP389N83SX",
+    "prod_01KNXX7Y2C36PJSTE1RR3RPW1J",
+    "prod_01M62PDH2ZCW9JNKDZMMNG7Q8H",
+    "prod_01M62PDH2ZJGDV36KSKBN5DWHE",
+    "prod_01M62PDH2ZVX0V0MXSTPM4TADQ",
+    "prod_01M62PDH303V2KY7SNGJTF03Y4",
+    "prod_01KZWA76FET80KP9WY1PNG5E9C",
+    "prod_01KZ7Q1DXY81M74T7P4DS79YGF",
+    "prod_01KZ7Q1DZQER2YAZ6AYS22KEKM",
+    "prod_01KZSQTH90EY85QHR8P336BC2S",
+    "prod_01KZ54MRXQMYXWXHVMB1HXT46R",
+    "prod_01KZ54MRZD9811WSZWD11NWTXQ",
+    "prod_01KZ7Q1E373B0ZBYZ0H8PA8P1W",
+    "prod_01KZ7Q1E1GVVWSR2C2JKR9C6QW",
+    "prod_01KYK3VS6WB51QVR40WR5Z2MF2",
+    "prod_01KNXXMQB195KM8203WD9K1YEH",
+    "prod_01KNXXMQC83ZA08DF30EK533M6",
+    "prod_01KNXXMNM9PTRFD4AKD5PX0BYF",
+    "prod_01KNXXMPFGWKPTST2GQQ6DMVVZ",
+    "prod_01KNXXMMPRECAEA30GA3CYB8G3",
+    "prod_01KNXXBJTSG8X3YM1PQ1C883HJ",
+    "prod_01KNXXBKRRGW0C8XZ1MMHBDQ19",
+    "prod_01KNXX7YZYPE3JPTS3W30YYVFZ",
+    "prod_01KY5F2JJRQBZT64FWTM44FRNT",
+    "prod_01KZA9E691PWZB6X85P0RBJRRR",
+    "prod_01KY5F2QEDSDQP4DV30NNAFG7N",
+    "prod_01KNXX94ZBPX3RJTEAXTT2Y9WY",
+    "prod_01KYK3VQXPR2SVZX6GB9G62PVM",
+    "prod_01KY5F2FTVCMHSQYS0K3NJFFNT",
+    "prod_01KY5F20GSVVRE5Y371814QTS9",
+    "prod_01KY5F1M52JF74FEQH562GQSVF",
+    "prod_01KY5F1KK42A40ENSR7P35HV8X",
+    "prod_01KY5F1K089Y5CNCVA88JPFXHE",
+    "prod_01KY5F1MHH97YKE35GGYRBYED8",
+    "prod_01KY5F1NQCAKRRNY0YJP6SS22W",
+    "prod_01KY5F1MYDV6GN3R46704BTE4G",
+    "prod_01KNXXEQS44BF7FPENPC3K2HYY",
+    "prod_01KNXXDXR6THY88DAY9KED8RKM",
+    "prod_01KNXXE0DCVWZF0D8W5TS2EY1Q",
+    "prod_01KNXXDXQF2GR3KY2TA4179VWQ",
+    "prod_01KNXXDWTDC3GDHA4049Q6R6H2",
+    "prod_01KNXXE0DEQ43RBMH4ZSPHVP5F",
+    "prod_01KNXXE0D703P8E87THXRWZ59P",
+    "prod_01KNXXDXQG49N079X7ZPD2E1MX",
+    "prod_01KNXXDJ0F80MDC76M993AEFNE",
+    "prod_01M0RMK6RSZ8KC6A2KM62WXNDY",
+    "prod_01M0RMK6YA0B8S48Y719YKHWB4",
+    "prod_01M0RMK6WR9S5J1FWZ3JSHVB5C",
+    "prod_01M0RMK71W5Z670N0A7Z4GVYZ0",
+    "prod_01M0RMK6PWPNVRXZ29BYG9AQ63",
+    "prod_01M0RMK703FSY18QRDMVQ4AHJH",
+    "prod_01M0RMK73WCHKD4ZANJ0BKABVA",
+    "prod_01KPJVGVPTBKMR94NTEGKC5AK2",
+    "prod_01KNXXBHXZW39WMZ0FJGNPEN19",
+    "prod_01KPJVGV3P5657PE3A5BXYYWJE",
+    "prod_01KPJVGTYE2ZQR28Y85B5PEG8F",
+    "prod_01KNXXRZRY31S1CEBMGG16PTN9",
+    "prod_01KPJVGVXGAN2BRRDRB3TWGVA6",
+    "prod_01KPJVGW38KPYXP4PEP8E1DZNW",
+    "prod_01KPJVDA30BYM8C665VMGBGBM8",
+    "prod_01KPJVD9GH0716F6K7ERM7JAYD",
+    "prod_01KPJVD9PPR82GAJXJXYJEE61R",
+    "prod_01KPJVDA8PPA76N8AMYNH2X48X",
+    "prod_01KPJVD9WTRAB12YV3P8TW9T3J",
+    "prod_01KPJVDAF8Q6STTN64DT69QNP6",
+    "prod_01KNXXEPWH1MYVDQKKC05C0P96",
+    "prod_01KNXXEPWMC6657BFXFMNGF7WY",
+    "prod_01KNXXEPVKJ60AXRS7PCXC7E7W",
+    "prod_01KNXXENZARB9GWAFM6E8BYQ0W",
+    "prod_01KNXXEPVKZJWH54APNASDR8AA",
+    "prod_01KNXXGT1F82TS8E4RWJQTKERY",
+    "prod_01KNXXGS5NDA0PWV9WA62R1P4Q",
+    "prod_01KNXXGTYXDJ5JGT275KP0KXHM",
+    "prod_01M1QHC4HYPBW36WKK64NVF3X0",
+    "prod_01M1QHC4HY9JQC80YNYP8F51FT",
+    "prod_01M1QHC4HY8QPJYNRY50CK4B47",
+    "prod_01M1QHC4HYZDDZ2VC90VWA4FDX",
+    "prod_01KNXXHNXD0J6PR0CHN2PXRFJX",
+    "prod_01KNXXFN9CS52QQK1V6D2HTRD9",
+    "prod_01KNXXFMDA725XRR91H1MD3157",
+    "prod_01KNXXFMCE2QFYYRZ6C013VCMY",
+    "prod_01KNXXFNAFYRA2BRNHHY4HE3W1",
+    "prod_01KNXXFSXHNFG56225B4Z525GX",
+    "prod_01KNXXFMCFBBYDVWETZD8KZ9BR",
+    "prod_01KNXXF4H9P7CKCN5W42AAXF0H",
+    "prod_01KNXX76QZR8M9HRA6GA8722EY",
+    "prod_01KNXXC4WWDKP2708VAAGWTB8W",
+    "prod_01KNXXC5THC58R9G1NKWWD2AY4",
+    "prod_01KNXXC5SZ44NB3NBTH71H7N45",
+    "prod_01KNXXC4X907ZR4M5P8Q4RX3YB",
+    "prod_01KP6FC1J569CFZDV7PJHFJTVW",
+    "prod_01KP6FC4NF9JBGF8N523RQH7P2",
+    "prod_01KY5F0663HPZ7SSYWAWM2S7MF",
+    "prod_01KY5F0579RPDS2QXEGPJD9V0Y",
+    "prod_01KY5F042AZ08ZEVHT621PWQYF",
+    "prod_01KY5F03WM6BM3ZRCNCSFMTHJD",
+    "prod_01KY5F05DQSKVJJH34TEDPX5DQ"
+  ],
+  "reparent": [
+    {
+      "product_id": "prod_01KNXX76QZR8M9HRA6GA8722EY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX7Y1G750BY6XR88A2QDF4",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX7Y2ATQJ1D1DA8Q9XSTEG",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX7Y2C36PJSTE1RR3RPW1J",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX7Y2D2BVP7MYP389N83SX",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX7YZYPE3JPTS3W30YYVFZ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXX94ZBPX3RJTEAXTT2Y9WY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXBHXZW39WMZ0FJGNPEN19",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXBJTSG8X3YM1PQ1C883HJ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXBKRRGW0C8XZ1MMHBDQ19",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXC4WWDKP2708VAAGWTB8W",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXC4X907ZR4M5P8Q4RX3YB",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXC5SZ44NB3NBTH71H7N45",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXC5THC58R9G1NKWWD2AY4",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXDJ0F80MDC76M993AEFNE",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXDWTDC3GDHA4049Q6R6H2",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXDXQF2GR3KY2TA4179VWQ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXDXQG49N079X7ZPD2E1MX",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXDXR6THY88DAY9KED8RKM",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXE0D703P8E87THXRWZ59P",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXE0DCVWZF0D8W5TS2EY1Q",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXE0DEQ43RBMH4ZSPHVP5F",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXENZARB9GWAFM6E8BYQ0W",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXEPVKJ60AXRS7PCXC7E7W",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXEPVKZJWH54APNASDR8AA",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXEPWH1MYVDQKKC05C0P96",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXEPWMC6657BFXFMNGF7WY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXEQS44BF7FPENPC3K2HYY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_3x2_3"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXF4H9P7CKCN5W42AAXF0H",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFMCE2QFYYRZ6C013VCMY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFMCFBBYDVWETZD8KZ9BR",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFMDA725XRR91H1MD3157",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFN9CS52QQK1V6D2HTRD9",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFNAFYRA2BRNHHY4HE3W1",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXFSXHNFG56225B4Z525GX",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_11x6_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXGS5NDA0PWV9WA62R1P4Q",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXGT1F82TS8E4RWJQTKERY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXGTYXDJ5JGT275KP0KXHM",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXHNXD0J6PR0CHN2PXRFJX",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXMMPRECAEA30GA3CYB8G3",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXMNM9PTRFD4AKD5PX0BYF",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXMPFGWKPTST2GQQ6DMVVZ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXMQB195KM8203WD9K1YEH",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXMQC83ZA08DF30EK533M6",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_5"
+      ]
+    },
+    {
+      "product_id": "prod_01KNXXRZRY31S1CEBMGG16PTN9",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KP6FC1J569CFZDV7PJHFJTVW",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KP6FC4NF9JBGF8N523RQH7P2",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x3_17"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVD9GH0716F6K7ERM7JAYD",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVD9PPR82GAJXJXYJEE61R",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVD9WTRAB12YV3P8TW9T3J",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVDA30BYM8C665VMGBGBM8",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVDA8PPA76N8AMYNH2X48X",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVDAF8Q6STTN64DT69QNP6",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_es_9x3_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVGTYE2ZQR28Y85B5PEG8F",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVGV3P5657PE3A5BXYYWJE",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVGVPTBKMR94NTEGKC5AK2",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVGVXGAN2BRRDRB3TWGVA6",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KPJVGW38KPYXP4PEP8E1DZNW",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_ag2_2x1_15"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F03WM6BM3ZRCNCSFMTHJD",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_24hobu"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F042AZ08ZEVHT621PWQYF",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_24hobu"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F0579RPDS2QXEGPJD9V0Y",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_24hobu"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F05DQSKVJJH34TEDPX5DQ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_24hobu"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F0663HPZ7SSYWAWM2S7MF",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_24hobu"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1K089Y5CNCVA88JPFXHE",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1KK42A40ENSR7P35HV8X",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1M52JF74FEQH562GQSVF",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1MHH97YKE35GGYRBYED8",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1MYDV6GN3R46704BTE4G",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F1NQCAKRRNY0YJP6SS22W",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_el_12x2_16"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F20GSVVRE5Y371814QTS9",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F2FTVCMHSQYS0K3NJFFNT",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F2JJRQBZT64FWTM44FRNT",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KY5F2QEDSDQP4DV30NNAFG7N",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KYK3VQXPR2SVZX6GB9G62PVM",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KYK3VS6WB51QVR40WR5Z2MF2",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ54MRXQMYXWXHVMB1HXT46R",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ54MRZD9811WSZWD11NWTXQ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ7Q1DXY81M74T7P4DS79YGF",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ7Q1DZQER2YAZ6AYS22KEKM",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ7Q1E1GVVWSR2C2JKR9C6QW",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZ7Q1E373B0ZBYZ0H8PA8P1W",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZA9E691PWZB6X85P0RBJRRR",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_1flift"
+      ]
+    },
+    {
+      "product_id": "prod_01KZSQTH90EY85QHR8P336BC2S",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01KZWA76FET80KP9WY1PNG5E9C",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK6PWPNVRXZ29BYG9AQ63",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK6RSZ8KC6A2KM62WXNDY",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK6WR9S5J1FWZ3JSHVB5C",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK6YA0B8S48Y719YKHWB4",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK703FSY18QRDMVQ4AHJH",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK71W5Z670N0A7Z4GVYZ0",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M0RMK73WCHKD4ZANJ0BKABVA",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_13roll"
+      ]
+    },
+    {
+      "product_id": "prod_01M1QHC4HY8QPJYNRY50CK4B47",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01M1QHC4HY9JQC80YNYP8F51FT",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01M1QHC4HYPBW36WKK64NVF3X0",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01M1QHC4HYZDDZ2VC90VWA4FDX",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_15keha"
+      ]
+    },
+    {
+      "product_id": "prod_01M62PDH2ZCW9JNKDZMMNG7Q8H",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01M62PDH2ZJGDV36KSKBN5DWHE",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01M62PDH2ZVX0V0MXSTPM4TADQ",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    },
+    {
+      "product_id": "prod_01M62PDH303V2KY7SNGJTF03Y4",
+      "prev_status": "published",
+      "from_cat_ids": [
+        "pcat_f4_13xtex_10"
+      ]
+    }
+  ]
+}
