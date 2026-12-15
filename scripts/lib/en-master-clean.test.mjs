@@ -70,6 +70,24 @@ eq("h: unts puutumata", "spray 30 oz bottle", "spray 30 oz bottle");
 // lisaks: gallonite vahemik
 eq("gal-vahemik", "drains 50 to 100 gallons tank", "drains 189.3 to 378.5 L (50 to 100 gallons) tank");
 
+console.log("\n=== VAHEMIKU-PARTNER FAIL-CLOSED (sidesõnast sõltumatu, Tarmo 2026-12-15 #2) ===");
+// VAADELDUD FAIL (prod_01KNXXNXCR...): "between 48 and 75 inches" → "48 and 191 cm (75 inches)" (48 loeb 48cm).
+//   "and" EI ole body-haaratud eraldaja → 48 jäi orvuks → mangle. Nüüd: paljas partner ees → refuse (mõlemad/kumbki).
+eq("'and'-vahemik (inch) → fail-closed", "players between 48 and 75 inches tall", "players between 48 and 75 inches tall");
+eq("'and'-vahemik paljas", "48 and 75 inches", "48 and 75 inches");
+eq("'and'-vahemik (lbs) → fail-closed", "load between 10 and 20 lbs max", "load between 10 and 20 lbs max");
+eq("'through'-vahemik → fail-closed", "spans 34 through 48 inches", "spans 34 through 48 inches");
+eq("'or'-vahemik → fail-closed", "choose 40 or 50 inches", "choose 40 or 50 inches");
+eq("'&'-vahemik → fail-closed", "40 & 50 inches options", "40 & 50 inches options");
+eq("'and' kombineeritud: kõrgus fail-closed, kaal to-vahemik teiseneb",
+  "between 48 and 75 inches tall, weighing 110 to 330 lbs",
+  "between 48 and 75 inches tall, weighing 49.9 to 149.7 kg (110 to 330 lbs)");
+// NON-REGRESSIOON: "and" EI käivita, kui vahepeal on ühik/tekst (eri mõõt, mitte vahemik)
+eq("'kg and inch' = eri mõõt, inch ikka teiseneb", "weighs 48 kg and 20 inches long", "weighs 48 kg and 50.8 cm (20 inches) long");
+eq("koma ei ole vahemik (üksik teiseneb)", "Set of 2, 50 inches tall", "Set of 2, 127 cm (50 inches) tall");
+eq("body-haaratud '-' vahemik ikka teiseneb", "fits most 28-32 inch TVs", "fits most 71.1-81.3 cm (28-32 inch) TVs");
+eq("body-haaratud 'to' vahemik ikka teiseneb", "8 to 12 inches wide", "20.3 to 30.5 cm (8 to 12 inches) wide");
+
 console.log("\n=== PÜSIV EBASIDUSE-VÄRAV (addMetric järel, Tarmo #3) ===");
 function coh(label, text, wantOffenders) {
   const n = rangeCoherenceOffenders(text).length;

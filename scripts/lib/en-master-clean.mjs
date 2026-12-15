@@ -247,6 +247,14 @@ const _MET_ADJ = `mm|cm|m²|cm²|m³|m|kg|g|t|L|mL|ml|°C|°c`;
 const _SC_NUM = `\\d+(?:[.,]\\d+)*`;
 const _SC_SIGN = `[−-]?`;                       // juhtiv märk (U+2212 või ASCII); vahemiku-kriips eristatakse _digitBefore'ga
 const _SC_SEP = `(?:\\s*[-–—~]\\s*|\\s+to\\s+)`; // ~ = vahemiku-eraldaja (täislaius ～ degNorm'itud → ~)
+// FAIL-CLOSED VAHEMIKU-PARTNER EES (Tarmo 2026-12-15 #2 — SIDESÕNAST SÕLTUMATU, SSoT mõlemale konverterile):
+//   kui teisendatava arvu EES on PALJAS arv + vahemiku-sidesõna (and/through/thru/between/or/& ja ka
+//   ~ - – — / to), mida body EI haaranud, siis on see vahemiku TEINE ots ja esimest ei teisendata →
+//   MANGLE ("between 48 and 75 inches" → "48 and 191 cm (75 inches)" — 48 loeb 48cm, peaks 122cm).
+//   PRINTSIIP: teisenda MÕLEMAD või MITTE KUMBAGI → siin refuse (jäta allikatruu imperiaalseks). Body-
+//   haaratud eraldajad (-,–,—,~,to,x,×) EI käivita, sest siis algab match ESIMESEST arvust ja EES pole
+//   paljast partnerit. Kehtib EN + ET (metric-et taaskasutab addMetric'i).
+const RANGE_PARTNER_BEFORE = /(?:^|[^\d.,])\d+(?:[.,]\d+)?\s*(?:[-–—~/&]|\b(?:and|through|thru|between|or|to)\b)\s*$/i;
 // convScalar: üksik VÕI vahemik; paren-kaitse; kõrval-meetriline → skip (allikas andis mõlemad); 1 sulg; vahemik aatomina.
 //   NEGATIIVNE allikas ("−4°F" = -4): märk HAARATAKSE tervikuna (teisendus -4°F→-20°C õige) ja algne märk ei jää orvuks
 //   (vana bug: "4°F"→"-16 °C" + orb "−" → "−-16 °C"; 21 temp-toodet). Vahemiku-kriips ("35-48") EI ole märk.
@@ -281,6 +289,7 @@ function convScalar(text, fam, addedPairs) {
     const before = whole.slice(Math.max(0, offset - 24), offset);
     if (afterMet.test(after) || beforeMet.test(before)) return full; // meetriline kõrval → allikas duaalne, ära korda
     if (sameFamAfter.test(after) || sameFamBefore.test(before)) return full; // ühik-mõlemal-arvul vahemik → fail-closed
+    if (RANGE_PARTNER_BEFORE.test(whole.slice(0, offset))) return full; // paljas vahemiku-partner ees → fail-closed (sidesõnast sõltumatu)
     // märgi-teadlik arvude-haare: juhtiv "−"/"-" = märk; number ees → kriips on vahemik, mitte märk
     const nums = []; let m2;
     while ((m2 = NUMSIGN.exec(body))) {
@@ -330,6 +339,9 @@ function convertLengths(text, addedPairs) {
     if (whole[offset - 1] === "/") return full;        // murd-toll (3/8") = keere-nominaal → EI teisenda
     // FAIL-CLOSED (Tarmo 2026-11-21 #2): match algab arvu/tilde-fragmendi järel → osaliselt haaratud → jäta
     if (/[\d~]/.test(whole[offset - 1] || "")) return full;
+    // FAIL-CLOSED vahemiku-partner ees (Tarmo 2026-12-15 #2, sidesõnast sõltumatu): paljas arv + sidesõna
+    //   ("48 and ", "between 48 and ") vahetult ees → vahemiku teine ots, esimest ei teisenda → refuse.
+    if (RANGE_PARTNER_BEFORE.test(whole.slice(0, offset))) return full;
     // PINDALA/MAHT: "ft²"/"ft2"/"ft^3" (ühik järel vahetult ²/³/2/3) → PINDALA/MAHT-konverter, MITTE lineaarne pikkus
     //   (vana bug: "1500 ft²" → "457 m (1500 ft)²"). Tühik enne arvu ("6 ft 2 in" jalg-toll) EI käivita kaitset.
     { const tail0 = whole.slice(offset + full.length); if (/^(?:[²³]|\^?[23])(?![0-9])/.test(tail0)) return full; }
