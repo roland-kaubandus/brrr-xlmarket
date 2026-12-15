@@ -712,7 +712,14 @@ export function mixedDimGate(clean, rawRichText) {
 // FAIL-CLOSED: AINULT "A x B x C ühik" kolmikud (ei leiuta); meetriline eelistatud (imperiaal ainult kui
 //   meetrilist pole); HTML stripitud, degNorm; cap 6; dedup. Nii väravad kui GEN näevad nüüd SAMA täis-mõõtu.
 const RAW_TRIPLE_G = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m|inch(?:es)?|in|")(?![a-zA-Z])/gi;
-const DIM_LABEL_BEFORE = /([A-Za-z][A-Za-z \/-]{1,22})\s*[:：]\s*$/;
+// Silt kolmiku ees. Lubab:
+//  (a) valikuline "(L x W x H)" telje-spets sulgudes sildi ja kooloni vahel,
+//  (b) valikuline imperiaalne/meetriline vastaskolmik sildi ja PRAEGUSE kolmiku vahel
+//      ("Dimensions (L x W x H): 11.02 x 9.84 x 3.94 in / 280 x 250 x 100 mm" → ka
+//       meetriline 280×250×100 saab sildi "Dimensions").
+// Silti kasutatakse AINULT boolean-ina (labeled) + kuva-prefiksina; väärtused tulevad m[1..3]-st,
+// seega sildi täpsus ei mõjuta mõõte. (Tarmo 2026-12-15 GEN-hook — imperial-enne-metric vorm.)
+const DIM_LABEL_BEFORE = /([A-Za-z][A-Za-z \/&-]{1,40})\s*(?:\([^)]{0,24}\)\s*)?[:：]\s*(?:[\d.,]+\s*[x×*]\s*[\d.,]+\s*[x×*]\s*[\d.,]+\s*(?:in|inch(?:es)?|"|mm|cm|m)\b\s*[\/,]?\s*)?$/i;
 export function extractDimsFromRaw(rawText) {
   if (!rawText) return [];
   const txt = degNorm(String(rawText).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ");
@@ -725,7 +732,7 @@ export function extractDimsFromRaw(rawText) {
     const unit = isImp ? "inch" : rawU; // mm/cm/m säilib
     const dkey = `${normNum(m[1])}x${normNum(m[2])}x${normNum(m[3])}|${unit}`;
     if (seen.has(dkey)) continue; seen.add(dkey);
-    const before = txt.slice(Math.max(0, m.index - 25), m.index);
+    const before = txt.slice(Math.max(0, m.index - 90), m.index); // 90: mahutab "Label (L x W x H): <imperial> / " enne meetrilist
     const lm = DIM_LABEL_BEFORE.exec(before);
     const label = lm ? lm[1].trim() : "";
     const entry = { labeled: !!label, text: `${label ? label + ": " : ""}${m[1]} x ${m[2]} x ${m[3]} ${unit}` };
@@ -773,12 +780,20 @@ export const CLEAN_TOOL = {
 export function cleanUser(p, avoidNote) {
   const sp = Array.isArray(p.selling_points) ? p.selling_points.map((s) => `  • ${s}`).join("\n") : "  (pole)";
   const specs = specsLines(p.specs).map((l) => `  • ${l}`).join("\n") || "  (pole)";
-  // MÕÕTMED: struktuurne dimensions-JSON (võib olla puudulik) + EKSPLITSIITSED üldmõõdu-kolmikud toorest
-  //   allikast (description + sanitized_description). GEN-sisend ⊇ allikas → ei hallutsineeri mõõte (samm 1).
-  const rawDims = extractDimsFromRaw([p.description || "", p.sanitized || ""].join("\n"));
+  // MÕÕTMED (Tarmo 2026-12-15 GEN-hook): EELISTA reconcile'itud struktuurset metadata.dimensions
+  //   (dims-reconcile [4.6] valib labeldatud Size-rea + sanity → autoriteetne). Kui olemas → AINULT see,
+  //   EI sööda toore veeru kolmikuid (extractDimsFromRaw), mis võivad olla pakend-/variant-/vananenud mõõt
+  //   → LLM kopeeriks vale (tõestatud: PV box clean "33x31x17cm", tegelik 28x25x10cm; plaadimängija
+  //   "55x24.5x46cm" vs tegelik 43x37.5x16.4cm). Reconcile JOOKSEB ENNE GEN-i (pipeline [4.6]<[6.55];
+  //   backfill reconcile'ib enne). Kui reconcile'itud dims PUUDUB → fallback toore allika kolmikutele
+  //   (GEN-sisend ⊇ allikas → ei hallutsineeri, status quo).
+  const hasDims = p.dimensions && typeof p.dimensions === "object" && Object.keys(p.dimensions).length > 0;
   const dimParts = [];
-  if (p.dimensions && typeof p.dimensions === "object") dimParts.push(`  • ${JSON.stringify(p.dimensions)}`);
-  for (const d of rawDims) dimParts.push(`  • ${d}`);
+  if (hasDims) {
+    dimParts.push(`  • ${JSON.stringify(p.dimensions)}`);
+  } else {
+    for (const d of extractDimsFromRaw([p.description || "", p.sanitized || ""].join("\n"))) dimParts.push(`  • ${d}`);
+  }
   const dims = dimParts.length ? dimParts.join("\n") : "  (pole)";
   return `TOORE TITLE (VEVOR):\n${p.title}\n
 MÜÜGIPUNKTID (allikas, puhas proosa):\n${sp}\n
