@@ -385,13 +385,17 @@ function convertLengths(text, addedPairs) {
  *   ja jätab "/100 kg" alles → "100 kg (220 lbs)/100 kg" (väärtus ÕIGE, vormistus korratud). Siin varistame
  *   SAMA arv+ühik mõlemal pool kaldkriipsu kokku. VÄÄRTUS säilib → ohutu. (Tarmo 2026-11-19, 259 toodet.)
  */
+// läbimõõt-sümbol (φ/ϕ/Φ/Ø/ø/⌀/∅/⊘) — allikas prefiksib sageli läbimõõdu-mõõdud ("φ0.8 mm"). Korduval
+//   dual-unit-poolel ("… / φ0.8 mm") blokeeris see tagasiviite → dup jäi (Opus-audit FAIL spark-screen).
+//   SSoT üks koht. (Tarmo 2026-12-15 #1 muster D φ-vorm.)
+const _DIA = `[\\u03C6\\u03D5\\u03A6\\u00D8\\u00F8\\u2300\\u2205\\u2298]`;
 export function dedupeDualUnit(text) {
   let out = String(text);
   // (?<![\d.,]) = number EI tohi alata keset teist arvu (nt "4.5 kg / 5 kg" ei tohi haarata "5 kg/5 kg")
-  // "M u (I)/M u" → "M u (I)"  (imperiaal-pool teisendati ette, meetriline kordus taga)
-  out = out.replace(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*([a-zA-Z°"″]+)\s*\(([^)]*)\)\s*\/\s*\1\s*\2\b/g, "$1 $2 ($3)");
-  // "M u/M u (I)" → "M u (I)"  (meetriline ees, imperiaal-pool teisendati taha)
-  out = out.replace(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*([a-zA-Z°"″]+)\s*\/\s*\1\s*\2\s*\(([^)]*)\)/g, "$1 $2 ($3)");
+  // "M u (I)/M u" → "M u (I)"  (imperiaal-pool teisendati ette, meetriline kordus taga; kordusel valikuline φ-prefiks)
+  out = out.replace(new RegExp(`(?<![\\d.,])(\\d+(?:[.,]\\d+)?)\\s*([a-zA-Z°"″]+)\\s*\\(([^)]*)\\)\\s*\\/\\s*${_DIA}?\\s*\\1\\s*\\2\\b`, "g"), "$1 $2 ($3)");
+  // "M u/M u (I)" → "M u (I)"  (meetriline ees, imperiaal-pool teisendati taha; kordusel valikuline φ-prefiks)
+  out = out.replace(new RegExp(`(?<![\\d.,])(\\d+(?:[.,]\\d+)?)\\s*([a-zA-Z°"″]+)\\s*\\/\\s*${_DIA}?\\s*\\1\\s*\\2\\s*\\(([^)]*)\\)`, "g"), "$1 $2 ($3)");
   return out;
 }
 

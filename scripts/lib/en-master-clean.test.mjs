@@ -404,5 +404,15 @@ eq("D: ℃ ligatuur normaliseeritud + ei topelt-teisenda",
 eq("D: ascii °C+°F duaal puutumata (ei lisa teist)",
    "from 118°C(244.9°F) to 226°C(439.2°F)", "from 118°C(244.9°F) to 226°C(439.2°F)");
 
+// MUSTER D φ-vorm — läbimõõt-sümbol korduval dual-unit-poolel (prod_01KNXXAZ00…, tulekahju-sädemevõrk).
+//   Allikas "φ0.03 inch / φ0.8 mm" → addMetric teisendab tolli → "φ0.8 mm (0.03 inch) / φ0.8 mm"; φ blokeeris
+//   dedupe tagasiviite → dup jäi (Opus re-audit FAIL). Fix: dedupeDualUnit talub φ-prefiksit korduval poolel.
+eq("D-φ: φ-prefiksiga meetrilise kordus varistatakse (imperiaal ees)",
+   "wire of φ0.8 mm (0.03 inch) / φ0.8 mm mesh", "wire of φ0.8 mm (0.03 inch) mesh");
+eq("D-φ: Ø-prefiksiga kordus (meetriline ees)",
+   "rod Ø5 mm / Ø5 mm (0.2 inch) thick", "rod Ø5 mm (0.2 inch) thick");
+eq("D-φ: ERINEV arv EI varise (fail-closed — 5 mm vs 6 mm jääb)",
+   "φ5 mm (0.2 inch) / φ6 mm", "φ5 mm (0.2 inch) / φ6 mm");
+
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
 process.exit(fails === 0 ? 0 : 1);
