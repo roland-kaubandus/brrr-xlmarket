@@ -90,7 +90,20 @@ export async function generateMetadata({ params }: Props) {
   // P5: title = AINULT nimi (clampTitle ≤60 koos template-sabaga); layout.title.template
   // lisab " | XLmarket". Enne tagastas "${name} — XLmarket" → topelt-saba "— XLmarket | XLmarket".
   const clampedName = clampTitle(displayName)
-  const shouldNoindex = NOINDEX_HANDLES.has(handle)
+  // REEGEL B (Tarmo 2026-12-16, DÜNAAMILINE — mitte käsitsi loend): count=0 kategooria → noindex.
+  // Sama SSoT kui nav/sitemap (Meili `taxonomy.ancestors` facet, totalHits handle-skoobis). Toode tagasi
+  // → count>0 → leht indekseeritakse automaatselt uuesti. FAIL-OPEN: Meili down/viga → ÄRA noindexi
+  // (transientne katkestus ei tohi tervet kataloogi deindekseerida); ainult kinnitatud 0 → noindex.
+  let countNoindex = false
+  if (isSafeHandleToken(handle)) {
+    try {
+      const r = await searchProducts({ q: "", limit: 0, offset: 0, filter: [`taxonomy.ancestors = "${handle}"`] })
+      if ((r.totalHits ?? r.estimatedTotalHits ?? 0) === 0) countNoindex = true
+    } catch {
+      // fail-open: Meili viga → jäta indekseerimine alles (ainult staatiline NOINDEX_HANDLES kehtib)
+    }
+  }
+  const shouldNoindex = NOINDEX_HANDLES.has(handle) || countNoindex
   return {
     title: clampedName,
     description: desc,

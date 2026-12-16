@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { allVerticalSlugs } from "@/lib/verticals"
+import { searchProducts } from "@/lib/meilisearch"
 
 // DÜNAAMILINE / RUNTIME (Tarmo 2026-10-13): sitemap genereeritakse päringu-ajal medusa pealt,
 // MITTE build-ajal. JUURPÕHJUS: `force-static` prerenderdas build-ajal, kus medusa polnud
@@ -69,6 +70,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 60s: ~40 toote-päringut (18968/500) + kategooriad, iga 3s timeout'iga. 15s kärpis sitemap'i.
   const deadline = Date.now() + 60_000
 
+  // REEGEL B (Tarmo 2026-12-16, DÜNAAMILINE — mitte käsitsi loend): count=0 L3 jäetakse sitemap'ist VÄLJA.
+  // Allikas = Meili `taxonomy.ancestors` facet (SAMA SSoT kui nav/MegaMenu `getChildrenWithProductCounts`
+  // + kategooria-lehe noindex-värav) → handle, millel ≥1 toode alampuus. Toode tagasi kategooriasse →
+  // facet-count>0 → kategooria ilmub automaatselt tagasi (ükski käsitsi loend ei aegu).
+  // FAIL-OPEN: kui Meili-facet ebaõnnestub (down/timeout) → ÄRA filtreeri (kaasa KÕIK) — transientne
+  // Meili-katkestus EI tohi sitemap'i tühjendada (deploy-värav fail-loud'ib väikese sitemap'i niikuinii).
+  let nonEmptyHandles: Set<string> | null = null
+  try {
+    const facetRes = await searchProducts({ q: "", limit: 0, offset: 0, facets: ["taxonomy.ancestors"] })
+    const fd = facetRes.facetDistribution?.["taxonomy.ancestors"] || {}
+    const live = new Set<string>()
+    for (const [h, c] of Object.entries(fd)) if ((c as number) > 0) live.add(h)
+    if (live.size > 0) nonEmptyHandles = live
+  } catch {
+    // fail-open: nonEmptyHandles jääb null → ükski kategooria ei filtreerita välja
+  }
+
   try {
     // Categories (fetch in batches)
     let catOffset = 0
@@ -79,6 +97,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         `/store/product-categories?limit=${catLimit}&offset=${catOffset}`
       )
       for (const cat of catRes.product_categories) {
+        // REEGEL B: jäta count=0 kategooria välja (ainult kui facet-map õnnestus — fail-open).
+        if (nonEmptyHandles && !nonEmptyHandles.has(cat.handle)) continue
         for (const locale of LOCALES) {
           entries.push({
             url: `${BASE_URL}/${locale}/kategooriad/${cat.handle}`,
