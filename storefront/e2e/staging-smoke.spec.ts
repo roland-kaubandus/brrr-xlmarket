@@ -740,17 +740,24 @@ test('S22: /sitemap.xml on TÄIELIK (force-dynamic + REEGEL B fail-open) — ei 
   expect(locs.some((u) => u.includes('/toode/')), 'sitemap peab sisaldama toote-URL-e').toBeTruthy()
 })
 
-test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — sitemap ⊆ count>0 ⊆ index)', async ({ request, page }) => {
+test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — sitemap ⊆ count>0 ⊆ index)', async ({ request }) => {
   // REEGEL B invariant: sitemap sisaldab AINULT count>0 kategooriaid (count=0 → välja), ja count>0 →
   // leht indekseeritakse (count=0 → noindex). Seega iga sitemap-kategooria PEAB olema indekseeritav
-  // (mitte noindex). Võta esimene sitemap-kategooria → fetch leht → EI tohi olla robots=noindex.
+  // (mitte noindex). robots-meta on SSR (generateMetadata) → toorHTML sisaldab seda (nagu S22,
+  // request-põhine; EI brauser — prod-baas-URL + en-locale hydration hangutaks page.goto'd).
   const res = await request.get(`${BASE}/sitemap.xml`)
   const xml = await res.text()
   const catUrls = [...xml.matchAll(/<loc>([^<]+\/kategooriad\/[^<]+)<\/loc>/g)]
     .map((m) => m[1])
     .filter((u) => !/\/kategooriad\/?$/.test(u)) // jäta üld-"/kategooriad" leht välja
   expect(catUrls.length, 'sitemap peab sisaldama konkreetseid kategooria-lehti').toBeGreaterThan(0)
-  await page.goto(catUrls[0], { waitUntil: 'domcontentloaded' })
-  const robots = await page.locator('meta[name="robots"]').getAttribute('content').catch(() => null)
-  expect(robots || '', `sitemap-kategooria (${catUrls[0]}) peab olema indekseeritav, EI noindex`).not.toContain('noindex')
+  // Sitemap kasutab PROD-baasi (xlmarket.ee coming-soon → noindex KÕIGELE). Testi path STAGING-hostil (BASE),
+  // muidu fetchiksime prod-coming-soon lehte, mitte testitavat staging-koodi.
+  const stagingUrl = `${BASE}${new URL(catUrls[0]).pathname}`
+  const catRes = await request.get(stagingUrl)
+  expect(catRes.status(), `sitemap-kategooria (${stagingUrl}) peab vastama 200`).toBe(200)
+  const html = await catRes.text()
+  const m = html.match(/<meta[^>]+name=["']robots["'][^>]+content=["']([^"']*)["']/i)
+  const robots = m ? m[1] : ''
+  expect(robots, `sitemap-kategooria (${stagingUrl}) peab olema indekseeritav, EI noindex`).not.toContain('noindex')
 })
