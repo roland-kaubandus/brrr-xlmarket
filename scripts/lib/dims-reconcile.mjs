@@ -57,6 +57,11 @@ export function sane(mm) {
 export function near(x, y, tol = 0.1) {
   return x.every((v, i) => Math.abs(v - y[i]) / Math.max(v, y[i]) <= tol);
 }
+
+// Pakendi/komponendi-silt EI ole autoriteetne toote-VÄLISMÕÕT (Tarmo 2026-12-16 item 4):
+// "Package/Box/Carton/Component" lähedal → mõõt kuulub pakendile/osale, mitte tootele.
+// Selline labeldatud Size EI vallanda auto-replace'i (jääb kohtuniku otsustada).
+export const PKG_LABEL = /\b(box|carton|pack|packing|package|packaging|parcel|crate|shipping|case|pouch|bag|poly\s*bed|bed\s*size|component)\b/i;
 export function maxRatio(x, y) {
   return Math.max(...x.map((v, i) => (v >= y[i] ? v / y[i] : y[i] / v)));
 }
@@ -98,17 +103,30 @@ export function reconcileDimsDet(p) {
   const labeledSane = sanes.filter((c) => c.labeled);
   const base = { mdMm: md ? md.mm : null, cands };
 
-  // 1. md nõustub mõne terve raw-iga → keep
-  if (md && md.sane && sanes.some((c) => near(md.mm, c.mm)))
+  // 1. md nõustub mõne terve NON-pakend raw-iga → keep (tootemõõt kinnitatud sõltumatult).
+  if (md && md.sane && sanes.some((c) => near(md.mm, c.mm) && !PKG_LABEL.test(c.label || "")))
     return { action: "keep", source: "agree", reason: "md≈raw", ...base };
+  // 1b. md nõustub AINULT pakend/komponent-reaga (pole NON-pakend vastet) → veerg ISE võib olla
+  //     pakendimõõt (VEVOR struktuurveerg == "Package Size") → kohtunik otsustab (fail-closed).
+  if (md && md.sane && sanes.some((c) => near(md.mm, c.mm) && PKG_LABEL.test(c.label || "")))
+    return { action: "judge", source: "md_eq_pkg", reason: "md≈pakendi-rida — veerg võib olla pakend", ...base };
 
-  // 2. labeldatud terve Size olemas → Size võidab (sanity läbitud)
-  if (labeledSane.length) {
-    const best = pickBestLabeled(labeledSane, md);
+  // 2. labeldatud terve Size olemas → Size võidab (sanity läbitud).
+  //    AGA pakendi/komponendi-silt (PKG_LABEL) EI ole autoriteetne toote-välismõõt:
+  //    selline kandidaat jääb `sanes`-i (step 3 gap-check → judge), kuid EI vallanda auto-replace'i.
+  const labeledProduct = labeledSane.filter((c) => !PKG_LABEL.test(c.label));
+  if (labeledProduct.length) {
+    const best = pickBestLabeled(labeledProduct, md);
     if (!md) return { action: "replace", source: "size_line", dims: tripToDimObj(best), reason: "size,no-md", ...base };
     const mr = maxRatio(md.mm, best.mm);
     if (mr <= 3) return { action: "replace", source: "size_line", dims: tripToDimObj(best), reason: `size-wins mr=${mr.toFixed(1)}`, ...base };
     return { action: "judge", source: "size_vs_md", reason: `big-gap mr=${mr.toFixed(1)}`, ...base };
+  }
+  // 2b. AINULT pakend/komponent-labeldatud terve Size (puhast toote-silti pole):
+  //     pole md-d ankruks → ei usalda pakendi-rida tootemõõduna → kohtunik otsustab (fail-closed).
+  //     (md olemas → kukub step 3-e: md võidab või gap→judge.)
+  if (labeledSane.length && !md) {
+    return { action: "judge", source: "pkg_label_only", reason: "ainult pakend/komponent-silt, pole md", ...base };
   }
 
   // 3. labeldatud terve Size puudub

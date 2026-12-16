@@ -46,7 +46,10 @@ const DB = execSync("docker ps --format '{{.Names}}' | grep '^db-k33g' | head -1
 const MEDUSA = execSync("docker ps --format '{{.Names}}' | grep '^medusa-k33g' | head -1", { encoding: "utf8" }).trim();
 if (!DB) { console.error("🔴 db-k33g puudub"); process.exit(2); }
 const S = (s) => `'${String(s).replace(/'/g, "''")}'`;
-const q = (sql) => execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -tA -F $'\\t' -v ON_ERROR_STOP=1 -f -`, { input: sql, encoding: "utf8", maxBuffer: 1 << 30 }).trim();
+// NB: välja-separaator = REAALNE tab (JS \t, üksikjutumärkides). execSync kasutab /bin/sh, mis EI tunne
+// bash-i ANSI-C tsitaati $'\t' → vana `-F $'\t'` jäi literaal "$\t" → rea-parse (split "\t") kukkus →
+// srcInfo tühi → iga allikas raporteeriti valesti "DB-s puudub". Reaalne tab elab sh üksikjutumärkides.
+const q = (sql) => execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -tA -F '\t' -v ON_ERROR_STOP=1 -f -`, { input: sql, encoding: "utf8", maxBuffer: 1 << 30 }).trim();
 const psqlTx = (sql) => execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -q -v ON_ERROR_STOP=1 -f -`, { input: sql, encoding: "utf8", stdio: ["pipe", "inherit", "inherit"] });
 
 function reindex() {
@@ -151,7 +154,7 @@ const liveNew = new Set((q(`SELECT handle FROM product_category WHERE handle IN 
 
 const toDelete = [], skipped = [];
 for (const id of srcIds) {
-  const info = srcInfo[id]; if (!info) { skipped.push({ id, reason: "DB-s puudub" }); continue; }
+  const info = srcInfo[id]; if (!info) { skipped.push({ id, reason: "pole v4-allikas-reana DB-s (plaani-srcId pole product_category.id) → vahele, pole midagi kustutada" }); continue; }
   if (!info.alive) { skipped.push({ id, name: info.name, reason: "juba kustutatud" }); continue; }
   if (info.links > 0) { skipped.push({ id, name: info.name, reason: `${info.links} residuaal-linki → EI kustuta` }); continue; }
   // 301-siht = suurim PÄRISELT loodud uus L3 selle allika alt

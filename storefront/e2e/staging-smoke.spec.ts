@@ -726,3 +726,31 @@ test('S21: PostHog EI lekita enne küpsiste-nõusolekut (GDPR-värav)', async ({
   // Bänner peab olema nähtav (tõestab, et oleme nõusoleku-eelses olekus).
   await expect(page.getByText('Nõustun kõigiga')).toBeVisible({ timeout: 10000 })
 })
+
+test('S22: /sitemap.xml on TÄIELIK (force-dynamic + REEGEL B fail-open) — ei tühjene', async ({ request }) => {
+  // REEGEL B (2026-12-16): sitemap jätab count=0 kategooriad välja Meili-facet'i põhjal. KRIITILINE
+  // regressioon-värav: kui facet-päring viskaks ega oleks fail-open, tühjeneks sitemap. See test
+  // lukustab, et sitemap jääb TÄIELIKUKS (tuhandeid URL-e, nii kategooriad kui tooted).
+  const res = await request.get(`${BASE}/sitemap.xml`)
+  expect(res.status()).toBe(200)
+  const xml = await res.text()
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+  expect(locs.length, 'sitemap peab sisaldama tuhandeid URL-e (mitte tühjenema)').toBeGreaterThan(1000)
+  expect(locs.some((u) => u.includes('/kategooriad/')), 'sitemap peab sisaldama kategooria-URL-e').toBeTruthy()
+  expect(locs.some((u) => u.includes('/toode/')), 'sitemap peab sisaldama toote-URL-e').toBeTruthy()
+})
+
+test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — sitemap ⊆ count>0 ⊆ index)', async ({ request, page }) => {
+  // REEGEL B invariant: sitemap sisaldab AINULT count>0 kategooriaid (count=0 → välja), ja count>0 →
+  // leht indekseeritakse (count=0 → noindex). Seega iga sitemap-kategooria PEAB olema indekseeritav
+  // (mitte noindex). Võta esimene sitemap-kategooria → fetch leht → EI tohi olla robots=noindex.
+  const res = await request.get(`${BASE}/sitemap.xml`)
+  const xml = await res.text()
+  const catUrls = [...xml.matchAll(/<loc>([^<]+\/kategooriad\/[^<]+)<\/loc>/g)]
+    .map((m) => m[1])
+    .filter((u) => !/\/kategooriad\/?$/.test(u)) // jäta üld-"/kategooriad" leht välja
+  expect(catUrls.length, 'sitemap peab sisaldama konkreetseid kategooria-lehti').toBeGreaterThan(0)
+  await page.goto(catUrls[0], { waitUntil: 'domcontentloaded' })
+  const robots = await page.locator('meta[name="robots"]').getAttribute('content').catch(() => null)
+  expect(robots || '', `sitemap-kategooria (${catUrls[0]}) peab olema indekseeritav, EI noindex`).not.toContain('noindex')
+})

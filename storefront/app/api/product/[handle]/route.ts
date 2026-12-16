@@ -210,12 +210,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const metaTitleEt = locale === "et" ? (typeof metadata.title_et === "string" && metadata.title_et.trim() ? metadata.title_et : null) : null
     // EN-master puhastatud baseliin (sama eelistus kui getProductTitle): kui Meili-hit puudub,
     // loe title_en_clean otse metadata'st; fallback toorele (product.title), kui puhastust pole.
-    const metaTitleEnClean = typeof metadata.title_en_clean === "string" && metadata.title_en_clean.trim() ? metadata.title_en_clean : null
+    // 🔒 EN_MASTER_INDEX-värav (sama semantika kui backend/scripts/index-meilisearch.mjs): kuni lipp
+    // pole 'true', clean EN EI jõua PDP-sse (otse-metadata fallback) — identne Meili-indeksi käitumisega
+    // (flag=false → Meili clean='' → toores). Nii EI lekiks vigane clean PDP-sse, kui indeks on blokeeritud.
+    const EN_MASTER_ON = process.env.EN_MASTER_INDEX === "true"
+    const metaTitleEnClean = EN_MASTER_ON && typeof metadata.title_en_clean === "string" && metadata.title_en_clean.trim() ? metadata.title_en_clean : null
     const localizedTitle = meiliHit
       ? getProductTitle(meiliHit, locale)
       : (metaTitleEt || metaTitleEnClean || product.title)
     const metaDescEt = locale === "et" ? (typeof metadata.description_et === "string" && metadata.description_et.trim() ? metadata.description_et : null) : null
-    const metaDescEnClean = typeof metadata.description_en_clean === "string" && metadata.description_en_clean.trim() ? metadata.description_en_clean : null
+    const metaDescEnClean = EN_MASTER_ON && typeof metadata.description_en_clean === "string" && metadata.description_en_clean.trim() ? metadata.description_en_clean : null
     const localizedDescription = meiliHit
       ? getProductDescription(meiliHit, locale)
       : (metaDescEt || metaDescEnClean || product.description || "")
