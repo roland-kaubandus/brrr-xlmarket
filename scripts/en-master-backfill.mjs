@@ -268,7 +268,7 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
         }
       }
       if (!clean) { state.set(t.id, null); continue; }
-      const det = runDetGates(clean, t._nums, t._pairs, t._src, null);
+      const det = runDetGates(clean, t._nums, t._pairs, t._src, null, t);
       // SEGADIMENSIOONI-KIT (Tarmo 2026-12-15, HARD RULE #5/#6): fail-closed → detOff'i → regen avoid-note + skip.
       const mdg = mixedDimGate(clean, t._rawrich); if (!mdg.pass) det.detOff.push(...mdg.offenders);
       state.set(t.id, { clean, det, orphans: det.orphans, needJudge: det.detOff.length === 0 });
@@ -314,7 +314,7 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
         let clean2 = null;
         try { clean2 = cleanFromMessage(r?.message); } catch { clean2 = null; }
         if (!clean2) continue; // jääb kukkunuks → skip
-        const det2 = runDetGates(clean2, t._nums, t._pairs, t._src, null);
+        const det2 = runDetGates(clean2, t._nums, t._pairs, t._src, null, t);
         const mdg2 = mixedDimGate(clean2, t._rawrich); if (!mdg2.pass) det2.detOff.push(...mdg2.offenders);
         let claim2 = [];
         if (det2.detOff.length === 0) {

@@ -5,6 +5,7 @@ import { getVevorFeedEntryAsync, deriveInStock } from "@/lib/vevor-feed"
 import { getMeiliProductByHandle, getProductDescription, getProductTitle } from "@/lib/meilisearch"
 import { sanitizeHtml } from "@/lib/sanitize"
 import { categoryPath } from "@/lib/i18n"
+import { localeProfile } from "@/lib/locale-profile"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 
 function stringifyScalar(value: unknown): string | null {
@@ -283,6 +284,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Struktureeritud mõõdud + kaal metadata'st (USALDUSVÄÄRNE — EI tekst-parse) →
     // PREPEND spec-loendisse (usaldusväärne struktuur parseSpecs'i peale). Locale-aware
     // labelid. Tingimuslik: puuduvat rida ei näidata.
+    // HARD RULE #14: spetsitabeli SILDID tulevad keele-profiilist (localeProfile), MITTE
+    // kõvasti `locale === "et"` ternaarist. Väärtused tulevad endiselt keele-allikast (struktuur).
+    // Uus keel = uus config/locales/<xx>.json specLabels-sektsioon, 0 koodimuudatust siin.
+    const specLabels = localeProfile(locale).specLabels
     const structuredSpecs: Array<{ key: string; value: string }> = []
     const dim = metadata.dimensions as { high?: number; wide?: number; long?: number; unit?: string } | null | undefined
     if (dim && typeof dim === "object") {
@@ -291,14 +296,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       if (typeof high === "number" && high > 0 && typeof wide === "number" && wide > 0 && typeof long === "number" && long > 0) {
         // K×L×P = kõrgus × laius × pikkus.
         structuredSpecs.push({
-          key: locale === "et" ? "Mõõdud (K×L×P)" : "Dimensions (H×W×L)",
+          key: specLabels.dimensions,
           value: `${high} × ${wide} × ${long} ${unit}`,
         })
       }
     }
     const wkg = metadata.weight_kg
     if (typeof wkg === "number" && wkg > 0) {
-      structuredSpecs.push({ key: locale === "et" ? "Kaal" : "Weight", value: `${wkg} kg` })
+      structuredSpecs.push({ key: specLabels.weight, value: `${wkg} kg` })
     }
     if (structuredSpecs.length > 0) specs = [...structuredSpecs, ...specs]
 
@@ -309,20 +314,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // GENEERILINE: näita IGA toote OMA metadata.specs väljad (mitte hardcoded kompressori-loend).
     // Nii inverter → inverteri väljad (lainekuju/THD/sisendpinge), kompressor → kompressori, pump → pumba.
     // Jagatud sõnavara-väljad esimesena (ristlõikav järjekord), tüübi-spetsiifilised järel.
-    // Label: SPEC_LABELS kaardist; tundmatu võti → humanize snake_case (nt "pinge_sisend" → "Pinge sisend").
-    const SPEC_LABELS: Record<string, { et: string; en: string }> = {
-      voimsus: { et: "Võimsus", en: "Power" }, pinge: { et: "Pinge", en: "Voltage" }, kaal: { et: "Kaal", en: "Weight" },
-      poorlemiskiirus: { et: "Pöörlemiskiirus", en: "Speed" }, rpm: { et: "Pöörlemiskiirus", en: "Speed" },
-      rohk: { et: "Rõhk", en: "Pressure" }, max_rohk: { et: "Max. rõhk", en: "Max. pressure" },
-      maht: { et: "Maht", en: "Volume" }, paagi_maht: { et: "Paagi maht", en: "Tank volume" },
-      ohuvool: { et: "Õhuvool", en: "Air flow" }, vooluhulk: { et: "Vooluhulk", en: "Flow rate" },
-      myra: { et: "Müra", en: "Noise" }, maarimine: { et: "Määrimine", en: "Lubrication" }, materjal: { et: "Materjal", en: "Material" },
-      keevitusvool: { et: "Keevitusvool", en: "Welding current" }, ketta_labamoot: { et: "Ketta läbimõõt", en: "Disc diameter" },
-      tuulekiirus: { et: "Tuulekiirus", en: "Wind speed" }, aku_maht: { et: "Aku maht", en: "Battery capacity" },
-      lainekuju: { et: "Lainekuju", en: "Waveform" }, thd: { et: "THD", en: "THD" },
-      pinge_sisend: { et: "Sisendpinge", en: "Input voltage" }, puhkevoimsus: { et: "Tippvõimsus", en: "Peak power" },
-      usb_otsikud: { et: "USB-pesad", en: "USB ports" },
-    }
+    // Label: keele-profiili specLabels kaardist (HARD RULE #14, SSoT config/locales/<xx>.json);
+    // tundmatu võti → humanize snake_case (nt "pinge_sisend" → "Pinge sisend").
     const CANON_FIRST = ["voimsus", "pinge", "kaal", "poorlemiskiirus", "rpm", "rohk", "max_rohk", "maht", "paagi_maht", "ohuvool", "vooluhulk", "myra", "materjal", "maarimine"]
     const humanize = (k: string) => { const s = k.replace(/_/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1) }
     // #3 Sulgude-lihv (KONSERVATIIVNE): eemalda AINULT exact-identne kordus ("1800 W (1800W)",
@@ -337,7 +330,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       const ni = norm(inside).replace(/us$/, "") // "1400 W US" → "1400w"
       return ni === norm(outside) ? outside : d // exact-identne → eemalda sulg
     }
-    const loc2 = locale === "et" ? "et" : "en"
     const compareSpecsMap: Record<string, string> = {}
     const canon = metadata.specs as Record<string, { v?: number; d?: string } | string | null> | undefined
     if (canon && typeof canon === "object") {
@@ -349,7 +341,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         const rawDisp = typeof val === "string" ? val : (val.d || (typeof val.v === "number" ? String(val.v) : ""))
         const disp = cleanParens(rawDisp)
         if (!disp) continue
-        const label = SPEC_LABELS[k] ? SPEC_LABELS[k][loc2] : humanize(k)
+        const label = specLabels[k] || humanize(k)
         compareSpecsMap[label] = disp
       }
     }
@@ -406,10 +398,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Descriptions — locale-aware. For ET, prefer localizedDescription (metadata.description_et
     // or MeiliHit description_et). Sanitized HTML variants are EN-only right now; ET goes through
     // runtime sanitize on the plain-text translation.
+    // EN-MASTER: pikk kirjeldus eelistab PUHASTATUD description_en_clean'i (meie display-kvaliteet proosa),
+    // fallback toorele VEVOR-dumbile. Clean tuleb SAMA allikast + SAMA EN_MASTER_INDEX-väravaga kui
+    // localizedDescription (meiliHit.description_en_clean või metadata.description_en_clean; gate off → null).
+    // Kui clean on käigus → sanitize clean'i; kui toores fallback → eelista pre-arvutatud sanitized_description
+    // (mis on TOORES VEVOR-HTML — EI sobiks clean'i peale). Nii EI leki vigane/toores clean enne gate'i.
+    const enCleanDesc = locale !== "et" && EN_MASTER_ON
+      ? (((meiliHit as { description_en_clean?: string } | null)?.description_en_clean?.trim() || metaDescEnClean) || null)
+      : null
     const mainDescriptionRaw = locale === "et"
       ? (localizedDescription || product.description || feedEntry?.descriptionHtml || null)
-      : (product.description || feedEntry?.descriptionHtml || null)
-    const mainSanitized = locale === "et"
+      : (enCleanDesc || product.description || feedEntry?.descriptionHtml || null)
+    const mainSanitized = (locale === "et" || enCleanDesc)
       ? sanitizeHtml(mainDescriptionRaw || "")
       : (typeof metadata.sanitized_description === "string" && metadata.sanitized_description.length > 10
         ? metadata.sanitized_description

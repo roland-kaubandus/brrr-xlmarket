@@ -246,7 +246,13 @@ fi
 # ootab 04:30-ni). Stack-lukk sees. FAIL-LOUD: üksik toode → skip+count (rc=0); krediit (rc=3) → degrade
 # (defer, reindeks JÄTKUB); süsteemne → rc=1 Telegram. Display-kvaliteet, mitte stock/hind → rc=1 = HOIATUS.
 echo "[4.6/7] dims-reconcile (mõõtmete allika-vastuolu — delta, fail-closed null)"
-if [ "$CREDIT_OK" = "1" ] && [ -s /tmp/classify-skus.txt ]; then
+# FEATURE-FLAG (Tarmo 2026-12-16): HOOK_DIMS_RECONCILE_ENABLED=0 → peata öine reconcile-write TÄIELIKULT
+# (turvavõrk, kui reconcile-loogikas leitakse viga → mõõdud korrigeerib backfill/järgmine öö pärast parandust).
+# Vaikimisi 1 (lubatud) — allowlist+keep→kohtunik parandus valideeritud 2026-12-16 (väravad+audit).
+if [ "${HOOK_DIMS_RECONCILE_ENABLED:-1}" != "1" ]; then
+  echo "  ⏸ [4.6] dims-reconcile PEATATUD feature-flag'iga (HOOK_DIMS_RECONCILE_ENABLED=${HOOK_DIMS_RECONCILE_ENABLED}) — mõõte-parandus vahele, [5]+ JÄTKUB"
+  slack "⏸ XLM dims-reconcile [4.6] PEATATUD feature-flag'iga (HOOK_DIMS_RECONCILE_ENABLED=${HOOK_DIMS_RECONCILE_ENABLED}). Mõõtmete öine parandus EI jookse. Laoseis+hind+reindeks JÄTKUB. Taasta: env=1 + redeploy."
+elif [ "$CREDIT_OK" = "1" ] && [ -s /tmp/classify-skus.txt ]; then
   DR_OUT=$(node "$ROOT/scripts/pipeline-dims-reconcile.mjs" --skus /tmp/classify-skus.txt \
     $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) && DR_RC=0 || DR_RC=$?
   echo "$DR_OUT" | sed 's/^/  /'

@@ -244,6 +244,27 @@ cd /opt/xlmarket-github/storefront && QA_SMOKE_URL=https://staging.xlmarket.ee \
 
 ---
 
+## 🛑 HARD RULE #15 — IGA LLM-TÖÖ PROGNOOSIGA >$20 → ENNE KULUPROGNOOS + TARMO GO · IGA JOOKS KULU-CAP'IGA
+
+> Lisatud 2026-12-17 (Tarmo, pärast dims-reconcile DRY-jooksude kulu-ülevaadet: v4 Opus abort ~$66 raiskus + kaks täis-Opus-DRY-d ~$97, mis värava jaoks poleks pidanud olema täis-19k).
+
+**Ükski LLM-töö (DRY-jooks, backfill, audit, re-GEN, batch-judge), mille KULUPROGNOOS ületab $20, EI käivitu enne, kui:**
+1. **Kuluprognoos esitatud** — mudel × kutsete arv × ligikaudne $/kutse = prognoos $, KIRJALIKULT enne käivitamist (nähtavus).
+2. **Tarmo SELGESÕNALINE GO samast vestlusest** — varasem luba ei kandu üle; kahtlus → küsi.
+
+**Lisaks — IGA jooks (ka alla $20) kulu-cap'iga:** runner saab maksimum-$ limiidi (`--cost-cap <usd>`), mille ületamisel **peatub ise** (ei jookse eelarvet tühjaks). Cap = ohutu vaikimisi, mitte valikuline.
+
+**Why:** DRY v4 Opus-jooks abort'is pärast ~$66 (0 verdikti alles) ja kaks täis-Opus-DRY-d ($97) tehti, kuigi Opus-30-värav vajab ainult 30 Opus-hinnatud toodet — ülejäänu oleks pidanud olema odav Haiku (kaheastmeline judge, HARD RULE #6 eskalatsioon). Ilma eel-prognoosita ja cap'ita kulu lekib vaikselt, nagu workspace-limiit täitus keset v6 väravat (API 400 "workspace API spend limit") — jooks suri, aga alles pärast ~$49.
+
+**Kuidas (muster):**
+- Enne iga LLM-runnerit arvuta prognoos (nt `n_calls × ~$0.016 Opus-judge = $X`); >$20 → paku prognoos + oota GO.
+- Runner loeb jooksvat kulu (llm-client `by_task` spend-state `/opt/eumotors-tasks/reports/spend-YYYY-MM.state.json`) ja peatub cap'il.
+- **Kaheastmeline judge on vaikimisi (dims + tulevased):** Haiku mass → Opus AINULT ebakindel/riski-alamhulk (vt dims-reconcile `makeTieredJudge`). Täis-Opus-DRY iteratsioonidel = keelatud; värava jaoks Opus ainult 30-valimil.
+
+**Jõustus:** iga LLM-runner enne käivitust — kas prognoos >$20? JAH → prognoos + GO. Kas `--cost-cap` on seatud? EI → ära käivita. DRY/read-only EI vabasta cap'ist (kulu on sama).
+
+---
+
 ## Sessioon 2026-05-02 muudatused (hommikune pool)
 
 **Sessioonilogi:** `xlmarket/memory/sessions/2026-05-02-xl.md`

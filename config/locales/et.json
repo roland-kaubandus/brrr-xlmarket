@@ -28,5 +28,32 @@
     "teler/ekraan": ["teler", "ekraan", "monitor", "kuvar", "projektor"],
     "toru/keere": ["toru", "keere", "keerme", "liitmik", "nippel", "niple", "ventiil", "fitting", "äärik", "npt", "bsp"],
     "jalgratas/velotrenažöör": ["jalgratt", "ratturi", "rattaraam", "rattakett", "rattarehv", "velotrenažöör", "velotrenaž", "spinningrat"]
+  },
+  "specLabels": {
+    "dimensions": "Mõõdud (K×L×P)",
+    "weight": "Kaal",
+    "voimsus": "Võimsus",
+    "pinge": "Pinge",
+    "kaal": "Kaal",
+    "poorlemiskiirus": "Pöörlemiskiirus",
+    "rpm": "Pöörlemiskiirus",
+    "rohk": "Rõhk",
+    "max_rohk": "Max. rõhk",
+    "maht": "Maht",
+    "paagi_maht": "Paagi maht",
+    "ohuvool": "Õhuvool",
+    "vooluhulk": "Vooluhulk",
+    "myra": "Müra",
+    "maarimine": "Määrimine",
+    "materjal": "Materjal",
+    "keevitusvool": "Keevitusvool",
+    "ketta_labamoot": "Ketta läbimõõt",
+    "tuulekiirus": "Tuulekiirus",
+    "aku_maht": "Aku maht",
+    "lainekuju": "Lainekuju",
+    "thd": "THD",
+    "pinge_sisend": "Sisendpinge",
+    "puhkevoimsus": "Tippvõimsus",
+    "usb_otsikud": "USB-pesad"
   }
 }

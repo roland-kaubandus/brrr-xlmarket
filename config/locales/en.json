@@ -28,5 +28,32 @@
     "tv/screen": ["tv", "television", "screen", "monitor", "display", "projector"],
     "pipe/thread": ["pipe", "thread", "fitting", "nipple", "valve", "flange", "npt", "bsp"],
     "bicycle": ["bicycle", "bike", "cyclist", "bike frame", "bike chain", "bike tire", "exercise bike", "spin bike"]
+  },
+  "specLabels": {
+    "dimensions": "Dimensions (H×W×L)",
+    "weight": "Weight",
+    "voimsus": "Power",
+    "pinge": "Voltage",
+    "kaal": "Weight",
+    "poorlemiskiirus": "Speed",
+    "rpm": "Speed",
+    "rohk": "Pressure",
+    "max_rohk": "Max. pressure",
+    "maht": "Volume",
+    "paagi_maht": "Tank volume",
+    "ohuvool": "Air flow",
+    "vooluhulk": "Flow rate",
+    "myra": "Noise",
+    "maarimine": "Lubrication",
+    "materjal": "Material",
+    "keevitusvool": "Welding current",
+    "ketta_labamoot": "Disc diameter",
+    "tuulekiirus": "Wind speed",
+    "aku_maht": "Battery capacity",
+    "lainekuju": "Waveform",
+    "thd": "THD",
+    "pinge_sisend": "Input voltage",
+    "puhkevoimsus": "Peak power",
+    "usb_otsikud": "USB ports"
   }
 }

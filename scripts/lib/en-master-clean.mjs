@@ -5,9 +5,11 @@
  * MASTER = puhastatud EN (CLAUDE.md "SISU-ARHITEKTUUR"). Toores VEVOR title/description = ALLIKAS.
  * See moodul hoiab KOGU puhastus-loogika (prompt + 6 väravat + meetriline teisendus) ÜHES kohas.
  * Kutsub nii:
- *   • scripts/en-master-backfill.mjs   (Batch API täis-backfill + öise hooki delta --skus)
- *   • scripts/en-master-dry-sample.mjs (DRY-valim; prototüüp)
- * → backfill, hook ja DRY EI LAHKNE kunagi (sama transform).
+ *   • scripts/en-master-backfill.mjs   (Batch API täis-backfill + öise hooki delta --skus; --sample = DRY)
+ *   • scripts/en-master-detect/remetric/review/rangefix.mjs (audit/validaator — sourceCorpus SSoT)
+ *   • scripts/audit-recon-regen.mjs    (reconcile-audit — sourceCorpus SSoT + audit-lisad)
+ * → backfill, hook, DRY ja KÕIK validaatorid EI LAHKNE kunagi (sama transform + sama allika-korpus).
+ * SSoT-jõustus: scripts/lib/source-corpus-ssot.test.mjs (kukub, kui mõni skript ehitab allika ise).
  *
  * Stsenaarium A: puhas `title_en_clean` + `description_en_clean` ERALDI väljadena; raw JÄÄB.
  * `selling_points` jäetakse (juba puhas) — kasutatakse allikana.
@@ -719,7 +721,11 @@ const RAW_TRIPLE_G = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*
 //       meetriline 280×250×100 saab sildi "Dimensions").
 // Silti kasutatakse AINULT boolean-ina (labeled) + kuva-prefiksina; väärtused tulevad m[1..3]-st,
 // seega sildi täpsus ei mõjuta mõõte. (Tarmo 2026-12-15 GEN-hook — imperial-enne-metric vorm.)
-const DIM_LABEL_BEFORE = /([A-Za-z][A-Za-z \/&-]{1,40})\s*(?:\([^)]{0,24}\)\s*)?[:：]\s*(?:[\d.,]+\s*[x×*]\s*[\d.,]+\s*[x×*]\s*[\d.,]+\s*(?:in|inch(?:es)?|"|mm|cm|m)\b\s*[\/,]?\s*)?$/i;
+// Sulgudes kvalifikaator SÄILITATAKSE sildis (nt "Product Dimensions (Single)", "Dimensions (Folded)"),
+//   et allavoolu DISALLOW (single/folded/…) saaks tuvastada komponent-/olek-mõõdu. DROP AINULT telje-notatsioon
+//   "(L x W x H)" / "(LxWxH)" / "(Length x Width x Height)" (puhas kuva-müra). m[2] = sulgude sisu (või undefined).
+const DIM_LABEL_BEFORE = /([A-Za-z][A-Za-z \/&-]{1,40})\s*(?:\(([^)]{0,24})\)\s*)?[:：]\s*(?:[\d.,]+\s*[x×*]\s*[\d.,]+\s*[x×*]\s*[\d.,]+\s*(?:in|inch(?:es)?|"|mm|cm|m)\b\s*[\/,]?\s*)?$/i;
+const AXIS_QUAL = /^(?:l|w|h|d|length|width|height|depth|dia|diameter)(?:\s*[x×*]\s*(?:l|w|h|d|length|width|height|depth|dia|diameter))+$/i;
 export function extractDimsFromRaw(rawText) {
   if (!rawText) return [];
   const txt = degNorm(String(rawText).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ");
@@ -734,7 +740,9 @@ export function extractDimsFromRaw(rawText) {
     if (seen.has(dkey)) continue; seen.add(dkey);
     const before = txt.slice(Math.max(0, m.index - 90), m.index); // 90: mahutab "Label (L x W x H): <imperial> / " enne meetrilist
     const lm = DIM_LABEL_BEFORE.exec(before);
-    const label = lm ? lm[1].trim() : "";
+    let label = lm ? lm[1].trim() : "";
+    const qual = lm && lm[2] ? lm[2].trim() : "";
+    if (label && qual && !AXIS_QUAL.test(qual)) label = `${label} (${qual})`; // säilita mitte-telje kvalifikaator
     const entry = { labeled: !!label, text: `${label ? label + ": " : ""}${m[1]} x ${m[2]} x ${m[3]} ${unit}` };
     (isImp ? imperial : metric).push(entry);
   }
@@ -754,6 +762,8 @@ RANGED REEGLID:
 5. 🔑 ÜHIKUD — ÄRA TEISENDA ISE: kui allikas annab meetrilise (mm/cm/m/kg/L/°C), KASUTA SEDA. Kui allikas annab ainult imperiaalse (lbs/ft/inch/°F), JÄTA imperiaalne nii nagu allikas (süsteem lisab meetrilise ise). ÄRA KUNAGI teisenda mm→toll ega lbs→kg ise. Eelista meetrilist seal, kus allikas pakub.
 6. 🔑 KOMPLEKT/VARIANT — ÄRA ÜLDISTA: kui allikas annab ERINEVATELE osadele/variantidele ERINEVAD mõõdud või kaalud (nt 3 ketast: 210 / 214 / 213 mm), ÄRA kirjuta "each/all/every/per X" ühe variandi arvuga — see on VALE (üldistad ühe mõõdu kõigile). Kas loetle variandid eraldi VÕI jäta konkreetne arv välja ("in three sizes"). Komplekti kogukaal/-mõõt ≠ ühe eseme oma.
 7. 🔑 ALLIKA VASTUOLU: kui allikas annab SAMALE atribuudile vastuolulised väärtused (nt mootor "100 HP" ühes kohas, "150 HP" teises), ÄRA vali vaikselt ühte. Kui SPETSIFIKATSIOONI-väljal (specs) on väärtus, kasuta SEDA; kui specs ei ütle, JÄTA see number hoopis välja. Ära arva. Lisa iga selline juhtum "data_quality" loendisse (nt "motor power: source conflicts 100 HP vs 150 HP").
+8. 🔑 TOOTE VÄLISMÕÕT (A x B x C) PROOSASSE AINULT MÕÕTMED-plokist: kirjuta toote välismõõt AINULT ülaltoodud MÕÕTMED-plokist. Kui MÕÕTMED ütleb "mõõte pole kinnitatud" → ÄRA pane ÜHTEGI toote-mõõtu kirjeldusse (ära võta title'ist ega müügipunktidest; pakend/karbi/komponendi/kokkuklapitud mõõt EI ole toote välismõõt). Komponendi (nt "heating pad 15x15 in") mõõt on OK, kui nimetad komponendi — AGA mitte toote enda välismõõduna.
+9. 🔑 TEMPERATUUR/VÕIMSUS/PINGE: võta need arvud AINULT SPETSIFIKATSIOONIDEST (specs). Kui toore title/kirjeldus annab SUUREMA väärtuse kui specs (nt title "0-250°C" vs specs "max 232°C"), kasuta SPECS väärtust — ÄRA kopeeri title'i suuremat/ümardatud arvu. Specs on autoriteet.
 
 Tagasta AINULT JSON: {"title_en_clean":"<lühike puhas EN title>","description_en_clean":"<loomulik EN proosa>","data_quality":["<vastuolu/väljajätu märge või tühi loend>"]}`;
 
@@ -787,14 +797,12 @@ export function cleanUser(p, avoidNote) {
   //   "55x24.5x46cm" vs tegelik 43x37.5x16.4cm). Reconcile JOOKSEB ENNE GEN-i (pipeline [4.6]<[6.55];
   //   backfill reconcile'ib enne). Kui reconcile'itud dims PUUDUB → fallback toore allika kolmikutele
   //   (GEN-sisend ⊇ allikas → ei hallutsineeri, status quo).
-  const hasDims = p.dimensions && typeof p.dimensions === "object" && Object.keys(p.dimensions).length > 0;
-  const dimParts = [];
-  if (hasDims) {
-    dimParts.push(`  • ${JSON.stringify(p.dimensions)}`);
-  } else {
-    for (const d of extractDimsFromRaw([p.description || "", p.sanitized || ""].join("\n"))) dimParts.push(`  • ${d}`);
-  }
-  const dims = dimParts.length ? dimParts.join("\n") : "  (pole)";
+  // TOORE-VABATEKSTI FALLBACK EEMALDATUD (Tarmo 2026-12-16): extractDimsFromRaw tõi pakend/variant/folded-mõõdu
+  //   proosasse (reconcile nulliks selle → aga fallback kopeeris toore uuesti → VALE mõõt). Nüüd: AINULT
+  //   reconcile'itud struktuurne metadata.dimensions. Kui puudub (null=peidetud VÕI reconcile pole jooksnud) →
+  //   generaator EI pane toote välismõõte proosasse (dimsProseGate jõustab). "vale mõõtu ei kuvata kunagi."
+  const hasDims = p.dimensions && typeof p.dimensions === "object" && +p.dimensions.high > 0 && +p.dimensions.wide > 0 && +p.dimensions.long > 0;
+  const dims = hasDims ? `  • ${JSON.stringify(p.dimensions)}` : "  (mõõte pole kinnitatud — ÄRA pane toote välismõõte kirjeldusse)";
   return `TOORE TITLE (VEVOR):\n${p.title}\n
 MÜÜGIPUNKTID (allikas, puhas proosa):\n${sp}\n
 SPETSIFIKATSIOONID (allikas — numbrid+ühikud):\n${specs}\n
@@ -861,15 +869,84 @@ export function parseJudgeJson(raw) {
   return JSON.parse(m[0]);
 }
 
+// ─────────── VÄRAV 7 — DIMENSIOONI-PROOSA (Tarmo 2026-12-16): proosa mõõt = AINULT struktuurne reconcile'itud ───────────
+// JUURPÕHJUS: 32/35 GEN-defekti = proosa esitas pakend/karbi/komponent-mõõdu toote välismõõduna (toorest title/
+//   müügipunktist), kuigi accuracyGate PASS (number esines toores allikas → olemasolu ≠ õige mõõt). Nüüd: iga
+//   proosa-kolmik "A x B x C ühik" PEAB vastama struktuursele reconcile'itud metadata.dimensions'ile (mm-norm,
+//   ±max(2mm,2%)). dims null/puudub → ükski proosa-kolmik pole lubatud (peida vale mõõt). FAIL-CLOSED → regen/skip.
+const TRIPLE_RE = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m|inch(?:es)?|in|")/gi;
+function toMmVal(n, unit) {
+  const v = parseFloat(String(n).replace(",", "."));
+  const u = String(unit).toLowerCase();
+  if (u === "mm") return v;
+  if (u === "cm") return v * 10;
+  if (u === "m") return v * 1000;
+  return v * 25.4; // inch / in / "
+}
+function structDimsMm(p) {
+  const d = p && p.dimensions;
+  if (!d || typeof d !== "object") return null;
+  const hi = +d.high, wi = +d.wide, lo = +d.long;
+  if (!(hi > 0 && wi > 0 && lo > 0)) return null;
+  const u = (typeof d.unit === "string" && d.unit.trim()) ? d.unit.trim() : "cm";
+  return [toMmVal(hi, u), toMmVal(wi, u), toMmVal(lo, u)].sort((x, y) => x - y);
+}
+function tripMatch(a, b) { return a.every((v, i) => Math.abs(v - b[i]) <= Math.max(2, 0.02 * Math.max(v, b[i]))); }
+export function dimsProseGate(clean, p) {
+  const txt = degNorm((clean.title_en_clean || "") + " \n " + (clean.description_en_clean || ""));
+  const struct = structDimsMm(p);
+  const offenders = []; const seen = new Set();
+  let m; TRIPLE_RE.lastIndex = 0;
+  while ((m = TRIPLE_RE.exec(txt))) {
+    const tri = [toMmVal(m[1], m[4]), toMmVal(m[2], m[4]), toMmVal(m[3], m[4])].sort((x, y) => x - y);
+    const key = tri.map((v) => Math.round(v)).join("x");
+    if (seen.has(key)) continue; seen.add(key);
+    if (!struct) offenders.push(`PROOSA-MÕÕT «${m[1]}×${m[2]}×${m[3]} ${m[4]}»: toote välismõõt pole kinnitatud (reconcile=null/puudub) → EEMALDA toote mõõt kirjeldusest`);
+    else if (!tripMatch(tri, struct)) offenders.push(`PROOSA-MÕÕT «${m[1]}×${m[2]}×${m[3]} ${m[4]}» ei vasta kinnitatud toote välismõõdule → kasuta AINULT struktuurset mõõtu või jäta mõõt välja`);
+  }
+  return { pass: offenders.length === 0, offenders };
+}
+
+// ─────────── VÄRAV 8 — TEMPERATUURI-VÄIDE (Tarmo 2026-12-16): proosa temp ei ÜLETA specs max temp ───────────
+// JUURPÕHJUS: proosa "0-250°C / 0-482°F" vs specs "max 232°C" (toore title oli 250 → LLM kopeeris; specs=autoriteet).
+//   accuracyGate PASS (250 esines title'is); srcConflictGate jättis VAHEMIKU vahele (ainult üksik-väärtus).
+//   Nüüd: normaliseeri KÕIK temp °C-sse (°F→°C), võrdle specs-max vs proosa-max; proosa > specs*1.02+1 → fail.
+//   Ainult ÜLETAMINE loeb (vahemiku-algus 0°C < max → ok). Specs ilma tempita → värav vahele (pole autoriteeti).
+// (?<![\d.]) väldib vahemiku-kriipsu ("0-250°C") haaramist negatiivse märgina → muidu 250 → -250 → proseMax vale.
+// Päris-negatiivne ("-18°C", kriipsu ees tühik/algus) jääb tabatuks.
+const TEMP_RE = /(?<![\d.])(-?\d+(?:[.,]\d+)?)\s*°\s*([CF])/gi;
+function tempsCelsius(txt) {
+  const out = []; let m; TEMP_RE.lastIndex = 0; const s = degNorm(txt);
+  while ((m = TEMP_RE.exec(s))) { let v = parseFloat(m[1].replace(",", ".")); if (m[2].toUpperCase() === "F") v = (v - 32) * 5 / 9; out.push(v); }
+  return out;
+}
+export function tempClaimGate(clean, p) {
+  const specTemps = tempsCelsius(specsLines(p && p.specs).join("\n"));
+  if (!specTemps.length) return { pass: true, offenders: [] };
+  const specMax = Math.max(...specTemps);
+  // specMax ≤ 0 = külmaklassi MIINIMUM (nt sügavkülmik −43°C), MITTE kuumus-lagi → värav ei rakendu
+  // (muidu vale-positiiv: proosa ambient 15°C "ületaks" −43°C). Kontroll püüab AINULT kuumus-üleväiteid.
+  if (specMax <= 0) return { pass: true, offenders: [] };
+  const proseTemps = tempsCelsius((clean.title_en_clean || "") + " \n " + (clean.description_en_clean || ""));
+  if (!proseTemps.length) return { pass: true, offenders: [] };
+  const proseMax = Math.max(...proseTemps);
+  if (proseMax > specMax * 1.02 + 1)
+    return { pass: false, offenders: [`TEMP-VÄIDE: proosa max ${Math.round(proseMax)}°C ületab spetsi max ${Math.round(specMax)}°C → kasuta AINULT spetsi temp-väärtust, ära kopeeri title/kirjelduse suuremat arvu`] };
+  return { pass: true, offenders: [] };
+}
+
 // ─────────────────────────── DETERMINISTLIKUD VÄRAVAD (üks koht) ───────────────────────────
-/** Jooksuta KÕIK deterministlikud väravad (1,2,3,4,6) + lemma-orvud. Tagastab {detOff, detail, orphans}. */
-export function runDetGates(clean, srcNums, srcPairs, srcText, allowExtraPairs) {
+/** Jooksuta KÕIK deterministlikud väravad (1-6 + dims-proosa + temp-väide) + lemma-orvud. Tagastab {detOff, detail, orphans}.
+ *  `p` (toode) vajalik dims-proosa + temp-värava jaoks (struktuurne dims + specs); ära anna → need väravad vahele. */
+export function runDetGates(clean, srcNums, srcPairs, srcText, allowExtraPairs, p) {
   const acc = accuracyGate(clean, srcNums);
   const un = unitGate(clean, srcPairs, allowExtraPairs);
   const br = brandGate(clean), ht = htmlGate(clean), ln = lengthGate(clean);
   const orphans = lemmaOrphans(clean, srcText);
-  const detOff = [...acc.offenders, ...un.offenders, ...br.offenders, ...ht.offenders, ...ln.offenders];
-  return { detOff, orphans, detail: { accuracy: acc.pass, unit: un.pass, brand: br.pass, html: ht.pass, length: ln.pass } };
+  const dp = p ? dimsProseGate(clean, p) : { pass: true, offenders: [] };
+  const tc = p ? tempClaimGate(clean, p) : { pass: true, offenders: [] };
+  const detOff = [...acc.offenders, ...un.offenders, ...br.offenders, ...ht.offenders, ...ln.offenders, ...dp.offenders, ...tc.offenders];
+  return { detOff, orphans, detail: { accuracy: acc.pass, unit: un.pass, brand: br.pass, html: ht.pass, length: ln.pass, dimsProse: dp.pass, tempClaim: tc.pass } };
 }
 
 // ─────────────────────────── INLINE orkestraator (hook / regen / väikesed jooksud) ───────────────────────────
@@ -888,7 +965,7 @@ export async function cleanGatedInline(p, srcText, { callGen, callJudge, maxAtte
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const raw = await callGen(CLEAN_SYS, cleanUser(p, avoid));
     clean = parseCleanJson(raw);
-    const det = runDetGates(clean, srcNums, srcPairs, srcText, null);
+    const det = runDetGates(clean, srcNums, srcPairs, srcText, null, p);
     orphans = det.orphans;
     if (det.detOff.length === 0 && callJudge) {
       try { judgeRes = parseJudgeJson(await callJudge(JUDGE_SYS, judgeUser(p, clean, orphans))); }

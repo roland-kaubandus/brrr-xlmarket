@@ -29,5 +29,32 @@
     "tv/pantalla": ["tv", "televisor", "pantalla", "monitor", "proyector"],
     "tubo/rosca": ["tubo", "rosca", "racor", "boquilla", "válvula", "brida", "npt", "bsp"],
     "bicicleta": ["bicicleta", "bici", "ciclista", "cuadro de bici", "cadena de bici", "bici estática"]
+  },
+  "specLabels": {
+    "dimensions": "Dimensiones (Al×An×L)",
+    "weight": "Peso",
+    "voimsus": "Potencia",
+    "pinge": "Voltaje",
+    "kaal": "Peso",
+    "poorlemiskiirus": "Velocidad",
+    "rpm": "Velocidad",
+    "rohk": "Presión",
+    "max_rohk": "Presión máx.",
+    "maht": "Volumen",
+    "paagi_maht": "Capacidad del depósito",
+    "ohuvool": "Flujo de aire",
+    "vooluhulk": "Caudal",
+    "myra": "Ruido",
+    "maarimine": "Lubricación",
+    "materjal": "Material",
+    "keevitusvool": "Corriente de soldadura",
+    "ketta_labamoot": "Diámetro del disco",
+    "tuulekiirus": "Velocidad del viento",
+    "aku_maht": "Capacidad de la batería",
+    "lainekuju": "Forma de onda",
+    "thd": "THD",
+    "pinge_sisend": "Voltaje de entrada",
+    "puhkevoimsus": "Potencia máxima",
+    "usb_otsikud": "Puertos USB"
   }
 }

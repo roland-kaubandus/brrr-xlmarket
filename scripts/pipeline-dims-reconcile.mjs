@@ -59,9 +59,9 @@ const dimsEqual = (a, b) => a && b && +a.high === +b.high && +a.wide === +b.wide
 const SPEND0 = currentSpend().total_usd;
 const runSpend = () => currentSpend().total_usd - SPEND0;
 let capped = false;
-async function callJudge(p, det) {
+async function callJudge(p, det, model) {
   if (capped) throw new Error("spend-cap");
-  const { json } = await callMessages({ apiKey: API_KEY, task: TASK, body: dimsJudgeBody(p, det) });
+  const { json } = await callMessages({ apiKey: API_KEY, task: TASK, body: dimsJudgeBody(p, det, model) });
   if (costCapReached(SPEND0, currentSpend().total_usd, MAX_USD)) capped = true;
   return toolInputOf(json);
 }
