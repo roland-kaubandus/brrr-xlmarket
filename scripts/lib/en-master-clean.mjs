@@ -664,6 +664,58 @@ export function srcConflictGate(clean, srcText) {
   return { pass: off.length === 0, offenders: off };
 }
 
+// ─────── ÜHIKU-VASTUOLU VÄRAV (Tarmo 2026-12-17 — sama arv, ERI pikkusühik allikas) ───────
+// JUURPÕHJUS (Ceramic Baking Dish FAIL, Opus-audit 2026-12-17): allikas sisaldab SAMA arvu ERI
+//   pikkusühikuga — specs sügavus "7.9 mm" (spec-extract pani vale ühiku-sildi) vs dims_raw +
+//   kirjeldus "7.9 cm". Deterministlik ALLIKA-värav (srcUnitPairs) EI püüa: "7.9 mm" eksisteerib
+//   allikas → paar olemas → accuracy/unit OK. AGA mõõt on MITMETÄHENDUSLIK (kumb ühik õige?).
+// REEGEL (Tarmo): sama arv ≥2 eri pikkusühikuga allikas = ühiku-vastuolu → seda mõõtu tekstis EI
+//   kasutata (LAUSE välja) + signaal. Title-vastuolu VÕI tühjaks-jääv desc → toode SKIP (ei kirjutata).
+// SSoT: üks värav, kutsutud (a) backfill write-from-emit'ist ja (b) öisest hookist (cleanGatedInline).
+//   Deterministlik, EI vaja LLM-i. Tagastab {title_en_clean, description_en_clean, skip, droppedSentences, conflictNums}.
+const _LEN_UNITS = new Set(["mm", "cm", "m", "km", "in", "ft"]);
+function _lenUnitHits(text, conflicted) {
+  const out = []; const t = degNorm(text || ""); let m; NUMUNIT_RE.lastIndex = 0;
+  while ((m = NUMUNIT_RE.exec(t))) {
+    const u = normUnit(m[2]); if (!u || !_LEN_UNITS.has(u)) continue;
+    const n = normNum(m[1]);
+    if (conflicted.has(n)) out.push(`${m[1]} ${u}`);
+  }
+  return out;
+}
+export function srcUnitConflictGate(clean, srcText) {
+  const title = clean.title_en_clean || "";
+  const desc = clean.description_en_clean || "";
+  const base = { title_en_clean: title, description_en_clean: desc, skip: false, droppedSentences: [], conflictNums: [] };
+  // 1. allikast: arv → Set(pikkusühikud)
+  const byNum = new Map();
+  const src = degNorm(srcText || ""); let m; NUMUNIT_RE.lastIndex = 0;
+  while ((m = NUMUNIT_RE.exec(src))) {
+    const u = normUnit(m[2]); if (!u || !_LEN_UNITS.has(u)) continue;
+    const n = normNum(m[1]);
+    if (!byNum.has(n)) byNum.set(n, new Set());
+    byNum.get(n).add(u);
+  }
+  const conflicted = new Set([...byNum.entries()].filter(([, s]) => s.size >= 2).map(([n]) => n));
+  if (!conflicted.size) return base;
+  const conflictNums = [...conflicted];
+  // 2. title-vastuolu → SKIP (lauset ei saa title'ist eraldada)
+  const titleHits = _lenUnitHits(title, conflicted);
+  if (titleHits.length) return { ...base, skip: true, droppedSentences: [`title: ${titleHits.join(", ")}`], conflictNums };
+  // 3. desc: viska välja laused mis kasutavad konflikti-mõõtu (lause-kaupa, Tarmo "lause välja")
+  const sentences = desc.split(/(?<=[.!?])\s+(?=[A-Z"'(\d])/);
+  const dropped = [];
+  const kept = sentences.filter((s) => {
+    const h = _lenUnitHits(s, conflicted);
+    if (h.length) { dropped.push(s.trim()); return false; }
+    return true;
+  });
+  if (!dropped.length) return { ...base, conflictNums };                 // konflikti-arv olemas aga clean ei kasuta → ok
+  const newDesc = kept.join(" ").replace(/\s{2,}/g, " ").trim();
+  if (newDesc.length < 40) return { ...base, skip: true, droppedSentences: dropped, conflictNums }; // tühjaks jääks → skip
+  return { title_en_clean: title, description_en_clean: newDesc, skip: false, droppedSentences: dropped, conflictNums };
+}
+
 // ─────────────── SEGADIMENSIOONI-KIT VÄRAV (Tarmo 2026-12-15 "Mõlemad fail-closed", HARD RULE #5/#6) ───────────────
 // Generaator üldistas ÜHE diameetri üle mitme-osalise kiti, mille osadel on ERI diameetrid (nt 8-osaline
 // summutitoru-kit: U-toru φ2/50.8mm, sirge toru φ3/76.2mm → clean väidab kõik "50.8 mm"). Toore allikas
@@ -987,7 +1039,19 @@ export async function cleanGatedInline(p, srcText, { callGen, callJudge, maxAtte
     avoid = `Paranda KÕIK: ${offenders.join("; ")}. Kasuta AINULT allika fakte/numbreid/ühikuid; eemalda leiutatud väited; ära teisenda ühikuid.`;
   }
   const { metrized } = applyMetric(clean);
-  clean._gate = { ...gate, metrized, data_quality: clean.data_quality || [] };
+  // ÜHIKU-VASTUOLU-VÄRAV (Tarmo 2026-12-17): sama arv ERI pikkusühikuga allikas → lause välja + signaal.
+  //   Title-vastuolu / tühjaks-jääv desc → clean._unitConflictSkip=true (kutsuja EI kirjuta, jätab signaaliks).
+  const uc = srcUnitConflictGate(clean, srcText);
+  if (uc.conflictNums.length) {
+    clean.data_quality = [...(clean.data_quality || []), { code: "src_unit_conflict", nums: uc.conflictNums, dropped: uc.droppedSentences, skip: uc.skip }];
+  }
+  if (uc.skip) {
+    clean._unitConflictSkip = true;
+  } else {
+    clean.title_en_clean = uc.title_en_clean;
+    clean.description_en_clean = uc.description_en_clean;
+  }
+  clean._gate = { ...gate, metrized, unitConflictSkip: !!clean._unitConflictSkip, data_quality: clean.data_quality || [] };
   return clean;
 }
 
