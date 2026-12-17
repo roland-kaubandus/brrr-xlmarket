@@ -5,7 +5,7 @@
  * Tarmo 2026-11-19 (parandus B): kriips- ja "to"-vahemik teisenevad TERVIKUNA, mitte pooleldi.
  * Varem lõhkus addMetric vahemiku ("28-32 inch" → "28–81.3 cm (32 inch)") → ebasidus/vale ühik.
  */
-import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate, mixedDimGate, extractDimsFromRaw, cleanUser } from "./en-master-clean.mjs";
+import { addMetric, rangeCoherenceOffenders, rangeCoherenceGate, accuracyGate, unitGate, numSet, srcUnitPairs, sourceCorpus, dimsLines, degNorm, isGroundedDimClaim, filterJudgeClaims, stripToolMarkup, normalizeClean, cleanFromMessage, CLEAN_TOOL, srcConflictGate, mixedDimGate, extractDimsFromRaw, cleanUser, srcUnitConflictGate } from "./en-master-clean.mjs";
 
 let fails = 0;
 function eq(label, input, want) {
@@ -524,6 +524,41 @@ dimEq("sildiga ette (Folded sildiga, Overall sildiga)",
   console.log(`${okDims ? "✓" : "✗"} cleanUser reconcile'itud dims → struktuurne mõõt prompti söödetakse`);
   if (!okDims) fails++;
 }
+
+// ─── srcUnitConflictGate (Tarmo 2026-12-17: sama arv eri pikkusühikuga allikas → lause välja) ───
+function ucg(label, clean, srcText, want) {
+  const r = srcUnitConflictGate(clean, srcText);
+  const got = { skip: r.skip, title: r.title_en_clean, desc: r.description_en_clean, conflicts: r.conflictNums.sort(), dropped: r.droppedSentences.length };
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  console.log(`${ok ? "✓" : "✗"} ${label}  => ${JSON.stringify(got)}${ok ? "" : `\n    OODATUD ${JSON.stringify(want)}`}`);
+  if (!ok) fails++;
+}
+// JUURPÕHJUS-LUKK (Ceramic Baking Dish FAIL, Opus-audit): specs "7.9 mm" vs dims "7.9 cm" → 7.9 konflikt →
+//   "depth of 7.9 mm" lause välja, ülejäänud desc jääb.
+ucg("baking-dish: 7.9 mm vs 7.9 cm → mõõt-lause välja",
+  { title_en_clean: "Ceramic Baking Dish", description_en_clean: "This ceramic baking dish is crafted from stoneware with a glossy glaze. It measures 33.5 x 24.2 cm with a depth of 7.9 mm, holds a 3.5 L capacity, and weighs 2.35 kg. Sturdy double handles make lifting easy." },
+  "sügavus: 7.9 mm\n33.5 x 24.2 x 7.9 cm\n{\"high\":7.9,\"unit\":\"cm\"}",
+  { skip: false, title: "Ceramic Baking Dish", desc: "This ceramic baking dish is crafted from stoneware with a glossy glaze. Sturdy double handles make lifting easy.", conflicts: ["7.9"], dropped: 1 });
+// konflikt allikas aga clean EI kasuta seda mõõtu → muutmata, pass
+ucg("konflikt allikas aga clean ei kasuta → muutmata",
+  { title_en_clean: "Baking Dish", description_en_clean: "A sturdy ceramic dish with glossy glaze, safe for oven and dishwasher use everyday." },
+  "sügavus: 7.9 mm\n7.9 cm",
+  { skip: false, title: "Baking Dish", desc: "A sturdy ceramic dish with glossy glaze, safe for oven and dishwasher use everyday.", conflicts: ["7.9"], dropped: 0 });
+// title-vastuolu → SKIP kogu toode
+ucg("title-vastuolu → skip",
+  { title_en_clean: "7.9 cm Depth Baking Tray", description_en_clean: "Durable ceramic bakeware for everyday oven use in the kitchen." },
+  "sügavus: 7.9 mm\n7.9 cm",
+  { skip: true, title: "7.9 cm Depth Baking Tray", desc: "Durable ceramic bakeware for everyday oven use in the kitchen.", conflicts: ["7.9"], dropped: 1 });
+// desc jääks liiga lühikeseks (<40) → SKIP toode (base muutmata tagastatakse, kutsuja EI kirjuta)
+ucg("desc tühjaks → skip",
+  { title_en_clean: "Baking Dish", description_en_clean: "Depth is 7.9 mm here." },
+  "sügavus: 7.9 mm\n7.9 cm",
+  { skip: true, title: "Baking Dish", desc: "Depth is 7.9 mm here.", conflicts: ["7.9"], dropped: 1 });
+// pole konflikti (sama arv sama ühik) → muutmata
+ucg("pole konflikti → muutmata",
+  { title_en_clean: "Dish", description_en_clean: "It measures 7.9 cm deep and is very sturdy for kitchen use everyday." },
+  "sügavus: 7.9 cm\n7.9 cm",
+  { skip: false, title: "Dish", desc: "It measures 7.9 cm deep and is very sturdy for kitchen use everyday.", conflicts: [], dropped: 0 });
 
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
 process.exit(fails === 0 ? 0 : 1);

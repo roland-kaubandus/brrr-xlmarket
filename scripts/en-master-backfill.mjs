@@ -36,7 +36,7 @@ import {
   M_GEN, M_JUDGE, CLEAN_SYS, cleanUser, JUDGE_SYS, judgeUser, CLEAN_TOOL, cleanFromMessage,
   parseCleanJson, parseJudgeJson, sourceCorpus, numSet, srcUnitPairs, filterJudgeClaims,
   runDetGates, applyMetric, buildAvoidNote, rangeCoherenceGate, srcConflictGate,
-  rawRichCorpus, mixedDimGate,
+  rawRichCorpus, mixedDimGate, srcUnitConflictGate,
 } from "./lib/en-master-clean.mjs";
 import { runChunk, chunk as chunkArr } from "./lib/content-batch.mjs";
 import { acquireStackLock } from "./lib/stack-lock.mjs";
@@ -70,6 +70,12 @@ const RESET_ATTEMPTS = has("--reset-attempts");
 //   kirjutab iga toote kohta {id, base (LLM enne addMetric), clean (addMetric järel), värava-otsus+offenders,
 //   allikas} JSON-faili. EI kirjuta DB-sse, EI tõsta en_master_attempts. Sisend Opus-auditile (review --from-file).
 const EMIT = val("--emit");
+// --write-from-emit FILE (Tarmo 2026-12-17 step 2): kirjuta DB-sse AINULT need emit-faili status="pass" kirjed,
+//   mis läbivad UUE ühiku-vastuolu-värava. EI uut GEN/Opus-ringi (kasutab emit'i juba-valideeritud teksti).
+//   Rakendab srcUnitConflictGate'i (lause-drop / skip) iga kirje peal. --exclude-ids FILE → jäta need välja
+//   (nt undefined parse-vea toode). Taaskasutab writeChunk'i (undo-prev + vaikuse-aken + stack-lukk + Telegram).
+const WRITE_FROM_EMIT = val("--write-from-emit");
+const EXCLUDE_IDS_FILE = val("--exclude-ids");
 // --max-usd N (Tarmo 2026-12-14, Variant 2 tingimus 2): KULU-KAITSE. Jooksu alguses snapshot currentSpend()
 //   kuu-kogusummast; peale IGA chunki kontrolli jooksu-delta (hetke − algus). Delta ≥ MAX_USD → safeStop +
 //   Telegram + peatu (break). Kaitseb regen-täisjooksu ülempiiri ($230). Kehtib ka DRY-s — API-kutse (GEN/JUDGE)
@@ -77,8 +83,8 @@ const EMIT = val("--emit");
 const MAX_USD = val("--max-usd") ? Number(val("--max-usd")) : null;
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
-if (!API_KEY) { console.error("🔴 ANTHROPIC_API_KEY puudub (set -a; . /opt/eumotors-tasks/.env; set +a)"); process.exit(2); }
-if (!SAMPLE && !SKUS_FILE && !ALL) { console.error("Kasuta üks: --sample N | --skus FILE | --all"); process.exit(2); }
+if (!API_KEY && !WRITE_FROM_EMIT) { console.error("🔴 ANTHROPIC_API_KEY puudub (set -a; . /opt/eumotors-tasks/.env; set +a)"); process.exit(2); }
+if (!WRITE_FROM_EMIT && !SAMPLE && !SKUS_FILE && !ALL) { console.error("Kasuta üks: --sample N | --skus FILE | --all | --write-from-emit FILE"); process.exit(2); }
 
 // ── ÜHE-INSTANTSI LUKK (EXECUTE): väldib topelt-batch'i kui öine hook [6.55] JA käsitsi --all kattuvad.
 //   Teine instants → STATUS=OK no-op + exit 0 (hook kohtleb kui "tehtud/jookseb juba", EI fail'i).
@@ -214,7 +220,42 @@ async function inlineCall(model, system, user, maxTokens) {
 function textOf(message) { return (message?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n"); }
 const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.test(r.error || "");
 
+// ── WRITE-FROM-EMIT (Tarmo 2026-12-17 step 2): deterministlik kirjutus emit-failist, EI uut GEN/Opus-ringi ──
+async function writeFromEmit() {
+  const ledger = loadLedger();
+  const emitDoc = JSON.parse(fs.readFileSync(WRITE_FROM_EMIT, "utf8"));
+  const exclude = new Set();
+  if (EXCLUDE_IDS_FILE) fs.readFileSync(EXCLUDE_IDS_FILE, "utf8").split("\n").map((s) => s.trim()).filter(Boolean).forEach((id) => exclude.add(id));
+  const passRecs = (emitDoc.records || []).filter((r) => r.status === "pass");
+  console.log(`📋 write-from-emit · ${emitDoc.batch_id || "?"} · pass=${passRecs.length} · välja-arvatud=${exclude.size}`);
+  const state = new Map(); const toWrite = []; const skipped = [];
+  for (const r of passRecs) {
+    if (exclude.has(r.id)) { skipped.push({ id: r.id, reason: "exclude-ids (parse-viga)" }); continue; }
+    const clean = {
+      title_en_clean: (r.clean && r.clean.title) || "",
+      description_en_clean: (r.clean && r.clean.description) || "",
+      data_quality: Array.isArray(r.data_quality) ? r.data_quality.slice() : [],
+    };
+    const uc = srcUnitConflictGate(clean, r.source || "");
+    if (uc.conflictNums.length) clean.data_quality.push({ code: "src_unit_conflict", nums: uc.conflictNums, dropped: uc.droppedSentences, skip: uc.skip });
+    if (uc.skip) { skipped.push({ id: r.id, reason: "src-unit-conflict", nums: uc.conflictNums }); continue; }
+    clean.title_en_clean = uc.title_en_clean;
+    clean.description_en_clean = uc.description_en_clean;
+    state.set(r.id, { clean, base: { title: (r.base && r.base.title) || "", description: (r.base && r.base.description) || "" }, metrized: r.metrized });
+    if (clean.data_quality.length) { if (!ledger.data_quality) ledger.data_quality = {}; ledger.data_quality[r.id] = clean.data_quality; }
+    toWrite.push({ id: r.id });
+  }
+  console.log(`→ kirjutamiseks ${toWrite.length} · ühiku-vastuolu-skip ${skipped.filter((s) => s.reason === "src-unit-conflict").length} · exclude ${exclude.size}`);
+  for (const s of skipped) console.log(`   skip ${s.id}: ${s.reason}${s.nums ? " [" + s.nums.join(",") + "]" : ""}`);
+  if (!EXECUTE) { console.log("ℹ️ DRY (ilma --execute) — ei kirjuta. Undo-ledger: " + ledgerPath()); return { toWrite: toWrite.length, skipped: skipped.length }; }
+  if (toWrite.length) await writeChunk(toWrite, state, ledger);
+  const sum = `✅ EN-master WRITE-FROM-EMIT · batch=${BATCH_ID} · kirjutatud ${toWrite.length} · ühiku-vastuolu-skip ${skipped.filter((s) => s.reason === "src-unit-conflict").length} · exclude ${exclude.size} · undo=${ledgerPath()}`;
+  console.log(sum); sendTelegram(sum);
+  return { toWrite: toWrite.length, skipped: skipped.length };
+}
+
 (async () => {
+  if (WRITE_FROM_EMIT) { await writeFromEmit(); return; }
   console.log(`🌐 EN-master backfill · batch=${BATCH_ID} · ${EXECUTE ? "EXECUTE" : "DRY"} · DB=${DB} · chunk=${CHUNK}`);
   const ledger = loadLedger();
   if (RESET_ATTEMPTS) {
@@ -344,6 +385,29 @@ const usageHit = (r) => !r.ok && /credit|usage|insufficient|rate limit|quota/i.t
       // addMetric-parandus oleks deterministlik ümberjooks ILMA LLM-ita. applyMetric muteerib s.clean kohapeal.
       s.base = { title: s.clean.title_en_clean ?? "", description: s.clean.description_en_clean ?? "" };
       const { metrized } = applyMetric(s.clean);
+      // ── ÜHIKU-VASTUOLU-VÄRAV (Tarmo 2026-12-17, HARD RULE #5/#6): sama arv ERI pikkusühikuga allikas
+      //   (nt specs "7.9 mm" vs dims "7.9 cm" = spec-extract vale ühiku-silt) → mõõt mitmetähenduslik →
+      //   LAUSE välja + signaal. Title-vastuolu VÕI tühjaks-jääv desc → skip. Deterministlik, EI vaja LLM-i.
+      //   Jookseb ENNE coherence/src-conflict, et järgnevad väravad näeksid juba puhastatud teksti.
+      //   BASE_ONLY: clean'i ei puututa → vahele. ──
+      if (!BASE_ONLY) {
+        const uc = srcUnitConflictGate(s.clean, t._src);
+        if (uc.conflictNums.length) {
+          if (!Array.isArray(s.clean.data_quality)) s.clean.data_quality = [];
+          s.clean.data_quality.push({ code: "src_unit_conflict", nums: uc.conflictNums, dropped: uc.droppedSentences, skip: uc.skip });
+        }
+        if (uc.skip) {
+          if (emit) emit.push({ id: t.id, vptype: t.vptype, status: "src-unit-conflict", base: s.base, clean: { title: s.clean.title_en_clean, description: s.clean.description_en_clean }, offenders: uc.droppedSentences.slice(0, 6), source: t._src });
+          ledger.skipped[t.id] = { reason: "src-unit-conflict", nums: uc.conflictNums };
+          skipCount++; skippedThisRun.push(t.id);
+          const umsg = `⚠️ EN-master ÜHIKU-VASTUOLU-VÄRAV · ${t.id}: arv(ud) [${uc.conflictNums.join(", ")}] eri pikkusühikuga allikas → ${uc.droppedSentences[0]?.startsWith("title:") ? "title-vastuolu" : "desc tühjaks"} → EI kirjutatud`;
+          console.error(umsg); if (EXECUTE) sendTelegram(umsg);
+          continue;
+        }
+        // lause(d) välja → mutaeeri clean (kirjutatav/kuvatav tekst); base jääb täis-LLM-tekstiks (remetric kordab väravat)
+        s.clean.title_en_clean = uc.title_en_clean;
+        s.clean.description_en_clean = uc.description_en_clean;
+      }
       // PÜSIV ebasiduse-värav addMetric JÄREL (Tarmo 2026-11-19 #3): osaline vahemiku-teisendus → EI kirjuta + signaal.
       const coh = rangeCoherenceGate(s.clean);
       if (!coh.pass) {
