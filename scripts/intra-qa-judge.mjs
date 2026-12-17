@@ -63,10 +63,24 @@ for (const [mid, l3s] of Object.entries(byMain)) {
   if (chunk.length) calls.push({ mid, l3s: chunk });
 }
 
-// kulu-hinnang
+// kulu-hinnang (2026-12-17 parandus: vana mudel ignoreeris per-call MENÜÜ-kordust —
+// suur main kordab KÕIK oma L3-d igas kutses → tegelik input oli ~3.4× hinnangust.
+// Nüüd arvutame tegeliku char-mahu per kutse: menüü(mid) × kutsete-arv-mainis + tooted.)
+// CPT kalibreeritud 2026-12-17 TEGELIKU jooksu vastu (2.13M input-tok / 3.31M est-char = 1.56):
+// ID-tihe sisend (prod_01M94…, pcat_el_12x2_5) + eesti tekst tokeniseerub ~1.5 char/token,
+// MITTE üld-3.6. CPT=1.5 = konservatiivne (pisut ÜLE tegeliku → HARD RULE #15 värav ei ala-prognoosi).
+const CPT = 1.5;
 const estCalls = calls.length;
 const estProd = targets.reduce((s, l3) => s + Math.min(l3.n, SAMPLE), 0);
-const estInTok = estProd * 12 + estCalls * (30 * 5 + 400);  // tooted + menüü + overhead
+let estInChars = 0;
+for (const c of calls) {
+  // menüü: iga L3 mainis real `id = "name"` — kordub IGAS selle maini kutses
+  const menuChars = (menuByMain[c.mid] || []).reduce((s, x) => s + x.id.length + x.name.length + 8, 0);
+  // tooted: SAMPLE kohta `product_id<TAB>left(title,80)` ≈ 27 (id) + 80 (VEVOR-tiitel täis 80) + 1
+  const prodChars = c.l3s.reduce((s, l3) => s + Math.min(l3.n, SAMPLE) * 108, 0);
+  estInChars += menuChars + prodChars + 1400; // + prompt-skaffold (juhis-tekst)
+}
+const estInTok = Math.round(estInChars / CPT);
 const estOutTok = estCalls * 400;
 const estCost = (estInTok / 1e6) * 5 + (estOutTok / 1e6) * 25;
 console.error(`Sihtmärke: ${targets.length} L3 (≥${MIN} toodet${MAIN ? ", main " + MAIN : ""}) · ${estProd} toodet · ${estCalls} API-kutset`);
