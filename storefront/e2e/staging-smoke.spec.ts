@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { BRANCHES } from '../lib/branches'
 
 // STAGING-smoke (nädalane QA). Siht = staging.xlmarket.ee (k33g, PÄRIS pood).
 // EI aja segi homepage.spec.ts-iga, mis käib xlmarket.ee (PROD uo28 coming-soon) pihta
@@ -759,4 +760,41 @@ test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — si
   // 30s PUUDUVA elemendi peal). querySelector tagastab kohe null kui puudub (4ms).
   const robots = await page.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute('content') || '')
   expect(robots, `sitemap-kategooria (${stagingUrl}) peab olema indekseeritav, EI noindex`).not.toContain('noindex')
+})
+
+test('S24: sitemap katab KÕIK L1-harud + mitte-tühjad kat INDEX (facet-cap trunkeerimise regressioon)', async ({ request, page }) => {
+  // 2026-12-17 regressioon: Meili `maxValuesPerFacet=500` trunkeeris sitemapi globaalse
+  // `taxonomy.ancestors` facet'i ALFABEETILISELT 500 handle juures → kõik hilise-tähestiku L1-d
+  // (v4-kodumasinad…, v4-sport…, v4-tooriistad…, v4-garaaziseadmed) KADUSID sitemapist (~1471 mitte-
+  // tühja kategooriat vaikselt välja). Fix: cap 5000 + cap-detektor fail-open. Self-calibrating
+  // VIIDE = commit'itud BRANCHES (L1 SSoT), MITTE fikseeritud arv (HARD RULE: väravad ilma fikseeritud numbriteta).
+  test.setTimeout(90000)
+  const res = await request.get(`${BASE}/sitemap.xml`)
+  const xml = await res.text()
+  const smCats = new Set(
+    [...xml.matchAll(/<loc>[^<]*\/et\/kategooriad\/([^<]+)<\/loc>/g)].map((m) => m[1])
+  )
+  expect(smCats.size, 'sitemap peab sisaldama kategooriaid').toBeGreaterThan(0)
+
+  // IGA L1-haru PEAB sitemapis esinema (otse handle või alam-handle prefiksina). Alfabeetiline
+  // cut kustutaks terved hilised L1-d → see püüab regressiooni deterministlikult (mitte lävi-arv).
+  const missingL1 = BRANCHES
+    .map((b) => b.categoryHandle)
+    .filter((h) => !smCats.has(h) && ![...smCats].some((c) => c.startsWith(h + '-')))
+  expect(
+    missingL1,
+    `KÕIK ${BRANCHES.length} L1-haru peavad olema sitemapis; puuduvad (= facet-cap trunkeerimine): ${missingL1.join(', ')}`
+  ).toEqual([])
+
+  // 20 sitemap-kategooriat hajutatult üle tähestiku (REEGEL B → mitte-tühjad) → peavad olema INDEX.
+  // Hajutus tagab hilise-tähestiku katte (bug peitis just need). page.evaluate (mitte locator) —
+  // indekseeritaval lehel robots-meta PUUDUB → locator ootaks 30s (S23 õppetund).
+  const sorted = [...smCats].sort()
+  const step = Math.max(1, Math.floor(sorted.length / 20))
+  const sample = sorted.filter((_, i) => i % step === 0).slice(0, 20)
+  for (const h of sample) {
+    await page.goto(`${BASE}/et/kategooriad/${h}`, { waitUntil: 'domcontentloaded' })
+    const robots = await page.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute('content') || '')
+    expect(robots, `mitte-tühi sitemap-kategooria ${h} peab olema INDEX (EI noindex)`).not.toContain('noindex')
+  }
 })

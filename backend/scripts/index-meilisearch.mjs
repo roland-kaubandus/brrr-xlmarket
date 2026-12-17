@@ -82,7 +82,10 @@ async function configureIndex() {
     displayedAttributes: ["*"],
     rankingRules: ["words", "typo", "proximity", "attribute", "sort", "exactness"],
     typoTolerance: { enabled: true, minWordSizeForTypos: { oneTypo: 4, twoTypos: 8 } },
-    faceting: { maxValuesPerFacet: 500 },
+    // maxValuesPerFacet 500→5000 (2026-12-17): 500 trunkeeris globaalseid facet-päringuid
+    // ALFABEETILISELT (sitemap taxonomy.ancestors ~1971, l3_slug ~1667, category_handles ~2000).
+    // 5000 katab kogu kataloogi (~2.5× varu). SSoT — sitemap FACET_CAP peab sellega kokku langema.
+    faceting: { maxValuesPerFacet: 5000 },
     pagination: { maxTotalHits: 20000 },
   })
   console.log("✅ Seaded konfigureeritud")
