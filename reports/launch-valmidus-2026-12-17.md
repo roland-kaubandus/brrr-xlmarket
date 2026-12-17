@@ -1,0 +1,59 @@
+# XLmarket — Launch-valmidus (KOODI POOL), seis 2026-12-17
+
+> Lõppraport Tarmole pärast EN-master/dims-töö lõpetamist. Skoop = **mis on koodi/andmete poolel launch'iks valmis staging'us (k33g)**. Taristu-cutover eraldi: `reports/cutover-checklist-2026-12-17.md`.
+> Severity (HARD RULE #2): ainult **CRITICAL/BLOCKER** ja **VAJA ÄRA TEHA**.
+
+## Kokkuvõte
+
+Staging (k33g, `staging.xlmarket.ee`, buildib `origin/taxonomy-v4`) kannab **täielikku prod-taseme sisu + automaatikat**. Öine pipeline jookseb ise (viimane 2026-12-17 02:04 UTC, rc=0, 28 loodud / 6 review-ootel). Smoke 23/23 roheline. **Koodi pool on launch-valmis;** avatud punktid on kõik taristu-cutoveri (DNS/cert/prod-külmutus) või teadliku Faas-2 (ristkuvamine) poolel, mitte koodi-blokeerijad.
+
+## Andmekate (DB, 2026-12-17)
+
+| Mõõdik | Arv | Kate |
+|---|---|---|
+| Tooteid (elus) | 20 113 | — |
+| Published | 20 079 | — |
+| `title_en_clean` (EN-master pealkiri) | 20 031 | 99.8% |
+| `description_en_clean` (EN-master kirjeldus) | 20 031 | 99.8% |
+| `metadata.specs` | 20 075 | 99.98% |
+| `title_et` (ET-tõlge) | 20 079 | 100% published |
+
+## VALMIS (live staging'us)
+
+### Sisu — EN-master arhitektuur
+- **Puhas EN master** (`title_en_clean` / `description_en_clean`) genereeritud + serveeritakse live (`EN_MASTER_INDEX=true`). Toores VEVOR-feed jääb AINULT allikaks. Base-väljad (`*_en_base`) säilitatud.
+- **Metric-ET** (imperiaal→meetriline ET-kuju, meetriline ees, komakümnend) juurutatud 2026-11-24, hook [6.52].
+- **spec↔dims ühiku-reconcile** (SSoT, deterministlik $0) — 63 STRONG parandatud, hook [6.3], test 17/17. 55 WEAK signaalis.
+- **Ühiku-vastuolu-värav** (`srcUnitConflictGate`) allika-sisese vastuolu puhul → mõõt lausest välja + signaal.
+- **Glossary / sisu-generaator / sünonüümid / morph-et** — kõik pipeline'is self-healing deficit-sammudena.
+
+### Taksonoomia
+- v4-taksonoomia live (DB SSoT + genyM nav-puu). Invariandid (`inv-taxonomy.mjs`), lock-harness, grab-bag/merge/intra-qa judge'd olemas.
+
+### Hinnastamine
+- Mitmeastmeline hinnavalem (astmeline markup kulule + ET KM 24% eraldi), SSoT `cost-engine.mjs` + `pricing-engine.mjs`, ainus autoriteetne UPDATE `pipeline-reprice.mjs`. Omnibus + marginaali-alarm pipeline-sammus [5].
+
+### Automaatika (öine pipeline, HARD RULE #6)
+- Host-cron 03:00 CEST: `import-pipeline-cron.sh` (flock + STATUS + Telegram fail-loud). ~25 ise-tervendavat alam-sammu [1]–[7.7].
+- **Auto-klassifikaator:** olemas-L3 assign LIVE; uus-L3 SHADOW (`classifier_config.auto_create_enabled=false` — ohutu algseis). Väravad + undo + Telegram.
+- Igal DB-kirjutaval sammul: stack-lock (HARD RULE #9), embargo-aken, undo-ledger, fail-loud.
+
+### Otsing
+- Meili full-text + facetid; liitsõna-laiendus; sünonüümid + folk-vocab 2-kihiline; otsing-regress-test [7.6] + handle-drift turvavõrk [7.7].
+
+### E-post / nõusolek
+- `emailGate` SSoT (kill-switch → allowlist → prod). Tellimus-kinnitus + arve + saatmis-kinnitus aktiivsed. Uudiskirja nõusolek single opt-in (kassa+jalus), §6 privaatsus live.
+- Mail MX cutover mailcow'le tehtud (2026-10-17).
+
+### Monitooring / backup
+- Uptime-Kuma + Coolify-sentinel + Telegram dead-man's-switch. Öine backup 02:00 + offsite db-k33g (test-restore puhas). Nädalane QA (`weekly-qa.sh`, esmasp 06:00).
+
+## VAJA ÄRA TEHA (koodi pool — enne launchi suletav, EI ole blokeerija)
+
+- **55 WEAK spec↔dims** — puutumata + signaalis (`reports/specdim-weak-signal-2026-12-17.json`); üksik-täisarv-juhus/range, ei ole deterministlikult kindel. Vaadata üle käsitsi VÕI jätta signaali (ohutu vaikimisi).
+- **Klassifikaatori auto-create üleminek** — praegu shadow; läheb ise LIVE kui ≥3 päris uut-tüüpi läbivad väravad stabiilselt (`shadow-ledger.evaluateTransition`). Enne launchi: vaadata shadow-ledger üle, kas kriteerium täidetud.
+- **Faas-2 ristkuvamine (cross-listing)** — hübriid-tooted (iste+käru jne) märgitud, kuvamine mõlemas vaates teadlikult edasi lükatud. EI ole launch-blokeerija.
+
+## CRITICAL / BLOCKER (koodi pool)
+
+- **Puuduvad.** Kõik teadaolevad koodi-blokeerijad suletud. Launchi blokeerib praegu AINULT taristu-cutover (DNS wildcard + LE cert + prod-külmutuse avamine) — vt cutover-checklist.
