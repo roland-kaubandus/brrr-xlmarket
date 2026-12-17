@@ -10,6 +10,9 @@ import { isDegradeError, alertDegradeOnce } from "./lib/credit-guard.mjs" // isD
 // API-KUTSE SSoT (Faas 2, HARD RULE #5): spec-ekstraktsioon läbi jagatud kliendi → retry/usage-limit/
 //   recordSpend({task:"spec"}) ühes kohas.
 import { callMessages } from "./lib/llm-client.mjs"
+// JUUR-FIX (HARD RULE #5 SSoT): kuva-ühik (.d) tuleb VÄÄRTUSEST/dims-allikast, MITTE võtme nimest
+//   (korgus_mm). Deterministlik, $0. Sama moodul = backfill + öine hook turvavõrk.
+import { reconcileSpecDims } from "./lib/spec-dim-reconcile.mjs"
 
 // Mid-run billing-tõrge (krediit VÕI usage-cap) → DEGRADE (exit 3), MITTE fail. Shell [6] näeb rc=3 → laoseis [7] JÄTKUB.
 let CREDIT_HIT = false
@@ -86,7 +89,7 @@ fs.writeFileSync("/tmp/spec-skus.txt", SKUS.join("\n"))
 execSync(`docker cp /tmp/spec-skus.txt ${DB}:/tmp/spec-skus.txt`)
 const raw = execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -At -f -`, { encoding: "utf8", maxBuffer: 1 << 30, input: `
 CREATE TEMP TABLE _spec_skus(sku text); \\copy _spec_skus FROM '/tmp/spec-skus.txt'
-SELECT jsonb_build_object('id',p.id,'l3',pc.handle,'name',pc.name,'title',p.title,'desc',left(regexp_replace(p.description,E'[\\n\\r]+',' ','g'),1300))::text
+SELECT jsonb_build_object('id',p.id,'l3',pc.handle,'name',pc.name,'title',p.title,'desc',left(regexp_replace(p.description,E'[\\n\\r]+',' ','g'),1300),'dims',p.metadata->'dimensions')::text
 FROM product p
 JOIN product_category_product pcp ON pcp.product_id=p.id
 JOIN product_category pc ON pc.id=pcp.product_category_id
@@ -98,7 +101,7 @@ const l3s = [...byL3.keys()]
 const totalP = [...byL3.values()].reduce((a, b) => a + b.length, 0)
 console.log(`SKU sisend: ${SKUS.length} | L3 ekstraktimiseks: ${l3s.length} | tooteid (specita): ${totalP}${DRY ? " [DRY]" : ""}`)
 
-let doneP = 0, specced = 0, empty = 0, fails = 0, inTok = 0, outTok = 0, derived = 0
+let doneP = 0, specced = 0, empty = 0, fails = 0, inTok = 0, outTok = 0, derived = 0, dimFixed = 0
 const newMalls = [], anomalies = []
 for (const l3 of l3s) {
   if (CREDIT_HIT) break  // krediit sai otsa → lõpeta graatsiliselt (jäänud tooted jäävad specs IS NULL → re-run)
@@ -132,14 +135,19 @@ TOOTED:\n${sample}`
   const prods = byL3.get(l3)
   const results = await pool(prods, async (p) => {
     const prompt = `Ekstrakti "${mall.name || l3name[l3]}" toote võrreldavad specid. Väljasta AINULT JSON {${fieldsDesc}}.\n${RULES}\nTOODE:\ntitle: ${p.title}\nkirjeldus: ${(p.desc || "").slice(0, 1300)}`
-    try { const er = await llm(prompt, 450); inTok += er.usage.input_tokens; outTok += er.usage.output_tokens; return { id: p.id, specs: parseJson(er.txt) } }
+    try {
+      const er = await llm(prompt, 450); inTok += er.usage.input_tokens; outTok += er.usage.output_tokens
+      // JUUR-FIX: ühita kuva-ühik (.d) autoriteetse dims-allikaga ENNE kirjutust (ühik väärtusest, mitte võtmest)
+      const rc = reconcileSpecDims(parseJson(er.txt), p.dims)
+      return { id: p.id, specs: rc.specs, dimFixes: rc.fixes.length }
+    }
     catch (e) { fails++; return { id: p.id, specs: {}, err: e.message } }
   }, CONC)
   const sql = ["BEGIN;"]
   for (const r of results) {
     doneP++
     if (!r.specs || !Object.keys(r.specs).length) { empty++; if (anomalies.length < 60) anomalies.push(`${l3}/${r.id}${r.err ? " ERR" : " tühi"}`); continue }
-    specced++
+    specced++; if (r.dimFixes) dimFixed += r.dimFixes
     const j = JSON.stringify(r.specs).replace(/\$/g, "")
     sql.push(`UPDATE product SET metadata=metadata||jsonb_build_object($S$specs$S$,$S$${j}$S$::jsonb),updated_at=now() WHERE id=$S$${r.id}$S$;`)
   }
@@ -148,7 +156,7 @@ TOOTED:\n${sample}`
 }
 const cost = inTok / 1e6 + outTok / 1e6 * 5
 fs.writeFileSync("/tmp/spec-extract-956-anomalies.txt", anomalies.join("\n"))
-console.log(`\nVALMIS${DRY ? " [DRY]" : ""}: tooteid ${doneP} | specced ${specced} | tühi ${empty} | fail ${fails} | uusi malle ${derived} | kate ${totalP ? (specced / totalP * 100).toFixed(1) : 0}% | kulu $${cost.toFixed(2)}`)
+console.log(`\nVALMIS${DRY ? " [DRY]" : ""}: tooteid ${doneP} | specced ${specced} | tühi ${empty} | fail ${fails} | uusi malle ${derived} | dim-ühik-fix ${dimFixed} | kate ${totalP ? (specced / totalP * 100).toFixed(1) : 0}% | kulu $${cost.toFixed(2)}`)
 if (newMalls.length) { console.log("\nUUED MALLID:"); for (const m of newMalls) console.log(`  ${m.name}: ${m.fields.join(" · ")}${m.guardFixes ? ` [guard ${m.guardFixes}]` : ""}`) }
 
 // KREDIIT-DEGRADE (exit 3): krediit sai jooksu ajal otsa → EI ole "fail". Juba-specced tooted salvestatud;

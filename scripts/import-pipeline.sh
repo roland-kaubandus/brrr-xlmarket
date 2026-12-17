@@ -306,6 +306,25 @@ else
   [ "$CREDIT_OK" = "1" ] && echo "  spec-deficit tühi → spec vahele (kõik tooted spec'itud)" || echo "  krediit/API maas → spec SKIP (degrade)"
 fi
 
+# ── [6.3] SPEC↔DIMS ÜHIKU-RECONCILE (host) — HARD RULE #5 HOOK (turvavõrk, PÄRAST [6] spec) ─
+# SAMA transform (scripts/lib/spec-dim-reconcile.mjs) kui backfill (spec-dim-reconcile-backfill.mjs) +
+# juur-fix (spec-extract-skus.mjs sees). DELTA-peal (deficit-spec.txt = selle öö specita/äsja-specitud).
+# Juur-fix parandab ühiku JUBA ekstraktsioonis; see hook on TURVAVÕRK (juhul kui mõni spec hoiab vana .d
+# ühikut vastuolus dims.unit'iga). DETERMINISTLIK, $0 (EI LLM) → krediit-degrade EI mõjuta (jookseb ikka).
+# OHUTU VAIKIMISI: parandab AINULT STRONG (tõestatav); WEAK → signaal, puutumata. FAIL-LOUD: süsteemne
+# viga → script exit 1 → HOIATUS (slack), EI blokeeri reindeksit (sama põhimõte kui [6.4]). HARD RULE #9 stack-lukk sees.
+echo "[6.3/7] spec↔dims ühiku-reconcile (turvavõrk, delta, deterministlik \$0)"
+if [ -s /tmp/deficit-spec.txt ]; then
+  SDR_OUT=$(node "$ROOT/scripts/spec-dim-reconcile-backfill.mjs" --skus /tmp/deficit-spec.txt $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) && SDR_RC=0 || SDR_RC=$?
+  echo "$SDR_OUT" | sed 's/^/  /'
+  if [ "$SDR_RC" != "0" ]; then
+    echo "  ⚠️ [6.3] spec-dim-reconcile rc=$SDR_RC — HOIATUS (ei blokeeri): [6.4]+ JÄTKUB"
+    slack "⚠️ XLM spec-dim-reconcile [6.3] rc=$SDR_RC (HOIATUS, mitte FAIL): ühiku-reconcile kukkus. Reindeks JÄTKUS. Parandab järgmine öö / backfill."
+  fi
+else
+  echo "  spec-deficit tühi → reconcile vahele"
+fi
+
 # ── [6.4] GLOSSARY-TERMID (host) — HARD RULE #5 HOOK (uued EN→ET terminid, ENNE sisu-gen) ─
 # SAMA otsustusahel (glossary-term-chain.mjs) kui backfill (glossary-term-backfill.mjs). DELTA-peal
 # (classify-skus.txt). ASUKOHT: PÄRAST [6] spec, ENNE [6.5] sisu-gen → uued glossary-terminid lukus

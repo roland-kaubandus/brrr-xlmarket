@@ -1,0 +1,732 @@
+{
+  "generated_at": "2026-12-17T16:10:46.030Z",
+  "batch_id": "specdim-2026-12-17T16-10-41",
+  "note": "spec↔dims ühiku-vastuolu WEAK (puutumata, inimene vaatab): üksik-täisarv (juhus võimalik) või vahemik (min–max ebakindel).",
+  "count_products": 55,
+  "count_fields": 56,
+  "products": [
+    {
+      "id": "prod_01KNXX64J96DFTH8ZY37FNY9ND",
+      "items": [
+        {
+          "key": "ketta_korgus",
+          "d": "15 mm",
+          "v": 15,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX6AFVBJY6WSXMBZ54ZKJ0",
+      "items": [
+        {
+          "key": "lahutusaste",
+          "d": "5 µm",
+          "v": 5,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX6BEZZ6DNJQMAZ8A4F8KQ",
+      "items": [
+        {
+          "key": "tostekorgus",
+          "d": "20 m",
+          "v": 20,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        },
+        {
+          "key": "kaabli_pikkus",
+          "d": "20 m",
+          "v": 20,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX6EJ3T2GZEKTNABFTG99P",
+      "items": [
+        {
+          "key": "lahutusaste",
+          "d": "5 µm",
+          "v": 5,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX6GFXFF5XZD9K7PR3SYT1",
+      "items": [
+        {
+          "key": "juhtme_diameetri_vahemik",
+          "d": "1,5-38 mm",
+          "v": 38,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX6JAZ0X3R42H6946Z8MAM",
+      "items": [
+        {
+          "key": "hardy_ava_suurus",
+          "d": "22 × 22 mm (0.9\" × 0.9\")",
+          "v": 22,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX741QBTAMSK12SWGJ768W",
+      "items": [
+        {
+          "key": "ketta_korgus",
+          "d": "15 mm",
+          "v": 15,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX74ZS7NFMFZ9E42K6YZCJ",
+      "items": [
+        {
+          "key": "kogu_pikkus",
+          "d": "7 m",
+          "v": 7,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX79EHKXABZVGTCMNT2E8C",
+      "items": [
+        {
+          "key": "kaal_kg",
+          "d": "124 mm",
+          "v": 124,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX7FSS86NCP9SH9158ZRWS",
+      "items": [
+        {
+          "key": "konnektori_diameetr",
+          "d": "30 mm (1.18 in)",
+          "v": 30,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX7Y29X309FR9CB6E68812",
+      "items": [
+        {
+          "key": "laius_vahemik",
+          "d": "94 - 199 mm",
+          "v": 94,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX8DFQJE0AAHGA1N7QNGCN",
+      "items": [
+        {
+          "key": "ketta_labamoot",
+          "d": "76 mm (3 in)",
+          "v": 76,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX8EDFHTDW8NZVWQRW8HA5",
+      "items": [
+        {
+          "key": "mootmed",
+          "d": "458 × 305 × 205 cm",
+          "v": 458,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX8H23X26KV1163A3W87AC",
+      "items": [
+        {
+          "key": "pressimis_vahemik",
+          "d": "6-50 mm²",
+          "v": 6,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXX9GXRY7H5DXF1A6653PXZ",
+      "items": [
+        {
+          "key": "pikkus",
+          "d": "1100 cm",
+          "v": 1100,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXEDWXVQ7P0XK3PBZZ4TZK",
+      "items": [
+        {
+          "key": "augu_labimaot",
+          "d": "10 mm",
+          "v": 10,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXEETN0JH5DVZTTZB5210W",
+      "items": [
+        {
+          "key": "suurim_paketi_mootmed",
+          "d": "305 cm",
+          "v": 305,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXF6CWSR3PY776VHXKRTFY",
+      "items": [
+        {
+          "key": "chain_diameter",
+          "d": "8 mm (5/16\")",
+          "v": 8,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXF8BC1TE5G3D0TA6WZNWP",
+      "items": [
+        {
+          "key": "chain_diameter",
+          "d": "8 mm (5/16\")",
+          "v": 8,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXF9B9329MMT0938JA66R4",
+      "items": [
+        {
+          "key": "chain_diameter",
+          "d": "8 mm (5/16\")",
+          "v": 8,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXFC97Y4NV37GRN6H0CTD7",
+      "items": [
+        {
+          "key": "paksus",
+          "d": "17 mm",
+          "v": 17,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXG2S870MFQFX4XHDZYXBF",
+      "items": [
+        {
+          "key": "kaabli_pikkus",
+          "d": "19 m",
+          "v": 19,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXHW6PB38300CMPJFZDNAS",
+      "items": [
+        {
+          "key": "seina_paksus_min",
+          "d": "27 mm",
+          "v": 27,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXJN8DYNM6QS8C25230VDA",
+      "items": [
+        {
+          "key": "jalatsi_laius",
+          "d": "M",
+          "v": 110,
+          "specUnit": "m",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXKSMXW2D3VHVRFN61PWRR",
+      "items": [
+        {
+          "key": "voimalik_tostekorgus",
+          "d": "45 m (148 ft)",
+          "v": 45,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXMNKJK6HZW6N18ZTKBZPK",
+      "items": [
+        {
+          "key": "paneeli_suurus",
+          "d": "500 cm (20 tolli)",
+          "v": 500,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXNFV4AWFAQ6YEDBNC0Y9J",
+      "items": [
+        {
+          "key": "kogo_pikkus",
+          "d": "6 m",
+          "v": 6,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXQ290AYNK4VBMKDS6XHDC",
+      "items": [
+        {
+          "key": "paksus",
+          "d": "9 mm",
+          "v": 9,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXQAF01AGC09Q66PNVV0CM",
+      "items": [
+        {
+          "key": "haardi_suurus",
+          "d": "10 mm",
+          "v": 10,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXRHHT4EDPJCYWB037M3SQ",
+      "items": [
+        {
+          "key": "korgus",
+          "d": "2600 cm",
+          "v": 2600,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXRNXNNYM0KE9QRZ9S1MAV",
+      "items": [
+        {
+          "key": "lahimõõdud",
+          "d": "59 × 46 × 90 mm",
+          "v": 59,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXRPSQXSE5NKKG5JPA6YV2",
+      "items": [
+        {
+          "key": "lahimõõdud",
+          "d": "59 x 46 x 165.1 mm",
+          "v": 59,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXSNBNCZDHWA37RG45BZ9T",
+      "items": [
+        {
+          "key": "max_pikkus",
+          "d": "75 cm",
+          "v": 75,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXSSY9P0T73NVYF5SHDCGR",
+      "items": [
+        {
+          "key": "sisetila_labamoot",
+          "d": "38 mm",
+          "v": 38,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KNXXSSYRB5BCEHD8W2GB51HZ",
+      "items": [
+        {
+          "key": "rihma_laius",
+          "d": "19 mm",
+          "v": 19,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KP6FBRKGDTJDGQ3CY27R4A7Q",
+      "items": [
+        {
+          "key": "juhtimiskaugus",
+          "d": "60 m",
+          "v": 60,
+          "specUnit": "m",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJV6GQGR7N939RR4704ZNCY",
+      "items": [
+        {
+          "key": "kogu_pikkus",
+          "d": "7 m",
+          "v": 7,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJV70NWSC2ADZH42N30G72Z",
+      "items": [
+        {
+          "key": "kogu_pikkus",
+          "d": "7 m",
+          "v": 7,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJVBT2X0XZGXPF1D6VX37MT",
+      "items": [
+        {
+          "key": "hose_length",
+          "d": "6 m",
+          "v": 6,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJVFS10AFEHDFW21EGEEPK2",
+      "items": [
+        {
+          "key": "pikkus",
+          "d": "15 m",
+          "v": 15,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJVFSDR9VB6CTYETT6FZDTA",
+      "items": [
+        {
+          "key": "pikkus",
+          "d": "15 m",
+          "v": 15,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJXCJ921E71P54WJEFQYPQK",
+      "items": [
+        {
+          "key": "paneeli_suurus",
+          "d": "1219 cm",
+          "v": 1219,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KPJXDFKHFGAK5FSV9F39WN4K",
+      "items": [
+        {
+          "key": "toru_diameetr_min_max",
+          "d": "50-150 mm (2-6 inch)",
+          "v": 50,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5EY935WSMXZNWEG7N6P0CS",
+      "items": [
+        {
+          "key": "toru_diameetr_min_max",
+          "d": "50-150 mm (2-6 inch)",
+          "v": 50,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5EZ00Y2VPCJ34MS235AQBY",
+      "items": [
+        {
+          "key": "seadistatud_suurus",
+          "d": "1950 cm",
+          "v": 1950,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5EZ07QQAXFN50QD4F9GW52",
+      "items": [
+        {
+          "key": "seadistatud_suurus",
+          "d": "1950 cm",
+          "v": 1950,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5EZEK2NHVVYVM1P4DK2NSN",
+      "items": [
+        {
+          "key": "seadistatud_suurus",
+          "d": "2225 cm",
+          "v": 2225,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5EZEZQ34JHX78N3E1BKA6W",
+      "items": [
+        {
+          "key": "seadistatud_suurus",
+          "d": "1470 cm",
+          "v": 1470,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KY5F1RK87PK3ABFQ1Z49V40X",
+      "items": [
+        {
+          "key": "seadistatud_suurus",
+          "d": "1470 cm",
+          "v": 1470,
+          "specUnit": "cm",
+          "dimsUnit": "mm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01KZFE7JR3KK22XGAFYGEAFTJ9",
+      "items": [
+        {
+          "key": "pöördemoment_min",
+          "d": "14 N.m",
+          "v": 14,
+          "specUnit": "m",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01M62PDGSF92XX0F0HZ6PMZQX6",
+      "items": [
+        {
+          "key": "ketta_labamoot",
+          "d": "25 mm",
+          "v": 25,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01M62PDGSFZRRW5TH8YMXRFK9K",
+      "items": [
+        {
+          "key": "ketta_labamoot",
+          "d": "32 mm",
+          "v": 32,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01M8870WYTTNVVMWN7HBBTSM8S",
+      "items": [
+        {
+          "key": "tostukorgus",
+          "d": "381 mm (15 in)",
+          "v": 15,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    },
+    {
+      "id": "prod_01M8ASDQDPWDTKCG37WYVM35XJ",
+      "items": [
+        {
+          "key": "suuruste_vahemik",
+          "d": "16-32 mm",
+          "v": 16,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "range"
+        }
+      ]
+    },
+    {
+      "id": "prod_01M9VPZYGCTMWG41DV7KA3EMT1",
+      "items": [
+        {
+          "key": "kiinnitus_ulatus_min",
+          "d": "8 mm",
+          "v": 8,
+          "specUnit": "mm",
+          "dimsUnit": "cm",
+          "reason": "single-integer"
+        }
+      ]
+    }
+  ]
+}
