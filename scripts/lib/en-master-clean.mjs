@@ -256,7 +256,16 @@ const _SC_SEP = `(?:\\s*[-–—~]\\s*|\\s+to\\s+)`; // ~ = vahemiku-eraldaja (t
 //   PRINTSIIP: teisenda MÕLEMAD või MITTE KUMBAGI → siin refuse (jäta allikatruu imperiaalseks). Body-
 //   haaratud eraldajad (-,–,—,~,to,x,×) EI käivita, sest siis algab match ESIMESEST arvust ja EES pole
 //   paljast partnerit. Kehtib EN + ET (metric-et taaskasutab addMetric'i).
-const RANGE_PARTNER_BEFORE = /(?:^|[^\d.,])\d+(?:[.,]\d+)?\s*(?:[-–—~/&]|\b(?:and|through|thru|between|or|to)\b)\s*$/i;
+//   LOENDI-LAIENDUS (Tarmo 2026-12-17): KOMA-eraldatud sama-ühiku arvu-loend ("12, 18, 24, and 30 inch")
+//   haarab DIM_RE-s AINULT viimase ühiku-külgse arvu ("30 inch") → "12, 18, 24, and 76.2 cm (30 inches)"
+//   = SEGAÜHIK (ülejäänud jäid imperiaalseks). SAMA fail-closed põhimõte mis vahemikel: loendi varasemad
+//   liikmed, mida body ei haaranud, vahetult ees → teisenda KÕIK või MITTE ÜKSKI → siin refuse (jäta kogu
+//   loend imperiaalseks). Koma ei lisatud DIM_SEP-i (koma on proosas liiga mitmetähenduslik — "holds 12,
+//   box is 30 inch"); backstop-guard on turvalisem. TÄPSUS: loend nõuab ≥2 koma-eraldatud paljast arvu
+//   ("12, 18, " / "24, and ") — ÜKSIK "N, " EI käivita, sest see on sageli KOGUS ("Set of 2, 50 inches" →
+//   "2" pole pikkus, "50 inches" PEAB teisenema). 2-liikmeline koma-vaid-loend "12, 30 inch" (haruldane;
+//   loomulik kirjapilt on "12-30"/"12 and 30", mõlemad juba kaetud) jääb residuaaliks — korpus-skänn tõestab.
+const RANGE_PARTNER_BEFORE = /(?:^|[^\d.,])\d+(?:[.,]\d+)?\s*(?:[-–—~/&]|\b(?:and|through|thru|between|or|to)\b)\s*$|\d+(?:[.,]\d+)?\s*,\s*\d+(?:[.,]\d+)?\s*,?\s*(?:\b(?:and|or|through|thru)\b)?\s*$/i;
 // VARIANT 3 — PRE-EMISSIOON TAGASIARVUTUS-VÄRAV (Tarmo 2026-12-15): iga addMetric'i LISATAV meetriline
 //   väärtus võrreldakse TÄPSE (ümardamata) teisendusega; kui ümardus tõi suhtelise vea > läve (väike-
 //   väärtuse ümarduskollaps, nt 0.002"→0.1 mm = +97%), siis teisendust EI emiteerita — allikas jääb

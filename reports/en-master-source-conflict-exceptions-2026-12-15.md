@@ -36,6 +36,26 @@
 
 ---
 
+## 3. JALGRATTA KAUBAKÄRU (GEN silt-viga: Transport Box mõõt → "folded") — `prod_01KNXXD84TZX6QBTSRZHG1T4GJ`
+
+> Lisatud 2026-12-17 (Tarmo direktiiv step 4: "vana clean JÄÄB, signaal" — EI parandata regeniga nüüd).
+
+**Tüüp:** GEN-mudeli semantiline silt-viga (NB: *mitte* addMetric-garble ega allika sise-vastuolu). Toode oli re-GEN 35 ringis **vahele jäetud** (skip=5 hulgas) → clean on vana GEN-tekst.
+
+**Tõend (toores VEVOR-allikas sisaldab KAHTE eri mõõtu):**
+- `Transport Box Size: 30.1 x 21.9 x 7.9 inches / 765 x 555 x 200 mm` (kastimõõt)
+- `Product Size (Folded State): 30.12 x 23.62 x 3.74 inches / 765 x 600 x 95 mm` (volditud mõõt)
+
+GEN kirjutas `description_en_clean`-i: *"the trailer folds down to a compact **765 x 555 x 200 mm** for storage"* — aga `765 x 555 x 200 mm` on **Transport Box** mõõt, MITTE volditud. Õige volditud mõõt oleks `765 x 600 x 95 mm`. GEN segas kaks allika-mõõtu.
+
+**Teisene (kerge):** kandevõime title `45.4 kg (100 lbs)` (täpne addMetric) vs desc `100 lbs (45 kg)` (GEN ümardas lõdvalt) — mõlemad 100 lbs-ist, kosmeetiline erinevus.
+
+**Otsus (Tarmo step 4):** vana clean JÄÄB puutumata — EI sihitud eemaldust (erinevalt #1/#2), EI regenit (erinevalt tavavoost). Ainult **signaal siia** + Telegram. Flip'i EI blokeeri (step 5: edasised leiud → backlog/öine hook).
+
+**Parandus-tee (backlog, EI nüüd):** üks re-GEN-ring korrektse allika-mapping'uga (folded = 765 x 600 x 95 mm) VÕI sihitud proosa-asendus. Kuni siis: clean näitab kasti-mõõtu "folded" sildiga.
+
+---
+
 ## Undo
 - base-edit: käsitsi (vt `git log` / scratchpad `fix-conflict-base.mjs`)
 - remetric clean: `node scripts/en-master-undo.mjs --file reports/en-master-remetric-undo-2026-12-15T18-32-23.json`
