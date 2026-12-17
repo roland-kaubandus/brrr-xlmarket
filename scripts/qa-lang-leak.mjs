@@ -55,6 +55,15 @@ const EN_UI_FORBIDDEN_ET = new Set([
   "search results", "no results", "load more", "show more", "sort by",
   "buy now", "your cart", "cart is empty", "saved for later",
   "product added", "failed to add product to cart",
+  // Laiendus 2026-12-17: KIRJELDUSE + SPETSI-sektsiooni PEALKIRJAD (kõvakodeeritud locale-ternaarid
+  // ProductContent.tsx-is + SpecComparisonTable.tsx-is). Lekivad EN-pealkirjana ET-lehel = reaalne bug.
+  // NB: spetsi-RIDADE silte (<dt>) EI skänni — PDP <dt>-sildid tulevad toore parseSpecs-i kaudu
+  //   toote SISUST (allika-keeles, nt "Materjal"), MITTE localeProfile.specLabels-ist (need toidavad
+  //   compareSpecsMap → SpecComparisonTable, ainult võrdlus-vaates). Toore sisu-sildi skännimine
+  //   annaks vale-positiive (sama klass, mille eest ülal rida 16-19 hoiatab + CLAUDE.md gotcha
+  //   "väravad EI TOHI anda vale-alarme"). Localiseeritud spetsi-raamistus = sektsiooni-pealkirjad siin.
+  "product description", "features & details", "specifications", "compare technical specs",
+  "view all specifications",
 ]);
 
 // --- SSoT nimeloend → lekke-keeldude kogumid ---
@@ -109,7 +118,7 @@ async function checkPage(ctx, t) {
       const labels = [];
       document.querySelectorAll('a[href*="/kategooriad/"]').forEach((a) => labels.push(a.innerText || ""));
       if (kind === "cat") { const h1 = document.querySelector("h1"); if (h1) labels.push(h1.innerText || ""); }
-      // UI-chrome: nupud + pealkirjad (h1..h3) — kõvakodeeritud EN UI-stringi leke.
+      // UI-chrome: nupud + pealkirjad (h1..h3) — kõvakodeeritud EN UI-stringi leke (sh spetsi/kirjelduse sektsiooni-pealkirjad).
       const uiTexts = [];
       document.querySelectorAll('button, h1, h2, h3').forEach((el) => uiTexts.push(el.innerText || ""));
       return { labels, uiTexts };
@@ -167,7 +176,7 @@ if (leaks.length) {
   for (const l of leaks) lines.push(`| ${l.loc} | ${l.kind} | ${l.url.replace(BASE, "")} | ${l.hits.join(", ")} |`);
 }
 if (uiLeaks.length) {
-  lines.push("\n## UI-stringi leke (ET-lehel EN nupp/pealkiri)", "| tüüp | leht | lekkinud EN UI-string |", "|---|---|---|");
+  lines.push("\n## UI-stringi leke (ET-lehel EN nupp/pealkiri/sektsiooni-pealkiri)", "| tüüp | leht | lekkinud EN UI-string |", "|---|---|---|");
   for (const l of uiLeaks) lines.push(`| ${l.kind} | ${l.url.replace(BASE, "")} | ${l.uiHits.join(", ")} |`);
 }
 if (errs.length) {

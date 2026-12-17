@@ -18,6 +18,8 @@ export interface LocaleProfile {
   units: Record<string, string>
   /** Ühiku-teisenduse erand-sõnad kategooriate kaupa (metric-transform loeb siit, EI kõvasti regexist). */
   unitExceptionWords: Record<string, string[]>
+  /** Spetsitabeli SILDID kanoonilise võtme kaupa (PDP spec-labels — väärtus tuleb keele-allikast, silt siit). */
+  specLabels: Record<string, string>
 }
 
 const TABLE = profiles as unknown as Record<string, LocaleProfile>

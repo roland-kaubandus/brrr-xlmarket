@@ -18,6 +18,7 @@ export interface LocaleProfile {
   currency: { code: string; position: "before" | "after"; spaceBeforeSymbol: boolean }
   units: Record<string, string>
   unitExceptionWords: Record<string, string[]>
+  specLabels: Record<string, string>
 }
 
 const DEFAULT_LOCALE = "et"

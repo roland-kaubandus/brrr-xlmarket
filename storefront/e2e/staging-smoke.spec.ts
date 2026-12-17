@@ -740,11 +740,10 @@ test('S22: /sitemap.xml on TÄIELIK (force-dynamic + REEGEL B fail-open) — ei 
   expect(locs.some((u) => u.includes('/toode/')), 'sitemap peab sisaldama toote-URL-e').toBeTruthy()
 })
 
-test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — sitemap ⊆ count>0 ⊆ index)', async ({ request }) => {
+test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — sitemap ⊆ count>0 ⊆ index)', async ({ request, page }) => {
   // REEGEL B invariant: sitemap sisaldab AINULT count>0 kategooriaid (count=0 → välja), ja count>0 →
   // leht indekseeritakse (count=0 → noindex). Seega iga sitemap-kategooria PEAB olema indekseeritav
-  // (mitte noindex). robots-meta on SSR (generateMetadata) → toorHTML sisaldab seda (nagu S22,
-  // request-põhine; EI brauser — prod-baas-URL + en-locale hydration hangutaks page.goto'd).
+  // (mitte noindex). Kontroll BRAUSERIS (päris renderdatud leht), mitte ainult SSR-HTML.
   const res = await request.get(`${BASE}/sitemap.xml`)
   const xml = await res.text()
   const catUrls = [...xml.matchAll(/<loc>([^<]+\/kategooriad\/[^<]+)<\/loc>/g)]
@@ -754,10 +753,10 @@ test('S23: sitemap-kategooriad on INDEKSEERITAVAD (REEGEL B järjepidevus — si
   // Sitemap kasutab PROD-baasi (xlmarket.ee coming-soon → noindex KÕIGELE). Testi path STAGING-hostil (BASE),
   // muidu fetchiksime prod-coming-soon lehte, mitte testitavat staging-koodi.
   const stagingUrl = `${BASE}${new URL(catUrls[0]).pathname}`
-  const catRes = await request.get(stagingUrl)
-  expect(catRes.status(), `sitemap-kategooria (${stagingUrl}) peab vastama 200`).toBe(200)
-  const html = await catRes.text()
-  const m = html.match(/<meta[^>]+name=["']robots["'][^>]+content=["']([^"']*)["']/i)
-  const robots = m ? m[1] : ''
+  await page.goto(stagingUrl, { waitUntil: 'domcontentloaded' })
+  // ⚠ EI kasuta locator.getAttribute('content') — see AUTO-OOTAB elementi; indekseeritaval lehel
+  // puudub robots-meta (count=0) → locator ootaks 30s (tõestatud: leht laadib 203ms, locator timeout
+  // 30s PUUDUVA elemendi peal). querySelector tagastab kohe null kui puudub (4ms).
+  const robots = await page.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute('content') || '')
   expect(robots, `sitemap-kategooria (${stagingUrl}) peab olema indekseeritav, EI noindex`).not.toContain('noindex')
 })
