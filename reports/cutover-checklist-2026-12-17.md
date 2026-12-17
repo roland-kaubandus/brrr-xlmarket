@@ -47,11 +47,13 @@
 - [ ] uo28 30p backup puutumata kuni prod stabiilne.
 - [ ] Undo-ledgerid (EN-master, spec-dim, klassifikaator) olemas iga automaat-kirjutuse jaoks.
 
-## Avatud blokeerijad (kokkuvõte)
+## Avatud blokeerijad (kokkuvõte — vt täis-tabel `reports/launch-valmidus-2026-12-17.md`)
 | # | Punkt | Omanik |
 |---|---|---|
-| 1 | Wildcard DNS + LE cert `xlmarket.ee` | Tarmo / DNS-haldur |
-| 2 | `.eu → .ee` 301 | Tarmo / DNS |
-| 3 | E-post prod-režiimi (disabled→false, allowlist tühi, SMTP relay) | Claude Code (k33g, Tarmo loal) |
-| 4 | Uptime-Kuma xlmarket.ee monitor | Claude Code / Tarmo |
-| 5 | uo28 külmutuse avamine / domeeni-eemaldus | **AINULT Tarmo luba** (HARD RULE #12) |
+| A1 | Wildcard DNS + LE cert `xlmarket.ee` + `.eu→.ee` 301 | Tarmo / DNS-haldur (juhend `reports/dns-wildcard-le-juhend-2026-12-17.md`) |
+| A2 | Montonio PROD-võtmed | Tarmo + Claude Code (k33g env, loal) |
+| A3 | Raamatupidaja: INVOICE_SERIES_ENABLED prod + testtellimus | Tarmo + raamatupidaja |
+| A4 | Juriidilised lehed (Tarmo loeb+kinnitab) | Tarmo |
+| A5 | E-post prod-režiim (disabled→false, allowlist tühi, SMTP relay D1) | Claude Code (k33g, Tarmo loal) + Tarmo |
+| A6 | Uptime-Kuma xlmarket.ee monitor | Claude Code / Tarmo |
+| A7 | uo28 külmutuse avamine / domeeni-eemaldus | **AINULT Tarmo luba** (HARD RULE #12) |

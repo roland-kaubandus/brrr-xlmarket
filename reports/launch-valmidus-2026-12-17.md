@@ -54,6 +54,18 @@ Staging (k33g, `staging.xlmarket.ee`, buildib `origin/taxonomy-v4`) kannab **tä
 - **Klassifikaatori auto-create üleminek** — praegu shadow; läheb ise LIVE kui ≥3 päris uut-tüüpi läbivad väravad stabiilselt (`shadow-ledger.evaluateTransition`). Enne launchi: vaadata shadow-ledger üle, kas kriteerium täidetud.
 - **Faas-2 ristkuvamine (cross-listing)** — hübriid-tooted (iste+käru jne) märgitud, kuvamine mõlemas vaates teadlikult edasi lükatud. EI ole launch-blokeerija.
 
-## CRITICAL / BLOCKER (koodi pool)
+## CRITICAL / BLOCKER — LAUNCH-BLOKEERIJAD (kõik, koodi + operatiiv)
 
-- **Puuduvad.** Kõik teadaolevad koodi-blokeerijad suletud. Launchi blokeerib praegu AINULT taristu-cutover (DNS wildcard + LE cert + prod-külmutuse avamine) — vt cutover-checklist.
+**Koodi/andmete pool = 0 blokeerijat.** Launchi blokeerivad taristu + operatiiv/juriidika punktid allpool:
+
+| # | Blokeerija | Kes | Seis |
+|---|---|---|---|
+| A1 | DNS wildcard `*.xlmarket.ee` + Let's Encrypt cert + `.eu→.ee` 301 | Tarmo / DNS-haldur | ⏳ ootel — vt samm-sammult `reports/dns-wildcard-le-juhend-2026-12-17.md` |
+| A2 | **Montonio PROD-võtmed** (praegu test/staging võtmed) — maksed ei toimi prodis ilma | Tarmo (Montonio konto) + Claude Code (env k33g, loal) | ⏳ ootel — prod API key/secret vaja |
+| A3 | **Raamatupidaja**: `INVOICE_SERIES_ENABLED` prod-režiimi + **testtellimus** (arve-seeria + arve-genereerimise verifitseerimine) | Tarmo + raamatupidaja | ⏳ ootel — testtellimus läbi täisahela |
+| A4 | **Juriidilised lehed** (müügitingimused, privaatsus, tagastus, kontakt) — Tarmo loeb + kinnitab sisu | Tarmo | ⏳ ootel — sisu-ülevaatus |
+| A5 | **Prod väljuva SMTP relay** (D1) — e-post prodis (disabled→false, allowlist tühi, relay mailcow kaudu) | Claude Code (k33g env, loal) + Tarmo (SMTP) | ⏳ ootel |
+
+**Reegel:** uo28 prod-külmutuse avamine ja iga uo28 write = **AINULT Tarmo luba samast vestlusest** (HARD RULE #12). k33g env-muudatused (A2/A5) = Claude Code võib teha, logib sessioonilogisse + Telegram (saladuse-väärtust ei logi, ainult sha12/boolean).
+
+> Koodi-blokeerijate seis: **0 CRITICAL** — kõik teadaolevad koodi-blokeerijad suletud.
