@@ -5,7 +5,7 @@
 
 ## Kokkuvõte
 
-Staging (k33g, `staging.xlmarket.ee`, buildib `origin/taxonomy-v4`) kannab **täielikku prod-taseme sisu + automaatikat**. Öine pipeline jookseb ise (viimane 2026-12-17 02:04 UTC, rc=0, 28 loodud / 6 review-ootel). Smoke 23/23 roheline. **Koodi pool on launch-valmis;** avatud punktid on kõik taristu-cutoveri (DNS/cert/prod-külmutus) või teadliku Faas-2 (ristkuvamine) poolel, mitte koodi-blokeerijad.
+Staging (k33g, `staging.xlmarket.ee`, buildib `origin/taxonomy-v4`) kannab **täielikku prod-taseme sisu + automaatikat**. Öine pipeline jookseb ise (viimane 2026-12-17 02:04 UTC, rc=0, 28 loodud / 6 review-ootel). Smoke 24/24 roheline. **Koodi pool on launch-valmis;** avatud punktid on kõik taristu-cutoveri (DNS/cert/prod-külmutus) või teadliku Faas-2 (ristkuvamine) poolel, mitte koodi-blokeerijad.
 
 ## Andmekate (DB, 2026-12-17)
 
@@ -65,6 +65,7 @@ Staging (k33g, `staging.xlmarket.ee`, buildib `origin/taxonomy-v4`) kannab **tä
 | A3 | **Raamatupidaja**: `INVOICE_SERIES_ENABLED` prod-režiimi + **testtellimus** (arve-seeria + arve-genereerimise verifitseerimine) | Tarmo + raamatupidaja | ⏳ ootel — testtellimus läbi täisahela |
 | A4 | **Juriidilised lehed** (müügitingimused, privaatsus, tagastus, kontakt) — Tarmo loeb + kinnitab sisu | Tarmo | ⏳ ootel — sisu-ülevaatus |
 | A5 | **Prod väljuva SMTP relay** (D1) — e-post prodis (disabled→false, allowlist tühi, relay mailcow kaudu) | Claude Code (k33g env, loal) + Tarmo (SMTP) | ⏳ ootel |
+| A6 | **Sitemap facet-cap (SEO)** — Meili `maxValuesPerFacet=500` trunkeeris sitemapi `taxonomy.ancestors` facet'i alfabeetiliselt → 1471 mitte-tühja kategooriat (v4-kodu/köök/sport/tööriistad) puudus sitemapist (otsimootorid ei leia). Noindex-värav EI mõjutatud (per-handle `totalHits`, mitte globaalne facet). | Claude Code | ✅ **SULETUD 2026-12-17** — cap 5000 + cap-detektor fail-open (v4 ff191f30 / main 87e8a31d), reindeks → facet 500→**1971**, sitemap 500→**1971** kat (44130 `<loc>`), 20/20 sitemapi-kat INDEX (0 vastuolu), **smoke 24/24 roheline** (S24 = facet-cap regressioon-värav) |
 
 **Reegel:** uo28 prod-külmutuse avamine ja iga uo28 write = **AINULT Tarmo luba samast vestlusest** (HARD RULE #12). k33g env-muudatused (A2/A5) = Claude Code võib teha, logib sessioonilogisse + Telegram (saladuse-väärtust ei logi, ainult sha12/boolean).
 
