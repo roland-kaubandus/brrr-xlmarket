@@ -76,13 +76,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // facet-count>0 → kategooria ilmub automaatselt tagasi (ükski käsitsi loend ei aegu).
   // FAIL-OPEN: kui Meili-facet ebaõnnestub (down/timeout) → ÄRA filtreeri (kaasa KÕIK) — transientne
   // Meili-katkestus EI tohi sitemap'i tühjendada (deploy-värav fail-loud'ib väikese sitemap'i niikuinii).
+  // CAP-DETEKTOR (2026-12-17): Meili facet-jaotus tagastab MAX maxValuesPerFacet väärtust
+  // (SSoT index-meilisearch.mjs = 5000). Kui jaotus jõuab täpselt cap-ini → TRUNKEERITUD
+  // (alfabeetiline lõige) → me EI tea, millised handle'd välja jäid → fail-open (kaasa KÕIK).
+  // Ilma selleta jättis cap=500 ~1471 mitte-tühja kategooriat (v4-kodu…v4-tööriistad) sitemap'ist
+  // vaikselt välja. Kataloogi kasvades (>5000) peatab sama vaikse SEO-regressiooni.
+  const FACET_CAP = 5000
   let nonEmptyHandles: Set<string> | null = null
   try {
     const facetRes = await searchProducts({ q: "", limit: 0, offset: 0, facets: ["taxonomy.ancestors"] })
     const fd = facetRes.facetDistribution?.["taxonomy.ancestors"] || {}
-    const live = new Set<string>()
-    for (const [h, c] of Object.entries(fd)) if ((c as number) > 0) live.add(h)
-    if (live.size > 0) nonEmptyHandles = live
+    const keys = Object.keys(fd)
+    if (keys.length >= FACET_CAP) {
+      // Trunkeerimise kahtlus → fail-open (ära filtreeri midagi).
+      nonEmptyHandles = null
+    } else {
+      const live = new Set<string>()
+      for (const [h, c] of Object.entries(fd)) if ((c as number) > 0) live.add(h)
+      if (live.size > 0) nonEmptyHandles = live
+    }
   } catch {
     // fail-open: nonEmptyHandles jääb null → ükski kategooria ei filtreerita välja
   }
