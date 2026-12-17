@@ -508,13 +508,21 @@ dimEq("pole kolmikut → tühi", "temperature range 25-30°F, weight 5 kg", []);
 dimEq("sildiga ette (Folded sildiga, Overall sildiga)",
   "Overall: 100 x 50 x 25 cm. Folded: 60 x 50 x 20 cm.",
   ["Overall: 100 x 50 x 25 cm", "Folded: 60 x 50 x 20 cm"]);
-// cleanUser ühendab mõõdud GEN-prompti (specs puudulik: ainult height)
+// cleanUser MÕÕTMED (Tarmo 2026-12-16): toore-vabateksti fallback EEMALDATUD — AINULT struktuurne
+//   reconcile'itud metadata.dimensions. dims=null → toort kolmikut EI söödeta proosasse (väärmõõdu-
+//   kaitse: pakend/variant/folded lekkis varem → PV box, plaadimängija). Guard-tekst asendab.
 {
-  const p = { title: "Record Stand", description: "Size: 1133 x 360 x 765 mm / 44.61 inch", selling_points: ["Sturdy"], specs: { dimensions_height: 765 }, dimensions: null, vptype: "stand", sanitized: "" };
-  const prompt = cleanUser(p, "");
-  const ok = prompt.includes("1133 x 360 x 765 mm");
-  console.log(`${ok ? "✓" : "✗"} cleanUser MÕÕTMED sisaldab täis-kolmikut (1133 x 360 x 765 mm)`);
-  if (!ok) fails++;
+  const pNull = { title: "Record Stand", description: "Size: 1133 x 360 x 765 mm / 44.61 inch", selling_points: ["Sturdy"], specs: { dimensions_height: 765 }, dimensions: null, vptype: "stand", sanitized: "" };
+  const promptNull = cleanUser(pNull, "");
+  const okNull = !promptNull.includes("1133 x 360 x 765 mm") && promptNull.includes("ÄRA pane toote välismõõte");
+  console.log(`${okNull ? "✓" : "✗"} cleanUser dims=null → toort kolmikut EI söödeta + guard-tekst (väärmõõdu-kaitse)`);
+  if (!okNull) fails++;
+
+  const pDims = { ...pNull, dimensions: { high: 765, wide: 360, long: 1133 } };
+  const promptDims = cleanUser(pDims, "");
+  const okDims = promptDims.includes("765") && promptDims.includes("360") && promptDims.includes("1133");
+  console.log(`${okDims ? "✓" : "✗"} cleanUser reconcile'itud dims → struktuurne mõõt prompti söödetakse`);
+  if (!okDims) fails++;
 }
 
 console.log(fails === 0 ? "\n✅ KÕIK LÄBIS" : `\n❌ ${fails} EBAÕNNESTUS`);
