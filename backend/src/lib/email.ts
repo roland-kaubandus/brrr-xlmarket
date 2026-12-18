@@ -221,6 +221,29 @@ export interface OrderData {
   billing_address?: InvoiceAddress // arve-ostja aadress (eelistatud shipping ees)
 }
 
+// KREEDITARVE andmed (Tarmo A3 #4). Peegeldab OrderData-t, AGA väljad = TAGASTATUD kaubad.
+// Nested `order` kannab originaaltellimuse (ostja-plokk · keel · originaalarve nr+kuupäev).
+export interface CreditNoteItem {
+  title: string
+  title_et?: string // ET tootenimi (originaalrea product.metadata.title_et)
+  quantity: number // TAGASTATUD kogus (osalisel < originaalkogus)
+  unit_price: number // BRUTO (originaalrea ühikuhind) — KM sees
+  total?: number // rea bruto = unit_price × tagastatud kogus; fallback arvutatakse
+  currency_code?: string
+}
+
+export interface CreditNoteData {
+  id: string // tagastuse (return) id
+  credit_note_number?: string // XL-KR-AAAA-NNNNN (allokeeritud); puudub → fallback-viide
+  return_display_id?: number // tagastuse nr (fallback-viite jaoks)
+  created_at?: string // tagastuse vormistamise aeg (received_at)
+  currency_code: string
+  items: CreditNoteItem[]
+  refund_amount?: number // tegelik tagastatud summa bruto sentides (return.refund_amount)
+  vat_rate?: number // originaaltellimuse KM-määr % (fallback 24)
+  order: OrderData // originaaltellimus (buyer/locale/invoice_number/invoice_date = created_at)
+}
+
 // Kinnituskirja sildid (D2) — tellimuse keeles. Kliendi-kiri; admin-teade jääb eesti keelde.
 interface ConfirmLabels {
   thankYou: string
@@ -533,6 +556,184 @@ export async function sendInvoice(order: OrderData) {
     subject: `Arve #${orderNum} — ${EMAIL_FROM_NAME}`,
     html,
     ...(invoiceBcc ? { bcc: invoiceBcc } : {}),
+    ...(attachments ? { attachments } : {}),
+  })
+}
+
+// ===== KREEDITARVE (Tarmo A3 #4) — tagastuse/refund'i dokument =====
+// Peegeldab arve-HTML-i (renderInvoiceHtml) — SAMA bränd/kujundus/müüja-rekvisiidid (CMS global SSoT),
+// AGA: pealkiri KREEDITARVE, viide originaalarvele, NEGATIIVSED summad, staatus "Tagastus vormistatud".
+// Jagatud vaade/summad: credit-note-view.ts (CREDIT_LABELS) + credit-note-totals.ts (HARD RULE #5).
+export async function renderCreditNoteHtml(cn: CreditNoteData): Promise<string> {
+  const { getPage } = await import("../modules/cms/db.js")
+  const { computeCreditNoteTotals } = await import("./credit-note-totals.js")
+  const { CREDIT_LABELS, resolveCreditNoteNumber } = await import("./credit-note-view.js")
+  const order = cn.order
+  const orderNum = order.display_id || order.id.slice(-8)
+
+  // Müüja CMS global SSoT-st (sama allikas mis arve + storefront). Fallback resilience.
+  let company = {
+    name: "Roland Kaubandus OÜ",
+    reg: "10327682",
+    vat: "EE100217007",
+    address: "Pärnu mnt 211, 11624 Tallinn",
+    email: "info@xlmarket.ee",
+  }
+  try {
+    const page = await getPage("global", "et")
+    const c = (page?.content || {}) as Record<string, unknown>
+    const s = (k: string, d: string) => (typeof c[k] === "string" && (c[k] as string).trim() ? (c[k] as string).trim() : d)
+    company = {
+      name: s("company_name", company.name),
+      reg: s("reg_number", company.reg),
+      vat: s("vat_number", company.vat),
+      address: s("address", company.address),
+      email: s("email_info", company.email),
+    }
+  } catch {
+    /* fallback (kreeditarve peab alati renderduma) */
+  }
+
+  const locale = resolveLocale(order)
+  const L = LABELS[locale]
+  const C = CREDIT_LABELS[locale]
+  const buyer = resolveBuyer(order, locale)
+  const creditNo = resolveCreditNoteNumber(cn.credit_note_number, cn.return_display_id, cn.id)
+  const origInvoiceNo = resolveInvoiceNumber(order, orderNum)
+  const t = computeCreditNoteTotals(cn)
+  const cur = cn.currency_code
+  // NEGATIIVNE summa (kreedit) — magnituud miinusmärgiga ees.
+  const neg = (x: number) => (Math.abs(x) === 0 ? formatPrice(0, cur, locale) : `−${formatPrice(Math.abs(x), cur, locale)}`)
+
+  const rows = (cn.items || [])
+    .map((it) => {
+      const lineGross = it.total ?? it.unit_price * it.quantity
+      return `<tr>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;color:#374151;">${escapeHtml(itemTitle(it, locale))}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:center;color:#374151;">−${it.quantity}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${formatPrice(it.unit_price, it.currency_code || cur, locale)}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #f3f4f6;text-align:right;color:#374151;white-space:nowrap;">${neg(lineGross)}</td>
+      </tr>`
+    })
+    .join("")
+
+  const buyerLines = [
+    buyer.regLine ? escapeHtml(buyer.regLine) : "",
+    ...buyer.lines.map((l) => escapeHtml(l)),
+    buyer.email ? escapeHtml(buyer.email) : "",
+    buyer.phone ? `${L.phone}: ${escapeHtml(buyer.phone)}` : "",
+  ]
+    .filter(Boolean)
+    .join("<br>")
+
+  return `<!DOCTYPE html>
+<html lang="${locale}">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;padding:0;background:#f5f5f5;">
+<div style="max-width:640px;margin:0 auto;background:#ffffff;padding:32px;">
+  <table style="width:100%;border-collapse:collapse;"><tr>
+    <td style="vertical-align:top;">
+      <span style="font-size:30px;font-weight:800;font-style:italic;color:#1a1a2e;">XL</span><span style="font-size:30px;font-weight:700;font-style:italic;color:#0ea5a0;">market</span>
+    </td>
+    <td style="vertical-align:top;text-align:right;">
+      <div style="font-size:26px;font-weight:800;color:#1a1a2e;letter-spacing:1px;">${C.creditNote}</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:6px;">${C.creditNoteNo}: ${escapeHtml(creditNo)}</div>
+      <div style="font-size:12px;color:#6b7280;">${L.date}: ${escapeHtml(fmtDateHtml(cn.created_at))}</div>
+      <div style="font-size:12px;color:#6b7280;">${escapeHtml(C.refLine(origInvoiceNo, fmtDateHtml(order.created_at)))}</div>
+      <div style="font-size:12px;color:#0ea5a0;font-weight:600;">${C.status}</div>
+    </td>
+  </tr></table>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:18px 0;">
+  <table style="width:100%;border-collapse:collapse;font-size:13px;"><tr>
+    <td style="vertical-align:top;width:50%;padding-right:16px;">
+      <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;">${L.seller}</div>
+      <div style="font-size:14px;font-weight:700;color:#1a1a2e;margin-top:4px;">${escapeHtml(company.name)}</div>
+      <div style="color:#6b7280;line-height:1.6;">${L.regNr}: ${escapeHtml(company.reg)} &nbsp; ${L.vat}: ${escapeHtml(company.vat)}<br>${escapeHtml(company.address)}<br>${escapeHtml(company.email)}</div>
+    </td>
+    <td style="vertical-align:top;width:50%;">
+      <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;">${L.buyer}</div>
+      <div style="font-size:14px;font-weight:700;color:#1a1a2e;margin-top:4px;">${escapeHtml(buyer.name)}</div>
+      <div style="color:#6b7280;line-height:1.6;">${buyerLines}</div>
+    </td>
+  </tr></table>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:22px;">
+    <thead>
+      <tr style="background:#1a1a2e;color:#ffffff;">
+        <th style="text-align:left;padding:8px 6px;font-size:11px;">${L.colProduct}</th>
+        <th style="text-align:center;padding:8px 6px;font-size:11px;">${L.colQty}</th>
+        <th style="text-align:right;padding:8px 6px;font-size:11px;">${L.colUnit}</th>
+        <th style="text-align:right;padding:8px 6px;font-size:11px;">${L.colSum}</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">${C.returnedNote}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:16px;"><tr>
+    <td></td>
+    <td style="width:300px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.subtotal}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${neg(t.itemsGross)}</td></tr>
+        ${t.shippingGross ? `<tr><td style="padding:3px 0;color:#6b7280;text-align:right;">${L.shipping}:</td><td style="padding:3px 0 3px 16px;text-align:right;color:#374151;white-space:nowrap;">${neg(t.shippingGross)}</td></tr>` : ""}
+        <tr><td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:4px;"></td></tr>
+        <tr><td style="padding:3px 0;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;">${C.creditTotal}:</td><td style="padding:3px 0 3px 16px;font-size:16px;font-weight:700;color:#1a1a2e;text-align:right;white-space:nowrap;">${neg(t.grandTotal)}</td></tr>
+        ${
+          t.vat
+            ? `<tr><td colspan="2" style="padding-top:10px;"></td></tr>
+        <tr><td colspan="2" style="padding:0 0 4px;color:#9ca3af;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:right;">${L.vatSummaryTitle}</td></tr>
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.netAmount}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${neg(t.net)}</td></tr>
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.vatAmount(t.vatRate)}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${neg(t.vat)}</td></tr>
+        <tr><td style="padding:2px 0;color:#6b7280;text-align:right;">${L.grandTotal}:</td><td style="padding:2px 0 2px 16px;text-align:right;color:#374151;white-space:nowrap;">${neg(t.grandTotal)}</td></tr>`
+            : ""
+        }
+      </table>
+    </td>
+  </tr></table>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:28px 0 12px;">
+  <p style="font-size:11px;color:#9ca3af;text-align:center;line-height:1.6;margin:0;">
+    ${escapeHtml(company.name)} &nbsp;·&nbsp; ${L.regNr}: ${escapeHtml(company.reg)} &nbsp;·&nbsp; ${L.vat}: ${escapeHtml(company.vat)} &nbsp;·&nbsp; ${escapeHtml(company.address)}<br>
+    ${escapeHtml(company.email)} &nbsp;·&nbsp; xlmarket.ee
+  </p>
+  <p style="font-size:12px;color:#6b7280;text-align:center;margin-top:14px;">${escapeHtml(L.questions(company.email))}</p>
+</div>
+</body>
+</html>`
+}
+
+export async function sendCreditNote(cn: CreditNoteData) {
+  const order = cn.order
+  const { resolveCreditNoteNumber } = await import("./credit-note-view.js")
+  const creditNo = resolveCreditNoteNumber(cn.credit_note_number, cn.return_display_id, cn.id)
+  const refSlug = creditNo.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || cn.id.slice(-8)
+  const html = await renderCreditNoteHtml(cn)
+
+  // Kreeditarve PDF-manus. BEST-EFFORT (nagu arve): genereerimine kukub → kiri läheb ILMA manuseta
+  // (kreeditarve-tekst on ka HTML-is), AGA fail-loud (console.error + Telegram). EI blokeeri kirja.
+  let attachments: EmailAttachment[] | undefined
+  try {
+    const { renderCreditNotePdf } = await import("./credit-note-pdf.js")
+    const pdf = await renderCreditNotePdf(cn)
+    attachments = [{ filename: `kreeditarve-${refSlug}.pdf`, content: pdf, contentType: "application/pdf" }]
+  } catch (e) {
+    const msg = (e as Error)?.message || String(e)
+    console.error(`[EMAIL] kreeditarve-PDF genereerimine KUKKUS (saadan ilma manuseta) — ${creditNo}: ${msg}`, e)
+    await notifyTelegram(
+      `🔴 XL kreeditarve-PDF genereerimine KUKKUS — ${creditNo} (tagastus ${cn.id}). Kiri saadeti ILMA manuseta (tekst HTML-is). Viga: ${msg}`
+    ).catch(() => {})
+  }
+
+  // Kreeditarve läheb KLIENDILE (order.email); koopia raamatupidamisse (EMAIL_INVOICE) BCC-na.
+  // BCC ainult kui seatud JA erineb kliendist (väldib topelt-saatmist).
+  const creditBcc =
+    EMAIL_INVOICE &&
+    EMAIL_INVOICE.trim().toLowerCase() !== (order.email || "").trim().toLowerCase()
+      ? EMAIL_INVOICE
+      : undefined
+
+  await sendEmail({
+    to: order.email,
+    subject: `Kreeditarve ${creditNo} — ${EMAIL_FROM_NAME}`,
+    html,
+    ...(creditBcc ? { bcc: creditBcc } : {}),
     ...(attachments ? { attachments } : {}),
   })
 }

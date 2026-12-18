@@ -1,0 +1,181 @@
+import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { sendCreditNote, type OrderData, type CreditNoteData, type CreditNoteItem } from "../lib/email.js"
+import { allocateCreditNoteNumber, creditNoteSeriesEnabled } from "../lib/credit-note-number.js"
+import { computeInvoiceTotals } from "../lib/invoice-totals.js"
+import { notifyTelegram } from "../lib/telegram.js"
+
+// KREEDITARVE käivitub tagastuse VASTUVÕTMISEL adminis (Tarmo A3 #4). Medusa 2.x emiteerib
+// `order.return_received`, kui admin kinnitab tagastatud kauba kättesaamise (confirm-receive-return) —
+// see on refund'i-voo samm, kus raha tagastatakse (Montonio refund käivitub samast tegevusest) →
+// "raha tagastus ja kreeditarve samas voos" (Tarmo nõue).
+//
+// Payload = { order_id, return_id }. Loeme (1) TAGASTUSE (tagastatud read + kogused + refund_amount)
+// ja (2) ORIGINAALTELLIMUSE (ostja-plokk · keel · originaalarve nr+kuupäev · KM-määr). Ehitame
+// CreditNoteData → sendCreditNote (PDF + kiri kliendile + BCC arved@). OSALINE tagastus: kasutame
+// TAGASTATUD kogust (received_quantity), MITTE originaalkogust → kreedit katab ainult tagastatud osa.
+//
+// FAIL-LOUD (HARD RULE #5): iga viga → logi + Telegram, EI re-throw (üks tagastus ei tohi teisi peatada).
+// Number-allokeerimise viga EI blokeeri kreeditarvet (läheb fallback-viitega KR-#<return>, Telegram hoiatab).
+
+export default async function returnReceivedHandler({
+  event,
+  container,
+}: SubscriberArgs<{ order_id: string; return_id: string }>) {
+  const { order_id: orderId, return_id: returnId } = event.data
+  const logger = container.resolve("logger")
+
+  try {
+    const query = container.resolve("query")
+
+    // (1) TAGASTUS — tagastatud read + kogused + tegelik refund-summa.
+    const { data: [ret] } = await query.graph({
+      entity: "return",
+      fields: [
+        "id",
+        "display_id",
+        "refund_amount",
+        "received_at",
+        "created_at",
+        "order_id",
+        "status",
+        "items.quantity",
+        "items.received_quantity",
+        "items.damaged_quantity",
+        "items.item.*", // OrderLineItem: title, unit_price (bruto), product_id
+        "items.item.product.metadata", // title_et → kreeditarve kuvab tootenime tellimuse keeles
+      ],
+      filters: { id: returnId },
+    })
+
+    if (!ret) {
+      logger.warn(`[CREDIT-NOTE] Tagastust ${returnId} ei leitud — kreeditarve vahele`)
+      await notifyTelegram(`🧾❌ Kreeditarve: tagastust ${returnId} ei leitud (tellimus ${orderId})`).catch(() => {})
+      return
+    }
+
+    // (2) ORIGINAALTELLIMUS — ostja-plokk · keel · originaalarve nr+kuupäev · KM-määr (sama väljad mis arvel).
+    const { data: [order] } = await query.graph({
+      entity: "order",
+      fields: [
+        "id",
+        "display_id",
+        "created_at",
+        "email",
+        "total",
+        "subtotal",
+        "shipping_total",
+        "tax_total",
+        "currency_code",
+        "metadata", // invoice_number (originaalarve viide) + locale
+        "items.*",
+        "shipping_address.*",
+        "billing_address.*",
+      ],
+      filters: { id: orderId },
+    })
+
+    if (!order) {
+      logger.warn(`[CREDIT-NOTE] Originaaltellimust ${orderId} ei leitud — kreeditarve vahele`)
+      await notifyTelegram(`🧾❌ Kreeditarve: originaaltellimust ${orderId} ei leitud (tagastus ${returnId})`).catch(() => {})
+      return
+    }
+
+    const o = order as unknown as OrderData
+    // KM-määr originaaltellimusest (tax-inclusive) — fallback 24% Eesti SSoT. Kreeditarve kasutab SAMA määra.
+    const orderTotals = computeInvoiceTotals(o)
+    const vatRate = orderTotals.vatRate
+
+    // Tagastatud read → kreeditarve-read. Kasuta TAGASTATUD kogust (received_quantity eelistatud:
+    // see on tegelik kätte saadud kogus; muidu requested quantity). Kahjustatud kogus EI vähenda
+    // kreediti — klient maksis selle eest, tagastas selle; kahjustus on müüja ja kliendi vaheline küsimus.
+    const retItems = (ret.items || []) as Array<{
+      quantity?: number
+      received_quantity?: number
+      item?: {
+        title?: string
+        unit_price?: number
+        currency_code?: string
+        product?: { metadata?: Record<string, unknown> }
+      }
+    }>
+
+    const items: CreditNoteItem[] = []
+    for (const ri of retItems) {
+      const li = ri.item
+      if (!li) continue
+      const qty = ri.received_quantity != null && ri.received_quantity > 0 ? ri.received_quantity : ri.quantity ?? 0
+      if (qty <= 0) continue
+      const unit = typeof li.unit_price === "number" ? li.unit_price : 0
+      const et = li.product?.metadata?.title_et
+      items.push({
+        title: li.title || "—",
+        ...(typeof et === "string" && et.trim() ? { title_et: et.trim() } : {}),
+        quantity: qty,
+        unit_price: unit,
+        total: unit * qty,
+        currency_code: li.currency_code || o.currency_code,
+      })
+    }
+
+    if (!items.length) {
+      logger.warn(`[CREDIT-NOTE] Tagastusel ${returnId} pole tagastatud ridu (kogus 0) — kreeditarve vahele`)
+      await notifyTelegram(
+        `🧾⚠️ Kreeditarve vahele — tagastusel ${returnId} (tellimus #${o.display_id || orderId}) pole tagastatud ridu (kogus 0).`
+      ).catch(() => {})
+      return
+    }
+
+    // Kreeditarve-number XL-KR-AAAA-NNNNN (lipu taga, sama lipp mis arvel). Allokeerimis-viga
+    // EI blokeeri → fallback-viide KR-#<return>, Telegram hoiatab (fail-loud).
+    let creditNoteNumber: string | undefined
+    if (creditNoteSeriesEnabled()) {
+      try {
+        creditNoteNumber = await allocateCreditNoteNumber(
+          ret.id,
+          orderId,
+          ret.received_at ? new Date(ret.received_at) : ret.created_at ? new Date(ret.created_at) : undefined
+        )
+        logger.info(`[CREDIT-NOTE] Allokeeritud kreeditarve-number ${creditNoteNumber} tagastusele ${returnId}`)
+      } catch (err) {
+        const msg = (err as Error).message
+        logger.error(`[CREDIT-NOTE] Kreeditarve-numbri allokeerimine KUKKUS (${returnId}): ${msg}`)
+        await notifyTelegram(
+          `🧾❌ Kreeditarve-numbri allokeerimine KUKKUS tagastusel ${returnId}: ${msg}\n` +
+            `Kreeditarve läheb fallback-viitega (KR-#) välja — kontrolli seeriat / väljasta vajadusel uuesti.`
+        ).catch(() => {})
+      }
+    }
+
+    const cn: CreditNoteData = {
+      id: ret.id,
+      ...(creditNoteNumber ? { credit_note_number: creditNoteNumber } : {}),
+      ...(ret.display_id != null ? { return_display_id: ret.display_id } : {}),
+      created_at: ret.received_at || ret.created_at || new Date().toISOString(),
+      currency_code: o.currency_code,
+      items,
+      ...(typeof ret.refund_amount === "number" ? { refund_amount: ret.refund_amount } : {}),
+      vat_rate: vatRate,
+      order: o,
+    }
+
+    const num = o.display_id || orderId
+    try {
+      await sendCreditNote(cn)
+      logger.info(`[CREDIT-NOTE] Kreeditarve saadetud — ${creditNoteNumber || `KR-#${ret.display_id ?? returnId}`} (tellimus #${num})`)
+    } catch (err) {
+      const msg = (err as Error).message
+      logger.error(`[CREDIT-NOTE] Kreeditarve-kiri KUKKUS tagastusel ${returnId} (tellimus #${num}): ${msg}`)
+      await notifyTelegram(`🧾❌ Kreeditarve-kiri KUKKUS tagastusel ${returnId} (tellimus #${num}): ${msg}`).catch(() => {})
+    }
+  } catch (err) {
+    const msg = (err as Error).message
+    logger.error(`[CREDIT-NOTE] return.return_received handler KUKKUS (tagastus ${returnId}, tellimus ${orderId}): ${msg}`)
+    await notifyTelegram(
+      `⚠️❌ Kreeditarve-handler KUKKUS ENNE saatmist — tagastus ${returnId}, tellimus ${orderId}: ${msg}`
+    ).catch(() => {})
+  }
+}
+
+export const config: SubscriberConfig = {
+  event: "order.return_received",
+}
