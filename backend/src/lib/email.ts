@@ -523,6 +523,10 @@ export async function renderInvoiceHtml(order: OrderData, orderNum: string | num
 
 export async function sendInvoice(order: OrderData) {
   const orderNum = order.display_id || order.id.slice(-8)
+  // Pealkiri + failinimi kasutavad ARVE-numbrit (seeria XL-… kui seatud, muidu #tellimus),
+  // et ühtida PDF-dokumendi + kreeditarvega ja et raamatupidaja leiaks kirja seeria-nr järgi.
+  const invNo = resolveInvoiceNumber(order, orderNum)
+  const refSlug = invNo.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || String(orderNum)
   const html = await renderInvoiceHtml(order, orderNum)
 
   // Arve PDF-manus (Tarmo 2026-10-14: "arve PDF-manusena, kui võimalik"). BEST-EFFORT:
@@ -531,7 +535,7 @@ export async function sendInvoice(order: OrderData) {
   try {
     const { renderInvoicePdf } = await import("./invoice-pdf.js")
     const pdf = await renderInvoicePdf(order, orderNum)
-    attachments = [{ filename: `arve-${orderNum}.pdf`, content: pdf, contentType: "application/pdf" }]
+    attachments = [{ filename: `arve-${refSlug}.pdf`, content: pdf, contentType: "application/pdf" }]
   } catch (e) {
     // FAIL-LOUD (HARD RULE #5): PDF kukub → kiri läheb ikka (HTML-arve sees), AGA nähtav hoiatus
     // (console.error + Telegram) tellimuse-numbriga. MITTE vaikne. Telegram ise ei tohi kirja blokeerida.
@@ -553,7 +557,7 @@ export async function sendInvoice(order: OrderData) {
 
   await sendEmail({
     to: order.email,
-    subject: `Arve #${orderNum} — ${EMAIL_FROM_NAME}`,
+    subject: `Arve ${invNo} — ${EMAIL_FROM_NAME}`,
     html,
     ...(invoiceBcc ? { bcc: invoiceBcc } : {}),
     ...(attachments ? { attachments } : {}),
