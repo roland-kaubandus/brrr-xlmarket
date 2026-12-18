@@ -30,6 +30,13 @@ function fmt(year: number, seq: number): string {
   return `${prefix()}-${year}-${String(seq).padStart(PAD, "0")}`
 }
 
+// Loendur-võti on PREFIKSI-põhine: `${prefix}-${aasta}`. Nii on iga prefiks (nt XL-TEST
+// staging'us vs XL prod'is) SÕLTUMATU seeria — staging-testid EI kuluta päris-seeria numbreid.
+// Cutover'il prefiks → päris → päris-seeria algab 00001-st (uus series_key, loendurit pole).
+function seriesKey(year: number): string {
+  return `${prefix()}-${year}`
+}
+
 type PgClient = ReturnType<typeof makePgClient>
 
 let schemaReady = false
@@ -37,8 +44,8 @@ async function ensureSchema(client: PgClient): Promise<void> {
   if (schemaReady) return
   await client.query(`
     CREATE TABLE IF NOT EXISTS invoice_number_counter (
-      series_year int PRIMARY KEY,
-      last_seq    int NOT NULL
+      series_key text PRIMARY KEY,
+      last_seq   int NOT NULL
     )`)
   await client.query(`
     CREATE TABLE IF NOT EXISTS invoice_number (
@@ -73,13 +80,13 @@ export async function allocateInvoiceNumber(orderId: string, issuedAt?: Date): P
       return existing.rows[0].number
     }
 
-    // Atomaarne per-aasta loendur (+1 rea-luku all → lünkadeta ka samaaegsel order.placed'il).
+    // Atomaarne per-SEERIA (prefiks+aasta) loendur (+1 rea-luku all → lünkadeta ka samaaegsel order.placed'il).
     const seqRes = await client.query<{ last_seq: number }>(
-      `INSERT INTO invoice_number_counter (series_year, last_seq)
+      `INSERT INTO invoice_number_counter (series_key, last_seq)
        VALUES ($1, 1)
-       ON CONFLICT (series_year) DO UPDATE SET last_seq = invoice_number_counter.last_seq + 1
+       ON CONFLICT (series_key) DO UPDATE SET last_seq = invoice_number_counter.last_seq + 1
        RETURNING last_seq`,
-      [year]
+      [seriesKey(year)]
     )
     const seq = seqRes.rows[0].last_seq
     const number = fmt(year, seq)

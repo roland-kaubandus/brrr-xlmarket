@@ -32,6 +32,12 @@ function fmt(year: number, seq: number): string {
   return `${prefix()}-${year}-${String(seq).padStart(PAD, "0")}`
 }
 
+// Loendur-võti PREFIKSI-põhine (`${prefix}-${aasta}`, nt XL-TEST-KR-2026 vs XL-KR-2026) —
+// staging-test-seeria ja päris-seeria on SÕLTUMATUD; päris algab cutover'il 00001-st.
+function seriesKey(year: number): string {
+  return `${prefix()}-${year}`
+}
+
 type PgClient = ReturnType<typeof makePgClient>
 
 let schemaReady = false
@@ -39,8 +45,8 @@ async function ensureSchema(client: PgClient): Promise<void> {
   if (schemaReady) return
   await client.query(`
     CREATE TABLE IF NOT EXISTS credit_note_number_counter (
-      series_year int PRIMARY KEY,
-      last_seq    int NOT NULL
+      series_key text PRIMARY KEY,
+      last_seq   int NOT NULL
     )`)
   await client.query(`
     CREATE TABLE IF NOT EXISTS credit_note_number (
@@ -81,13 +87,13 @@ export async function allocateCreditNoteNumber(
       return existing.rows[0].number
     }
 
-    // Atomaarne per-aasta loendur (+1 rea-luku all → lünkadeta ka samaaegsel tagastusel).
+    // Atomaarne per-SEERIA (prefiks+aasta) loendur (+1 rea-luku all → lünkadeta ka samaaegsel tagastusel).
     const seqRes = await client.query<{ last_seq: number }>(
-      `INSERT INTO credit_note_number_counter (series_year, last_seq)
+      `INSERT INTO credit_note_number_counter (series_key, last_seq)
        VALUES ($1, 1)
-       ON CONFLICT (series_year) DO UPDATE SET last_seq = credit_note_number_counter.last_seq + 1
+       ON CONFLICT (series_key) DO UPDATE SET last_seq = credit_note_number_counter.last_seq + 1
        RETURNING last_seq`,
-      [year]
+      [seriesKey(year)]
     )
     const seq = seqRes.rows[0].last_seq
     const number = fmt(year, seq)
