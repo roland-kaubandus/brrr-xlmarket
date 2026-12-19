@@ -265,6 +265,31 @@ cd /opt/xlmarket-github/storefront && QA_SMOKE_URL=https://staging.xlmarket.ee \
 
 ---
 
+## 🛑 HARD RULE #16 — "KUIDAS TEHA / KUHU PÄÄSEDA" → KONTROLLI OMA DOCS/KOOD/MÄLU ENNE, ÄRA ESITA OLETUST FAKTINA
+
+> Lisatud 2026-12-19 (Tarmo, pärast staging-admin-login juhtumit: Tarmo pääses XL Admini — tööriista,
+> mille ma ISE ehitasin — aga mina kontrollisin ainult Medusa /app-i ja esitasin oletusi (vale e-post
+> Vaultwardenis, cache) faktidena, kontrollimata enda-ehitatud tööriista).
+
+**Kui Tarmo küsib, kuidas midagi teha või kuhu pääseda — KÕIGEPEALT kontrolli oma docs/kood/mälu**
+(millised tööriistad on olemas, kuidas Tarmo neid kasutab) **ja küsi Tarmolt, kuidas ta seni teinud on.**
+
+- **Ära esita oletust faktina.** Märgi ALATI selgelt, mis on **tõendatud** (koodist/DB-st/testist nähtud)
+  ja mis **kontrollimata** (oletus, mälu, "tõenäoliselt").
+- **Juhise/lingi Tarmole annad AINULT pärast enda läbi-testimist** (nt Playwright värske profiiliga,
+  reaalne klõps) — mitte enne.
+- Kahtlus → küsi Tarmolt, ära oleta. Eriti kontrolli **enda-ehitatud tööriistu** (XL Admin jms) —
+  need on sageli õige vastus, mitte väline süsteem.
+
+**Why:** oletus faktina → vale diagnoos → raisatud aeg + vale usaldus. *Tõestatud 2026-12-19:
+XL Admin (tarmo@naissaar.eu) oli Tarmo tegelik admin kogu aeg; ma ei kontrollinud seda ja saatsin
+valesid "juurpõhjuseid".*
+
+**Jõustus:** iga "kuidas/kuhu" vastus — kas kontrollisin docs/kood/mälu + enda tööriistad? Kas iga
+väide on märgitud tõendatud/kontrollimata? Kas link anti alles pärast enda testi? Ei → reegli rikkumine.
+
+---
+
 ## Sessioon 2026-05-02 muudatused (hommikune pool)
 
 **Sessioonilogi:** `xlmarket/memory/sessions/2026-05-02-xl.md`
@@ -391,6 +416,23 @@ Faili `memory/sessions/YYYY-MM-DD-xl.md` (täna = jooksev kuupäev) uuenda **AUT
 - Tee seda VAIKSELT taustatööna — ära küsi luba, ära katkesta käimasolevat ülesannet. Maini lühidalt ("sessioonilogi uuendatud") ja jätka.
 
 **Why:** Risto/Tarmo ei pea meelde tuletama. Töö järjepidevus sessioonide vahel sõltub sellest — ilma logita kaob kontekst compaction'il ja järgmine sessioon alustab pimedast.
+
+---
+
+## 🔑 ADMINID (täisjuhend: `docs/runbooks/admin-juhend.md`)
+
+**Kaks ERALDI admin-süsteemi — erinevad loginid:**
+
+| Admin | Staging aadress | Kasutaja | Roll |
+|---|---|---|---|
+| **XL Admin** (Tarmo + töötajate igapäevatöö) | `https://staging.xlmarket.ee/xl-admin` | **tarmo@naissaar.eu** + kood (töötajad: oma kontod+rollid tulekul) | Taksonoomia, uudiskiri, tulekul tellimused+RMA+kasutajad/rollid. Eesti k., mobiilis. |
+| **Medusa admin** (tehniline) | `https://staging-api.xlmarket.ee/app` | **tarmo@xlmarket.eu** | Süsteemne config. Tavapäraselt EI kasuta. Inglise k. |
+
+- XL Admin autendib ise (env-allowlist JWT-küpsis); taustal Medusa-kutsed teenuskontoga
+  `xl-admin-service@xlmarket.ee` (**teenuskonto — ära kasuta/muuda**).
+- Medusa /app = eraldi natiivne emailpass (DB). naissaar.eu Medusa-kasutajat EI ole — see on OK.
+- **Tellimused + RMA ehitatakse XL Admini** (eesti, lihtne); Medusa /app = tehniline/hädaolukord.
+  Tarmole isiklikku Medusa-kasutajat praegu EI looda. Täis-tabel + Vaultwardeni kirjed: runbook.
 
 ---
 
