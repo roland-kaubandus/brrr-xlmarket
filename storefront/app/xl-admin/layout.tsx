@@ -47,6 +47,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/xl-admin/categories" className="hover:text-[#FDE68A]">
             Kategooriad
           </Link>
+          <Link href="/xl-admin/tooted" className="hover:text-[#FDE68A]">
+            Tooted
+          </Link>
           <Link href="/xl-admin/kalibreerimine" className="hover:text-[#FDE68A]">
             Kalibreerimine
           </Link>
