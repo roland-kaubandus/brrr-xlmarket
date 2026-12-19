@@ -2,10 +2,20 @@ import "server-only"
 import { cookies } from "next/headers"
 import { SignJWT, jwtVerify } from "jose"
 
-export type AdminSession = { email: string; iat?: number; exp?: number }
+export type AdminRole = "admin" | "ladu" | "müük"
+export type AdminSession = {
+  email: string
+  role: AdminRole
+  // kanal: 'db' = päris DB-kasutaja · 'emergency-env' = env-hädaabi-login (tarmo@naissaar.eu)
+  channel?: "db" | "emergency-env"
+  name?: string
+  iat?: number
+  exp?: number
+}
 
 export const ADMIN_COOKIE = "xlm_admin_session"
 const MAX_AGE_S = 60 * 60 * 24 * 7
+const VALID_ROLES: readonly AdminRole[] = ["admin", "ladu", "müük"]
 
 function getSecret(): Uint8Array {
   const raw = process.env.ADMIN_SESSION_SECRET
@@ -15,8 +25,12 @@ function getSecret(): Uint8Array {
   return new TextEncoder().encode(raw)
 }
 
-export async function signAdminToken(email: string): Promise<string> {
-  return new SignJWT({ email })
+export async function signAdminToken(
+  email: string,
+  role: AdminRole = "admin",
+  opts: { channel?: "db" | "emergency-env"; name?: string } = {}
+): Promise<string> {
+  return new SignJWT({ email, role, channel: opts.channel, name: opts.name })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_S}s`)
@@ -27,10 +41,21 @@ export async function verifyAdminToken(token: string): Promise<AdminSession | nu
   try {
     const { payload } = await jwtVerify(token, getSecret())
     if (typeof payload.email !== "string") return null
-    return { email: payload.email, iat: payload.iat, exp: payload.exp }
+    // TAGASIÜHILDUVUS: vanad tokenid (enne B.5) ei kanna rolli → env-admin oli ALATI
+    // täis-admin, seega vaikimisi 'admin'. Uued DB-sessioonid kannavad selget rolli.
+    const role = VALID_ROLES.includes(payload.role as AdminRole) ? (payload.role as AdminRole) : "admin"
+    const channel = payload.channel === "emergency-env" || payload.channel === "db" ? payload.channel : undefined
+    const name = typeof payload.name === "string" ? payload.name : undefined
+    return { email: payload.email, role, channel, name, iat: payload.iat, exp: payload.exp }
   } catch {
     return null
   }
+}
+
+/** Rolli-värav (storefront-pool, esmakiht). true = lubatud. */
+export function sessionHasRole(session: AdminSession | null, allowed: readonly AdminRole[]): boolean {
+  if (!session) return false
+  return allowed.includes(session.role)
 }
 
 export async function readAdminSession(): Promise<AdminSession | null> {
