@@ -24,6 +24,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { computeRetail, loadPricingRules } from "./lib/pricing-engine.mjs";
 import { parsePrice } from "./lib/cost-engine.mjs";
+import { resolveFeedXlsx } from "./lib/feed-source.mjs";
 
 const argv = process.argv;
 const argVal = (n, d) => { const i = argv.indexOf(n); return i > 0 ? argv[i + 1] : d; };
@@ -45,7 +46,10 @@ if (EXECUTE) {
   try { acquireStackLock({ holder: "pipeline-reprice", waitMs: Number(process.env.XL_DBWRITE_WAIT_MS) || 60_000 }); }
   catch (e) { console.error(`🔒 stack-lukk (deploy käib?): ${e.message}`); process.exit(1); }
 }
-const FEED = argVal("--feed", new URL("../backend/data/feeds/vevor-571.xlsx", import.meta.url).pathname);
+// VÄRSKE-FEEDI lahendaja + vananemis-värav: vaikimisi konteineri värske /data/vevor-571.xlsx;
+// valitud fail > 2p vana → KUKUB LÄBI (loud), MITTE vaikne aegumine. Test-feed: FEED_ALLOW_STALE=1.
+const _feedRes = resolveFeedXlsx({ explicitPath: argVal("--feed", null) });
+const FEED = _feedRes.path;
 const DROP_PP = (loadPricingRules().margin_alert_drop_pp ?? 5);   // config, mitte hardcode
 const SLACK = process.env.SLACK_WEBHOOK_URL;
 
@@ -56,7 +60,7 @@ const q = (sql, tuplesOnly = true) => execSync(
 const marginOf = (markup) => markup ? (1 - 1 / markup) : 0;      // 1.15 → 0.130
 
 // --- FEED → uus sent + markup per SKU ----------------------------------------
-console.log(`=== REPRICE (${DRY ? "DRY-RUN" : "EXECUTE"}) — feed ${FEED.split("/").pop()} | alarm-läve ${DROP_PP}pp${SKU_FILTER ? ` | --skus ${SKU_FILTER.length}` : ""} | status: published+draft ===`);
+console.log(`=== REPRICE (${DRY ? "DRY-RUN" : "EXECUTE"}) — feed ${FEED.split("/").pop()} (allikas=${_feedRes.source}, ${_feedRes.ageDays.toFixed(1)}p vana) | alarm-läve ${DROP_PP}pp${SKU_FILTER ? ` | --skus ${SKU_FILTER.length}` : ""} | status: published+draft ===`);
 const wb = XLSX.readFile(FEED);
 const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
 const feedNew = new Map();

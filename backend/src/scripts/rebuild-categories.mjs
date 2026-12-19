@@ -26,7 +26,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const MEDUSA_URL = process.env.MEDUSA_URL || "http://127.0.0.1:9001"
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@xlmarket.eu"
 const ADMIN_PASS = process.env.ADMIN_PASS
-const FEED_PATH = path.resolve(__dirname, "../../data/feeds/vevor-571.xlsx")
+import { resolveFeedXlsx } from "../../../scripts/lib/feed-source.mjs"
+// Vaikimisi VÄRSKE feed (konteiner /data või docker-cp); > 2p vana → KUKUB LÄBI (loud). Test: FEED_ALLOW_STALE=1.
+const FEED_PATH = resolveFeedXlsx({}).path
 
 const args = process.argv.slice(2)
 const DRY_RUN = args.includes("--dry-run")

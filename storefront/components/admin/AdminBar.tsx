@@ -31,14 +31,22 @@ export default function AdminBar() {
           <span className="inline-block w-2 h-2 rounded-full bg-[#0b7d79]" aria-hidden />
           Admin režiim — sisselogitud: <span className="font-bold">{email}</span>
         </span>
-        <button
-          type="button"
-          onClick={logout}
-          disabled={busy}
-          className="text-[12px] uppercase tracking-wider px-3 py-1 rounded bg-[#1a1a2e] text-white hover:bg-[#12121f] disabled:opacity-50"
-        >
-          {busy ? "..." : "Logi välja"}
-        </button>
+        <span className="flex items-center gap-2">
+          <a
+            href="/xl-admin"
+            className="text-[12px] uppercase tracking-wider px-3 py-1 rounded bg-[#0b7d79] text-white hover:bg-[#095f5c]"
+          >
+            XL Admin
+          </a>
+          <button
+            type="button"
+            onClick={logout}
+            disabled={busy}
+            className="text-[12px] uppercase tracking-wider px-3 py-1 rounded bg-[#1a1a2e] text-white hover:bg-[#12121f] disabled:opacity-50"
+          >
+            {busy ? "..." : "Logi välja"}
+          </button>
+        </span>
       </div>
     </div>
   )

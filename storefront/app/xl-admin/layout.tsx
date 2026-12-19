@@ -67,11 +67,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </>
           ) : null}
         </nav>
-        <span className="ml-auto text-xs text-slate-300">
-          {session.name || session.email}
-          <span className="ml-2 px-2 py-0.5 rounded-full bg-white/10">
-            {session.role}
-            {session.channel === "emergency-env" ? " · hädaabi" : ""}
+        <span className="ml-auto flex items-center gap-3 text-xs text-slate-300">
+          <Link
+            href="/"
+            className="px-3 py-1 rounded bg-[#0b7d79] text-white font-semibold hover:bg-[#095f5c]"
+          >
+            Vaata poodi
+          </Link>
+          <span>
+            {session.name || session.email}
+            <span className="ml-2 px-2 py-0.5 rounded-full bg-white/10">
+              {session.role}
+              {session.channel === "emergency-env" ? " · hädaabi" : ""}
+            </span>
           </span>
         </span>
       </header>
