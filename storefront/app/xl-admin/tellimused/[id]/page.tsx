@@ -1,0 +1,98 @@
+/**
+ * Tellimuse DETAIL (B.6 samm 2) — server-komponent.
+ *
+ * Toob tellimuse + tarnija/SKU/kulu/marginaal rikastuse (xl-order-enrich) + tagastused
+ * (Medusa native) + ülevaatuse-linnukesed (xl-return-review), annab kliendile
+ * (OrderDetailClient) dispatch + vastab/seisukord nupud. Rikastus ei blokeeri renderdust.
+ */
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { readAdminSession } from "@/lib/admin-session"
+import { medusaAdminFetch } from "@/lib/medusa-admin"
+import OrderDetailClient from "@/components/admin/OrderDetailClient"
+
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
+const DETAIL_FIELDS =
+  "id,display_id,email,status,payment_status,fulfillment_status,currency_code,created_at," +
+  "total,item_total,shipping_total,tax_total," +
+  "items.id,items.title,items.quantity,items.unit_price,items.total,items.variant_id,items.variant_sku,items.product_id,items.thumbnail," +
+  "fulfillments.id,fulfillments.packed_at,fulfillments.shipped_at,fulfillments.delivered_at,fulfillments.canceled_at," +
+  "shipping_methods.id,shipping_methods.name,shipping_methods.shipping_option_id," +
+  "shipping_address.first_name,shipping_address.last_name,shipping_address.address_1,shipping_address.city,shipping_address.postal_code,shipping_address.country_code,shipping_address.phone"
+
+const RETURN_FIELDS =
+  "id,display_id,status,order_id,received_at,refund_amount,created_at,items.id,items.quantity,items.received_quantity,items.damaged_quantity"
+
+export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const session = await readAdminSession()
+  const role = session?.role || "müük"
+
+  let order: any = null
+  try {
+    const r = await medusaAdminFetch<{ order: any }>(
+      `/admin/orders/${encodeURIComponent(id)}?fields=${encodeURIComponent(DETAIL_FIELDS)}`,
+      { method: "GET" }
+    )
+    order = r.order
+  } catch {
+    order = null
+  }
+  if (!order) notFound()
+
+  const variantIds = [
+    ...new Set((order.items || []).map((i: any) => i.variant_id).filter(Boolean)),
+  ] as string[]
+
+  let enrich: Record<string, any> = {}
+  try {
+    const e = await medusaAdminFetch<{ enrich: Record<string, any> }>("/admin/xl-order-enrich", {
+      method: "POST",
+      body: { variant_ids: variantIds },
+    })
+    enrich = e.enrich || {}
+  } catch {
+    /* rikastus teadmata */
+  }
+
+  let returns: any[] = []
+  try {
+    const r = await medusaAdminFetch<{ returns: any[] }>(
+      `/admin/returns?limit=50&order=-created_at&order_id[]=${encodeURIComponent(id)}&fields=${encodeURIComponent(RETURN_FIELDS)}`,
+      { method: "GET" }
+    )
+    returns = (r.returns || []).filter((x) => x.order_id === id)
+  } catch {
+    /* tagastused teadmata */
+  }
+
+  let reviews: Record<string, any> = {}
+  try {
+    const rv = await medusaAdminFetch<{ reviews: Record<string, any> }>(
+      `/admin/xl-return-review?order_id=${encodeURIComponent(id)}`,
+      { method: "GET" }
+    )
+    reviews = rv.reviews || {}
+  } catch {
+    /* linnukesed teadmata */
+  }
+
+  return (
+    <div className="p-6">
+      <div className="mb-4">
+        <Link href="/xl-admin/tellimused" className="text-sm text-[#0b7d79] hover:underline">
+          ← Tellimused
+        </Link>
+      </div>
+      <OrderDetailClient
+        order={order}
+        enrich={enrich}
+        returns={returns}
+        reviews={reviews}
+        role={role}
+      />
+    </div>
+  )
+}

@@ -35,6 +35,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="bg-[#1a1a2e] text-white px-6 py-4 flex items-center gap-6 flex-wrap">
         <span className="font-bold text-lg">XL Admin</span>
         <nav className="flex gap-4 text-sm flex-wrap">
+          <Link href="/xl-admin/tellimused" className="hover:text-[#FDE68A]">
+            Tellimused
+          </Link>
           <Link href="/xl-admin/taxonomy-health" className="hover:text-[#FDE68A]">
             Taxonomy Health
           </Link>
