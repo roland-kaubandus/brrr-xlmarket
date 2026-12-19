@@ -17,6 +17,10 @@
 6. **5b — EE WEEE/patarei/pakend tootja-registreering enne elektroonika müüki** (juriidiline kohustus).
 7. **6d — Toote-tagasikutsumise (recall) päring + mall** — mõjutatud ostjad DB-st päritavad, tööriista pole.
 
+**⏳ OOTAB TARNIJA VASTUST (Tarmo 2026-12-19 — EI ehita, EI oleta enne vastuseid):**
+- **1a** tellimuste edastus tarnijale (mootor + adapterid) · **"Telli tarnijalt" admin-kaart** · `vevor_sku → supplier_sku` migratsioon · **segaostukorvi jagamine** tarnija kaupa · **4f tarneviisid+hinnad kassas** (hind per-tarnija SSoT-st) · **ostukanalid**.
+- Põhjus: kõik sõltuvad tarnija integratsiooni-/tarne-/laoseisu-vastustest (`reports/tarnija-kusimustik-2026-12-19.md`). Ehitus algab alles vastuste saabumisel.
+
 **LAUNCH = EI (vajalik laienemisel / kohe peale launchi):**
 - **Kohe peale launchi (skaala-kriitiline):** 3a (arvete auto-sync raamatupidamisse), 2a (helpdesk), 1b/1e (tracking auto + kliendi enese-tühistus).
 - **Multi-country (üks tööpakett ~1 nädal, enne esimest välisriiki):** 4a OSS-KM + 4b per-riigi hinnakuva + 4c B2B VIES-pöördmaks + 4d valuutad + 4e riigipõhised tingimused.
@@ -32,7 +36,7 @@
 
 | Protsess | Seis | Risk | Launch'iks vajalik | Ajahinnang |
 |---|---|---|---|---|
-| **1a.** Tasutud tellimus → VEVOR | **PUUDUB** | **kõrge** | **jah** | suur (nädalaid, sõltub VEVOR API olemasolust) |
+| **1a.** Tasutud tellimus → tarnija | **PUUDUB** | **kõrge** | **jah** | ⏳ **ootab tarnija vastust** — mootor+adapterid, suur (sõltub tarnija API/EDI/CSV vastusest) |
 | **1b.** Jälgimiskood Medusasse + kliendile | KÄSITSI (Medusasse) + SÜSTEEMIS (kiri) | kõrge | jah | ~2–3 p (kui tracking-allikas olemas) |
 | **1c.** Saatmisteavitus (e-kiri) | SÜSTEEMIS | madal | jah (toimib juba) | 0 (olemas) |
 | **1d.** Laoseisu-sünk (VEVOR → pood) | SÜSTEEMIS (osaline, ~4h viide, binaarne lipp) | kõrge | jah | ~2–4 p (ületäitmise-värav) |
@@ -79,7 +83,7 @@ Raamatupidamine täielikult käsitsi ümbersisestus. 7-aastane säilitus kaetud 
 | **4c.** EL B2B pöördmaks + VIES | KÄSITSI/osaline — KMKR-väli (ainult EE-vorming) arvel, 0%-loogikat/VIES-i POLE | kõrge | EI (EE-sisene B2B = tavaline 24%); JAH enne EL B2B | VIES + 0%-märge ~2–4 p |
 | **4d.** Valuutad | PUUDUB — EUR-only (fx.yaml = ainult tarnija-kulu) | kesk | EI (eurotsoon); JAH enne SEK/PLN | region-currency + fx-konveier ~3–5 p |
 | **4e.** Riigipõhised tingimused | PUUDUB — tingimused locale-põhised (ET/EN sama) | kesk | EI (EE-only); JAH enne iga riiki | ~1–2 p/riik (sisutöö) |
-| **4f.** Tarneriigid & -hinnad | KÄSITSI — shipping-optionid adminis (seedis puudu) | kesk | **JAH** (EE-ski vajab vähemalt EE tarneviise adminis) | EE: ~0,5–1 p; riigipõhine ~1–2 p/piirkond |
+| **4f.** Tarneviisid & -hinnad kassas | KÄSITSI — shipping-optionid adminis (seedis puudu) | kesk | **JAH** | ⏳ **ootab tarnija vastust** (tarnehind per-tarnija SSoT-st); EE-tasand ~0,5–1 p kui hinnad teada |
 
 **EE-only launch:** 4a–4e kõik "launch = EI" (arhitektuurselt üks region EE/EUR/24% = korrektne EE-müügiks). **Ainus launch-kriitiline = 4f.** Multi-country = üks "mitme-regiooni" tööpakett (~1 nädal), mitte lapike — OSS-lävi €10 000 koond kogu EL peale (ületamisel sihtriigi KM + OSS kvartaalne). B2B VIES + 0% alles teise-riigi KM-kohustuslasele müües.
 
