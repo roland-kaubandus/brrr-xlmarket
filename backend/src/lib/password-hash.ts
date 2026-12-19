@@ -24,6 +24,9 @@ const scrypt = promisify(_scrypt) as (
 const COST = 15 // 2^15 = 32768 — mõistlik tasakaal (login harv, mitte bulk)
 const KEYLEN = 64
 const SALT_BYTES = 16
+// N=2^15 nõuab mälu 128*N*r ≈ 33.5MB (r=8) → ületab Node scrypt vaikimisi maxmem (32MB)
+// ja annab ERR_CRYPTO_INVALID_SCRYPT_PARAMS. Tõstame maxmem → 64MB (kehtib hash+verify).
+const MAXMEM = 64 * 1024 * 1024
 
 /** Räsib parooli → 'scrypt$N$saltHex$hashHex'. */
 export async function hashPassword(password: string): Promise<string> {
@@ -31,7 +34,7 @@ export async function hashPassword(password: string): Promise<string> {
     throw new Error("Parool peab olema vähemalt 8 märki")
   }
   const salt = randomBytes(SALT_BYTES)
-  const derived = await scrypt(password, salt, KEYLEN, { N: 1 << COST })
+  const derived = await scrypt(password, salt, KEYLEN, { N: 1 << COST, maxmem: MAXMEM })
   return `scrypt$${COST}$${salt.toString("hex")}$${derived.toString("hex")}`
 }
 
@@ -44,7 +47,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     const salt = Buffer.from(parts[2], "hex")
     const expected = Buffer.from(parts[3], "hex")
     if (!Number.isInteger(cost) || cost < 10 || cost > 20) return false
-    const derived = await scrypt(password, salt, expected.length, { N: 1 << cost })
+    const derived = await scrypt(password, salt, expected.length, { N: 1 << cost, maxmem: MAXMEM })
     if (derived.length !== expected.length) return false
     return timingSafeEqual(derived, expected)
   } catch {
