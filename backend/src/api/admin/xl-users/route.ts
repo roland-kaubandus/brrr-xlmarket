@@ -119,9 +119,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         `INSERT INTO xl_admin_user
            (id, email, password_hash, role, name, created_by,
             invite_token_hash, invite_expires_at, invite_purpose, invite_created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $7 IS NULL THEN NULL ELSE now() END)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          RETURNING id, email, role, name, active, created_at`,
-        [id, email, hash, role, name, createdBy, invite?.hash ?? null, expiresAt, useInvite ? "invite" : null]
+        [id, email, hash, role, name, createdBy,
+         invite?.hash ?? null, expiresAt, useInvite ? "invite" : null, useInvite ? new Date() : null]
       )
       return r.rows[0]
     })
