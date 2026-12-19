@@ -306,6 +306,10 @@ services:
       MEDUSA_ADMIN_EMAIL: ${MEDUSA_ADMIN_EMAIL}
       MEDUSA_ADMIN_PASSWORD: ${MEDUSA_ADMIN_PASSWORD}
       MEDUSA_BACKEND_URL: http://medusa:9000
+      # AVALIK Medusa-admin URL (brauseri /app link XL Admini avalehel). Erineb
+      # MEDUSA_BACKEND_URL-ist (= sisevõrgu http://medusa:9000, mitte brauseris kasutatav).
+      # Per-keskkond: staging=https://staging-api.xlmarket.ee, prod default=https://xlmarket.ee.
+      MEDUSA_ADMIN_PUBLIC_URL: ${MEDUSA_ADMIN_PUBLIC_URL:-https://xlmarket.ee}
     depends_on:
       medusa:
         condition: service_started
