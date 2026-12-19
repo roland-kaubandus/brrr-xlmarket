@@ -25,6 +25,16 @@ export interface CreateOrderInput {
   paymentDescription?: string
 }
 
+export interface MontonioRefundEntry {
+  uuid?: string
+  status?: string // PENDING | PROCESSING | SUCCESSFUL | REJECTED | CANCELED
+  amount?: number // major units (eurod)
+  currency?: string
+  idempotencyKey?: string
+  createdAt?: string
+  type?: string // PARTIAL_REFUND | FULL_REFUND
+}
+
 export interface MontonioOrder {
   uuid: string
   paymentUrl: string
@@ -32,6 +42,20 @@ export interface MontonioOrder {
   merchantReference?: string
   grandTotal?: number
   currency?: string
+  availableForRefund?: number // major units — järelejäänud refundeeritav summa (reconcile)
+  refunds?: MontonioRefundEntry[] // order'i refundid (reconcile)
+}
+
+/** POST /refunds vastus (Orders API v2). */
+export interface MontonioRefundResponse {
+  uuid?: string
+  amount?: number
+  status?: string // PENDING algul
+  currency?: string
+  createdAt?: string
+  type?: string
+  /** true kui Montonio keeldus "sama idempotencyKey juba olemas" (400) → EI ole viga, on dedup. */
+  duplicate?: boolean
 }
 
 // Montonio Orders API v2 gateway = "Stargate" (sandbox-api/api hostid EI eksisteeri!).
@@ -111,9 +135,22 @@ export class MontonioClient {
     return (await res.json()) as MontonioOrder
   }
 
-  /** Tagasimakse. */
-  async refundOrder(uuid: string, amount: number, currency: string): Promise<unknown> {
-    const token = this.sign({ orderUuid: uuid, amount, currency })
+  /**
+   * Tagasimakse (Orders API v2 POST /refunds). JWT-payload: accessKey (sign lisab),
+   * orderUuid, amount (MAJOR units, 2 kümnendit), idempotencyKey (KOHUSTUSLIK — Montonio
+   * dedupeerib selle järgi; sama võti samale order'ile → 400).
+   *
+   * `idempotencyKey` = refund-päringu ID (return_id | hüvitise ID) — STABIILNE per loogiline
+   * refund. Kordus-kutse sama võtmega → Montonio 400 "already has a refund with same
+   * idempotency key" → tagastame `{ duplicate: true }` (EI viska — see on dedup, mitte viga).
+   */
+  async refundOrder(
+    uuid: string,
+    amount: number,
+    currency: string,
+    idempotencyKey: string
+  ): Promise<MontonioRefundResponse> {
+    const token = this.sign({ orderUuid: uuid, amount, currency, idempotencyKey })
     const res = await fetch(`${this.base}/api/refunds`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -121,9 +158,18 @@ export class MontonioClient {
     })
     if (!res.ok) {
       const t = await res.text()
+      // Montonio dedup: sama idempotencyKey juba kasutatud → refund JUBA tehtud, mitte viga.
+      if (res.status === 400 && /idempotency key/i.test(t)) {
+        return { duplicate: true, status: "PENDING" }
+      }
       throw new Error(`Montonio refund ${res.status}: ${t.slice(0, 300)}`)
     }
-    return await res.json()
+    return (await res.json()) as MontonioRefundResponse
+  }
+
+  /** Valideeri refund-webhook'i refundToken (JWT, 7 päeva kehtiv) → payload. Viskab kui vigane. */
+  verifyRefundToken(token: string): Record<string, unknown> {
+    return jwt.verify(token, this.secretKey, { algorithms: ["HS256"] }) as Record<string, unknown>
   }
 
   /** Valideeri webhook'i orderToken (JWT) + tagasta payload. Viskab kui vigane. */

@@ -12,6 +12,7 @@ import {
   PaymentSessionStatus,
 } from "@medusajs/framework/utils"
 import { MontonioClient, type MontonioEnv } from "./lib/client"
+import { performRefund, applyRefundWebhook } from "../../lib/refund-ledger.js"
 
 type Options = {
   accessKey: string
@@ -125,8 +126,17 @@ export default class MontonioProviderService extends AbstractPaymentProvider<Opt
   async refundPayment(input: { amount: number; data?: SessionData }): Promise<{ data: SessionData }> {
     const uuid = input.data?.uuid
     if (uuid) {
-      // sendid → eurod (Montonio API major units), vt initiatePayment kommentaar.
-      await this.client_.refundOrder(uuid, Number(input.amount) / 100, "EUR")
+      // KÕIK refundid läbi ledgeri (SSoT) — topelt-kindlus (ledger NO-OP + Montonio dedup).
+      // Medusa-natiivsel teel (admini /app refund) ei anta refund-päringu ID-d → tuleta
+      // determiistlik võti uuid+summast, et sama refund-action'i kordus (sama summa) dedup'iks.
+      // Auto-refund (tagastusel) annab OMA stabiilse võtme (return_id) otse performRefund'ile.
+      await performRefund({
+        idempotencyKey: `medusa:${uuid}:${Number(input.amount)}`,
+        paymentUuid: uuid,
+        amountCents: Number(input.amount), // sendid; performRefund teisendab /100 Montonio jaoks
+        currency: "EUR",
+        reason: "medusa-refund",
+      })
     }
     return { data: { ...input.data, status: "REFUNDED" } }
   }
@@ -154,6 +164,27 @@ export default class MontonioProviderService extends AbstractPaymentProvider<Opt
     headers?: Record<string, unknown>
   }): Promise<{ action: PaymentActions; data?: { session_id: string; amount: number } }> {
     const body = (payload.data || {}) as Record<string, unknown>
+
+    // --- REFUND-WEBHOOK (eraldi refundToken, SAMA endpoint kui order-webhook) ---
+    // Montonio POSTib refund-staatuse muutusel { refundToken: JWT }. Kinnita ledgeris,
+    // tagasta NOT_SUPPORTED (ei ole Medusa makse-action — refundi haldab meie ledger).
+    const refundToken = (body.refundToken || body.refund_token) as string | undefined
+    if (refundToken) {
+      try {
+        const rc = this.client_.verifyRefundToken(refundToken)
+        await applyRefundWebhook({
+          refundUuid: (rc.refundUuid as string) || undefined,
+          refundStatus: (rc.refundStatus as string) || undefined,
+          refundStatusDescription: (rc.refundStatusDescription as string) || undefined,
+          refundAmount: typeof rc.refundAmount === "number" ? (rc.refundAmount as number) : undefined,
+          orderUuid: (rc.orderUuid as string) || undefined,
+        })
+      } catch {
+        /* vigane/aegunud refundToken → eira (ei ole makse-action) */
+      }
+      return { action: PaymentActions.NOT_SUPPORTED }
+    }
+
     const token = (body.orderToken || body.order_token) as string | undefined
     if (!token) return { action: PaymentActions.NOT_SUPPORTED }
     let claims: Record<string, unknown>
