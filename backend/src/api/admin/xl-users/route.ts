@@ -20,6 +20,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { randomBytes } from "crypto"
 import { hashPassword } from "../../../lib/password-hash.js"
+import { generateInviteToken, inviteTtlMs } from "../../../lib/invite-token.js"
 
 const ROLES = new Set(["admin", "ladu", "müük"])
 
@@ -64,7 +65,9 @@ export async function GET(_req: MedusaRequest, res: MedusaResponse): Promise<voi
   try {
     const users = await withPg((c) =>
       c.query(
-        `SELECT id, email, role, name, active, created_at, updated_at, created_by, last_login_at
+        `SELECT id, email, role, name, active, created_at, updated_at, created_by, last_login_at,
+                (password_hash IS NULL) AS pending,
+                (invite_token_hash IS NOT NULL AND invite_expires_at > now()) AS invite_active
            FROM xl_admin_user ORDER BY active DESC, lower(email)`
       ).then((r) => r.rows)
     )
@@ -91,15 +94,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(400).json({ ok: false, error: "Vigane roll (admin | ladu | müük)" })
     return
   }
-  if (!password || password.length < 8) {
+  // KUTSE-TEE (vaikimisi, HARD RULE #8): parool puudub → kirje ilma paroolita + ühekordne
+  //   kutse-token; INIMENE seab ise parooli lingilt. Parool antud (legacy/override) → räsistab.
+  const useInvite = !password
+  if (password && password.length < 8) {
     res.status(400).json({ ok: false, error: "Parool peab olema vähemalt 8 märki" })
     return
   }
 
   try {
-    const hash = await hashPassword(password)
     const id = "xau_" + randomBytes(12).toString("hex")
-    const row = await withPg(async (c) => {
+    const hash = password ? await hashPassword(password) : null
+    const invite = useInvite ? generateInviteToken() : null
+    const expiresAt = useInvite ? new Date(Date.now() + inviteTtlMs("invite")) : null
+
+    const out = await withPg(async (c) => {
       const dup = await c.query(`SELECT 1 FROM xl_admin_user WHERE lower(email) = lower($1)`, [email])
       if (dup.rowCount) {
         const err: any = new Error("See e-post on juba olemas")
@@ -107,14 +116,22 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         throw err
       }
       const r = await c.query(
-        `INSERT INTO xl_admin_user (id, email, password_hash, role, name, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6)
+        `INSERT INTO xl_admin_user
+           (id, email, password_hash, role, name, created_by,
+            invite_token_hash, invite_expires_at, invite_purpose, invite_created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $7 IS NULL THEN NULL ELSE now() END)
          RETURNING id, email, role, name, active, created_at`,
-        [id, email, hash, role, name, createdBy]
+        [id, email, hash, role, name, createdBy, invite?.hash ?? null, expiresAt, useInvite ? "invite" : null]
       )
       return r.rows[0]
     })
-    res.status(201).json({ ok: true, user: row })
+
+    // HARD RULE #11: token (invite.token) EI logita; läheb AINULT vastuses (admin ehitab lingi).
+    res.status(201).json({
+      ok: true,
+      user: out,
+      invite: invite ? { token: invite.token, expires_at: expiresAt, purpose: "invite" } : null,
+    })
   } catch (e: any) {
     const status = e?.code === "DUP" ? 409 : 500
     res.status(status).json({ ok: false, error: e instanceof Error ? e.message : "create failed" })

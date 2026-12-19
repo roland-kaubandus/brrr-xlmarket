@@ -29,6 +29,8 @@ export interface LogActionInput {
   ip?: string | null
   /** true → LISAKS Telegram (raha-refund jms). */
   money?: boolean
+  /** true → LISAKS Telegram (turvatundlik, nt kutse/aktiveerimine — admin-ligipääsu muutus). */
+  telegram?: boolean
   /** Telegram-teate tekst (vaikimisi genereeritakse action+detail põhjal). */
   telegramText?: string
 }
@@ -52,8 +54,8 @@ export async function logAction(input: LogActionInput): Promise<{ ok: boolean; i
         ip: input.ip ?? undefined,
       },
     })
-    // Nähtavus: raha VÕI hädaabi-login → Telegram (ka edu korral).
-    if (input.money || channel === "emergency-env") {
+    // Nähtavus: raha VÕI hädaabi-login VÕI turvatundlik (kutse/aktiveerimine) → Telegram.
+    if (input.money || input.telegram || channel === "emergency-env") {
       const txt =
         input.telegramText ??
         `🔔 XL Admin: ${input.action} — ${actorEmail} (${actorRole ?? "?"}, ${channel})` +
