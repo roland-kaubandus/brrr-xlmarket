@@ -9,15 +9,31 @@
 //
 // Otsus on PUHAS: kutsuja laeb ise cache'i (bySku) ja annab edasi → mälu-jaotus jääb kutsujale,
 // loogika jääb siia. `bySku` = feed-cache `bySku` map (SKU → { availability, inventoryQuantity }).
+//
+// 🛡 TURVAPUHVER (Tarmo 2026-12-19, N=2): feedi ja poe vahel on ~4h viide → feed võib näidata
+// 2 tükki, aga selle akna sees ostab 2 klienti → ülemüük (tarnimatu tellimus). Puhver RESERVEERIB
+// N tükki igal real: müüdav kogus = max(0, floor(feed_qty) − N), "otsas" kui floor(feed_qty) ≤ N.
+// Allikas = env `STOCK_SAFETY_BUFFER` (üks tõde, konteineris; HARD RULE #12 log+Telegram). Puudub/0
+// → N=0 → endine käitumine muutumatult (tagasi-ühilduv). Platshoidja-100 tee (ainult boolean-in-stock
+// ILMA numbrilise koguseta) jääb puutumata — puhver on mõttetu päris-koguseta.
+// PER-TARNIJA puhver (config/suppliers.yaml) = osa OOTEL tarnija-identiteedi migratsioonist; täna
+// globaalne (üks aktiivne tarnija). Vt reports/vevor-hardcode-audit-2026-12-19.md.
+
+/** Loeb turvapuhvri env-ist (STOCK_SAFETY_BUFFER). Vigane/puuduv → 0 (tagasi-ühilduv). */
+export function stockBuffer() {
+  const n = Math.floor(Number(process.env.STOCK_SAFETY_BUFFER))
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
 
 /**
  * Kas toode on feedi järgi OTSAS (out of stock)?
  * @param {string} sku          variandi SKU
  * @param {object} meta         product.metadata (vevor_sku churned-tuvastuseks)
  * @param {object} bySku        feed-cache bySku map
+ * @param {number} [buffer]     turvapuhver (reserveeri N tükki); vaikimisi env STOCK_SAFETY_BUFFER
  * @returns {boolean}           true = OOS (Meili in_stock=false / Medusa stocked=0)
  */
-export function isOosFromFeed(sku, meta, bySku) {
+export function isOosFromFeed(sku, meta, bySku, buffer = stockBuffer()) {
   if (!sku) return false
   // SAFETY-GUARD: tühi/puuduv cache → ÄRA OOS'i kõike (churned-loogika vajab TÖÖTAVAT cache't).
   // Ilma selleta: cache puudub → iga toode "pole feedis" → kõik OOS. Tühi → vana ohutu (laos).
@@ -26,7 +42,8 @@ export function isOosFromFeed(sku, meta, bySku) {
   if (entry) {
     // Feedis OLEMAS: austa feedi enda saadavust (feed võib toote OOS-iks märkida ka kohalolles).
     if (entry.availability && entry.availability !== "in stock") return true
-    if ((entry.inventoryQuantity || 0) === 0) return true
+    // TURVAPUHVER: floor(kogus) ≤ N → otsas (reserveeri N). buffer=0 → ≤0 ≡ endine ===0 (tagasi-ühilduv).
+    if (Math.floor(entry.inventoryQuantity || 0) <= buffer) return true
     return false
   }
   // POLE feedis: churned dropship → OOS AINULT kui feed-managed (variant-sku === vevor_sku).
@@ -50,14 +67,15 @@ export function isOosFromFeed(sku, meta, bySku) {
  * @param {string} sku
  * @param {object} meta             product.metadata (vevor_sku churned-tuvastuseks)
  * @param {object} bySku            feed-cache bySku map
- * @param {{defaultInStock?:number}} [opts]
+ * @param {{defaultInStock?:number, buffer?:number}} [opts]  buffer = reserveeri N (vaik: env STOCK_SAFETY_BUFFER)
  * @returns {number} mittenegatiivne täisarv
  */
-export function deriveStockedQty(sku, meta, bySku, { defaultInStock = 100 } = {}) {
-  if (isOosFromFeed(sku, meta, bySku)) return 0
+export function deriveStockedQty(sku, meta, bySku, { defaultInStock = 100, buffer = stockBuffer() } = {}) {
+  if (isOosFromFeed(sku, meta, bySku, buffer)) return 0
   const entry = bySku ? bySku[String(sku).trim()] : null
   const q = entry ? Number(entry.inventoryQuantity) : NaN
-  // PÄRIS kogus feedist (number > 0) → kasuta seda. Muidu platshoidja (boolean-in-stock).
-  if (Number.isFinite(q) && q > 0) return Math.floor(q)
+  // PÄRIS kogus feedist (number > 0) → kasuta seda MIINUS turvapuhver (isOos tagas juba 0, kui ≤N →
+  // siin floor(q) > N → floor(q)−N ≥ 1). Muidu platshoidja (boolean-in-stock, puhver mõttetu).
+  if (Number.isFinite(q) && q > 0) return Math.max(0, Math.floor(q) - buffer)
   return Math.max(0, Math.floor(defaultInStock))
 }

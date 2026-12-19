@@ -318,13 +318,30 @@ export default function CheckoutPage() {
 
       if (!paymentRes.ok) {
         posthog.capture("checkout_failed", { step: "payment", cart_id: cart.id })
+        // LAOSEISU-VÄRAV (backend 409 insufficient_stock): toode sai makse-eelselt otsa /
+        // kogus ei mahu enam → näita TÄPSELT, mis toode + saadaolev kogus, värskenda korv.
+        let stockMsg = ""
+        try {
+          const errData = await paymentRes.json()
+          if (errData?.error === "insufficient_stock" && Array.isArray(errData.items) && errData.items.length) {
+            const names = (errData.items as { title?: string; available?: number }[])
+              .map((it) => locale === "et"
+                ? `«${it.title || "toode"}» (saadaval ${it.available ?? 0} tk)`
+                : `"${it.title || "item"}" (${it.available ?? 0} in stock)`)
+              .join(", ")
+            stockMsg = locale === "et"
+              ? `Laoseis muutus: ${names}. Sinu kontolt ei võetud raha. Palun vähenda kogust või eemalda toode ostukorvist ja proovi uuesti.`
+              : `Stock changed: ${names}. No money was taken from your account. Please reduce the quantity or remove the item from your cart and try again.`
+            await fetchCart()
+          }
+        } catch { /* keha puudub / mitte-JSON → üldine teade */ }
         // Selge + rahustav: see samm on ENNE panka-suunamist (payment prepare,
         // /api/cart/payment loob AINULT makse-kollektsiooni + sessiooni, EI liiguta
         // raha) → "raha EI võetud" on korrektne. Korv säilib (localStorage.removeItem
         // ainult õnnestumisel) → klient saab kohe uuesti proovida.
-        setError(locale === "et"
+        setError(stockMsg || (locale === "et"
           ? "Makset EI algatatud — sinu kontolt ei võetud raha. Palun proovi uuesti mõne minuti pärast või vali teine makseviis."
-          : "Payment was not started — no money was taken from your account. Please try again in a few minutes or choose another payment method.")
+          : "Payment was not started — no money was taken from your account. Please try again in a few minutes or choose another payment method."))
         setSubmitting(false)
         return
       }
