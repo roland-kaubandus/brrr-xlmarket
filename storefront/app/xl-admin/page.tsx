@@ -1,6 +1,11 @@
 import Link from "next/link"
 
 export default function AdminIndex() {
+  // Medusa admin elab backend-domeenil (staging-api.xlmarket.ee), MITTE storefront-hostil.
+  // Suhteline "/app" laheneks staging.xlmarket.ee peale (vale). Loe PUBLIC backend-URL
+  // env-ist (sama MEDUSA_ADMIN_PUBLIC_URL, mis küpsetab admin-SPA backend-URL-i); prod default ohutu.
+  const medusaAdminUrl =
+    (process.env.MEDUSA_ADMIN_PUBLIC_URL || "https://xlmarket.ee").replace(/\/+$/, "") + "/app"
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">XL Admin</h1>
@@ -17,7 +22,7 @@ export default function AdminIndex() {
         </li>
       </ul>
       <p className="text-sm text-[#64748B] mt-8">
-        Medusa admin: <a href="/app" className="text-[#0b7d79] hover:underline">/app</a> (store config, orders,
+        Medusa admin (tehniline): <a href={medusaAdminUrl} target="_blank" rel="noopener noreferrer" className="text-[#0b7d79] hover:underline">{medusaAdminUrl}</a> (store config, orders,
         products)
       </p>
     </div>
