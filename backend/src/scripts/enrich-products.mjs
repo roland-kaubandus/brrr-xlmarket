@@ -16,7 +16,9 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const FEED_PATH = path.resolve(__dirname, "../../data/feeds/vevor-571.xlsx")
+import { resolveFeedXlsx } from "../../../scripts/lib/feed-source.mjs"
+// Vaikimisi VÄRSKE feed (konteiner /data või docker-cp); > 2p vana → KUKUB LÄBI (loud). Test: FEED_ALLOW_STALE=1.
+const FEED_PATH = resolveFeedXlsx({}).path
 const DB_URL = `postgres://xlmarket:${process.env.PGPASSWORD}@localhost:5435/xlmarket`
 const MEDUSA_URL = "http://127.0.0.1:9001"
 const ADMIN_EMAIL = "admin@xlmarket.eu"
