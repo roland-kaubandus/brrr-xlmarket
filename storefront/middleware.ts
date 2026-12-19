@@ -7,7 +7,7 @@ const defaultLocale = 'et'
 
 // Paths that should NOT be locale-prefixed
 const PUBLIC_FILE = /\.(.*)$/
-const EXCLUDED = ['/api/', '/hooks/', '/meili/', '/_next/', '/favicon', '/images/', '/media/', '/og-image', '/robots', '/sitemap', '/xl-admin', '/admin-login']
+const EXCLUDED = ['/api/', '/hooks/', '/meili/', '/_next/', '/favicon', '/images/', '/media/', '/og-image', '/robots', '/sitemap', '/xl-admin', '/admin-login', '/admin-konto']
 
 // Category URL segments where slug_redirect applies.
 // Extend if new category URL prefixes are introduced.
