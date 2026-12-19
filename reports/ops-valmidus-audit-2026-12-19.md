@@ -9,7 +9,7 @@
 ## 🔑 LAUNCH-PRIORITEET (kokkuvõte Tarmole)
 
 **LAUNCH-BLOKEERIJAD (ilma ei saa EE-only käivitada):**
-1. **1a — Tarnija-integratsioon VEVORile PUUDUB täielikult** — iga tasutud tellimus tuleb VEVOR-portaalis KÄSITSI sisestada. Suurim juurauk; otsene HARD RULE #6 rikkumine. *(Selgita: kas VEVOR PRO annab tellimus-API? Kui ei → RPA/e-post VÕI teadlik inimtöö-otsus algmahuks.)*
+1. **1a — Tarnija-integratsioon PUUDUB täielikult** — iga tasutud tellimus tuleb tarnija-portaalis KÄSITSI sisestada. Suurim juurauk; otsene HARD RULE #6 rikkumine. **Lahendus TARNIJA-AGNOSTILINE (Tarmo parandus, HARD RULE #5):** üks tellimuste-edastus-mootor + tarnija-adapterid (API/EDI/CSV/e-post), seadistus `suppliers.yaml`-is; segaostukorb → auto-jaga tarnija kaupa. Eeldab identiteedi-üldistust `vevor_sku`→`supplier_sku`/`source` (vt `reports/vevor-hardcode-audit-2026-12-19.md`). Ehitus algab alles kui tarnija-küsimustik (`reports/tarnija-kusimustik-2026-12-19.md`) tagasi.
 2. **1d — Laoseisu-sünk on ~4h viitega binaarne lipp** → mid-order OOS = **ületäitmise-risk** (klient tellib läbimüüdud kauba). Vajab checkout-aegset stock-väravat.
 3. **4f — Tarneviisid/-hinnad Medusa adminis seadistamata** (koodis/seedis puudu) — muidu kassa ei toimi EE-ski.
 4. **5a — GPSR** (tootja nimi+aadress, EL-vastutav isik, hoiatused tootelehel) PUUDUB; VEVOR-feed ei anna. Pood = importija = EL-vastutav. *(Juriidika = Tarmo + spetsialist.)*
@@ -23,6 +23,8 @@
 - **Soovituslik:** 2b/2c vastuse-mallid+SLA, 3b e-arve, 6b chargeback, 6c pettuse-sõel.
 
 **Hea uudis:** transaktsiooniliste kirjade ahel (kinnitus+arve+kreeditarve, ET/EN, fail-loud Telegram) + Montonio refund-torustik (admin) + locale-arhitektuur (HARD RULE #14) on juba ehitatud — puudu on pealmised kihid + region-dimensioon.
+
+> **⚙ ARHITEKTUURI-PÕHIMÕTE (Tarmo 2026-12-19, HARD RULE #5):** kõik tarnija-loogika (tellimuste edastus, laoseis, GPSR, garantii/tagastus tarnijale, hinnastamine) on **tarnija/brändi SSoT-st** (`suppliers.yaml` + adapter), MITTE VEVOR-kõvakoodis. Uus tarnija (BlackTools/KraftDele/GEKO/…) = adapter + konfiguratsioon, 0 koodimuudatust mujal. Praegune VEVOR-kõvakoodi seis: `reports/vevor-hardcode-audit-2026-12-19.md` (põhiblokeerija = `metadata.vevor_sku` universaalne identiteet).
 
 ---
 
