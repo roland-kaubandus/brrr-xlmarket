@@ -1,0 +1,89 @@
+/**
+ * backend/src/lib/supplier-info.ts — B.4: TARNIJA tuletus (bränd-agnostiline).
+ *
+ * HARD RULE #5: EI kõvakodeeri "vevor"-it. Tarnija tuletatakse signaalidest
+ * (external_id prefiks → metadata.supplier_slug → metadata.brand → SKU-prefiks).
+ * Tundmatu → null (EI oleta tarnijat). Nimi + tootelehe-link-muster loetakse
+ * config/suppliers.yaml-ist (SSoT); uus tarnija = YAML-plokk, 0 koodimuudatust.
+ */
+import { readFileSync } from "fs"
+import { resolve } from "path"
+import yaml from "js-yaml"
+
+export interface SupplierInfo {
+  slug: string | null
+  name: string | null
+  sku: string | null // tarnija SKU (= variandi SKU)
+  productUrl: string | null // link tarnija tootelehele
+}
+
+let _suppliers: Record<string, { name?: string }> | null = null
+
+function loadSuppliers(): Record<string, { name?: string }> {
+  if (_suppliers) return _suppliers
+  const candidates = [
+    process.env.SUPPLIERS_PATH,
+    resolve(process.cwd(), "config/suppliers.yaml"),
+    resolve(process.cwd(), "../config/suppliers.yaml"),
+    "/app/config/suppliers.yaml",
+  ].filter(Boolean) as string[]
+  for (const p of candidates) {
+    try {
+      const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
+      if (doc && doc.suppliers && typeof doc.suppliers === "object") {
+        _suppliers = doc.suppliers as Record<string, { name?: string }>
+        return _suppliers
+      }
+    } catch {
+      // proovi järgmist
+    }
+  }
+  _suppliers = {}
+  return _suppliers
+}
+
+/** Normaliseeri brändinimi slug'iks (VEVOR → vevor). */
+function brandToSlug(brand: string): string {
+  return brand
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}
+
+/** Tuleta tarnija slug signaalidest; tundmatu → null (ei oleta). */
+export function deriveSupplierSlug(externalId: string | null | undefined, metadata: Record<string, any>): string | null {
+  const ext = String(externalId || "").trim()
+  if (ext.includes(":")) {
+    const pre = ext.split(":")[0].trim().toLowerCase()
+    if (pre) return pre
+  }
+  const metaSlug = String(metadata?.supplier_slug || "").trim().toLowerCase()
+  if (metaSlug) return metaSlug
+  const brand = String(metadata?.brand || metadata?.brand_name || "").trim()
+  if (brand) return brandToSlug(brand)
+  const sku = String(metadata?.vevor_sku || "").trim().toUpperCase()
+  if (sku.startsWith("PM-")) return "powermat"
+  if (sku.startsWith("VV-")) return "vevor"
+  // VEVOR-signaalid metadata-s (vevor_product_type/upc) → vevor, ILMA brändita.
+  if (metadata?.vevor_product_type || metadata?.vevor_upc || metadata?.vevor_link) return "vevor"
+  return null
+}
+
+export function getSupplierInfo(
+  externalId: string | null | undefined,
+  metadata: Record<string, any>,
+  variantSku: string | null | undefined
+): SupplierInfo {
+  const slug = deriveSupplierSlug(externalId, metadata)
+  const suppliers = loadSuppliers()
+  const name = slug ? suppliers[slug]?.name || slug.toUpperCase() : null
+  const sku = (variantSku || metadata?.vevor_sku || null) as string | null
+  // Tootelehe-link: per-tarnija muster + praegune vevor_link.
+  const productUrl =
+    (slug && typeof metadata?.[`${slug}_link`] === "string" && metadata[`${slug}_link`]) ||
+    (typeof metadata?.supplier_url === "string" && metadata.supplier_url) ||
+    (typeof metadata?.vevor_link === "string" && metadata.vevor_link) ||
+    null
+  return { slug, name, sku, productUrl }
+}

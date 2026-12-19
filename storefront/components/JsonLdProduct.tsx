@@ -101,6 +101,13 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
     jsonLd.gtin = gtin
   }
 
+  // MPN (tootja tootekood) = tarnija SKU. Google kasutab gtin+mpn+brand toote
+  // ühestamiseks. "model" EI ole kuskil salvestatud → jäetakse ausalt välja
+  // (ei fabritseerita). Uus tarnija toob sama SKU-välja → bränd-agnostiline.
+  if (sku && sku !== product.id) {
+    jsonLd.mpn = sku
+  }
+
   if (product.thumbnail) {
     jsonLd.image = product.thumbnail
   }
