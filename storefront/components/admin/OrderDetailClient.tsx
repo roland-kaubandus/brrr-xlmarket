@@ -1,0 +1,339 @@
+"use client"
+
+/**
+ * OrderDetailClient — tellimuse detail + tegevused (B.6 samm 2).
+ *
+ * Kuvab: read tooteread (tarnija/SKU/kulu/marginaal rikastusega), tarneaadress, tagastused.
+ * Tegevused (rolli-väravaga, proxy POST route'id, B.5 tegevuslogi backendis):
+ *   - Dispatch (admin|ladu) → /api/admin/orders/dispatch
+ *   - Tagastuse linnukesed vastab/seisukord (admin|müük) → /api/admin/orders/return-review
+ *   - "saabus" = Medusa native received_at, LUGEMINE (vastuvõtt toimub Medusa /app-is).
+ */
+import { useState } from "react"
+import {
+  StatusPill,
+  paymentLabel,
+  fulfillmentLabel,
+  returnLabel,
+} from "@/components/admin/order-status"
+
+type Role = "admin" | "ladu" | "müük"
+
+const EUR_FMT = new Intl.NumberFormat("et-EE", {
+  style: "currency",
+  currency: "EUR",
+  useGrouping: true,
+})
+
+// Medusa summad on SENTIDES (minorühik) → jaga 100-ga.
+function eur(cents: number | null | undefined): string {
+  if (cents == null || Number.isNaN(cents)) return "—"
+  return EUR_FMT.format(cents / 100)
+}
+
+// Rikastuse kulu (deriveCostMargin.cost_net) on juba EURODES → ÄRA jaga.
+function eurFromEuros(euros: number | null | undefined): string {
+  if (euros == null || Number.isNaN(euros)) return "—"
+  return EUR_FMT.format(euros)
+}
+
+function pct(v: number | null | undefined): string {
+  if (v == null || Number.isNaN(v)) return "—"
+  return `${(v * 100).toFixed(1)} %`
+}
+
+export default function OrderDetailClient({
+  order,
+  enrich,
+  returns,
+  reviews,
+  role,
+}: {
+  order: any
+  enrich: Record<string, any>
+  returns: any[]
+  reviews: Record<string, any>
+  role: Role
+}) {
+  const canDispatch = role === "admin" || role === "ladu"
+  const canReview = role === "admin" || role === "müük"
+
+  const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [reviewState, setReviewState] = useState<Record<string, any>>(reviews || {})
+
+  const items: any[] = order.items || []
+  const fulfillments: any[] = (order.fulfillments || []).filter((f: any) => !f.canceled_at)
+  const allFulfilled = order.fulfillment_status === "fulfilled" || order.fulfillment_status === "shipped" || order.fulfillment_status === "delivered"
+
+  async function doDispatch() {
+    if (!canDispatch || busy) return
+    if (!confirm(`Väljasta tellimus #${order.display_id}? Kliendile saadetakse saatmise e-kiri.`)) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/orders/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: order.id }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setMsg({ tone: "ok", text: "Väljastatud. Laadi leht uuesti seisundi värskenduseks." })
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Väljastus ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveReview(returnId: string, patch: { matches?: boolean; condition_ok?: boolean; note?: string }) {
+    if (!canReview || busy) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/orders/return-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_id: returnId, order_id: order.id, ...patch }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setReviewState((s) => ({ ...s, [returnId]: { ...(s[returnId] || {}), ...patch } }))
+      setMsg({ tone: "ok", text: "Ülevaatus salvestatud." })
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Salvestus ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const pay = paymentLabel(order.payment_status)
+  const ful = fulfillmentLabel(order.fulfillment_status)
+  const addr = order.shipping_address
+
+  return (
+    <div className="space-y-6">
+      {/* Päis */}
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-bold">Tellimus #{order.display_id}</h1>
+        <StatusPill {...pay} />
+        <StatusPill {...ful} />
+        <span className="text-sm text-slate-500">
+          {new Date(order.created_at).toLocaleString("et-EE")}
+        </span>
+      </div>
+
+      {msg && (
+        <div
+          className={`rounded border p-3 text-sm ${
+            msg.tone === "ok"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-red-300 bg-red-50 text-red-800"
+          }`}
+        >
+          {msg.text}
+        </div>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-3">
+        {/* Klient + aadress */}
+        <div className="rounded border border-slate-200 bg-white p-4 text-sm">
+          <h2 className="font-semibold mb-2">Klient</h2>
+          <div className="text-slate-700">{order.email}</div>
+          {addr && (
+            <div className="mt-2 text-slate-600 leading-relaxed">
+              {[addr.first_name, addr.last_name].filter(Boolean).join(" ")}
+              <br />
+              {addr.address_1}
+              <br />
+              {[addr.postal_code, addr.city].filter(Boolean).join(" ")}
+              {addr.country_code ? ` (${addr.country_code.toUpperCase()})` : ""}
+              {addr.phone && (
+                <>
+                  <br />
+                  tel {addr.phone}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Summad */}
+        <div className="rounded border border-slate-200 bg-white p-4 text-sm">
+          <h2 className="font-semibold mb-2">Summad</h2>
+          <dl className="space-y-1">
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Tooted</dt>
+              <dd className="tabular-nums">{eur(order.item_total)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Tarne</dt>
+              <dd className="tabular-nums">{eur(order.shipping_total)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-slate-100 pt-1 font-semibold">
+              <dt>Kokku (KM sees)</dt>
+              <dd className="tabular-nums">{eur(order.total)}</dd>
+            </div>
+          </dl>
+        </div>
+
+        {/* Väljastus */}
+        <div className="rounded border border-slate-200 bg-white p-4 text-sm">
+          <h2 className="font-semibold mb-2">Väljastus</h2>
+          {order.shipping_methods?.[0]?.name && (
+            <div className="text-slate-600 mb-2">{order.shipping_methods[0].name}</div>
+          )}
+          {fulfillments.length > 0 ? (
+            <ul className="text-slate-600 space-y-1">
+              {fulfillments.map((f) => (
+                <li key={f.id}>
+                  {f.shipped_at
+                    ? `Saadetud ${new Date(f.shipped_at).toLocaleDateString("et-EE")}`
+                    : f.packed_at
+                      ? `Pakitud ${new Date(f.packed_at).toLocaleDateString("et-EE")}`
+                      : "Loodud"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="text-slate-500">Väljastamata</div>
+          )}
+          {canDispatch && !allFulfilled && (
+            <button
+              onClick={doDispatch}
+              disabled={busy}
+              className="mt-3 rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+            >
+              {busy ? "Väljastan…" : "Väljasta (dispatch)"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Tooteread + rikastus */}
+      <div className="rounded border border-slate-200 bg-white overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-slate-600">
+            <tr>
+              <th className="px-3 py-2 font-semibold">Toode</th>
+              <th className="px-3 py-2 font-semibold">SKU</th>
+              <th className="px-3 py-2 font-semibold">Tarnija</th>
+              <th className="px-3 py-2 font-semibold text-right">Kogus</th>
+              <th className="px-3 py-2 font-semibold text-right">Ühiku hind</th>
+              <th className="px-3 py-2 font-semibold text-right">Kulu (neto)</th>
+              <th className="px-3 py-2 font-semibold text-right">Marginaal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((it) => {
+              const en = enrich[it.variant_id] || {}
+              const sku = en.supplier_sku || it.variant_sku || "—"
+              const supplier = en.supplier?.name || "—"
+              return (
+                <tr key={it.id} className="border-t border-slate-100 align-top">
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      {it.thumbnail && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={it.thumbnail} alt="" className="h-8 w-8 rounded object-cover" />
+                      )}
+                      <span>{it.title}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs text-slate-600">{sku}</td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {en.supplier_url ? (
+                      <a href={en.supplier_url} target="_blank" rel="noopener noreferrer" className="text-[#0b7d79] hover:underline">
+                        {supplier}
+                      </a>
+                    ) : (
+                      supplier
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{it.quantity}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{eur(it.unit_price)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{eurFromEuros(en.cost_net)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {pct(en.margin)}
+                    {en.margin_source && en.margin_source !== "stored" && (
+                      <span className="ml-1 text-[10px] text-slate-400">({en.margin_source})</span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Tagastused */}
+      <div>
+        <h2 className="font-semibold mb-2">Tagastused</h2>
+        {returns.length === 0 ? (
+          <div className="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">
+            Tagastusi pole.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {returns.map((r) => {
+              const rev = reviewState[r.id] || {}
+              const received = !!r.received_at
+              const rl = returnLabel(r.status)
+              return (
+                <div key={r.id} className="rounded border border-slate-200 bg-white p-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-3 mb-3">
+                    <span className="font-semibold">Tagastus #{r.display_id ?? r.id.slice(-6)}</span>
+                    <StatusPill {...rl} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-6">
+                    {/* saabus — read-only Medusa native */}
+                    <label className="flex items-center gap-2 text-slate-600">
+                      <input type="checkbox" checked={received} disabled className="h-4 w-4" />
+                      Saabus {received ? `(${new Date(r.received_at).toLocaleDateString("et-EE")})` : ""}
+                    </label>
+                    {/* vastab */}
+                    <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
+                      <input
+                        type="checkbox"
+                        checked={!!rev.matches}
+                        disabled={!canReview || busy}
+                        onChange={(e) => saveReview(r.id, { matches: e.target.checked })}
+                        className="h-4 w-4"
+                      />
+                      Vastab
+                    </label>
+                    {/* seisukord */}
+                    <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
+                      <input
+                        type="checkbox"
+                        checked={!!rev.condition_ok}
+                        disabled={!canReview || busy}
+                        onChange={(e) => saveReview(r.id, { condition_ok: e.target.checked })}
+                        className="h-4 w-4"
+                      />
+                      Seisukord korras
+                    </label>
+                  </div>
+                  {canReview && (
+                    <div className="mt-3">
+                      <textarea
+                        defaultValue={rev.note || ""}
+                        placeholder="Märkus (valikuline)…"
+                        rows={2}
+                        className="w-full rounded border border-slate-300 p-2 text-sm"
+                        onBlur={(e) => {
+                          if (e.target.value !== (rev.note || "")) saveReview(r.id, { note: e.target.value })
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
