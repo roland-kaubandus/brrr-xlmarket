@@ -1,0 +1,163 @@
+/**
+ * refund-reconcile — igapäevane raha-tagastuste lepitus (B.6 refund-turvalisus, Tarmo 2026-12-19 (c)).
+ *
+ * VÕRDLEB Montonio refundid vs meie ledger (`montonio_refund`) → ERINEVUS → Telegram.
+ *   SSoT: ledger (performRefund) + webhook (service.ts). Reconcile on TURVAVÕRK (HARD RULE #6) —
+ *   püüab webhook'ist mahajäänud/kinni-jäänud juhud + tuvastab lahknevused.
+ *
+ * MIS SE LEPITAB (iga ledger-rea payment_uuid kohta → GET Montonio order → refunds[]):
+ *   1. pending + Montonio SUCCESSFUL  → self-heal: ledger confirmed (webhook jäi tulemata).
+ *   2. pending + Montonio REJECTED/CANCELED → ledger failed.
+ *   3. pending + Montonio-s PUUDUB (vana claim, kutse ei jõudnud) → Telegram (ala-kompenseerimine).
+ *   4. Montonio refund, mille idempotencyKey POLE ledgeris (nt portaali-refund) → Telegram.
+ *   5. confirmed, aga Montonio seda refundi EI näita → Telegram (lahknevus).
+ *
+ * In-container scheduled job (nagu abandoned-cart-reminder) — täis konteineri-env (MONTONIO_* +
+ *   DATABASE_URL), impordib TS-libe otse. EI võta host stack-lukku (konteiner-sisene, lühikesed txn).
+ */
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { makePgClient } from "../modules/cms/db.js"
+import { MontonioClient, type MontonioEnv } from "../modules/montonio/lib/client.js"
+import { notifyTelegram } from "../lib/telegram.js"
+
+type LedgerRow = {
+  idempotency_key: string
+  order_id: string | null
+  payment_uuid: string
+  amount_cents: number
+  status: string
+  montonio_refund_uuid: string | null
+}
+
+// Montonio major-units → sendid (võrdlus ledgeriga). Ümarda sendi-täpsuseni.
+const toCents = (major?: number) => (typeof major === "number" ? Math.round(major * 100) : NaN)
+
+export default async function refundReconcile(container: MedusaContainer) {
+  const logger = container.resolve("logger")
+  if (!process.env.MONTONIO_ACCESS_KEY || !process.env.MONTONIO_SECRET_KEY) return // pole seadistatud → no-op
+
+  const client = new MontonioClient({
+    accessKey: process.env.MONTONIO_ACCESS_KEY,
+    secretKey: process.env.MONTONIO_SECRET_KEY,
+    environment: (process.env.MONTONIO_ENV as MontonioEnv) || "sandbox",
+  })
+
+  const pg = makePgClient()
+  const diffs: string[] = []
+  let healed = 0
+  let failedMarked = 0
+  let checked = 0
+
+  try {
+    await pg.connect()
+
+    // Vaata kõik AKTIIVSED read: pending (iga vanus) + hiljuti muudetud confirmed (2 päeva aken).
+    const { rows } = await pg.query<LedgerRow>(
+      `SELECT idempotency_key, order_id, payment_uuid, amount_cents, status, montonio_refund_uuid
+         FROM montonio_refund
+        WHERE status = 'pending'
+           OR (status IN ('confirmed','failed') AND updated_at > now() - interval '2 days')
+        ORDER BY payment_uuid`
+    )
+    if (!rows.length) return
+
+    // Grupeeri order'i kaupa (üks GET order'i kohta).
+    const byOrder = new Map<string, LedgerRow[]>()
+    for (const r of rows) {
+      const arr = byOrder.get(r.payment_uuid) || []
+      arr.push(r)
+      byOrder.set(r.payment_uuid, arr)
+    }
+
+    for (const [uuid, ledgerRows] of byOrder) {
+      checked++
+      let order
+      try {
+        order = await client.getOrder(uuid)
+      } catch (err) {
+        // Üksik order ei vasta → skip + logi (HARD RULE #5 granulaarsus), EI peata job'i.
+        logger.error(`[REFUND-RECONCILE] getOrder ${uuid} KUKKUS: ${(err as Error).message}`)
+        continue
+      }
+      const montRefunds = order.refunds || []
+      // Montonio refundid idempotencyKey järgi (dedup-võti = meie ledger-võti).
+      const montByKey = new Map<string, (typeof montRefunds)[number]>()
+      for (const mr of montRefunds) if (mr.idempotencyKey) montByKey.set(mr.idempotencyKey, mr)
+
+      const ledgerKeys = new Set(ledgerRows.map((r) => r.idempotency_key))
+
+      // --- Meie ledger-read vs Montonio ---
+      for (const row of ledgerRows) {
+        const mont = montByKey.get(row.idempotency_key)
+        const mStatus = String(mont?.status || "").toUpperCase()
+
+        if (row.status === "pending") {
+          if (mStatus === "SUCCESSFUL") {
+            await pg.query(
+              `UPDATE montonio_refund SET status='confirmed', confirmed_at=now(),
+                 montonio_refund_uuid=COALESCE(montonio_refund_uuid,$2), updated_at=now()
+               WHERE idempotency_key=$1`,
+              [row.idempotency_key, mont?.uuid || null]
+            )
+            healed++
+          } else if (mStatus === "REJECTED" || mStatus === "CANCELED") {
+            await pg.query(
+              `UPDATE montonio_refund SET status='failed', error=$2, updated_at=now()
+               WHERE idempotency_key=$1`,
+              [row.idempotency_key, `reconcile: Montonio ${mStatus}`]
+            )
+            failedMarked++
+            diffs.push(`↩️ ${row.idempotency_key}: Montonio ${mStatus} → ledger failed`)
+          } else if (!mont) {
+            // Claim tehtud, aga Montonio-s pole ühtki selle võtmega refundi → ala-kompenseerimine.
+            diffs.push(
+              `⚠️ ${row.idempotency_key} (order ${row.order_id || "?"}, ${(row.amount_cents / 100).toFixed(2)}€): ` +
+                `ledger pending, AGA Montonio-s PUUDUB refund selle võtmega — raha võib olla tagastamata`
+            )
+          }
+          // mStatus PENDING/PROCESSING → ikka ootel, ok, ei raporteeri.
+        } else if (row.status === "confirmed") {
+          if (!mont || (mStatus && mStatus !== "SUCCESSFUL")) {
+            diffs.push(
+              `❗ ${row.idempotency_key}: ledger CONFIRMED, aga Montonio näitab "${mont ? mStatus : "PUUDUB"}" — lahknevus`
+            )
+          }
+        }
+      }
+
+      // --- Montonio refundid, mida meie ledgeris POLE (nt portaali-refund) ---
+      for (const mr of montRefunds) {
+        const key = mr.idempotencyKey || ""
+        if (!key || !ledgerKeys.has(key)) {
+          diffs.push(
+            `🆕 Montonio refund order ${uuid}: key="${key || "(puudub)"}" ${toCents(mr.amount) / 100 || "?"}€ ` +
+              `staatus ${mr.status || "?"} — POLE meie ledgeris (portaali-refund?)`
+          )
+        }
+      }
+    }
+
+    if (healed || failedMarked || diffs.length) {
+      console.log(
+        `[REFUND-RECONCILE] ${checked} order'it kontrollitud — self-heal ${healed}, failed ${failedMarked}, lahknevusi ${diffs.length}`
+      )
+    }
+    // Erinevus → Telegram (Tarmo (c)). Self-heal (pending→confirmed) EI ole erinevus — vaikne.
+    if (diffs.length) {
+      await notifyTelegram(
+        `💸🔎 Refund-lepitus: ${diffs.length} lahknevust (${checked} order'it):\n` + diffs.slice(0, 20).join("\n")
+      ).catch(() => {})
+    }
+  } catch (err) {
+    const msg = (err as Error).message
+    logger.error(`[REFUND-RECONCILE] job KUKKUS: ${msg}`)
+    await notifyTelegram(`💸❌ refund-reconcile job KUKKUS: ${msg}`).catch(() => {})
+  } finally {
+    await pg.end()
+  }
+}
+
+export const config = {
+  name: "refund-reconcile",
+  schedule: "0 6 * * *", // iga päev 06:00 UTC (worker-konteiner)
+}
