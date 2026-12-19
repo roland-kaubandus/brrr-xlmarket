@@ -29,11 +29,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const session = await readAdminSession()
   if (!session) redirect("/admin-login")
+  const isAdmin = session.role === "admin"
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="bg-[#1a1a2e] text-white px-6 py-4 flex items-center gap-6">
+      <header className="bg-[#1a1a2e] text-white px-6 py-4 flex items-center gap-6 flex-wrap">
         <span className="font-bold text-lg">XL Admin</span>
-        <nav className="flex gap-4 text-sm">
+        <nav className="flex gap-4 text-sm flex-wrap">
           <Link href="/xl-admin/taxonomy-health" className="hover:text-[#FDE68A]">
             Taxonomy Health
           </Link>
@@ -52,7 +53,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/xl-admin/newsletter" className="hover:text-[#FDE68A]">
             Uudiskiri
           </Link>
+          {isAdmin ? (
+            <>
+              <Link href="/xl-admin/kasutajad" className="hover:text-[#FDE68A]">
+                Kasutajad
+              </Link>
+              <Link href="/xl-admin/logi" className="hover:text-[#FDE68A]">
+                Logi
+              </Link>
+            </>
+          ) : null}
         </nav>
+        <span className="ml-auto text-xs text-slate-300">
+          {session.name || session.email}
+          <span className="ml-2 px-2 py-0.5 rounded-full bg-white/10">
+            {session.role}
+            {session.channel === "emergency-env" ? " · hädaabi" : ""}
+          </span>
+        </span>
       </header>
       <main className="max-w-[1280px] mx-auto px-6 py-8">{children}</main>
     </div>

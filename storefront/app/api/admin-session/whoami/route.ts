@@ -11,5 +11,11 @@ export async function GET() {
     // (AdminProvider fetchib seda iga lehe mount'il — vt launch-QA 2026-12-13).
     return NextResponse.json({ admin: false })
   }
-  return NextResponse.json({ admin: true, email: session.email })
+  return NextResponse.json({
+    admin: true,
+    email: session.email,
+    role: session.role,
+    channel: session.channel,
+    name: session.name,
+  })
 }
