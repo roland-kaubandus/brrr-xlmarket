@@ -12,6 +12,16 @@ COPY package.json package-lock.json* ./
 RUN npm ci --include=dev --no-audit --no-fund
 
 COPY . .
+
+# Admin-SPA backend-URL KÜPSETATAKSE build-ajal (medusa-config.ts:84 loeb
+# process.env.MEDUSA_BACKEND_URL || "https://xlmarket.ee"). Ilma selle ARG/ENV-ita
+# küpses admin-bundle'i ALATI default "https://xlmarket.ee" → staging-api-lt serveeritud
+# /app kutsus külmutatud prod-domeeni (405) → iga /app login "Failed to fetch".
+# Väärtus tuleb compose build.args kaudu (MEDUSA_ADMIN_PUBLIC_URL env, per-keskkond:
+# staging=https://staging-api.xlmarket.ee, prod default=https://xlmarket.ee).
+ARG MEDUSA_BACKEND_URL
+ENV MEDUSA_BACKEND_URL=$MEDUSA_BACKEND_URL
+
 RUN npm run build
 
 # ---------- Stage 2: runner ----------
