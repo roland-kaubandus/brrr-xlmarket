@@ -41,11 +41,13 @@
 | **1c.** Saatmisteavitus (e-kiri) | SÜSTEEMIS | madal | jah (toimib juba) | 0 (olemas) |
 | **1d.** Laoseisu-sünk (VEVOR → pood) | SÜSTEEMIS (osaline, ~4h viide, binaarne lipp) | kõrge | jah | ~2–4 p (ületäitmise-värav) |
 | **1e.** Tellimuse tühistamine + refund | KÄSITSI admin / PUUDUB klient | kõrge | jah | ~3–5 p |
+| **1f.** Mitme lao mudel (VEVOR EL-ladu dropship / oma Eesti ladu / sisseostetav kaup) | **PUUDUB** (üks virtuaal-ladu, feed-kogus) | kesk | **ei (launch'iks)** | ⏳ **OOTEL — ootab tarnija vastust** (Tarmo 2026-12-19: ÄRA EHITA veel); sõltub tarnija tarne-/laomudelist |
 
 **1a** — ükski koodikoht ei edasta tasutud tellimust VEVORile. `config/suppliers.yaml` = puhas hinna/tarne-konfig, API-välju pole. Iga tellimus käsitsi portaali → suurim pudelikael, ei skaleeru.
 **1b** — `order-shipped.ts` saadab tracking-kirja auto, aga tracking-number tuleb käsitsi adminisse lisada (1a tagajärg).
 **1d** — `feed-sync.sh` Step 5 + `feed-instock.mjs` → Meili `in_stock` boolean, sünk iga ~4h + öine 03:00. Pole reaalaja-reserveerimist ega checkout-kontrolli → ületäitmise-oht.
 **1e** — Montonio refund olemas+ühendatud (admin toimib), AGA kliendil pole enese-tühistust, pole `order.canceled`/refund-subscriberit, VEVOR-tühistus käsitsi. Auto-capture → raha juba liikunud → tühistus nõuab ALATI refundi.
+**1f** — praegu üks virtuaal-ladu (laoseis = VEVOR-feed-kogus, puhver N=0). **Mitme lao mudel** (dropship EL-laost vs oma Eesti ladu vs ette ostetud kaup — eri saadavus/tarneaeg/marsruutimine + segakorvi tükeldus) on OOTEL, kuni tarnija(d) vastavad tarne-/laomudeli küsimustikule (`reports/tarnija-kusimustik-2026-12-19.md`). ÄRA ehita ega eelda enne vastuseid (HARD RULE #6 — disain sõltub tarnija tegelikust mudelist). Seotud: 1a (tellimuse edastus), 4f (tarneviisid+hinnad).
 
 ---
 

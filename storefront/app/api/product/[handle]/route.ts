@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getProduct, getCategoryByHandle, formatPrice } from "@/lib/medusa"
 import { getProductMedia } from "@/lib/product-media"
-import { getVevorFeedEntryAsync, deriveInStock } from "@/lib/vevor-feed"
+import { getVevorFeedEntryAsync, deriveInStock, feedEntryLowStockQty } from "@/lib/vevor-feed"
 import { getMeiliProductByHandle, getProductDescription, getProductTitle } from "@/lib/meilisearch"
 import { sanitizeHtml } from "@/lib/sanitize"
 import { categoryPath } from "@/lib/i18n"
@@ -495,6 +495,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       feedEntry,
     })
 
+    // "Viimased tükid" — feed-kogus 1–2 (SSoT feedEntryLowStockQty). Puhver N=0 (müü kõik),
+    // AGA madal feed-kogus → badge. Gate: AINULT kui feedInStock===true (muidu panel näitab
+    // "Otsas" → badge peidus, väldib vastuolu). Meili-maas (feedInStock feed-cache'ist) töötab ka.
+    const lowStockQty: number | null = feedInStock === true ? feedEntryLowStockQty(feedEntry) : null
+
     return NextResponse.json({
       product: {
         id: product.id,
@@ -507,6 +512,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         in_stock: feedInStock,
         // LÜNK 1b: erista "Väljamüüdud" (archived) vs "Ajutiselt otsas" (in_stock=false ¬archived).
         archived: (meiliHit as { archived?: boolean } | null)?.archived === true,
+        // "Viimased tükid" badge (feed-kogus 1–2); null = ära näita.
+        lowStockQty,
       },
       localizedTitle,
       // Bränd (SSoT = indekseerija brand/brand_name, bränd-agnostiline: tundmatu → ""/"").
