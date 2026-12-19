@@ -18,6 +18,9 @@ type Props = {
   feedInStock?: boolean
   // LÜNK 1b: archived=true → "Väljamüüdud" (lõplikult kadunud); in_stock=false ¬archived → "Ajutiselt otsas".
   archived?: boolean
+  // "Viimased tükid" — feed-kogus 1–2 (SSoT route.ts feedEntryLowStockQty). null/undefined → ära näita.
+  // Kuvatakse AINULT inStock-harus (väldib "Viimased tükid" + "Otsas" vastuolu).
+  lowStockQty?: number | null
 }
 
 function normalizeValue(value: unknown): string {
@@ -48,7 +51,7 @@ function hasInventory(variant: ProductVariant): boolean {
   return true
 }
 
-export default function ProductPurchasePanel({ locale, title, variants, options = [], feedInStock, archived }: Props) {
+export default function ProductPurchasePanel({ locale, title, variants, options = [], feedInStock, archived, lowStockQty }: Props) {
   const usableOptions = useMemo(
     () => options.filter((option) => optionValues(option).length > 1 || normalizeValue(option.title) !== "default"),
     [options]
@@ -114,10 +117,20 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
 
       <div className="mb-5 flex items-center gap-3 flex-wrap">
         {selectedVariant && inStock ? (
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#059669]">
-            <span className="w-2 h-2 rounded-full bg-[#059669]" />
-            {locale === "et" ? "Laos" : "In Stock"}
-          </span>
+          <>
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#059669]">
+              <span className="w-2 h-2 rounded-full bg-[#059669]" />
+              {locale === "et" ? "Laos" : "In Stock"}
+            </span>
+            {typeof lowStockQty === "number" && lowStockQty > 0 && (
+              <span
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D97706] bg-[#FEF3C7] border border-[#FCD34D] rounded px-2 py-0.5"
+                title={locale === "et" ? `Laos veel ${lowStockQty} tk` : `Only ${lowStockQty} left`}
+              >
+                {locale === "et" ? "Viimased tükid" : "Last items"}
+              </span>
+            )}
+          </>
         ) : archived ? (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]">
             <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />

@@ -120,6 +120,24 @@ export function feedEntryInStock(entry: VevorFeedEntry): boolean {
 }
 
 /**
+ * "Viimased tükid" lävi — SSoT (üks koht, kus madal-laos defineeritud).
+ *
+ * Tarmo 2026-12-19: lao-puhver N=0 (müü KÕIK, mida feed näitab — paljudel kalleil
+ * VEVOR-toodetel ainult 1 tk, puhver peidaks need). AGA kui feed-kogus on 1–2, kuva
+ * tootelehel "Viimased tükid" / "Last items", et klient teaks piiratud saadavusest.
+ *
+ * Tagastab feed-koguse (1..max) kui madal-laos + in-stock, muidu null.
+ * NB: kutsuja peab lisaks kontrollima feedInStock (Meili SSoT) — badge kuvatakse AINULT
+ * kui ostunupp on aktiivne (väldib "Viimased tükid" + "Otsas" vastuolu). Vt route.ts.
+ */
+export const LOW_STOCK_BADGE_MAX = 2
+export function feedEntryLowStockQty(entry: VevorFeedEntry | null, max = LOW_STOCK_BADGE_MAX): number | null {
+  if (!entry || !feedEntryInStock(entry)) return null
+  const q = Math.floor(Number(entry.inventoryQuantity))
+  return Number.isFinite(q) && q >= 1 && q <= max ? q : null
+}
+
+/**
  * SSoT laoseisu-derivatsioon — ÜKS tõde nii toote-detaili OOS-fallback'ile (route.ts) kui
  * schema.org JsonLd `availability`'le (SEO / Google Shopping). Väldib teist hardcode'i.
  *

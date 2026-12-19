@@ -22,11 +22,15 @@ defaults:
   shipping_model: per_order   # per_order | per_batch | included
   default_location: null      # oma-lao asukoht (StockLocation) kui stock/mixed
   markup_override: null        # kui täidetud → see markup, muidu config/pricing-rules.yaml
-  # LAO-TURVAPUHVER (Tarmo 2026-12-19, N=2): reserveeri N tükki ülemüügi vastu (feedi↔pood ~4h viide).
-  # AKTIIVNE ALLIKAS TÄNA = env STOCK_SAFETY_BUFFER (konteiner ei COPY'i seda faili; üks tõde, ei triivi).
+  # LAO-TURVAPUHVER (Tarmo 2026-12-19, OTSUS: N=0 — müü KÕIK, mida feed näitab).
+  # Põhjus: paljudel kalleil VEVOR-toodetel ainult 1 tk; puhver 2 jätaks need müümata (216 toodet 1-tk).
+  # Puhver-mehhanism JÄÄB (env STOCK_SAFETY_BUFFER), AGA väärtus 0 = inertne = endine käitumine (qty−0).
+  # Madal laoseis (feed 1–2 tk) → tootelehel "Viimased tükid" badge (storefront lib/vevor-feed.ts),
+  # MITTE peitmine. Ülemüük harv → käsitsi (teavita klient + raha tagasi). Kassa-värav jääb (409).
+  # AKTIIVNE ALLIKAS = env STOCK_SAFETY_BUFFER (konteiner ei COPY'i seda faili; üks tõde, ei triivi).
   # Loogika: scripts/lib/feed-stock.mjs#stockBuffer → isOosFromFeed/deriveStockedQty (müüdav = qty−N).
   # PER-TARNIJA puhver siia = osa OOTEL tarnija-identiteedi migratsioonist (vevor_sku→supplier_sku).
-  # stock_safety_buffer: 2    # ← lülitub siia, kui per-tarnija migratsioon valmis
+  # stock_safety_buffer: 0    # ← lülitub siia, kui per-tarnija migratsioon valmis (vaikimisi 0)
 
 suppliers:
   # ── VEVOR (aktiivne, ainus praegu) ──────────────────────────────────

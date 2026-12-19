@@ -28,6 +28,7 @@ export type ProductContentProps = {
     categories?: Array<{ id: string; name: string; handle: string; parent_category_id: string | null }>
     in_stock?: boolean
     archived?: boolean
+    lowStockQty?: number | null
   }
   localizedTitle: string
   brand?: string       // brändi-slug (filter/URL); tundmatu → "" (link ei renderdu)
@@ -172,6 +173,7 @@ export default function ProductContent(props: ProductContentProps) {
             options={product.options}
             feedInStock={product.in_stock}
             archived={product.archived}
+            lowStockQty={product.lowStockQty}
           />
 
           {/* Favorites + Compare — below Buy Now, 2-up grid, full labels */}
