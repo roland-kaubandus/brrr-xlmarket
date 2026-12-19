@@ -64,20 +64,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 })
   }
   try {
-    const data = await medusaAdminFetch<{ ok: boolean; user?: { id?: string; email?: string; role?: string } }>(
+    const data = await medusaAdminFetch<{
+      ok: boolean
+      user?: { id?: string; email?: string; role?: string }
+      invite?: { token: string; expires_at: string; purpose: string } | null
+    }>(
       "/admin/xl-users",
       { method: "POST", body: { ...body, actor_role: session.role, actor_detail: session.email } }
     )
     if (data.ok && data.user) {
+      // HARD RULE #11: token EI lähe logisse ega Telegrami — ainult lipp et kutse loodi.
       await logAction({
         session,
         action: "user.create",
         entityType: "user",
         entityId: data.user.id,
-        detail: { email: data.user.email, role: data.user.role },
+        detail: { email: data.user.email, role: data.user.role, invited: !!data.invite },
         ip: clientIp(req),
+        telegram: true,
+        telegramText: `👤 XL Admin: uus kasutaja ${data.user.email} (${data.user.role})${data.invite ? " — kutse-link loodud" : ""} · lõi ${session.email}`,
       })
     }
+    // data.invite (token) voolab UI-sse — admin ehitab lingi brauseris; EI logita.
     return NextResponse.json(data)
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "proxy failed" }, { status: 502 })

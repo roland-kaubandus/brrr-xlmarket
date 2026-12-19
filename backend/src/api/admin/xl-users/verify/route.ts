@@ -47,7 +47,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     const r = await c.query(
       `SELECT id, email, password_hash, role, name, active
          FROM xl_admin_user
-        WHERE lower(email) = lower($1) AND active = true
+        WHERE lower(email) = lower($1) AND active = true AND password_hash IS NOT NULL
         LIMIT 1`,
       [email]
     )
