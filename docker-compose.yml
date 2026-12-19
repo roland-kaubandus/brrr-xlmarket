@@ -107,6 +107,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        # Admin-SPA backend-URL küpsetatakse build-ajal (vt backend/Dockerfile).
+        # Per-keskkond: staging MEDUSA_ADMIN_PUBLIC_URL=https://staging-api.xlmarket.ee,
+        # prod (uo28, env puudu) → default https://xlmarket.ee (õige prod-domeen).
+        MEDUSA_BACKEND_URL: ${MEDUSA_ADMIN_PUBLIC_URL:-https://xlmarket.ee}
     restart: unless-stopped
     environment: &medusa-env
       NODE_ENV: production
@@ -195,6 +200,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        # Sama build-arg kui medusa-web (sama image-build) — hoiab bundle'i järjepidevana.
+        MEDUSA_BACKEND_URL: ${MEDUSA_ADMIN_PUBLIC_URL:-https://xlmarket.ee}
     restart: unless-stopped
     environment:
       <<: *medusa-env
