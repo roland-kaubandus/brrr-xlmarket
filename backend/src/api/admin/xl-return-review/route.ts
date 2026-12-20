@@ -140,7 +140,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
             disposition, disposition_condition, disposition_detail, disposition_by, disposition_at, disposition_done,
             reviewed_at, updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,
-            $8,$9,$10, CASE WHEN $8 IS NULL THEN NULL ELSE $6 END, CASE WHEN $8 IS NULL THEN NULL ELSE now() END,
+            $8::text,$9::text,$10::text, CASE WHEN $8::text IS NULL THEN NULL ELSE $6 END, CASE WHEN $8::text IS NULL THEN NULL ELSE now() END,
             CASE WHEN $8 IS NULL THEN false ELSE false END,
             now(), now())
          ON CONFLICT (return_id) DO UPDATE SET

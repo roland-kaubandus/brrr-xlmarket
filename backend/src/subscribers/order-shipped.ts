@@ -20,7 +20,7 @@ export default async function orderShippedHandler({
         "currency_code",
         "items.*",
         "shipping_address.*",
-        "fulfillments.tracking_links.*",
+        "fulfillments.labels.*",
       ],
       filters: { id: orderId },
     })
@@ -30,7 +30,9 @@ export default async function orderShippedHandler({
       return
     }
 
-    const trackingNumber = (order as any).fulfillments?.[0]?.tracking_links?.[0]?.tracking_number
+    // Medusa v2: jälgimisinfo on fulfillment.labels[] (tracking_number/tracking_url), MITTE tracking_links
+    // (tracking_links ei ole päritav relatsioon → query viskas "Entity 'Fulfillment' does not have property 'tracking_links'").
+    const trackingNumber = (order as any).fulfillments?.[0]?.labels?.[0]?.tracking_number
 
     await sendShippingConfirmation(order as unknown as OrderData, trackingNumber)
     logger.info(`[EMAIL] Shipping confirmation sent for ${orderId}`)
