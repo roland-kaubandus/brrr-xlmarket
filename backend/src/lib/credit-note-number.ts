@@ -69,7 +69,7 @@ export async function allocateCreditNoteNumber(
   returnId: string,
   orderId?: string,
   issuedAt?: Date
-): Promise<string> {
+): Promise<{ number: string; isNew: boolean }> {
   const year = (issuedAt || new Date()).getUTCFullYear()
   const client = makePgClient()
   try {
@@ -77,14 +77,15 @@ export async function allocateCreditNoteNumber(
     await ensureSchema(client)
     await client.query("BEGIN")
 
-    // Idempotent: juba allokeeritud sellele tagastusele? → tagasta sama.
+    // Idempotent: juba allokeeritud sellele tagastusele? → tagasta sama (isNew=false → kutsuja EI saada
+    // kreeditarvet uuesti; see on kreeditarve-saatmise idempotentsuse TÕE-ALLIKAS).
     const existing = await client.query<{ number: string }>(
       "SELECT number FROM credit_note_number WHERE return_id = $1",
       [returnId]
     )
     if (existing.rows[0]) {
       await client.query("COMMIT")
-      return existing.rows[0].number
+      return { number: existing.rows[0].number, isNew: false }
     }
 
     // Atomaarne per-SEERIA (prefiks+aasta) loendur (+1 rea-luku all → lünkadeta ka samaaegsel tagastusel).
@@ -104,7 +105,7 @@ export async function allocateCreditNoteNumber(
     )
 
     await client.query("COMMIT")
-    return number
+    return { number, isNew: true }
   } catch (err) {
     try {
       await client.query("ROLLBACK")

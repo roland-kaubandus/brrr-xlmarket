@@ -742,6 +742,50 @@ export async function sendCreditNote(cn: CreditNoteData) {
   })
 }
 
+// TAGASTUSE KEELDUMISKIRI — admin märkis "Ei vasta" (tagastus ei vasta kokkulepitule / defekt pole
+// kinnitatud). Klient saab teate, et raha EI tagastata ja kreeditarvet EI väljastata (Tarmo 2026-12-20).
+// Kreeditarve/refund käivituvad AINULT "Vastab"=true peal — keeldumisel ei tohi kumbki olla tehtud.
+export async function sendReturnRejection(
+  order: OrderData,
+  opts: { returnDisplayId?: number | string; note?: string | null } = {}
+): Promise<SendEmailResult> {
+  const locale = resolveLocale(order)
+  const name = order.shipping_address?.first_name || order.billing_address?.first_name || (locale === "en" ? "customer" : "klient")
+  const orderNum = order.display_id || order.id.slice(-8)
+  const retRef = opts.returnDisplayId != null ? `#${opts.returnDisplayId}` : ""
+  const note = opts.note && String(opts.note).trim() ? String(opts.note).trim() : ""
+
+  const T =
+    locale === "en"
+      ? {
+          subject: `Return decision — order #${orderNum}`,
+          heading: "About your return",
+          body: `Hello, ${escapeHtml(name)}! We have reviewed your return ${escapeHtml(retRef)} for order #${escapeHtml(String(orderNum))}. Unfortunately the returned item does not qualify for a refund, so we will not issue a refund or a credit note for this return.`,
+          reasonLabel: "Reason",
+          help: `If you have questions about this decision, please write to %s and we will help.`,
+        }
+      : {
+          subject: `Tagastuse otsus — tellimus #${orderNum}`,
+          heading: "Teie tagastuse kohta",
+          body: `Tere, ${escapeHtml(name)}! Vaatasime teie tagastuse ${escapeHtml(retRef)} (tellimus #${escapeHtml(String(orderNum))}) üle. Kahjuks tagastatud toode ei vasta tagastuse tingimustele, mistõttu me raha ei tagasta ega väljasta selle tagastuse kohta kreeditarvet.`,
+          reasonLabel: "Põhjus",
+          help: `Kui teil on selle otsuse kohta küsimusi, kirjutage palun %s ja aitame.`,
+        }
+
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.heading}</h1>
+    <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
+    ${note ? `<div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;"><p style="margin: 0;"><strong>${T.reasonLabel}:</strong> ${escapeHtml(note)}</p></div>` : ""}
+    <p style="color: #6b7280; font-size: 13px;">${T.help.replace("%s", '<a href="mailto:info@xlmarket.ee" style="color: #d97706;">info@xlmarket.ee</a>')}</p>
+  `)
+
+  return sendEmail({
+    to: order.email,
+    subject: `${T.subject} — ${EMAIL_FROM_NAME}`,
+    html,
+  })
+}
+
 export async function sendShippingConfirmation(order: OrderData, trackingNumber?: string) {
   // D2: tarnekinnitus tellimuse keeles (sama resolveLocale SSoT).
   const locale = resolveLocale(order)
