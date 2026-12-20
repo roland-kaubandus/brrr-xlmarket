@@ -54,7 +54,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     received_at?: string | null
     order_id?: string
     currency_code?: string
-    items?: Array<{ received_quantity?: number; quantity?: number; item?: { unit_price?: number } }>
+    items?: Array<{ received_quantity?: number; quantity?: number; item?: { unit_price?: number; currency_code?: string } }>
   } | null = null
   try {
     const query = container.resolve("query") as any
