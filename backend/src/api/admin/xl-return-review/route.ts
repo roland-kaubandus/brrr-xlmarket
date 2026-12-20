@@ -12,6 +12,16 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
+import {
+  isDispositionCode,
+  isOutletConditionCode,
+  DISPOSITIONS_REQUIRING_CONDITION,
+  type DispositionCode,
+} from "../../../lib/return-taxonomy.js"
+
+const REVIEW_COLS =
+  "return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at, " +
+  "disposition, disposition_condition, disposition_detail, disposition_by, disposition_at, disposition_done"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -52,15 +62,13 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     const rows = await withPg(async (c) => {
       if (returnIds.length) {
         const { rows } = await c.query(
-          `SELECT return_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at
-           FROM xl_return_review WHERE return_id = ANY($1)`,
+          `SELECT ${REVIEW_COLS} FROM xl_return_review WHERE return_id = ANY($1)`,
           [returnIds]
         )
         return rows
       }
       const { rows } = await c.query(
-        `SELECT return_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at
-         FROM xl_return_review WHERE order_id = $1`,
+        `SELECT ${REVIEW_COLS} FROM xl_return_review WHERE order_id = $1`,
         [orderId]
       )
       return rows
@@ -86,6 +94,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     note?: string | null
     reviewed_by?: string | null
     reviewed_role?: string | null
+    disposition?: string | null
+    disposition_condition?: string | null
+    disposition_detail?: string | null
   }
   const returnId = String(body.return_id ?? "").trim()
   if (!returnId) {
@@ -99,13 +110,39 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   const role = body.reviewed_role ? String(body.reviewed_role).slice(0, 32) : null
   const orderId = body.order_id ? String(body.order_id) : null
 
+  // Kauba-saatus (part 3): valideeri koodid SSoT vastu.
+  let disposition: DispositionCode | null = null
+  let dispCondition: string | null = null
+  let dispDetail: string | null = null
+  if (body.disposition != null && String(body.disposition).trim() !== "") {
+    if (!isDispositionCode(body.disposition)) {
+      res.status(400).json({ ok: false, error: `Tundmatu kauba-saatus: ${body.disposition}` })
+      return
+    }
+    disposition = body.disposition
+    if (DISPOSITIONS_REQUIRING_CONDITION.has(disposition)) {
+      if (!isOutletConditionCode(body.disposition_condition)) {
+        res.status(400).json({ ok: false, error: "Outlet nõuab seisukorda (avatud_pakend|kasutatud|kahjustatud)" })
+        return
+      }
+      dispCondition = body.disposition_condition as string
+    }
+    dispDetail = body.disposition_detail != null ? String(body.disposition_detail).slice(0, 2000) : null
+  }
+
   try {
     const row = await withPg(async (c) => {
       // COALESCE: ainult esitatud väljad muutuvad (NULL jätab vana alles) — v.a. selge false.
+      // $8 disposition: kui NULL → ei puutu; kui esitatud → sea + disposition_at=now + done=false (tööjärjekord ootel).
       const { rows } = await c.query(
         `INSERT INTO xl_return_review
-           (return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7, now(), now())
+           (return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role,
+            disposition, disposition_condition, disposition_detail, disposition_by, disposition_at, disposition_done,
+            reviewed_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,
+            $8,$9,$10, CASE WHEN $8 IS NULL THEN NULL ELSE $6 END, CASE WHEN $8 IS NULL THEN NULL ELSE now() END,
+            CASE WHEN $8 IS NULL THEN false ELSE false END,
+            now(), now())
          ON CONFLICT (return_id) DO UPDATE SET
            order_id      = COALESCE(EXCLUDED.order_id, xl_return_review.order_id),
            matches       = CASE WHEN $3 IS NULL THEN xl_return_review.matches ELSE $3 END,
@@ -113,10 +150,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
            note          = CASE WHEN $5 IS NULL THEN xl_return_review.note ELSE $5 END,
            reviewed_by   = COALESCE(EXCLUDED.reviewed_by, xl_return_review.reviewed_by),
            reviewed_role = COALESCE(EXCLUDED.reviewed_role, xl_return_review.reviewed_role),
+           disposition           = CASE WHEN $8 IS NULL THEN xl_return_review.disposition ELSE $8 END,
+           disposition_condition = CASE WHEN $8 IS NULL THEN xl_return_review.disposition_condition ELSE $9 END,
+           disposition_detail    = CASE WHEN $8 IS NULL THEN xl_return_review.disposition_detail ELSE $10 END,
+           disposition_by        = CASE WHEN $8 IS NULL THEN xl_return_review.disposition_by ELSE $6 END,
+           disposition_at        = CASE WHEN $8 IS NULL THEN xl_return_review.disposition_at ELSE now() END,
+           -- uus dispositsioon → tööjärjekord uuesti ootele (done=false)
+           disposition_done      = CASE WHEN $8 IS NULL THEN xl_return_review.disposition_done ELSE false END,
            reviewed_at   = now(),
            updated_at    = now()
-         RETURNING return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at`,
-        [returnId, orderId, matches, condition, note, by, role]
+         RETURNING ${REVIEW_COLS}`,
+        [returnId, orderId, matches, condition, note, by, role, disposition, dispCondition, dispDetail]
       )
       return rows[0]
     })

@@ -50,6 +50,26 @@ export interface AdminFetchInit extends Omit<RequestInit, "body"> {
   body?: unknown
 }
 
+/**
+ * Non-2xx korral: proovi parsida backend'i JSON-vastust ja pinda PUHAS `{error}`
+ * sõnum (nt Medusa "Cannot request to return more items ..."). Nii näeb XL Admin
+ * kasutaja päris-põhjust, mitte mähitud "failed: 502 {json}" prahti.
+ * (Tõestatud 2026-12-20: #49 502 peitis päris-vea toore JSON-i sees.)
+ */
+function errorFromResponse(method: string, path: string, status: number, text: string): Error {
+  let clean = ""
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed && typeof parsed.error === "string" && parsed.error.trim()) clean = parsed.error.trim()
+    else if (parsed && typeof parsed.message === "string" && parsed.message.trim()) clean = parsed.message.trim()
+  } catch {
+    /* mitte-JSON vastus → kasuta toont teksti */
+  }
+  const err = new Error(clean || `Medusa admin ${method} ${path} failed: ${status} ${text.slice(0, 200)}`)
+  ;(err as any).status = status
+  return err
+}
+
 export async function medusaAdminFetch<T = unknown>(
   path: string,
   init: AdminFetchInit = {}
@@ -82,13 +102,13 @@ export async function medusaAdminFetch<T = unknown>(
     })
     if (!retry.ok) {
       const text = await retry.text().catch(() => "")
-      throw new Error(`Medusa admin ${rest.method ?? "GET"} ${path} failed: ${retry.status} ${text.slice(0, 200)}`)
+      throw errorFromResponse(rest.method ?? "GET", path, retry.status, text)
     }
     return (await retry.json()) as T
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "")
-    throw new Error(`Medusa admin ${rest.method ?? "GET"} ${path} failed: ${res.status} ${text.slice(0, 200)}`)
+    throw errorFromResponse(rest.method ?? "GET", path, res.status, text)
   }
   return (await res.json()) as T
 }

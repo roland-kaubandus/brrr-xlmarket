@@ -16,6 +16,7 @@ import { readAdminSession, sessionHasRole } from "@/lib/admin-session"
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import { getMissingAdminEnv } from "@/lib/admin-env"
 import { logAction } from "@/lib/admin-actions"
+import { DISPOSITIONS, dispositionLabel, outletConditionLabel } from "@/lib/return-taxonomy"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -40,6 +41,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     matches?: boolean | null
     condition_ok?: boolean | null
     note?: string | null
+    disposition?: string | null
+    disposition_condition?: string | null
+    disposition_detail?: string | null
   }
   try {
     body = await req.json()
@@ -48,6 +52,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
   const returnId = String(body.return_id ?? "").trim()
   if (!returnId) return NextResponse.json({ ok: false, error: "return_id required" }, { status: 400 })
+
+  const disposition = body.disposition ? String(body.disposition).trim() : null
+  const dispCondition = body.disposition_condition ? String(body.disposition_condition).trim() : null
 
   try {
     const result = await medusaAdminFetch<{ ok: boolean; review?: any }>("/admin/xl-return-review", {
@@ -60,6 +67,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         note: body.note ?? null,
         reviewed_by: session.email,
         reviewed_role: session.role,
+        disposition,
+        disposition_condition: dispCondition,
+        disposition_detail: body.disposition_detail ?? null,
       },
     })
 
@@ -77,6 +87,31 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       },
       ip: clientIp(req),
     })
+
+    // Part 3: KAUBA SAATUS (dispositsioon) → eraldi logi + Telegram + tööjärjekord-kirje.
+    // Iga valik → automaatne järgmine samm (next_et). v1: logi + tööjärjekord (undo-nähtav),
+    // EI muuda laoseisu ega loo elus-kuulutust vastuvõtu-klõpsul (Tarmo otsus 2026-12-20).
+    if (disposition) {
+      const disp = DISPOSITIONS.find((d) => d.code === disposition)
+      const nextStep = disp?.next_et ?? ""
+      const condTxt = dispCondition ? ` (${outletConditionLabel(dispCondition, "et")})` : ""
+      await logAction({
+        session,
+        channel: "api",
+        action: "return.disposition",
+        entityType: "return",
+        entityId: returnId,
+        detail: {
+          order_id: body.order_id ?? null,
+          disposition,
+          disposition_condition: dispCondition,
+          next_step: nextStep,
+        },
+        ip: clientIp(req),
+        telegram: true,
+        telegramText: `📦 Kauba saatus ${returnId}: ${dispositionLabel(disposition, "et")}${condTxt} → ${nextStep} — ${session.email}`,
+      })
+    }
 
     // Samm 3: "vastab"=true → auto-refund (idempotentne, idempotencyKey=return_id).
     // Kordus-klikk / topelt-salvestus = backend NO-OP (performRefund tagastab already_done).

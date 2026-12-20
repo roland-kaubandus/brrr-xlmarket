@@ -16,6 +16,16 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { receiveAndCompleteReturnOrderWorkflow } from "@medusajs/core-flows"
 
+/** Medusa v2 vead pole `instanceof Error` — loe `e.message` igalt kujult (vt xl-order-return/route.ts). */
+function medusaErrMsg(e: unknown, fallback: string): string {
+  if (e && typeof e === "object") {
+    const m = (e as any).message
+    if (typeof m === "string" && m.trim()) return m
+  }
+  if (typeof e === "string" && e.trim()) return e
+  return fallback
+}
+
 interface ReceiveItemInput {
   id?: string // order line item id
   quantity?: number
@@ -69,6 +79,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     // käivituvad hiljem "Vastab"=true kinnitamisel (xl-return-refund) — MITTE siin.
     res.json({ ok: true, return_id: returnId, received: items.length })
   } catch (e) {
-    res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "receive return failed" })
+    res.status(502).json({ ok: false, error: medusaErrMsg(e, "receive return failed") })
   }
 }
