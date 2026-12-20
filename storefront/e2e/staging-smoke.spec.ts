@@ -840,7 +840,16 @@ test('S25: XL Admin tellimuse detail-LEHT (vana tellimus) — summad≠0, kogus�
   expect(maxAttr, 'kogus-input max peab olema ≥ 1 (dekoreeritud quantity)').toBeGreaterThanOrEqual(1)
   await qtyInput.fill('1')
   expect(await qtyInput.inputValue(), 'kogust peab saama sisestada').toBe('1')
-  const reason = page.locator('input[type="text"][placeholder*="defektne"]').first()
-  await reason.fill('smoke-test-põhjus')
-  expect(await reason.inputValue(), 'põhjust peab saama sisestada').toBe('smoke-test-põhjus')
+  // (4) Tagastuse põhjus = KOHUSTUSLIK rippmenüü (ei ole enam vabatekst).
+  //     Leia select, millel on valik "defekt", ja vali see.
+  const selects = page.locator('select')
+  const selCount = await selects.count()
+  let reasonSel = null
+  for (let i = 0; i < selCount; i++) {
+    const vals = await selects.nth(i).locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))
+    if (vals.includes('defekt')) { reasonSel = selects.nth(i); break }
+  }
+  expect(reasonSel, 'tagastuse põhjuse rippmenüü (valik "defekt") peab olemas olema').not.toBeNull()
+  await reasonSel!.selectOption('defekt')
+  expect(await reasonSel!.inputValue(), 'põhjust peab saama valida').toBe('defekt')
 })
