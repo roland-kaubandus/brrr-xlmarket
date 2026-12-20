@@ -42,7 +42,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     // Loe tellimuse read + olemasolevad fulfillment'id → leia veel-väljastamata kogused.
     const { order } = await medusaAdminFetch<{ order: any }>(
-      `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,fulfillment_status,items.id,items.quantity,items.detail.fulfilled_quantity`,
+      // "*items" (mitte eksplitsiitne items.quantity) — vajalik, et Medusa v2
+      // versiooni-dekoratsioon populeeriks items.quantity; muidu quantity=undefined
+      // → remaining=NaN → "Kõik read on juba väljastatud" vale-409. (fix 2026-12-20)
+      `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,fulfillment_status,*items`,
       { method: "GET" }
     )
     if (!order) return NextResponse.json({ ok: false, error: "Tellimust ei leitud" }, { status: 404 })
