@@ -798,3 +798,49 @@ test('S24: sitemap katab KÕIK L1-harud + mitte-tühjad kat INDEX (facet-cap tru
     expect(robots, `mitte-tühi sitemap-kategooria ${h} peab olema INDEX (EI noindex)`).not.toContain('noindex')
   }
 })
+
+// S25: XL Admin tellimuse detail-LEHT VANA tellimuse peal (regressioon 2026-12-20).
+// Detail-leht on force-dynamic server-komponent oma DETAIL_FIELDS'iga; eksplitsiitne
+// `items.quantity` EI käivita Medusa v2 dekoreerimist → quantity=undefined → summad 0,00 €,
+// kogus-veerg tühi, tagastusvormis "(tellitud )" ilma arvuta + kogust ei saa sisestada.
+// `*items` wildcard parandab. Test tõestab PÄRIS LEHE peal (mitte ainult API-endpoint):
+// summad ≠ 0, kogus ≠ 0, tagastusvorm aktiivne.
+//
+// Vajab test-JWT küpsist (XL_ADMIN_SMOKE_JWT) — lühiajaline test-identiteedi sessioonitoken
+// (claude-code-test@xlmarket.ee), MITTE saladus. Mint konteineris:
+//   docker exec $SF node -e '…HMAC-SHA256(ADMIN_SESSION_SECRET)…'  (saladus ei lahku; HARD #11)
+// Vaikimisi tellimus = #48 (vana makstud, 2 toodet). XL_ADMIN_SMOKE_ORDER ületab.
+const ADMIN_JWT = process.env.XL_ADMIN_SMOKE_JWT || ''
+const OLD_ORDER_ID = process.env.XL_ADMIN_SMOKE_ORDER || 'order_01M9TACF8WGDW5GAHPVY1GCK6B' // #48
+test('S25: XL Admin tellimuse detail-LEHT (vana tellimus) — summad≠0, kogus≠0, tagastusvorm aktiivne', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/tellimused/${OLD_ORDER_ID}`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'detail-leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await expect(page.getByRole('heading', { name: /Tellimus #\d+/ }).first()).toBeVisible({ timeout: 10000 })
+
+  // (1) Summad ≠ 0: "Kokku (KM sees)" summa peab olema NULList erinev € väärtus.
+  const body = await page.locator('body').innerText()
+  const kokku = body.match(/Kokku \(KM sees\)\s*\n?\s*([\d\u00a0 .,]+)\s*€/)
+  expect(kokku, 'leht peab näitama "Kokku (KM sees)" summat').not.toBeNull()
+  const kokkuNum = parseFloat((kokku![1] || '').replace(/[\u00a0 .]/g, '').replace(',', '.'))
+  expect(kokkuNum, `Kokku-summa peab olema > 0 (oli €NaN/0 regressioon), sain "${kokku![1]}"`).toBeGreaterThan(0)
+
+  // (2) Kogus ≠ 0: tootetabelis peab olema vähemalt üks positiivne kogus.
+  //     Avame tagastusvormi — seal "(tellitud N)" tõestab dekoreeritud quantity otse.
+  await page.getByRole('button', { name: '+ Loo tagastus' }).first().click()
+  await expect(page.getByText(/\(tellitud \d+\)/).first()).toBeVisible({ timeout: 10000 })
+
+  // (3) Tagastusvorm aktiivne: kogus-input olemas, max ≥ 1, aktsepteerib sisestust.
+  const qtyInput = page.locator('input[type="number"]').first()
+  await expect(qtyInput).toBeVisible()
+  const maxAttr = Number(await qtyInput.getAttribute('max'))
+  expect(maxAttr, 'kogus-input max peab olema ≥ 1 (dekoreeritud quantity)').toBeGreaterThanOrEqual(1)
+  await qtyInput.fill('1')
+  expect(await qtyInput.inputValue(), 'kogust peab saama sisestada').toBe('1')
+  const reason = page.locator('input[type="text"][placeholder*="defektne"]').first()
+  await reason.fill('smoke-test-põhjus')
+  expect(await reason.inputValue(), 'põhjust peab saama sisestada').toBe('smoke-test-põhjus')
+})
