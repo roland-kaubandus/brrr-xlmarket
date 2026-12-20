@@ -24,6 +24,7 @@ import {
   cancelReturnWorkflow,
 } from "@medusajs/core-flows"
 import { isReturnReasonCode } from "../../../lib/return-taxonomy.js"
+import { sendReturnConfirmation } from "../../../lib/email.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -186,6 +187,58 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     } catch (pe) {
       console.error(
         `[xl-order-return] reason save FAIL return=${begunReturnId} code=${reasonCode}: ${medusaErrMsg(pe, "reason save failed")}`
+      )
+    }
+
+    // 5) Tagastuse VASTUVÕTU KINNITUSKIRI kliendile (part 5, Tarmo 2026-12-20).
+    //    Best-effort — tagastus on juba loodud, kirja-viga EI tühista tagastust (nagu reason-save).
+    //    emailGate (sendEmail sees) jõustab staging-allowlist'i. Fail-loud: logi veateade.
+    try {
+      const query = container.resolve("query") as any
+      const [{ data: orders }, { data: rets }] = await Promise.all([
+        query.graph({
+          entity: "order",
+          fields: [
+            "id",
+            "display_id",
+            "email",
+            "currency_code",
+            "metadata",
+            "shipping_address.first_name",
+            "shipping_address.country_code",
+            "billing_address.first_name",
+            "billing_address.country_code",
+          ],
+          filters: { id: orderId },
+        }),
+        query.graph({ entity: "return", fields: ["display_id"], filters: { id: begunReturnId } }),
+      ])
+      const o = orders?.[0]
+      if (o?.email) {
+        await sendReturnConfirmation(
+          {
+            id: o.id,
+            display_id: o.display_id,
+            email: o.email,
+            total: 0,
+            currency_code: o.currency_code || "eur",
+            items: [],
+            metadata: o.metadata || undefined,
+            shipping_address: o.shipping_address || undefined,
+            billing_address: o.billing_address || undefined,
+          },
+          {
+            returnDisplayId: rets?.[0]?.display_id,
+            reasonCode,
+            reasonDetail,
+          }
+        )
+      } else {
+        console.warn(`[xl-order-return] kinnituskiri vahele — order ${orderId} ilma e-postita`)
+      }
+    } catch (me) {
+      console.error(
+        `[xl-order-return] kinnituskiri FAIL return=${begunReturnId} order=${orderId}: ${medusaErrMsg(me, "confirmation email failed")}`
       )
     }
 

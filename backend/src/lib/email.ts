@@ -786,6 +786,73 @@ export async function sendReturnRejection(
   })
 }
 
+// Tagastuse PÕHJUSE sildid (ET/EN) — backend-lokaalne (bundle-piir: storefront/lib/return-taxonomy.ts
+// sildid ei ole backendist importatavad). Koodid = return-taxonomy.ts SSoT; silti lisades uuenda ka seal.
+const RETURN_REASON_EMAIL_LABELS: Record<string, { et: string; en: string }> = {
+  taganemine: { et: "14-päevane taganemisõigus", en: "14-day right of withdrawal" },
+  defekt: { et: "Defektne toode (garantii)", en: "Defective product (warranty)" },
+  transpordikahjustus: { et: "Transpordikahjustus", en: "Transport damage" },
+  vale_toode: { et: "Vale toode saadetud", en: "Wrong item sent" },
+  ei_sobinud: { et: "Toode ei sobinud", en: "Item did not fit" },
+  muu: { et: "Muu põhjus", en: "Other reason" },
+}
+
+// Tagastuse VASTUVÕTU KINNITUS (part 5, Tarmo 2026-12-20: JAH-ehita). Saadetakse kui tagastus
+// on LOODUD (requested) — kinnitab kliendile, et tagastuse-soov on vastu võetud + mis edasi.
+// EI ole sama mis keeldumiskiri (sendReturnRejection) ega kreeditarve (sendCreditNote).
+// emailGate (sendEmail sees) jõustab staging-allowlist'i (HARD #11/#12).
+export async function sendReturnConfirmation(
+  order: OrderData,
+  opts: { returnDisplayId?: number | string; reasonCode?: string | null; reasonDetail?: string | null } = {}
+): Promise<SendEmailResult> {
+  const locale = resolveLocale(order)
+  const name =
+    order.shipping_address?.first_name ||
+    order.billing_address?.first_name ||
+    (locale === "en" ? "customer" : "klient")
+  const orderNum = order.display_id || order.id.slice(-8)
+  const retRef = opts.returnDisplayId != null ? `#${opts.returnDisplayId}` : ""
+  const rc = opts.reasonCode && RETURN_REASON_EMAIL_LABELS[opts.reasonCode] ? opts.reasonCode : null
+  const reasonText = rc
+    ? RETURN_REASON_EMAIL_LABELS[rc][locale === "en" ? "en" : "et"]
+    : ""
+  const detail = opts.reasonDetail && String(opts.reasonDetail).trim() ? String(opts.reasonDetail).trim() : ""
+
+  const T =
+    locale === "en"
+      ? {
+          subject: `Return received — order #${orderNum}`,
+          heading: "We received your return request",
+          body: `Hello, ${escapeHtml(name)}! We have received your return request ${escapeHtml(retRef)} for order #${escapeHtml(String(orderNum))}. Once the item reaches us, we will inspect it and get back to you about the refund.`,
+          reasonLabel: "Reason",
+          help: `If you have questions about this return, please write to %s and we will help.`,
+        }
+      : {
+          subject: `Tagastus vastu võetud — tellimus #${orderNum}`,
+          heading: "Võtsime teie tagastuse-soovi vastu",
+          body: `Tere, ${escapeHtml(name)}! Võtsime vastu teie tagastuse-soovi ${escapeHtml(retRef)} (tellimus #${escapeHtml(String(orderNum))}). Kui toode meieni jõuab, vaatame selle üle ja anname raha tagastamise kohta teada.`,
+          reasonLabel: "Põhjus",
+          help: `Kui teil on selle tagastuse kohta küsimusi, kirjutage palun %s ja aitame.`,
+        }
+
+  const reasonBlock = reasonText
+    ? `<div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;"><p style="margin: 0;"><strong>${T.reasonLabel}:</strong> ${escapeHtml(reasonText)}${detail ? ` — ${escapeHtml(detail)}` : ""}</p></div>`
+    : ""
+
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.heading}</h1>
+    <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
+    ${reasonBlock}
+    <p style="color: #6b7280; font-size: 13px;">${T.help.replace("%s", '<a href="mailto:info@xlmarket.ee" style="color: #d97706;">info@xlmarket.ee</a>')}</p>
+  `)
+
+  return sendEmail({
+    to: order.email,
+    subject: `${T.subject} — ${EMAIL_FROM_NAME}`,
+    html,
+  })
+}
+
 export async function sendShippingConfirmation(order: OrderData, trackingNumber?: string) {
   // D2: tarnekinnitus tellimuse keeles (sama resolveLocale SSoT).
   const locale = resolveLocale(order)
