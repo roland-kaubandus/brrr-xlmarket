@@ -4,9 +4,20 @@ import { sendShippingConfirmation, type OrderData } from "../lib/email.js"
 export default async function orderShippedHandler({
   event,
   container,
-}: SubscriberArgs<{ id: string; fulfillment_id?: string }>) {
-  const orderId = event.data.id
+}: SubscriberArgs<{ order_id?: string; id?: string; fulfillment_id?: string }>) {
+  // Medusa v2 core-flow emitEventStep payload for "order.fulfillment_created"
+  // is { order_id, fulfillment_id } — there is NO event.data.id. Kui loeme
+  // event.data.id (undefined), muutub filters:{id:undefined} filtrituks ÄRA
+  // (ignoreeritakse) → query tagastab ESIMESE tellimuse (#1) → vale saaja.
+  const orderId = event.data.order_id ?? event.data.id
   const logger = container.resolve("logger")
+
+  if (!orderId) {
+    logger.warn(
+      `[EMAIL] order.fulfillment_created ilma order_id-ta (data=${JSON.stringify(event.data)}) — saatmiskiri vahele jäetud`
+    )
+    return
+  }
 
   try {
     const query = container.resolve("query")
