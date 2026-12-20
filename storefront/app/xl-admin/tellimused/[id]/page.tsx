@@ -14,12 +14,16 @@ import OrderDetailClient from "@/components/admin/OrderDetailClient"
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
+// Medusa v2: items.quantity + summad on DEKOREERITUD väljad (versiooni-join order_item'ist).
+// Eksplitsiitne `items.quantity` EI käivita dekoreerimist → quantity=undefined → read-summad 0,
+// kogus-veerg tühi, tagastusvormis "(tellitud )" tühi. `*items`/`*shipping_methods` wildcard
+// käivitab täis-dekoreerimise (versiooni-join + arvutatud summad). Vt route.ts sama fix (9f63eaa0).
 const DETAIL_FIELDS =
   "id,display_id,email,status,payment_status,fulfillment_status,currency_code,created_at," +
   "total,item_total,shipping_total,tax_total," +
-  "items.id,items.title,items.quantity,items.unit_price,items.total,items.variant_id,items.variant_sku,items.product_id,items.thumbnail," +
+  "*items," +
   "fulfillments.id,fulfillments.packed_at,fulfillments.shipped_at,fulfillments.delivered_at,fulfillments.canceled_at," +
-  "shipping_methods.id,shipping_methods.name,shipping_methods.shipping_option_id," +
+  "*shipping_methods," +
   "shipping_address.first_name,shipping_address.last_name,shipping_address.address_1,shipping_address.city,shipping_address.postal_code,shipping_address.country_code,shipping_address.phone"
 
 const RETURN_FIELDS =
