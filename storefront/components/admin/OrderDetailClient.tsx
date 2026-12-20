@@ -16,6 +16,14 @@ import {
   fulfillmentLabel,
   returnLabel,
 } from "@/components/admin/order-status"
+import {
+  RETURN_REASONS,
+  DISPOSITIONS,
+  OUTLET_CONDITIONS,
+  type ReturnReasonCode,
+  type DispositionCode,
+  type OutletConditionCode,
+} from "@/lib/return-taxonomy"
 
 type Role = "admin" | "ladu" | "müük"
 
@@ -67,7 +75,12 @@ export default function OrderDetailClient({
   // "Loo tagastus" modal
   const [showCreate, setShowCreate] = useState(false)
   const [createQty, setCreateQty] = useState<Record<string, number>>({})
-  const [createReason, setCreateReason] = useState("")
+  const [createReasonCode, setCreateReasonCode] = useState<ReturnReasonCode | "">("")
+  const [createReasonDetail, setCreateReasonDetail] = useState("")
+
+  // Kauba saatus (dispositsioon) per-tagastus — part 3
+  const [dispCode, setDispCode] = useState<Record<string, DispositionCode | "">>({})
+  const [dispCondition, setDispCondition] = useState<Record<string, OutletConditionCode | "">>({})
 
   const items: any[] = order.items || []
   const fulfillments: any[] = (order.fulfillments || []).filter((f: any) => !f.canceled_at)
@@ -94,7 +107,17 @@ export default function OrderDetailClient({
     }
   }
 
-  async function saveReview(returnId: string, patch: { matches?: boolean; condition_ok?: boolean; note?: string }) {
+  async function saveReview(
+    returnId: string,
+    patch: {
+      matches?: boolean
+      condition_ok?: boolean
+      note?: string
+      disposition?: DispositionCode
+      disposition_condition?: OutletConditionCode
+      disposition_detail?: string
+    }
+  ) {
     if (!canReview || busy) return
     setBusy(true)
     setMsg(null)
@@ -115,6 +138,25 @@ export default function OrderDetailClient({
     }
   }
 
+  // Kauba saatuse (dispositsioon) salvestus — eraldi nupp vastuvõtu-sammus.
+  async function saveDisposition(returnId: string) {
+    const code = dispCode[returnId] || ""
+    if (!code) {
+      setMsg({ tone: "err", text: "Vali kauba saatus." })
+      return
+    }
+    const dispDef = DISPOSITIONS.find((d) => d.code === code)
+    const cond = dispCondition[returnId] || ""
+    if (dispDef?.requires_condition && !cond) {
+      setMsg({ tone: "err", text: "Outlet nõuab seisukorda (avatud pakend / kasutatud / kahjustatud)." })
+      return
+    }
+    await saveReview(returnId, {
+      disposition: code,
+      ...(cond ? { disposition_condition: cond } : {}),
+    })
+  }
+
   async function doCreateReturn() {
     if (!canCreateReturn || busy) return
     const chosen = items
@@ -122,6 +164,16 @@ export default function OrderDetailClient({
       .filter((x) => x.quantity > 0)
     if (!chosen.length) {
       setMsg({ tone: "err", text: "Vali vähemalt üks toode ja kogus." })
+      return
+    }
+    // Part 2: põhjus on KOHUSTUSLIK.
+    if (!createReasonCode) {
+      setMsg({ tone: "err", text: "Vali tagastuse põhjus." })
+      return
+    }
+    const reasonDef = RETURN_REASONS.find((r) => r.code === createReasonCode)
+    if (reasonDef?.requires_detail && !createReasonDetail.trim()) {
+      setMsg({ tone: "err", text: "Põhjus 'Muu' nõuab selgitust." })
       return
     }
     setBusy(true)
@@ -132,15 +184,18 @@ export default function OrderDetailClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order_id: order.id,
-          items: chosen.map((c) => ({ ...c, note: createReason || undefined })),
-          note: createReason || undefined,
+          items: chosen.map((c) => ({ ...c, note: createReasonDetail || undefined })),
+          note: createReasonDetail || undefined,
+          reason_code: createReasonCode,
+          reason_detail: createReasonDetail || null,
         }),
       })
       const j = await res.json()
       if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
       setShowCreate(false)
       setCreateQty({})
-      setCreateReason("")
+      setCreateReasonCode("")
+      setCreateReasonDetail("")
       setMsg({ tone: "ok", text: "Tagastus loodud. Laadi leht uuesti, et see nimekirjas näha." })
     } catch (e) {
       setMsg({ tone: "err", text: e instanceof Error ? e.message : "Tagastuse loomine ebaõnnestus" })
@@ -382,14 +437,30 @@ export default function OrderDetailClient({
               ))}
             </div>
             <div className="mt-3">
-              <label className="block text-slate-600 mb-1">Põhjus (valikuline)</label>
-              <input
-                type="text"
-                value={createReason}
-                onChange={(e) => setCreateReason(e.target.value)}
-                placeholder="nt defektne, ei sobinud…"
-                className="w-full rounded border border-slate-300 p-2"
-              />
+              <label className="block text-slate-600 mb-1">
+                Põhjus <span className="text-rose-600">*</span>
+              </label>
+              <select
+                value={createReasonCode}
+                onChange={(e) => setCreateReasonCode(e.target.value as ReturnReasonCode | "")}
+                className="w-full rounded border border-slate-300 p-2 bg-white"
+              >
+                <option value="">— vali põhjus —</option>
+                {RETURN_REASONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.et}
+                  </option>
+                ))}
+              </select>
+              {RETURN_REASONS.find((r) => r.code === createReasonCode)?.requires_detail && (
+                <textarea
+                  value={createReasonDetail}
+                  onChange={(e) => setCreateReasonDetail(e.target.value)}
+                  placeholder="Selgitus (kohustuslik, kui 'Muu')…"
+                  rows={2}
+                  className="mt-2 w-full rounded border border-slate-300 p-2"
+                />
+              )}
             </div>
             <button
               onClick={doCreateReturn}
@@ -490,6 +561,84 @@ export default function OrderDetailClient({
                       {rev.matches === false ? "✗ Ei vasta (keeldutud)" : "Ei vasta → keeldumiskiri"}
                     </button>
                   </div>
+
+                  {/* KAUBA SAATUS (dispositsioon) — kohustuslik valik koos otsusega (part 3, Tarmo 2026-12-20).
+                      v1: logi + tööjärjekord (ei muuda laoseisu/ei loo elus-kuulutust vastuvõtu-klõpsul). */}
+                  {canReview && (
+                    <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-500 mb-1">
+                            Kauba saatus {rev.disposition ? "" : <span className="text-rose-600">*</span>}
+                          </label>
+                          <select
+                            value={dispCode[r.id] ?? (rev.disposition || "")}
+                            disabled={busy}
+                            onChange={(e) => {
+                              const v = e.target.value as DispositionCode | ""
+                              setDispCode((s) => ({ ...s, [r.id]: v }))
+                              if (!DISPOSITIONS.find((d) => d.code === v)?.requires_condition) {
+                                setDispCondition((s) => ({ ...s, [r.id]: "" }))
+                              }
+                            }}
+                            className="rounded border border-slate-300 p-2 text-sm bg-white"
+                          >
+                            <option value="">— vali saatus —</option>
+                            {DISPOSITIONS.map((d) => (
+                              <option key={d.code} value={d.code}>
+                                {d.et}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        {DISPOSITIONS.find((d) => d.code === (dispCode[r.id] ?? rev.disposition))?.requires_condition && (
+                          <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">
+                              Seisukord <span className="text-rose-600">*</span>
+                            </label>
+                            <select
+                              value={dispCondition[r.id] ?? (rev.disposition_condition || "")}
+                              disabled={busy}
+                              onChange={(e) =>
+                                setDispCondition((s) => ({ ...s, [r.id]: e.target.value as OutletConditionCode | "" }))
+                              }
+                              className="rounded border border-slate-300 p-2 text-sm bg-white"
+                            >
+                              <option value="">— vali seisukord —</option>
+                              {OUTLET_CONDITIONS.map((c) => (
+                                <option key={c.code} value={c.code}>
+                                  {c.et}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || !(dispCode[r.id] ?? rev.disposition)}
+                          onClick={() => saveDisposition(r.id)}
+                          className="rounded bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          {busy ? "…" : "Salvesta saatus"}
+                        </button>
+                      </div>
+                      {(dispCode[r.id] ?? rev.disposition) && (
+                        <p className="mt-2 text-xs text-slate-500">
+                          Järgmine samm:{" "}
+                          {DISPOSITIONS.find((d) => d.code === (dispCode[r.id] ?? rev.disposition))?.next_et}
+                        </p>
+                      )}
+                      {rev.disposition && (
+                        <p className="mt-1 text-xs text-emerald-700">
+                          ✓ Salvestatud: {DISPOSITIONS.find((d) => d.code === rev.disposition)?.et}
+                          {rev.disposition_condition
+                            ? ` (${OUTLET_CONDITIONS.find((c) => c.code === rev.disposition_condition)?.et})`
+                            : ""}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {canReview && (
                     <div className="mt-3">
                       <textarea

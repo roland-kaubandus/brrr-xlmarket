@@ -32,7 +32,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ ok: false, error: "Tagastuse loomine: ainult admin või müük" }, { status: 403 })
   }
 
-  let body: { order_id?: string; items?: ReturnItemInput[]; note?: string | null }
+  let body: { order_id?: string; items?: ReturnItemInput[]; note?: string | null; reason_code?: string | null; reason_detail?: string | null }
   try {
     body = await req.json()
   } catch {
@@ -41,6 +41,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const orderId = String(body.order_id ?? "").trim()
   if (!orderId) return NextResponse.json({ ok: false, error: "order_id required" }, { status: 400 })
+
+  const reasonCode = String(body.reason_code ?? "").trim()
+  if (!reasonCode) return NextResponse.json({ ok: false, error: "Tagastuse põhjus on kohustuslik" }, { status: 400 })
+  const reasonDetail = body.reason_detail ?? null
 
   const rawItems = Array.isArray(body.items) ? body.items : []
   const items = rawItems
@@ -66,6 +70,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           items,
           note: body.note ?? null,
           created_by: session.email,
+          reason_code: reasonCode,
+          reason_detail: reasonDetail,
         },
       }
     )
@@ -80,10 +86,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         return_id: result?.return_id ?? null,
         item_count: items.length,
         total_qty: items.reduce((s, it) => s + it.quantity, 0),
+        reason_code: reasonCode,
+        reason_detail: reasonDetail,
       },
       ip: clientIp(req),
       telegram: true,
-      telegramText: `↩️ Tagastus loodud tellimusele #${orderId} (${items.length} rida) — ${session.email}`,
+      telegramText: `↩️ Tagastus loodud tellimusele #${orderId} (${items.length} rida, põhjus: ${reasonCode}) — ${session.email}`,
     })
 
     return NextResponse.json(result)
