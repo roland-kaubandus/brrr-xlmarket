@@ -432,29 +432,6 @@ export default function OrderDetailClient({
                       <input type="checkbox" checked={received} disabled className="h-4 w-4" />
                       Saabus {received ? `(${new Date(r.received_at).toLocaleDateString("et-EE")})` : ""}
                     </label>
-                    {/* vastab — käivitab auto-refundi */}
-                    <label
-                      className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}
-                      title="Linnuke 'Vastab' käivitab automaatse rahatagastuse (idempotentne)"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={!!rev.matches}
-                        disabled={!canReview || busy}
-                        onChange={(e) => {
-                          if (
-                            e.target.checked &&
-                            !confirm(
-                              "Märkida 'Vastab'? See käivitab automaatse rahatagastuse (Montonio). Kordus-klikk ei tee topelt-hüvitist."
-                            )
-                          )
-                            return
-                          saveReview(r.id, { matches: e.target.checked })
-                        }}
-                        className="h-4 w-4"
-                      />
-                      Vastab <span className="text-[10px] text-amber-600">(→ refund)</span>
-                    </label>
                     {/* seisukord */}
                     <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
                       <input
@@ -466,6 +443,52 @@ export default function OrderDetailClient({
                       />
                       Seisukord korras
                     </label>
+                  </div>
+                  {/* OTSUS — kaks tahtlikku nuppu (Tarmo loogikaparandus 2026-12-20):
+                      Vastab = AKTSEPTEERI → kreeditarve + raha-tagastus (sama tehing, idempotentne).
+                      Ei vasta = KEELDU → keeldumiskiri kliendile, EI kreeditarvet/refund'i. */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-slate-500">Otsus:</span>
+                    <button
+                      type="button"
+                      disabled={!canReview || busy}
+                      onClick={() => {
+                        if (
+                          !confirm(
+                            "Kinnitada 'Vastab'? Väljastatakse kreeditarve ja käivitatakse rahatagastus (Montonio). Kordus-klikk ei tee topelt-hüvitist."
+                          )
+                        )
+                          return
+                        saveReview(r.id, { matches: true })
+                      }}
+                      className={`rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
+                        rev.matches === true
+                          ? "bg-emerald-600 text-white"
+                          : "border border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      {rev.matches === true ? "✓ Vastab (kinnitatud)" : "Vastab → kreeditarve + raha"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canReview || busy}
+                      onClick={() => {
+                        if (
+                          !confirm(
+                            "Märkida 'Ei vasta' (keeldume tagastusest)? Kliendile saadetakse keeldumiskiri. Kreeditarvet ega raha-tagastust EI tehta."
+                          )
+                        )
+                          return
+                        saveReview(r.id, { matches: false })
+                      }}
+                      className={`rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
+                        rev.matches === false
+                          ? "bg-rose-600 text-white"
+                          : "border border-rose-500 text-rose-700 hover:bg-rose-50"
+                      }`}
+                    >
+                      {rev.matches === false ? "✗ Ei vasta (keeldutud)" : "Ei vasta → keeldumiskiri"}
+                    </button>
                   </div>
                   {canReview && (
                     <div className="mt-3">

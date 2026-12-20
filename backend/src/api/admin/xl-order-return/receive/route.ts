@@ -3,18 +3,18 @@
  *
  * POST { return_id, order_id, items: [{ id (order line item id), quantity }], created_by? }
  *   → receiveAndCompleteReturnOrderWorkflow (service.receiveReturn → received_quantity + received_at=now,
- *     status RECEIVED/PARTIALLY_RECEIVED) → SEEJÄREL emiteerime `order.return_received` KÄSITSI.
+ *     status RECEIVED/PARTIALLY_RECEIVED). AINULT märgib saabunuks.
  *
- * ⚠️ MIKS käsitsi emit: receiveAndCompleteReturnOrderWorkflow SEAB received_at, AGA EI emiteeri
- *   `order.return_received` (ainult confirmReturnReceiveWorkflow teeb seda natiivselt). Kreeditarve-
- *   subscriber (return-received.ts) kuulab `order.return_received` → emiteerime selle ise, et
- *   kreeditarve + kiri käivituksid tegeliku received_quantity peal (mitte requested).
+ * ⚠️ KREEDITARVE EI käivitu siit (Tarmo loogikaparandus 2026-12-20). Varem emiteeris see route
+ *   `order.return_received` → kreeditarve-subscriber saatis kreeditarve KOHE saabumisel. VALE: kui
+ *   tagastus hiljem EI vasta (keeldume), oli kreeditarve juba välja antud. UUS voog — kreeditarve +
+ *   kiri AINULT "Vastab"=true kinnitamisel, SAMAS voos refund'iga (`xl-return-refund` route). Seega
+ *   siin EI emiteerita enam `order.return_received`.
  *
  * Auth: teenuskonto (actor_id). Roll (admin|ladu) + logAction storefront-proxy's.
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { receiveAndCompleteReturnOrderWorkflow } from "@medusajs/core-flows"
-import { Modules } from "@medusajs/framework/utils"
 
 interface ReceiveItemInput {
   id?: string // order line item id
@@ -57,38 +57,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   const createdBy = body.created_by ? String(body.created_by).slice(0, 320) : undefined
   const container = req.scope
 
+  // orderId on logimiseks/vastuseks; kreeditarvet siit EI käivitata.
+  void orderId
+
   try {
     await receiveAndCompleteReturnOrderWorkflow(container).run({
       input: { return_id: returnId, items, created_by: createdBy },
     })
 
-    // Emiteeri kreeditarve-event (receiveAndComplete ise ei emiteeri). order_id vaja subscriberile.
-    let effectiveOrderId = orderId
-    if (!effectiveOrderId) {
-      try {
-        const query = container.resolve("query") as any
-        const { data } = await query.graph({ entity: "return", fields: ["order_id"], filters: { id: returnId } })
-        effectiveOrderId = data?.[0]?.order_id || ""
-      } catch {
-        /* parim-pingutus */
-      }
-    }
-    try {
-      const eventBus = container.resolve(Modules.EVENT_BUS) as any
-      await eventBus.emit({ name: "order.return_received", data: { order_id: effectiveOrderId, return_id: returnId } })
-    } catch (e) {
-      // Saabumine ON salvestatud (received_at), aga kreeditarve-event ei läinud → raporteeri, ÄRA murra.
-      res.json({
-        ok: true,
-        return_id: returnId,
-        received: items.length,
-        credit_note_event: false,
-        warn: e instanceof Error ? e.message : "emit failed",
-      })
-      return
-    }
-
-    res.json({ ok: true, return_id: returnId, received: items.length, credit_note_event: true })
+    // AINULT märgitud saabunuks (received_at + received_quantity). Kreeditarve + raha-tagastus
+    // käivituvad hiljem "Vastab"=true kinnitamisel (xl-return-refund) — MITTE siin.
+    res.json({ ok: true, return_id: returnId, received: items.length })
   } catch (e) {
     res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "receive return failed" })
   }

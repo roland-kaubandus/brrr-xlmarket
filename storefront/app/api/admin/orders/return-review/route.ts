@@ -5,8 +5,11 @@
  *   → upsert xl_return_review (backend). "vastab" / "seisukord" admin-hinnang.
  *
  * ROLL: admin VÕI müük (tagastuse-hindamine = müügi/klienditoe-töö). Logitakse (logAction).
- * Samm 3: matches===true → auto-refund backend /admin/xl-return-refund kaudu
- *   (performRefund, idempotencyKey=return_id — idempotentne, kordus-klikk = NO-OP).
+ * Samm 3 (Tarmo loogikaparandus 2026-12-20):
+ *   matches===true  → AKTSEPTEERI: auto-refund + kreeditarve backend /admin/xl-return-refund kaudu
+ *                     (performRefund + issueCreditNote, idempotencyKey=return_id — kordus-klikk = NO-OP).
+ *   matches===false → KEELDU: keeldumiskiri kliendile /admin/xl-return-reject kaudu.
+ *                     EI kreeditarvet, EI refund'i.
  */
 import { NextRequest, NextResponse } from "next/server"
 import { readAdminSession, sessionHasRole } from "@/lib/admin-session"
@@ -130,7 +133,55 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }
     }
 
-    return NextResponse.json({ ...result, refund })
+    // Samm 3 (keeldumine): "ei vasta"=false → keeldumiskiri kliendile, EI kreeditarvet/refund'i.
+    let rejection: any = null
+    if (body.matches === false) {
+      try {
+        rejection = await medusaAdminFetch<{ ok: boolean; rejected?: boolean; email_sent?: boolean; reason?: string; credit_note_number?: string; message?: string }>(
+          "/admin/xl-return-reject",
+          {
+            method: "POST",
+            body: {
+              return_id: returnId,
+              order_id: body.order_id ?? null,
+              note: body.note ?? null,
+            },
+          }
+        )
+        await logAction({
+          session,
+          channel: "api",
+          action: "return.reject",
+          entityType: "return",
+          entityId: returnId,
+          detail: {
+            order_id: body.order_id ?? null,
+            email_sent: rejection?.email_sent ?? null,
+            reason: rejection?.reason ?? null,
+          },
+          ip: clientIp(req),
+          telegramText:
+            rejection?.ok === false
+              ? `↩️⚠️ Tagastuse keeldumine EI õnnestunud ${returnId}: ${rejection?.reason ?? rejection?.message ?? "?"} — ${session.email}`
+              : `↩️ Tagastusest keeldutud ${returnId}: keeldumiskiri ${rejection?.email_sent ? "saadetud" : "EI saadetud"} kliendile — ${session.email}`,
+        })
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        await logAction({
+          session,
+          channel: "api",
+          action: "return.reject",
+          entityType: "return",
+          entityId: returnId,
+          detail: { order_id: body.order_id ?? null, error: msg.slice(0, 200) },
+          ip: clientIp(req),
+          telegramText: `↩️❌ Tagastuse keeldumine KUKKUS ${returnId}: ${msg.slice(0, 160)} — ${session.email}`,
+        })
+        rejection = { ok: false, error: msg }
+      }
+    }
+
+    return NextResponse.json({ ...result, refund, rejection })
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "review failed" }, { status: 502 })
   }

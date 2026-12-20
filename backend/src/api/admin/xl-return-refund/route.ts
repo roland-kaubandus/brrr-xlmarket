@@ -1,9 +1,15 @@
 /**
- * /admin/xl-return-refund — B.6 samm 3: RAHA-TAGASTUS tagastusel ("Vastab"=true peal).
+ * /admin/xl-return-refund — B.6 samm 3: RAHA-TAGASTUS + KREEDITARVE tagastusel ("Vastab"=true peal).
  *
  * POST { return_id, actor_email?, actor_role? }
  *   → loe tagastus (refund_amount, received_at, order_id, read) + Montonio makse-uuid
  *   → performRefund({ idempotencyKey = return_id, paymentUuid, amountCents, ... })  [refund-ledger SSoT]
+ *   → issueCreditNote (kreeditarve + kiri kliendile) SAMAS voos  [credit-note-issue SSoT, HARD RULE #5]
+ *
+ * ⚠️ KREEDITARVE käivitub AINULT siit ("Vastab"=true), MITTE tagastuse saabumisel (Tarmo
+ *   loogikaparandus 2026-12-20): keeldumisel ("Ei vasta") EI tohi kreeditarve olla juba väljas.
+ *   Kreeditarve väljastatakse vastuvõetud teedel (edukas refund VÕI Montonio-puudu = käsitsi-hüvitis);
+ *   zero_amount / not_received → EI kreeditarvet. issueCreditNote on idempotentne (return_id-põhine).
  *
  * VÄRAVAD (kõik kohustuslikud; ei täitu → SKIP + Telegram, EI murra — admin saab käsitsi hüvitada):
  *   1. received_at EI ole NULL  (kaup peab olema saabunud enne raha tagastust)
@@ -18,6 +24,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { performRefund } from "../../../lib/refund-ledger.js"
+import { issueCreditNote } from "../../../lib/credit-note-issue.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 
 function makeClient(): Client {
@@ -132,13 +139,22 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     return
   }
 
-  // VÄRAV 3 — Montonio makse olemas.
+  // VÄRAV 3 — Montonio makse olemas. EI leitud → KÄSITSI-hüvitis, AGA tagastus on VASTU VÕETUD →
+  // kreeditarve väljastatakse ikka (klient vajab kreeditarvet; raha tagastatakse käsitsi).
   if (!paymentUuid) {
     await notifyTelegram(
       `💸⚠️ Käsitsi-hüvitis vaja — tagastus ${returnId} (tellimus ${orderId}): Montonio makset ei leitud ` +
         `(nt pangaülekanne / pp_system_default). Summa €${(amountCents / 100).toFixed(2)}. Tagasta raha käsitsi.`
     ).catch(() => {})
-    res.json({ ok: true, skipped: true, reason: "no_montonio_payment", amount_cents: amountCents, message: "Montonio makset ei leitud — käsitsi-hüvitis vajalik (Telegram saadetud)." })
+    const cn = await issueCreditNote(container as any, { orderId, returnId })
+    res.json({
+      ok: true,
+      skipped: true,
+      reason: "no_montonio_payment",
+      amount_cents: amountCents,
+      credit_note: { sent: cn.sent, ...(cn.credit_note_number ? { number: cn.credit_note_number } : {}), ...(cn.reason ? { reason: cn.reason } : {}) },
+      message: "Montonio makset ei leitud — käsitsi-hüvitis vajalik (Telegram saadetud). Kreeditarve väljastatud.",
+    })
     return
   }
 
@@ -154,6 +170,11 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       actorEmail,
       actorRole,
     })
+    // Kreeditarve + kiri SAMAS voos (tagastus vastu võetud → "Vastab"). Idempotentne (return_id) →
+    // kordus-"Vastab" ei saada kreeditarvet uuesti. refund.status 'failed' = Montonio keeldus (nt
+    // sandbox vana makse) — kreeditarve siiski väljastatakse, sest tagastus on aktsepteeritud ja
+    // raha-tagastus proovitakse/parandatakse (ledger hoiab seisu); EI blokeeri kreeditarvet.
+    const cn = await issueCreditNote(container as any, { orderId, returnId })
     res.json({
       ok: true,
       skipped: false,
@@ -161,6 +182,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       already_done: result.alreadyDone,
       duplicate: !!result.duplicate,
       amount_cents: amountCents,
+      credit_note: { sent: cn.sent, ...(cn.credit_note_number ? { number: cn.credit_note_number } : {}), ...(cn.reason ? { reason: cn.reason } : {}) },
       ...(result.error ? { error: result.error } : {}),
     })
   } catch (e) {

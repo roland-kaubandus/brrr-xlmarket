@@ -8,8 +8,9 @@
  * ⚠️ TEADLIK VALIK: EI kasuta `createAndCompleteReturnOrderWorkflow` — see emiteerib
  *   `order.return_received` KOHE (ka receive_now=false korral) → kreeditarve-subscriber
  *   (received_quantity=0 → fallback requested-kogusele) väljastaks kreeditarve ENNE kauba saabumist.
- *   Granulaarne begin→request→confirm emiteerib ainult REQUESTED → kreeditarve käivitub alles
- *   "Märgi saabunuks" (receive) juures. Kolm sammu: Loo → Saabus (kreeditarve) → Vastab (raha).
+ *   Granulaarne begin→request→confirm emiteerib ainult REQUESTED. Kolm sammu:
+ *   Loo → Saabus (ainult received_at) → Vastab (kreeditarve + raha SAMAS voos, Tarmo 2026-12-20).
+ *   Receive EI väljasta enam kreeditarvet — alles "Vastab"=true kinnitab selle (keeldumisel kreeditarvet ei).
  *
  * Auth: teenuskonto (actor_id). Kirjutamine logitakse storefront-proxy's (logAction, B.5).
  */
