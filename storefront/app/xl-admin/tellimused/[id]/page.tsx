@@ -23,7 +23,8 @@ const DETAIL_FIELDS =
   "shipping_address.first_name,shipping_address.last_name,shipping_address.address_1,shipping_address.city,shipping_address.postal_code,shipping_address.country_code,shipping_address.phone"
 
 const RETURN_FIELDS =
-  "id,display_id,status,order_id,received_at,refund_amount,created_at,items.id,items.quantity,items.received_quantity,items.damaged_quantity"
+  "id,display_id,status,order_id,received_at,refund_amount,created_at," +
+  "items.id,items.item_id,items.quantity,items.received_quantity,items.damaged_quantity,items.item.title"
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

@@ -5,7 +5,8 @@
  *   → upsert xl_return_review (backend). "vastab" / "seisukord" admin-hinnang.
  *
  * ROLL: admin VÕI müük (tagastuse-hindamine = müügi/klienditoe-töö). Logitakse (logAction).
- * Samm 3 (hiljem): matches=true → auto-refund (performRefund, idempotencyKey=return_id).
+ * Samm 3: matches===true → auto-refund backend /admin/xl-return-refund kaudu
+ *   (performRefund, idempotencyKey=return_id — idempotentne, kordus-klikk = NO-OP).
  */
 import { NextRequest, NextResponse } from "next/server"
 import { readAdminSession, sessionHasRole } from "@/lib/admin-session"
@@ -74,7 +75,62 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ip: clientIp(req),
     })
 
-    return NextResponse.json(result)
+    // Samm 3: "vastab"=true → auto-refund (idempotentne, idempotencyKey=return_id).
+    // Kordus-klikk / topelt-salvestus = backend NO-OP (performRefund tagastab already_done).
+    let refund: any = null
+    if (body.matches === true) {
+      try {
+        refund = await medusaAdminFetch<{ ok: boolean; skipped?: boolean; status?: string; already_done?: boolean; amount_cents?: number; reason?: string }>(
+          "/admin/xl-return-refund",
+          {
+            method: "POST",
+            body: {
+              return_id: returnId,
+              actor_email: session.email,
+              actor_role: session.role,
+            },
+          }
+        )
+        await logAction({
+          session,
+          channel: "api",
+          action: "return.refund",
+          entityType: "return",
+          entityId: returnId,
+          detail: {
+            order_id: body.order_id ?? null,
+            skipped: refund?.skipped ?? null,
+            status: refund?.status ?? null,
+            already_done: refund?.already_done ?? null,
+            amount_cents: refund?.amount_cents ?? null,
+            reason: refund?.reason ?? null,
+          },
+          ip: clientIp(req),
+          money: true,
+          telegramText:
+            refund?.skipped
+              ? `💶⏭️ Refund vahele jäetud ${returnId}: ${refund?.reason ?? "?"} — ${session.email}`
+              : `💶 Refund käivitatud ${returnId}: ${refund?.status ?? "?"}${refund?.already_done ? " (juba tehtud)" : ""}, €${((refund?.amount_cents ?? 0) / 100).toFixed(2)} — ${session.email}`,
+        })
+      } catch (e) {
+        // Refund kukkus → review ON salvestatud, aga hüvitist EI tehtud. FAIL-LOUD, mitte-blokeeriv.
+        const msg = e instanceof Error ? e.message : String(e)
+        await logAction({
+          session,
+          channel: "api",
+          action: "return.refund",
+          entityType: "return",
+          entityId: returnId,
+          detail: { order_id: body.order_id ?? null, error: msg.slice(0, 200) },
+          ip: clientIp(req),
+          money: true,
+          telegramText: `💶❌ Refund KUKKUS ${returnId}: ${msg.slice(0, 160)} — ${session.email}`,
+        })
+        refund = { ok: false, error: msg }
+      }
+    }
+
+    return NextResponse.json({ ...result, refund })
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "review failed" }, { status: 502 })
   }
