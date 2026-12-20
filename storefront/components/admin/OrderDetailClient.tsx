@@ -57,10 +57,17 @@ export default function OrderDetailClient({
 }) {
   const canDispatch = role === "admin" || role === "ladu"
   const canReview = role === "admin" || role === "müük"
+  const canCreateReturn = role === "admin" || role === "müük"
+  const canReceive = role === "admin" || role === "ladu"
 
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [reviewState, setReviewState] = useState<Record<string, any>>(reviews || {})
+
+  // "Loo tagastus" modal
+  const [showCreate, setShowCreate] = useState(false)
+  const [createQty, setCreateQty] = useState<Record<string, number>>({})
+  const [createReason, setCreateReason] = useState("")
 
   const items: any[] = order.items || []
   const fulfillments: any[] = (order.fulfillments || []).filter((f: any) => !f.canceled_at)
@@ -103,6 +110,73 @@ export default function OrderDetailClient({
       setMsg({ tone: "ok", text: "Ülevaatus salvestatud." })
     } catch (e) {
       setMsg({ tone: "err", text: e instanceof Error ? e.message : "Salvestus ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function doCreateReturn() {
+    if (!canCreateReturn || busy) return
+    const chosen = items
+      .map((it) => ({ id: it.id, quantity: Number(createQty[it.id] || 0) }))
+      .filter((x) => x.quantity > 0)
+    if (!chosen.length) {
+      setMsg({ tone: "err", text: "Vali vähemalt üks toode ja kogus." })
+      return
+    }
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/orders/create-return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: order.id,
+          items: chosen.map((c) => ({ ...c, note: createReason || undefined })),
+          note: createReason || undefined,
+        }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setShowCreate(false)
+      setCreateQty({})
+      setCreateReason("")
+      setMsg({ tone: "ok", text: "Tagastus loodud. Laadi leht uuesti, et see nimekirjas näha." })
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Tagastuse loomine ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function doReceive(r: any) {
+    if (!canReceive || busy) return
+    const recvItems = (r.items || [])
+      .map((ri: any) => ({ id: ri.item_id, quantity: Number(ri.quantity || 0) }))
+      .filter((x: any) => x.id && x.quantity > 0)
+    if (!recvItems.length) {
+      setMsg({ tone: "err", text: "Tagastusel pole vastuvõetavaid tooteridu." })
+      return
+    }
+    if (!confirm(`Märgi tagastus saabunuks? Kliendile koostatakse kreeditarve ja saadetakse e-kiri.`)) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/orders/receive-return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_id: r.id, order_id: order.id, items: recvItems }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setMsg({
+        tone: "ok",
+        text: j.credit_note_event === false
+          ? "Saabunuks märgitud, kuid kreeditarve-sündmus ebaõnnestus (vt Telegram)."
+          : "Saabunuks märgitud. Kreeditarve + e-kiri kliendile. Laadi leht uuesti.",
+      })
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Vastuvõtt ebaõnnestus" })
     } finally {
       setBusy(false)
     }
@@ -269,7 +343,64 @@ export default function OrderDetailClient({
 
       {/* Tagastused */}
       <div>
-        <h2 className="font-semibold mb-2">Tagastused</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h2 className="font-semibold">Tagastused</h2>
+          {canCreateReturn && (
+            <button
+              onClick={() => setShowCreate((v) => !v)}
+              disabled={busy}
+              className="rounded border border-[#0b7d79] px-3 py-1.5 text-[#0b7d79] text-sm font-medium hover:bg-[#0b7d79]/5 disabled:opacity-50"
+            >
+              {showCreate ? "Tühista" : "+ Loo tagastus"}
+            </button>
+          )}
+        </div>
+
+        {canCreateReturn && showCreate && (
+          <div className="mb-3 rounded border border-[#0b7d79]/40 bg-[#0b7d79]/5 p-4 text-sm">
+            <h3 className="font-semibold mb-2">Uus tagastus — vali tooted ja kogus</h3>
+            <div className="space-y-2">
+              {items.map((it) => (
+                <div key={it.id} className="flex items-center justify-between gap-3">
+                  <span className="flex-1">
+                    {it.title} <span className="text-slate-400">(tellitud {it.quantity})</span>
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={it.quantity}
+                    value={createQty[it.id] ?? 0}
+                    onChange={(e) =>
+                      setCreateQty((s) => ({
+                        ...s,
+                        [it.id]: Math.max(0, Math.min(Number(it.quantity), Number(e.target.value) || 0)),
+                      }))
+                    }
+                    className="w-20 rounded border border-slate-300 p-1 text-right tabular-nums"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <label className="block text-slate-600 mb-1">Põhjus (valikuline)</label>
+              <input
+                type="text"
+                value={createReason}
+                onChange={(e) => setCreateReason(e.target.value)}
+                placeholder="nt defektne, ei sobinud…"
+                className="w-full rounded border border-slate-300 p-2"
+              />
+            </div>
+            <button
+              onClick={doCreateReturn}
+              disabled={busy}
+              className="mt-3 rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+            >
+              {busy ? "Loon…" : "Loo tagastus"}
+            </button>
+          </div>
+        )}
+
         {returns.length === 0 ? (
           <div className="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">
             Tagastusi pole.
@@ -285,6 +416,15 @@ export default function OrderDetailClient({
                   <div className="flex flex-wrap items-center gap-3 mb-3">
                     <span className="font-semibold">Tagastus #{r.display_id ?? r.id.slice(-6)}</span>
                     <StatusPill {...rl} />
+                    {canReceive && !received && (
+                      <button
+                        onClick={() => doReceive(r)}
+                        disabled={busy}
+                        className="ml-auto rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+                      >
+                        {busy ? "…" : "Märgi saabunuks"}
+                      </button>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-6">
                     {/* saabus — read-only Medusa native */}
@@ -292,16 +432,28 @@ export default function OrderDetailClient({
                       <input type="checkbox" checked={received} disabled className="h-4 w-4" />
                       Saabus {received ? `(${new Date(r.received_at).toLocaleDateString("et-EE")})` : ""}
                     </label>
-                    {/* vastab */}
-                    <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
+                    {/* vastab — käivitab auto-refundi */}
+                    <label
+                      className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}
+                      title="Linnuke 'Vastab' käivitab automaatse rahatagastuse (idempotentne)"
+                    >
                       <input
                         type="checkbox"
                         checked={!!rev.matches}
                         disabled={!canReview || busy}
-                        onChange={(e) => saveReview(r.id, { matches: e.target.checked })}
+                        onChange={(e) => {
+                          if (
+                            e.target.checked &&
+                            !confirm(
+                              "Märkida 'Vastab'? See käivitab automaatse rahatagastuse (Montonio). Kordus-klikk ei tee topelt-hüvitist."
+                            )
+                          )
+                            return
+                          saveReview(r.id, { matches: e.target.checked })
+                        }}
                         className="h-4 w-4"
                       />
-                      Vastab
+                      Vastab <span className="text-[10px] text-amber-600">(→ refund)</span>
                     </label>
                     {/* seisukord */}
                     <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
