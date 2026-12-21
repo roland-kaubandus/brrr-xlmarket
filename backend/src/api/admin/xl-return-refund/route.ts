@@ -59,6 +59,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   let ret: {
     refund_amount?: number
     received_at?: string | null
+    canceled_at?: string | null
+    status?: string | null
+    display_id?: number | null
     order_id?: string
     currency_code?: string
     items?: Array<{ received_quantity?: number; quantity?: number; item?: { unit_price?: number; currency_code?: string } }>
@@ -70,6 +73,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       fields: [
         "refund_amount",
         "received_at",
+        "canceled_at",
+        "status",
+        "display_id",
         "order_id",
         "items.received_quantity",
         "items.quantity",
@@ -89,6 +95,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
 
   const orderId = ret.order_id || ""
+
+  // 🛡 TÜHISTATUD-TAGASTUSE VÄRAV (2026-12-21, #49/#10 intsident): tühistatud tagastusele raha
+  //   EI tagastata ega kreeditarvet EI väljastata. (Juur: tühistatud #10 näitas aktiivseid nuppe →
+  //   "Vastab" klõbiti.) Keeldub ENNE raha-/kreeditarve-voogu. 409.
+  if (ret.canceled_at != null || ret.status === "canceled") {
+    res.status(409).json({
+      ok: false,
+      error: `Tagastus #${ret.display_id ?? "?"} on tühistatud — raha tagastamine pole võimalik.`,
+    })
+    return
+  }
 
   // VÄRAV 1 — kaup peab olema saabunud.
   if (!ret.received_at) {

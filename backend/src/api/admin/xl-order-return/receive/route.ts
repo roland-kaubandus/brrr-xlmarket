@@ -15,6 +15,7 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { receiveAndCompleteReturnOrderWorkflow } from "@medusajs/core-flows"
+import { makeReturnGuardClient, assertReturnActive } from "../../../../lib/return-guards.js"
 
 /** Medusa v2 vead pole `instanceof Error` — loe `e.message` igalt kujult (vt xl-order-return/route.ts). */
 function medusaErrMsg(e: unknown, fallback: string): string {
@@ -69,6 +70,24 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
 
   // orderId on logimiseks/vastuseks; kreeditarvet siit EI käivitata.
   void orderId
+
+  // 🛡 TÜHISTATUD-TAGASTUSE VÄRAV (2026-12-21, #49/#10 intsident): tühistatud tagastust EI saa
+  //   märkida saabunuks. (Juur: tühistatud #10 näitas aktiivseid nuppe → "Saabus" klõbiti.)
+  {
+    const gc = makeReturnGuardClient()
+    try {
+      await gc.connect()
+      const active = await assertReturnActive(gc, returnId)
+      if (!active.active) {
+        res.status(409).json({ ok: false, error: active.error })
+        return
+      }
+    } catch (ge) {
+      console.error(`[xl-order-return/receive] guard DB error return=${returnId}: ${medusaErrMsg(ge, "guard failed")}`)
+    } finally {
+      await gc.end().catch(() => {})
+    }
+  }
 
   try {
     await receiveAndCompleteReturnOrderWorkflow(container).run({

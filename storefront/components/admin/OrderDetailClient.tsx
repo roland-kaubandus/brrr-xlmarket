@@ -482,12 +482,21 @@ export default function OrderDetailClient({
               const rev = reviewState[r.id] || {}
               const received = !!r.received_at
               const rl = returnLabel(r.status)
+              // 🛡 Tühistatud tagastusel EI tohi aktiivseid toiminguid näidata (#49/#10 intsident,
+              //    2026-12-21). Juur: canReceive/canReview on rolli-põhised, EI arvestanud olekut →
+              //    tühistatud #10 näitas Saabus/Vastab nuppe. Server + DB-trigger on taga, UI peidab.
+              const isCanceled = r.status === "canceled"
               return (
                 <div key={r.id} className="rounded border border-slate-200 bg-white p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-3 mb-3">
                     <span className="font-semibold">Tagastus #{r.display_id ?? r.id.slice(-6)}</span>
                     <StatusPill {...rl} />
-                    {canReceive && !received && (
+                    {isCanceled && (
+                      <span className="rounded bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700">
+                        Tühistatud — toimingud pole võimalikud
+                      </span>
+                    )}
+                    {canReceive && !received && !isCanceled && (
                       <button
                         onClick={() => doReceive(r)}
                         disabled={busy}
@@ -504,11 +513,11 @@ export default function OrderDetailClient({
                       Saabus {received ? `(${new Date(r.received_at).toLocaleDateString("et-EE")})` : ""}
                     </label>
                     {/* seisukord */}
-                    <label className={`flex items-center gap-2 ${canReview ? "cursor-pointer" : "opacity-60"}`}>
+                    <label className={`flex items-center gap-2 ${canReview && !isCanceled ? "cursor-pointer" : "opacity-60"}`}>
                       <input
                         type="checkbox"
                         checked={!!rev.condition_ok}
-                        disabled={!canReview || busy}
+                        disabled={!canReview || busy || isCanceled}
                         onChange={(e) => saveReview(r.id, { condition_ok: e.target.checked })}
                         className="h-4 w-4"
                       />
@@ -522,7 +531,7 @@ export default function OrderDetailClient({
                     <span className="text-xs font-medium text-slate-500">Otsus:</span>
                     <button
                       type="button"
-                      disabled={!canReview || busy}
+                      disabled={!canReview || busy || isCanceled}
                       onClick={() => {
                         if (
                           !confirm(
@@ -542,7 +551,7 @@ export default function OrderDetailClient({
                     </button>
                     <button
                       type="button"
-                      disabled={!canReview || busy}
+                      disabled={!canReview || busy || isCanceled}
                       onClick={() => {
                         if (
                           !confirm(
@@ -564,7 +573,7 @@ export default function OrderDetailClient({
 
                   {/* KAUBA SAATUS (dispositsioon) — kohustuslik valik koos otsusega (part 3, Tarmo 2026-12-20).
                       v1: logi + tööjärjekord (ei muuda laoseisu/ei loo elus-kuulutust vastuvõtu-klõpsul). */}
-                  {canReview && (
+                  {canReview && !isCanceled && (
                     <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
                       <div className="flex flex-wrap items-end gap-3">
                         <div>
@@ -639,7 +648,7 @@ export default function OrderDetailClient({
                     </div>
                   )}
 
-                  {canReview && (
+                  {canReview && !isCanceled && (
                     <div className="mt-3">
                       <textarea
                         defaultValue={rev.note || ""}

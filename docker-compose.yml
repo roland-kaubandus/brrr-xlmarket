@@ -113,6 +113,12 @@ services:
         # prod (uo28, env puudu) → default https://xlmarket.ee (õige prod-domeen).
         MEDUSA_BACKEND_URL: ${MEDUSA_ADMIN_PUBLIC_URL:-https://xlmarket.ee}
     restart: unless-stopped
+    # 📝 PÜSIV LOGI (HARD RULE #7, 2026-12-21): tee stdout+stderr → /data/logs (xlmarket_feeddata
+    #   named volume → ELAB Coolify recreate'i üle, erinevalt json-file logidest, mis recreate'il
+    #   HÄVIVAD). docker logs töötab endiselt (tee kirjutab ka stdout'i). Fail nimega start-kuupäeva
+    #   järgi (üks fail konteineri-eluea kohta); retentsioon 14p (find -mtime +14 -delete igal startil).
+    #   ENTRYPOINT=dumb-init -- jääb (signaalid); muster sama kui medusa-worker (sh -c) all.
+    command: ["sh", "-c", "mkdir -p /data/logs; find /data/logs -name 'medusa-*.log' -mtime +14 -delete 2>/dev/null || true; exec npm run start 2>&1 | tee -a /data/logs/medusa-$(date +%F).log"]
     environment: &medusa-env
       NODE_ENV: production
       # B-cutover: DATABASE_URL → pgbouncer (transaction-mode multiplekser), et
@@ -213,7 +219,8 @@ services:
     # Stagger 60s (oli 900s): annab medusa-web'ile boot-edumaa, väldib samaaegset rasket boot'i.
     # Lühendatud 2026-06-10 — boot-storm'i juur (host audit-reeglid uid=1001) eemaldatud, host-load
     # ~1.4 → 15min pime-aken (webhook'id ei töötle) kaob. Kui boot-koormust tekib, tõsta tagasi.
-    command: ["sh", "-c", "sleep 60 && npm run start"]
+    # Stagger 60s + PÜSIV LOGI (HARD RULE #7, 2026-12-21): tee → /data/logs (vt medusa-web kommentaar).
+    command: ["sh", "-c", "mkdir -p /data/logs; find /data/logs -name 'worker-*.log' -mtime +14 -delete 2>/dev/null || true; sleep 60 && exec npm run start 2>&1 | tee -a /data/logs/worker-$(date +%F).log"]
     networks:
       # NB: default-blokk PEAB olema mitte-tühi (alias) — tühi 'default:' jätab
       # Coolify't worker'i `<uuid>_default` võrku liitmata (kus xlmarket-redis alias)
