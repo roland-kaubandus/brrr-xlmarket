@@ -25,6 +25,11 @@ import {
 } from "@medusajs/core-flows"
 import { isReturnReasonCode } from "../../../lib/return-taxonomy.js"
 import { sendReturnConfirmation } from "../../../lib/email.js"
+import {
+  makeReturnGuardClient,
+  checkReturnableQuantities,
+  estonianMedusaError,
+} from "../../../lib/return-guards.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -151,6 +156,34 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   const createdBy = body.created_by ? String(body.created_by).slice(0, 320) : undefined
   const container = req.scope
 
+  // 🛡 PRE-FLIGHT VÄRAV (2026-12-21, #49/#24 intsident) — TOPELT-TAGASTUSE/TOPELT-KREEDITARVE kaitse.
+  //   Kumulatiivne: available = fulfilled − return_requested − return_received, iga rea kohta.
+  //   Medusa natiiv-guard kontrollib AINULT pending requested ≤ fulfilled (MITTE kumulatiivset) →
+  //   vastuvõetud tagastuse järel (requested→0) saaks uuesti nõuda → topelt-kreeditarve.
+  //   Kontroll on read-only (ei lukusta, ei ava Medusa-transaktsiooni) → EI tekita orb order_change'i.
+  //   Rikkumisel: 409 + EESTIKEELNE viga, mis nimetab olemasoleva aktiivse tagastuse (#N).
+  {
+    const gc = makeReturnGuardClient()
+    try {
+      await gc.connect()
+      const check = await checkReturnableQuantities(
+        gc,
+        orderId,
+        items.map((i) => ({ id: i.id, quantity: i.quantity }))
+      )
+      if (!check.ok) {
+        res.status(409).json({ ok: false, error: check.error })
+        return
+      }
+    } catch (ge) {
+      // Värav ise ei tohi tagastust blokeerida DB-vea tõttu → logi + jätka (Medusa natiiv-guard
+      // on ikka taga). Fail-open AINULT värava enda vea korral, mitte rikkumise korral.
+      console.error(`[xl-order-return] pre-flight guard DB error order=${orderId}: ${medusaErrMsg(ge, "guard failed")}`)
+    } finally {
+      await gc.end().catch(() => {})
+    }
+  }
+
   // B2: jälgi begin-i tulemit, et kukkumisel [2]/[3] rollback'ida orb.
   // (begin loob pending order_change, mis BLOKEERIB kogu order'i — kui request/confirm
   //  kukub, jääb "open" return + "pending" order_change → järgmine "Loo tagastus" annab
@@ -250,7 +283,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       reason_code: reasonCode,
     })
   } catch (e) {
-    const msg = medusaErrMsg(e, "create return failed")
+    // Tõlgi tuntud toored Medusa-sõnumid eesti keelde (viimane kaitse, kui pre-flight vahele jäi).
+    const msg = estonianMedusaError(medusaErrMsg(e, "create return failed"))
     // B2 ROLLBACK: begin õnnestus, aga [2]/[3] kukkus → korista orb,
     // et pending order_change ei blokeeriks kogu order'it. Best-effort, ei neela päris-viga.
     if (begunOrderChangeId || begunReturnId) {

@@ -18,6 +18,7 @@ import {
   DISPOSITIONS_REQUIRING_CONDITION,
   type DispositionCode,
 } from "../../../lib/return-taxonomy.js"
+import { assertReturnActive } from "../../../lib/return-guards.js"
 
 const REVIEW_COLS =
   "return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at, " +
@@ -132,6 +133,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
 
   try {
     const row = await withPg(async (c) => {
+      // 🛡 TÜHISTATUD-TAGASTUSE VÄRAV (2026-12-21, #49/#10 intsident): tühistatud tagastusel
+      //   EI tohi ülevaatust (Saabus/Vastab/seisukord/saatus) salvestada. (Juur: tühistatud #10
+      //   näitas UI-s aktiivseid nuppe → Saabus+Vastab klõbiti → review salvestus tühistatud tagastusele.)
+      //   DB-trigger xl_return_review peal on viimane kaitse; see annab puhta eestikeelse 409.
+      const active = await assertReturnActive(c, returnId)
+      if (!active.active) {
+        const err = new Error(active.error || "Tagastus pole aktiivne") as any
+        err.__xlStatus = 409
+        throw err
+      }
       // COALESCE: ainult esitatud väljad muutuvad (NULL jätab vana alles) — v.a. selge false.
       // $8 disposition: kui NULL → ei puutu; kui esitatud → sea + disposition_at=now + done=false (tööjärjekord ootel).
       const { rows } = await c.query(
@@ -166,6 +177,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     })
     res.json({ ok: true, review: row })
   } catch (e) {
-    res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "write failed" })
+    const status = (e as any)?.__xlStatus === 409 ? 409 : 500
+    res.status(status).json({ ok: false, error: e instanceof Error ? e.message : "write failed" })
   }
 }
