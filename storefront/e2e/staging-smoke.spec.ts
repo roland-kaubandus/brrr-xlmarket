@@ -943,6 +943,8 @@ test('S30: B2B EKRAANIL — kehtiv EE registrikood → nimi täitub ALLIKAST + v
   const nameInput = page.locator('#company_name')
   const regFeedback = page.locator('[data-b2b-feedback="reg"]')
   await expect(regFeedback).toBeVisible({ timeout: 15000 })
+  // Oota, kuni päring settib (ei ole enam "checking" — found/notfound/unchecked).
+  await expect(regFeedback).not.toHaveAttribute('data-b2b-state', 'checking', { timeout: 15000 })
   const regState = await regFeedback.getAttribute('data-b2b-state')
   await page.screenshot({ path: `${SHOT}/b2b-s30-reg-nimi.png`, fullPage: true })
   if (regState === 'found') {
@@ -964,6 +966,8 @@ test('S31: B2B EKRAANIL — väljamõeldud KMKR → selge eestikeelne teade (VIE
   await page.locator('#company_vat').fill('EE000000000') // olematu number
   const vatFeedback = page.locator('[data-b2b-feedback="vat"]')
   await expect(vatFeedback).toBeVisible({ timeout: 15000 })
+  // Oota, kuni VIES-päring settib (ei ole enam "checking" — valid/invalid/unchecked).
+  await expect(vatFeedback).not.toHaveAttribute('data-b2b-state', 'checking', { timeout: 15000 })
   const vatState = await vatFeedback.getAttribute('data-b2b-state')
   await page.screenshot({ path: `${SHOT}/b2b-s31-kmkr-teade.png`, fullPage: true })
   if (vatState === 'invalid') {
@@ -986,11 +990,13 @@ test('S32: B2B EKRAANIL — SUVALINE nimi ilma reg-koodita → tellimust EI SAA 
   await page.locator('#postal_code').fill('10111')
   await page.locator('#company_name').fill('Väljamõeldud Firma OÜ')
   // reg-kood TÜHI → EE-firmana tellimine blokeeritud.
-  const submit = page.locator('button[type="submit"]')
+  // NB: lehel on 3 submit-nuppu (2× uudiskiri "Telli" + kassa) → sihi KONKREETSELT kassa-nupp.
+  const submit = page.getByRole('button', { name: 'Kinnita tellimus' })
   // Oota, kuni tarneviis laetud (nupp aktiveerub) — vajuta siis.
   await expect(submit).toBeEnabled({ timeout: 20000 })
   await submit.click()
-  const alert = page.locator('[role="alert"]')
+  // Sihi KONKREETSELT kassa-veateade (mitte lehe püsiv tühi toast role="alert").
+  const alert = page.locator('[data-checkout-error="1"]')
   await expect(alert, 'peab ilmuma veateade (ei saa suvalise nimega firmana tellida)').toBeVisible({ timeout: 10000 })
   await page.screenshot({ path: `${SHOT}/b2b-s32-suvaline-nimi-blokeeritud.png`, fullPage: true })
   const alertText = await alert.innerText()
