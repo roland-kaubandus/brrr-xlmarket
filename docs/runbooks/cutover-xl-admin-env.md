@@ -119,6 +119,44 @@ Prod-is ei ole test-režiimi: samm 3 testtellimus on **päris Montonio makse** (
 
 > **Boolean, mitte saladus:** `EMAIL_DISABLED` ja `INVOICE_SERIES_ENABLED` väärtused (`true`/puudub) EI ole saladus → tohib logida/Telegrami (HARD RULE #11). SMTP_PASSWORD väärtust EI kuvata (ainult sha12). Iga prod-write logitakse sessioonilogisse + Telegram (HARD RULE #12 r1 analoog, prodil r2 = Tarmo luba).
 
+## 🔴 KOHUSTUSLIK: prodi esimene päris-test = TERVE RING (ost → raha tagasi)
+
+> Lisatud 2026-12-22 (Tarmo nõue). Senine samm 3 (§96) testib AINULT edasi-voogu (ost + kiri + arve).
+> **Sellest EI piisa:** tagastuse-/refund-jalg (kreeditarve + PÄRIS raha tagasi Montoniost) pole prodis
+> kunagi päris-maksega läbi käidud. Staging'us ei saanud refund KUNAGI päriselt toimida
+> (`MONTONIO_ENV=sandbox`, tellimusi ei makstud päriselt → KÕIK 7 staging-kreeditarvet jäid ilma
+> eduka refund'ita). **Prodis tuleb terve ring PÄRIS maksega tõestada ENNE kui pood kliente teenindab.**
+
+**SAMM (kohustuslik, prod päris Montonio võtmetega, ~10 € testost, ostja = tarmo@naissaar.eu):**
+
+```
+1. OST            ~10 € toode, PÄRIS Montonio makse (raha liigub päriselt)
+2. VÄLJASTUS      XL Admin: fulfillment + shipment (laoseis broneeritakse)
+3. TAGASTUS       klient algatab VÕI admin loob tagastuse
+4. SAABUS         XL Admin "Märgi saabunuks" → return.received_at täitub
+5. VASTAB         otsus "Vastab" — nüüd LUBATUD (kaup saabunud; punkt-1 järjekorra-värav)
+6. KREEDITARVE    XL-KR-AAAA-00001 väljastub + performRefund → PÄRIS raha tagasi Montoniost
+7. KIRJAD         tellimus-kinnitus + arve + tagastuse-kinnitus + kreeditarve jõuavad
+```
+
+**TÕEND (kõik KOHUSTUSLIKUD, muidu cutover EI ole valmis):**
+- `montonio_refund.status='confirmed'` (MITTE `pending`/`failed`) — päris makse → päris refund-tee
+  (makse-UUID olemas → `performRefund`, mitte manuaalne tee).
+- Raha laekus reaalselt tagasi Tarmo kaardile/kontole (kontrolli pangast/Montonio portaalist).
+- Kreeditarve ⟺ refund paar kehtib (DB-trigger 020 ei blokeerinud väljastust).
+- `refund-reconcile` (06:00 UTC) ei raporteeri probleeme (CN ilma refund'ita = 0).
+- Kõik 4 kirja jõudsid `From: tellimused@xlmarket.ee`, `Reply-To: info@xlmarket.ee`.
+
+**Raamatupidamine:** test tarbib päris arve-nr + kreeditarve-nr → see ONGI mõte (tõestab seeria töötab);
+esimene päris-klient saab järgmise numbri. Refund tagastab testraha. (Vt §114 VARIANT A/B arve-poole kohta.)
+
+> **Miks "manuaalne tee" prodis EI tohi vallanduda sel testil:** manuaalne tee (`recordManualRefundPending`,
+> `payment_uuid='manual'`) käivitub AINULT siis, kui tellimusel POLE Montonio-makset (makseta/sandbox).
+> Päris Montonio-ostul on makse-UUID olemas → `performRefund` → automaatne päris refund. Kui see test
+> satub `pending` manuaalsele teele → **makse ei registreerunud õigesti → uuri ENNE cutoverit.**
+
+---
+
 ## ✅ Cutover-JÄRGNE kontroll (pärast prod redeploy'd — KOHUSTUSLIK)
 
 > **🔑 ÕPPETUND (Tarmo 2026-10-17): kontrolli JOOKSVAT KONTEINERIT, mitte ainult Coolify väärtusi.**
