@@ -77,6 +77,13 @@ export const OUTLET_CONDITIONS: OutletCondition[] = [
   { code: "kahjustatud", et: "Kahjustatud", en: "Damaged", outlet_l3: "pcat_outlet_rp", suggest_discount_pct: 40 },
 ]
 
+export function isReturnReasonCode(code: string | null | undefined): code is ReturnReasonCode {
+  return !!code && RETURN_REASONS.some((x) => x.code === code)
+}
+export function reasonRequiresDetail(code: string | null | undefined): boolean {
+  return RETURN_REASONS.find((x) => x.code === code)?.requires_detail ?? false
+}
+
 export function reasonLabel(code: string | null | undefined, locale: "et" | "en" = "et"): string {
   const r = RETURN_REASONS.find((x) => x.code === code)
   return r ? r[locale] : code || "—"
