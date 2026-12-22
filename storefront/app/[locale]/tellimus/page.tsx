@@ -6,7 +6,7 @@ import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { getProductTitle } from "@/lib/meilisearch"
-import { parseVatNumber, EU_COUNTRY_CODES } from "@/lib/b2b-validate"
+import { parseVatNumber, EU_COUNTRY_CODES, companyNamesMatch } from "@/lib/b2b-validate"
 import { b2bMessage } from "@/lib/b2b-messages"
 import posthog from "posthog-js"
 
@@ -148,12 +148,16 @@ export default function CheckoutPage() {
   }, [fetchCart])
 
   // B2B registrikood → äriregister (ametlik allikas → firma nimi). Debounce 600ms.
-  // Nimi täidetakse AINULT kui väli tühi (ei kirjuta üle kasutaja sisestust). Teenus maas → "unchecked".
+  // EE-firma puhul (KMKR puudub / EE-KMKR) on reg AUTORITEET → nimi täidetakse ALLIKAST ja
+  // KIRJUTATAKSE ostja oma ÜLE (nimi EI tule ostjalt — Tarmo nõue). notfound → nimi tühjendatakse.
+  // Välisfirma (mitte-EE KMKR) → KMKR on autoriteet, reg ei puutu nime. Teenus maas → "unchecked".
   useEffect(() => {
     if (!form.is_company) { setRegCheck({ state: "idle", name: null }); return }
     const code = form.company_reg.trim()
     if (!code) { setRegCheck({ state: "idle", name: null }); return }
     if (!/^\d{8}$/.test(code)) { setRegCheck({ state: "badformat", name: null }); return }
+    const pv = form.company_vat.trim() ? parseVatNumber(form.company_vat, "EE") : null
+    const foreign = !!pv && pv.countryCode !== "EE"
     let cancelled = false
     setRegCheck({ state: "checking", name: null })
     const t = setTimeout(async () => {
@@ -167,15 +171,20 @@ export default function CheckoutPage() {
         if (cancelled) return
         const r = data.result
         if (!r?.checked) { setRegCheck({ state: "unchecked", name: null }); return }
-        if (!r.found) { setRegCheck({ state: "notfound", name: null }); return }
+        if (!r.found) {
+          setRegCheck({ state: "notfound", name: null })
+          if (!foreign) setForm((prev) => (prev.company_name ? { ...prev, company_name: "" } : prev))
+          return
+        }
         setRegCheck({ state: "found", name: r.name })
-        if (r.name) setForm((prev) => (prev.company_name.trim() ? prev : { ...prev, company_name: r.name }))
+        // Nimi ALLIKAST — kirjuta ostja oma ÜLE (ei tule ostjalt). Ainult kui reg on autoriteet.
+        if (r.name && !foreign) setForm((prev) => (prev.company_name === r.name ? prev : { ...prev, company_name: r.name }))
       } catch {
         if (!cancelled) setRegCheck({ state: "unchecked", name: null })
       }
     }, 600)
     return () => { cancelled = true; clearTimeout(t) }
-  }, [form.company_reg, form.is_company])
+  }, [form.company_reg, form.company_vat, form.is_company])
 
   // B2B KMKR → VIES (EL KMKR kehtivus + nimi allikast). Debounce 700ms. Lubab iga EL riigi KMKR-i
   // (EE + välisfirma). Teenus maas → "unchecked" (tellimus läheb siiski läbi).
@@ -201,6 +210,11 @@ export default function CheckoutPage() {
         const r = data.result
         if (!r?.checked) { setVatCheck({ state: "unchecked", name: null }); return }
         setVatCheck(r.valid ? { state: "valid", name: r.name } : { state: "invalid", name: null })
+        // Välisfirma: KMKR on autoriteet → nimi VIES-ist, kirjuta ostja oma ÜLE. valid aga nimi puudub
+        // (mõni riik varjab) → jäta nimi puutumata (server märgib 'kontrollimata').
+        if (parsed.countryCode !== "EE" && r.valid && r.name) {
+          setForm((prev) => (prev.company_name === r.name ? prev : { ...prev, company_name: r.name }))
+        }
       } catch {
         if (!cancelled) setVatCheck({ state: "unchecked", name: null })
       }
@@ -236,6 +250,17 @@ export default function CheckoutPage() {
     )
   }
 
+  // B2B nime-luku tuletised: nimi tuleb ALLIKAST (äriregister EE / VIES välisfirma), EI ostjalt.
+  // Lukus kui autoriteetne nimi käes; käsitsi lubatud AINULT kui allikas maas (fallback, 'kontrollimata').
+  const parsedVatForm = form.company_vat.trim() ? parseVatNumber(form.company_vat, "EE") : null
+  const isForeignForm = !!parsedVatForm && parsedVatForm.countryCode !== "EE"
+  const nameAuthorityCheck = isForeignForm ? vatCheck : regCheck
+  const nameLocked = isForeignForm
+    ? vatCheck.state === "valid" && !!vatCheck.name
+    : regCheck.state === "found" && !!regCheck.name
+  const nameSourceDown = nameAuthorityCheck.state === "unchecked"
+  const nameEditable = nameSourceDown // allikas maas → ostja saab nime käsitsi sisestada
+
   function validateForm(): string | null {
     if (!form.first_name.trim()) return locale === "et" ? "Eesnimi on kohustuslik" : "First name is required"
     if (!form.last_name.trim()) return locale === "et" ? "Perekonnanimi on kohustuslik" : "Last name is required"
@@ -256,7 +281,8 @@ export default function CheckoutPage() {
       const isForeign = !!parsedVat && parsedVat.countryCode !== "EE"
       const reg = form.company_reg.trim()
       if (!isForeign) {
-        if (!/^\d{8}$/.test(reg)) return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
+        // EE-firma: registrikood kohustuslik. Puudub/vigane → ei saa firmana tellida (osta eraisikuna).
+        if (!/^\d{8}$/.test(reg)) return b2bMessage(locale, "regRequired")
       } else if (reg && !/^\d{8}$/.test(reg)) {
         return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
       }
@@ -267,6 +293,11 @@ export default function CheckoutPage() {
         if (vatCheck.state === "invalid") return b2bMessage(locale, "vatInvalid")
       }
       if (!isForeign && regCheck.state === "notfound") return b2bMessage(locale, "regNotFound")
+      // KMKR peab kuuluma SAMALE firmale kui registrikood (VIES-nimi = äriregistri nimi).
+      if (!isForeign && regCheck.state === "found" && regCheck.name && vatCheck.state === "valid" && vatCheck.name
+          && !companyNamesMatch(regCheck.name, vatCheck.name)) {
+        return b2bMessage(locale, "nameMismatch")
+      }
     }
     return null
   }
@@ -725,10 +756,26 @@ export default function CheckoutPage() {
                         id="company_name"
                         type="text"
                         required={form.is_company}
+                        readOnly={!nameEditable}
                         value={form.company_name}
                         onChange={(e) => updateField("company_name", e.target.value)}
-                        className={inputClass}
+                        data-b2b-name-locked={nameLocked ? "1" : "0"}
+                        aria-readonly={!nameEditable}
+                        className={
+                          nameEditable
+                            ? inputClass
+                            : `${inputClass} cursor-not-allowed bg-[#F1F5F9] text-[#475569]`
+                        }
                       />
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">
+                        {nameLocked
+                          ? b2bMessage(locale, isForeignForm ? "nameLockedVies" : "nameLockedReg")
+                          : nameSourceDown
+                            ? b2bMessage(locale, "nameManualDown")
+                            : locale === "et"
+                              ? "Nimi täidetakse automaatselt registrikoodi või KMKR-numbri järgi."
+                              : "The name is filled in automatically from the registry code or VAT number."}
+                      </p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>

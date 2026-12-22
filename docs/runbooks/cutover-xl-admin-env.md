@@ -119,6 +119,50 @@ Prod-is ei ole test-režiimi: samm 3 testtellimus on **päris Montonio makse** (
 
 > **Boolean, mitte saladus:** `EMAIL_DISABLED` ja `INVOICE_SERIES_ENABLED` väärtused (`true`/puudub) EI ole saladus → tohib logida/Telegrami (HARD RULE #11). SMTP_PASSWORD väärtust EI kuvata (ainult sha12). Iga prod-write logitakse sessioonilogisse + Telegram (HARD RULE #12 r1 analoog, prodil r2 = Tarmo luba).
 
+## 🧹 KOHUSTUSLIK: testiandmete koristus cutover'i hetkel (Tarmo GO 2026-12-22: D1+D2+D3+D4)
+
+> Teostus AINULT cutover'i hetkel (test jätkub kuni launch'ini). Täisplaan + inventuur:
+> `/opt/eumotors-tasks/reports/testiandmed-cutover-plaan-2026-12-22.md`.
+> **ENNE teostust: täis `pg_dump` undo (`reports/backups/pre-commerce-reset-<ts>.dump`, chmod 600) + stack-lukk (HARD #9).**
+
+**KUSTUTATAKSE (D1 + D2) — tehingu-/äriandmed:**
+- Tellimused (`"order"` 53) + sõltuvad: order_item, order_line_item, order_summary, order_shipping,
+  fulfillment/shipment, payment/payment_collection, return/return_item, xl_return_review.
+- Arved/kreeditarved: `invoice_number`(+counter), `credit_note_number`(+counter), `montonio_refund`.
+- Kliendid (`customer` 135) + korvid (`cart` 1972) + newsletter test-read.
+- (Reviewed SQL, transaktsioonis, FK-järjekorras.)
+
+**JÄÄB ALLES (EI puututa):**
+| Kategooria | Mis | Kogus |
+|---|---|---|
+| **Admin-kasutajad** (`user`) | admin@xlmarket.eu (feed-cron), tarmo@xlmarket.eu (Medusa /app), xl-admin-service@xlmarket.ee (teenusekonto — EI PUUTU), xl-import@xlmarket.eu, rb-test@xlmarket.eu | 5 |
+| **XL Admin** | env-allowlist JWT (tarmo@naissaar.eu) — pole DB-s | — |
+| **claude-code-test** | test-aktor (review_decision_log jälg) — mitte customer | — |
+| **Kataloog** | product (20217), product_category (17920), tõlked | — |
+| **CMS** | cms_page, cms_page_revision | — |
+| **Seaded** | region (Eesti 24% tax-incl), tax_rate, sales_channel, stock_location, shipping_option, price_preference | — |
+
+**D3 — `order_display_id_seq` → esimene päris-tellimus = 10001:**
+```sql
+ALTER SEQUENCE order_display_id_seq RESTART WITH 10001;
+```
+**D4 — kataloog JÄÄB** (migratsiooni mõte).
+
+**Nummerdus (eraldi, p.2 raportis):** cutover'il `INVOICE_SERIES_PREFIX` XL-TEST→XL → arve/kreeditarve-seeria
+algab 00001-st ILMA kustutuseta (prefiksi-põhine loendur). Kustutus on ÄRIANDMETE puhtuse, mitte nummerduse jaoks.
+
+**Kontroll pärast:** order=0, customer=0 (või ainult päris), cart=0, kataloog puutumata (product count samaks),
+smoke 32/32 (S1–S32, sh B2B S26–S32), inv-taxonomy 0 FAIL, `order_display_id_seq` järgmine = 10001.
+
+**B2B-nime-allikas (Tarmo 2026-12-22, kassa ettevõtte-ostja):** firma nimi tuleb ALLIKAST (äriregister EE / VIES
+välisfirma), MITTE ostjalt — jõustatud kassa UI-s (nimi-väli lukus) JA serveris (`/api/cart/checkout` kutsub
+`resolveB2bBuyer` → nimi asendatakse autoriteetse omaga või tellimus 422). **Cutover-kontroll:** (a) prodist
+jõuab välja `https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number` + `https://ariregister.rik.ee`
+(ei blokeeri väljuvat HTTPS-i); (b) smoke S30–S32 rohelised prodi vastu (või teenus-maas-haru = aktsepteeritav,
+märge 'andmed kontrollimata' XL Adminis). Allikas maas → tellimus läheb LÄBI (ei blokeeri müüki), `b2b_check_status='unchecked'`.
+
+---
+
 ## 🔴 KOHUSTUSLIK: prodi esimene päris-test = TERVE RING (ost → raha tagasi)
 
 > Lisatud 2026-12-22 (Tarmo nõue). Senine samm 3 (§96) testib AINULT edasi-voogu (ost + kiri + arve).
