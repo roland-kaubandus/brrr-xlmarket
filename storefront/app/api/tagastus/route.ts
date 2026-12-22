@@ -76,7 +76,9 @@ async function verifyOwnership(
 async function fetchOrderSummary(orderId: string): Promise<OrderSummary | null> {
   try {
     const data = await medusaAdminFetch<{ order?: any }>(
-      `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,email,currency_code,items.id,items.title,items.quantity,items.thumbnail`
+      // NB: items.quantity on DEKOREERITUD väli — vajab *items wildcard'i, mitte eksplitsiitset items.quantity
+      // (eksplitsiitne → quantity=undefined → vorm näitaks max-kogust 0 → klient ei saaks midagi valida).
+      `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,email,currency_code,*items`
     )
     const o = data?.order
     if (!o?.id) return null
