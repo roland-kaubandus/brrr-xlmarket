@@ -74,6 +74,113 @@ export function isEstonianRegCodeFormat(raw: string): boolean {
   return /^\d{8}$/.test((raw || "").trim())
 }
 
+/**
+ * Firma-nime normaliseerimine võrdluseks (KMKR VIES-nimi vs äriregistri-nimi, Tarmo p3).
+ * Eemaldab juriidilise vormi lühendid + kirjavahemärgid → võrdleb tuuma.
+ */
+export function normalizeCompanyName(s: string): string {
+  return (s || "")
+    .toUpperCase()
+    .replace(
+      /\b(OSAÜHING|OÜ|AKTSIASELTS|AS|TÄISÜHING|USALDUSÜHING|MITTETULUNDUSÜHING|MTÜ|FIE|SIHTASUTUS|SA|TÜ|UÜ|LTD|LIMITED|GMBH|OY|AB|SARL|SA\.?R\.?L|BV|B\.?V|LLC|INC|SP\.? Z\.? O\.?O)\b/g,
+      " ",
+    )
+    .replace(/[^\p{L}\p{N} ]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+/** Kaks firma-nime kuuluvad samale firmale? Tolerantne (üks sisaldab teist). Tühi → ei blokeeri. */
+export function companyNamesMatch(a: string | null, b: string | null): boolean {
+  const na = normalizeCompanyName(a || "")
+  const nb = normalizeCompanyName(b || "")
+  if (!na || !nb) return true
+  return na === nb || na.includes(nb) || nb.includes(na)
+}
+
+/** resolveB2bBuyer vea-võtmed (= b2b-messages.ts B2bMessageKey alamhulk). */
+export type B2bResolveError =
+  | "regBadFormat"
+  | "regNotFound"
+  | "vatInvalid"
+  | "vatBadFormat"
+  | "nameMismatch"
+
+export type B2bResolution =
+  | {
+      ok: true
+      companyName: string
+      nameSource: "ariregister" | "vies" | "manual"
+      vatVerdict: "valid" | "invalid" | "unchecked" | "none"
+      checkStatus: "verified" | "unchecked"
+      regCode: string | null
+      vat: string | null
+    }
+  | { ok: false; errorKey: B2bResolveError }
+
+/**
+ * ⭐ SERVERI-POOLNE AUTORITEETNE B2B-nime lahendus (SSoT, HARD RULE #5). Kassa-route KUTSUB seda
+ * tellimuse loomisel → nimi tuleb ALLIKAST (äriregister/VIES), MITTE ostjalt. Käsitsi saadetud
+ * vale nimega päring → nimi ASENDATAKSE autoriteetse omaga või tellimus lükatakse tagasi.
+ *
+ * - EE-firma (mitte-EE KMKR puudub): registrikood KOHUSTUSLIK → nimi äriregistrist. Olematu → ok:false.
+ * - Välisfirma (mitte-EE KMKR): KMKR KOHUSTUSLIK → nimi VIES-ist. Invalid → ok:false.
+ * - KMKR + reg mõlemad (EE): VIES-nimi peab kuuluma samale firmale (nameMismatch muidu).
+ * - Allikas maas (checked:false) → ok:true, checkStatus:"unchecked" (tellimus läheb läbi, Tarmo p5).
+ */
+export async function resolveB2bBuyer(input: {
+  providedName?: string | null
+  regCode?: string | null
+  vat?: string | null
+}): Promise<B2bResolution> {
+  const provided = (input.providedName || "").trim()
+  const reg = (input.regCode || "").trim()
+  const vatRaw = (input.vat || "").trim()
+  const parsedVat = vatRaw ? parseVatNumber(vatRaw, "EE") : null
+  const vatNorm = parsedVat ? parsedVat.countryCode + parsedVat.number : ""
+  const isForeign = !!parsedVat && parsedVat.countryCode !== "EE"
+
+  // Vigane KMKR-vorming (ei parsitav / mitte-EL riik) → tagasi.
+  if (vatRaw && (!parsedVat || !(EU_COUNTRY_CODES as readonly string[]).includes(parsedVat.countryCode))) {
+    return { ok: false, errorKey: "vatBadFormat" }
+  }
+
+  if (isForeign) {
+    const vies = await validateVatVies(parsedVat!.countryCode, parsedVat!.number)
+    if (!vies.checked) {
+      return { ok: true, companyName: provided, nameSource: "manual", vatVerdict: "unchecked", checkStatus: "unchecked", regCode: reg || null, vat: vatNorm }
+    }
+    if (!vies.valid) return { ok: false, errorKey: "vatInvalid" }
+    if (vies.name) {
+      return { ok: true, companyName: vies.name, nameSource: "vies", vatVerdict: "valid", checkStatus: "verified", regCode: reg || null, vat: vatNorm }
+    }
+    // Kehtiv, aga VIES ei anna nime (mõni riik varjab) → kontrollimata (Tarmo p2).
+    return { ok: true, companyName: provided, nameSource: "manual", vatVerdict: "valid", checkStatus: "unchecked", regCode: reg || null, vat: vatNorm }
+  }
+
+  // EE-firma: registrikood KOHUSTUSLIK.
+  if (!isEstonianRegCodeFormat(reg)) return { ok: false, errorKey: "regBadFormat" }
+  const arireg = await lookupEstonianCompany(reg)
+  if (!arireg.checked) {
+    return { ok: true, companyName: provided, nameSource: "manual", vatVerdict: vatNorm ? "unchecked" : "none", checkStatus: "unchecked", regCode: reg, vat: vatNorm || null }
+  }
+  if (!arireg.found) return { ok: false, errorKey: "regNotFound" }
+  const regName = arireg.name || provided
+  let vatVerdict: "valid" | "invalid" | "unchecked" | "none" = "none"
+  if (vatNorm) {
+    const vies = await validateVatVies(parsedVat!.countryCode, parsedVat!.number)
+    if (!vies.checked) vatVerdict = "unchecked"
+    else if (!vies.valid) return { ok: false, errorKey: "vatInvalid" }
+    else {
+      vatVerdict = "valid"
+      if (vies.name && !companyNamesMatch(vies.name, regName)) {
+        return { ok: false, errorKey: "nameMismatch" }
+      }
+    }
+  }
+  return { ok: true, companyName: regName, nameSource: "ariregister", vatVerdict, checkStatus: "verified", regCode: reg, vat: vatNorm || null }
+}
+
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,

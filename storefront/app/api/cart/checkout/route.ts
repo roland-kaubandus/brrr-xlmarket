@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { medusaProxy } from "@/lib/medusa-proxy"
 import { isValidId, isValidEmail } from "@/lib/validation"
+import { resolveB2bBuyer } from "@/lib/b2b-validate"
+import { b2bMessage } from "@/lib/b2b-messages"
+
+export const runtime = "nodejs"
 
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>
@@ -37,6 +41,43 @@ export async function POST(req: NextRequest) {
       if (typeof v === "string" && v.trim()) safeMeta[k] = v.trim().slice(0, 200)
     }
   }
+  const locale = safeMeta.locale || "et"
+
+  // ⭐ SERVERI-POOLNE B2B-JÕUSTUS (Tarmo p4, HARD RULE #16): nimi tuleb ALLIKAST, MITTE kliendilt.
+  // Käsitsi saadetud vale nimega päring → nimi ASENDATAKSE autoriteetse omaga (äriregister/VIES)
+  // või tellimus lükatakse tagasi (olematu reg-kood / kehtetu KMKR / nime-mittevaste).
+  // Allikas maas → läbi, b2b_check_status='unchecked'. KM-i EI muuda (kõigile 24%).
+  let billingCompanyOverride: string | null = null
+  const isCompanyOrder =
+    !!safeMeta.company_name || !!safeMeta.company_reg || !!safeMeta.company_vat ||
+    !!(billing_address && typeof billing_address === "object" && (billing_address as Record<string, unknown>).company)
+  if (isCompanyOrder) {
+    const resolution = await resolveB2bBuyer({
+      providedName: safeMeta.company_name || (billing_address as Record<string, unknown> | undefined)?.company as string | undefined,
+      regCode: safeMeta.company_reg,
+      vat: safeMeta.company_vat,
+    })
+    if (!resolution.ok) {
+      const failed = resolution as Extract<typeof resolution, { ok: false }>
+      return NextResponse.json({ error: b2bMessage(locale, failed.errorKey) }, { status: 422 })
+    }
+    // Autoriteetne nimi kirjutab kliendi oma ÜLE (allikas maas → jääb kliendi oma, märge 'unchecked').
+    safeMeta.company_name = resolution.companyName
+    safeMeta.company_name_source = resolution.nameSource
+    safeMeta.company_vat_vies = resolution.vatVerdict
+    safeMeta.b2b_check_status = resolution.checkStatus
+    if (resolution.regCode) safeMeta.company_reg = resolution.regCode
+    else delete safeMeta.company_reg
+    if (resolution.vat) safeMeta.company_vat = resolution.vat
+    else delete safeMeta.company_vat
+    billingCompanyOverride = resolution.companyName || null
+  }
+
+  // billing_address.company sünkroonitud autoriteetse nimega (arve resolveBuyer loeb seda).
+  const resolvedBilling =
+    billingCompanyOverride && billing_address && typeof billing_address === "object"
+      ? { ...(billing_address as Record<string, unknown>), company: billingCompanyOverride }
+      : billing_address || shipping_address
 
   try {
     // Update cart with customer info
@@ -45,7 +86,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         email,
         shipping_address,
-        billing_address: billing_address || shipping_address,
+        billing_address: resolvedBilling,
         ...(Object.keys(safeMeta).length ? { metadata: safeMeta } : {}),
       }),
     })

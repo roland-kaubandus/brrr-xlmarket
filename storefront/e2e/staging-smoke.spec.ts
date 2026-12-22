@@ -916,3 +916,83 @@ test('S29: B2B kehtiv teise EL riigi KMKR (IE, VIES) → valid + nimi (või teen
     expect(data.result.reason).toBe('service_down')
   }
 })
+
+// --- ON-SCREEN B2B kassa-testid (Tarmo p6: EKRAANIL, mitte ainult API; screenshotid). ---
+// Lisa toode korvi + ava kassa + märgi "Ostan ettevõttena". Screenshotid → /tmp/playwright-results/b2b-*.png.
+const SHOT = '/tmp/playwright-results'
+async function openCompanyCheckout(page: any, request: any) {
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn).toBeVisible({ timeout: 15000 })
+  await Promise.all([
+    page.waitForResponse((r: any) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  await page.goto(`${BASE}/et/tellimus`, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('h1:has-text("Kassa")')).toBeVisible({ timeout: 15000 })
+  await page.locator('#is_company').check()
+  await expect(page.locator('#company_name')).toBeVisible({ timeout: 5000 })
+}
+
+test('S30: B2B EKRAANIL — kehtiv EE registrikood → nimi täitub ALLIKAST + väli LUKUS (readonly)', async ({ page, request }) => {
+  await openCompanyCheckout(page, request)
+  // Ostja proovib SUVALIST nime — peab ALLIKA omaga asenduma, kui reg-kood kehtiv.
+  await page.locator('#company_name').fill('Suvaline Vale Nimi OÜ')
+  await page.locator('#company_reg').fill('10327682') // Osaühing Roland Kaubandus (TÕENDATUD äriregister)
+  const nameInput = page.locator('#company_name')
+  const regFeedback = page.locator('[data-b2b-feedback="reg"]')
+  await expect(regFeedback).toBeVisible({ timeout: 15000 })
+  const regState = await regFeedback.getAttribute('data-b2b-state')
+  await page.screenshot({ path: `${SHOT}/b2b-s30-reg-nimi.png`, fullPage: true })
+  if (regState === 'found') {
+    // Nimi tuli ALLIKAST (ostja "Suvaline Vale Nimi" kirjutati üle) + väli LUKUS.
+    const nameVal = await nameInput.inputValue()
+    expect(nameVal, 'nimi peab tulema äriregistrist, MITTE ostja sisestatud "Suvaline"').not.toContain('Suvaline')
+    expect(nameVal.length, 'allikast tulnud nimi').toBeGreaterThan(2)
+    expect(await nameInput.getAttribute('data-b2b-name-locked'), 'nimi-väli peab olema LUKUS').toBe('1')
+    expect(await nameInput.getAttribute('readonly'), 'readonly atribuut').not.toBeNull()
+  } else {
+    // Teenus maas → "unchecked", nimi jääb käsitsi (märge 'kontrollimata'). Aktsepteeritav.
+    expect(regState).toBe('unchecked')
+  }
+})
+
+test('S31: B2B EKRAANIL — väljamõeldud KMKR → selge eestikeelne teade (VIES invalid)', async ({ page, request }) => {
+  await openCompanyCheckout(page, request)
+  await page.locator('#company_reg').fill('10327682')
+  await page.locator('#company_vat').fill('EE000000000') // olematu number
+  const vatFeedback = page.locator('[data-b2b-feedback="vat"]')
+  await expect(vatFeedback).toBeVisible({ timeout: 15000 })
+  const vatState = await vatFeedback.getAttribute('data-b2b-state')
+  await page.screenshot({ path: `${SHOT}/b2b-s31-kmkr-teade.png`, fullPage: true })
+  if (vatState === 'invalid') {
+    const msg = await vatFeedback.innerText()
+    expect(msg.length, 'peab olema selge eestikeelne teade').toBeGreaterThan(5)
+  } else {
+    expect(vatState, 'teenus maas = aktsepteeritav').toBe('unchecked')
+  }
+})
+
+test('S32: B2B EKRAANIL — SUVALINE nimi ilma reg-koodita → tellimust EI SAA firmana esitada (teade)', async ({ page, request }) => {
+  await openCompanyCheckout(page, request)
+  // Täida isikuandmed (et valideerimine jõuaks firma-haruni), firma nimi SUVALINE, reg-kood TÜHI.
+  await page.locator('#first_name').fill('Test')
+  await page.locator('#last_name').fill('Ostja')
+  await page.locator('#email').fill('claude-code-test@xlmarket.ee')
+  await page.locator('#phone').fill('+372 5123 4567')
+  await page.locator('#address_1').fill('Testi tee 1')
+  await page.locator('#city').fill('Tallinn')
+  await page.locator('#postal_code').fill('10111')
+  await page.locator('#company_name').fill('Väljamõeldud Firma OÜ')
+  // reg-kood TÜHI → EE-firmana tellimine blokeeritud.
+  const submit = page.locator('button[type="submit"]')
+  // Oota, kuni tarneviis laetud (nupp aktiveerub) — vajuta siis.
+  await expect(submit).toBeEnabled({ timeout: 20000 })
+  await submit.click()
+  const alert = page.locator('[role="alert"]')
+  await expect(alert, 'peab ilmuma veateade (ei saa suvalise nimega firmana tellida)').toBeVisible({ timeout: 10000 })
+  await page.screenshot({ path: `${SHOT}/b2b-s32-suvaline-nimi-blokeeritud.png`, fullPage: true })
+  const alertText = await alert.innerText()
+  expect(alertText.length, 'veateade peab olema sisukas').toBeGreaterThan(5)
+})
