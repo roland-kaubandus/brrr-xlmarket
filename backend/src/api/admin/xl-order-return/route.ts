@@ -52,22 +52,67 @@ async function saveReturnReason(
   orderId: string,
   reasonCode: string,
   reasonDetail: string | null,
-  createdBy: string | null
+  createdBy: string | null,
+  extra?: {
+    consentWithdrawal?: boolean | null
+    channel?: string | null
+    customerNote?: string | null
+    customerEmail?: string | null
+  }
 ): Promise<void> {
+  const consent = extra?.consentWithdrawal ?? null
+  const channel = extra?.channel ?? null
+  const customerNote = extra?.customerNote ?? null
+  const customerEmail = extra?.customerEmail ?? null
   const c = makeClient()
   await c.connect()
   try {
     await c.query(
-      `INSERT INTO xl_return_reason (return_id, order_id, reason_code, reason_detail, created_by, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5, now(), now())
+      `INSERT INTO xl_return_reason
+         (return_id, order_id, reason_code, reason_detail, created_by,
+          consent_withdrawal, consent_at, channel, customer_note, customer_email,
+          created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,
+               $6, CASE WHEN $6 IS NULL THEN NULL ELSE now() END, $7, $8, $9,
+               now(), now())
        ON CONFLICT (return_id) DO UPDATE SET
-         order_id      = EXCLUDED.order_id,
-         reason_code   = EXCLUDED.reason_code,
-         reason_detail = EXCLUDED.reason_detail,
-         created_by    = COALESCE(EXCLUDED.created_by, xl_return_reason.created_by),
-         updated_at    = now()`,
-      [returnId, orderId, reasonCode, reasonDetail, createdBy]
+         order_id           = EXCLUDED.order_id,
+         reason_code        = EXCLUDED.reason_code,
+         reason_detail      = EXCLUDED.reason_detail,
+         created_by         = COALESCE(EXCLUDED.created_by, xl_return_reason.created_by),
+         consent_withdrawal = COALESCE(EXCLUDED.consent_withdrawal, xl_return_reason.consent_withdrawal),
+         consent_at         = COALESCE(EXCLUDED.consent_at, xl_return_reason.consent_at),
+         channel            = COALESCE(EXCLUDED.channel, xl_return_reason.channel),
+         customer_note      = COALESCE(EXCLUDED.customer_note, xl_return_reason.customer_note),
+         customer_email     = COALESCE(EXCLUDED.customer_email, xl_return_reason.customer_email),
+         updated_at         = now()`,
+      [returnId, orderId, reasonCode, reasonDetail, createdBy, consent, channel, customerNote, customerEmail]
     )
+  } finally {
+    await c.end().catch(() => {})
+  }
+}
+
+/**
+ * Salvesta kliendi tagastus-fotode VIITED (object_key privaatses Scaleway bucketis).
+ * Baidid EI lähe DB-sse. Best-effort nagu reason-save — tagastus on juba loodud.
+ */
+async function saveReturnPhotos(
+  returnId: string,
+  orderId: string,
+  photos: Array<{ key: string; bucket: string; content_type?: string | null; bytes?: number | null }>
+): Promise<void> {
+  if (!photos.length) return
+  const c = makeClient()
+  await c.connect()
+  try {
+    for (const p of photos) {
+      await c.query(
+        `INSERT INTO xl_return_photo (return_id, order_id, object_key, bucket, content_type, bytes, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6, now())`,
+        [returnId, orderId, p.key, p.bucket, p.content_type ?? null, Number.isFinite(p.bytes as number) ? p.bytes : null]
+      )
+    }
   } finally {
     await c.end().catch(() => {})
   }
@@ -110,6 +155,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     created_by?: string | null
     reason_code?: string | null
     reason_detail?: string | null
+    // Part 2 (kliendi tagastusvorm) — valikulised väljad:
+    photos?: Array<{ key?: string; bucket?: string; content_type?: string | null; bytes?: number | null }>
+    consent_withdrawal?: boolean | null
+    channel?: string | null
+    customer_note?: string | null
+    customer_email?: string | null
   }
   const orderId = String(body.order_id ?? "").trim()
   if (!orderId) {
@@ -154,6 +205,29 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
 
   const createdBy = body.created_by ? String(body.created_by).slice(0, 320) : undefined
+
+  // Part 2 (kliendi tagastusvorm) — valikulised väljad. Puuduvad vanal admin-voolul → null/[].
+  // channel: 'admin' (XL Admin) vs 'klient' (kliendi vorm) — jälgitavuseks.
+  const channel = body.channel != null ? String(body.channel).slice(0, 40) : null
+  const customerNote = body.customer_note != null ? String(body.customer_note).slice(0, 2000) : null
+  const customerEmail = body.customer_email != null ? String(body.customer_email).slice(0, 320) : null
+  const consentWithdrawal =
+    typeof body.consent_withdrawal === "boolean" ? body.consent_withdrawal : null
+  // Foto-VIITED (object_key privaatses Scaleway bucketis). Baidid EI tule DB-sse.
+  const photos = (Array.isArray(body.photos) ? body.photos : [])
+    .map((p) => {
+      const key = String(p?.key ?? "").trim()
+      const bucket = String(p?.bucket ?? "").trim()
+      if (!key || !bucket) return null
+      return {
+        key: key.slice(0, 512),
+        bucket: bucket.slice(0, 128),
+        content_type: p?.content_type ? String(p.content_type).slice(0, 128) : null,
+        bytes: Number.isFinite(Number(p?.bytes)) ? Number(p?.bytes) : null,
+      }
+    })
+    .filter(Boolean) as Array<{ key: string; bucket: string; content_type: string | null; bytes: number | null }>
+
   const container = req.scope
 
   // 🛡 PRE-FLIGHT VÄRAV (2026-12-21, #49/#24 intsident) — TOPELT-TAGASTUSE/TOPELT-KREEDITARVE kaitse.
@@ -214,13 +288,29 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       input: { return_id: begunReturnId, confirmed_by: createdBy },
     })
 
-    // 4) Salvesta PÕHJUS (best-effort — tagastus on juba loodud, põhjuse-viga ei tühista).
+    // 4) Salvesta PÕHJUS + part 2 väljad (best-effort — tagastus on juba loodud, viga ei tühista).
     try {
-      await saveReturnReason(begunReturnId, orderId, reasonCode, reasonDetail, createdBy ?? null)
+      await saveReturnReason(begunReturnId, orderId, reasonCode, reasonDetail, createdBy ?? null, {
+        consentWithdrawal,
+        channel,
+        customerNote,
+        customerEmail,
+      })
     } catch (pe) {
       console.error(
         `[xl-order-return] reason save FAIL return=${begunReturnId} code=${reasonCode}: ${medusaErrMsg(pe, "reason save failed")}`
       )
+    }
+
+    // 4b) Salvesta foto-VIITED (best-effort). Baidid on juba privaatses bucketis (storefront upload).
+    if (photos.length) {
+      try {
+        await saveReturnPhotos(begunReturnId, orderId, photos)
+      } catch (phe) {
+        console.error(
+          `[xl-order-return] photo save FAIL return=${begunReturnId} n=${photos.length}: ${medusaErrMsg(phe, "photo save failed")}`
+        )
+      }
     }
 
     // 5) Tagastuse VASTUVÕTU KINNITUSKIRI kliendile (part 5, Tarmo 2026-12-20).
