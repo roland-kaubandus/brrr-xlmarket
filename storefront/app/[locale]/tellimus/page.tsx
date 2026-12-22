@@ -659,7 +659,7 @@ export default function CheckoutPage() {
         <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-6">{locale === "et" ? "Kassa" : "Checkout"}</h1>
 
         {error && (
-          <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[#DC2626] text-[13px]" role="alert">
+          <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[#DC2626] text-[13px]" role="alert" data-checkout-error="1">
             {error}
           </div>
         )}
