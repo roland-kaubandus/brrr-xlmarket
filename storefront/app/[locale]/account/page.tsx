@@ -5,12 +5,15 @@ import { useRouter, usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { getToken, clearToken, getCustomer, getOrders, type Customer } from "@/lib/auth"
 import { formatPrice } from "@/lib/medusa"
+import { getTranslations, t as tr, isValidLocale, defaultLocale } from "@/lib/i18n"
 import posthog from "posthog-js"
 
 export default function AccountPage() {
   const router = useRouter()
   const pathname = usePathname()
   const locale = pathname.split("/")[1] || "en"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  const returnLabel = tr(dict, "returns.accountLink")
 
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [orders, setOrders] = useState<any[]>([])
@@ -136,6 +139,12 @@ export default function AccountPage() {
                     {formatPrice(order.total, order.currency_code, locale)}
                   </p>
                   <p className="text-xs text-[#64748B] capitalize">{order.fulfillment_status || (locale === "et" ? "ootel" : "pending")}</p>
+                  <Link
+                    href={`/${locale}/tagastus/${order.id}`}
+                    className="inline-block mt-1 text-xs text-[#0b7d79] font-medium hover:underline"
+                  >
+                    {returnLabel}
+                  </Link>
                 </div>
               </div>
             ))}
