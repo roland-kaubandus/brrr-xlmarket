@@ -158,6 +158,42 @@ export async function assertReturnActive(c: Client, returnId: string): Promise<R
   return { active: true, status: r.status, displayId: r.display_id }
 }
 
+export interface ReturnReceivedResult {
+  received: boolean
+  receivedAt?: string | null
+  displayId?: number | null
+  error?: string // eestikeelne
+}
+
+/**
+ * Kontrollib, kas tagastus on SAABUNUKS märgitud (received_at ei ole NULL). Järjekorra-värav
+ * (Tarmo 2026-12-22, #49/#9 intsident): otsust (Vastab / Ei vasta / kauba saatus) EGA raha-tagastust
+ * EI TOHI teha enne, kui kaup on vastu võetud. Read-only.
+ *
+ * JUUR: UI otsusenupud ei olnud received-väravaga → "Vastab" oli klikitav enne saabumist (#9).
+ * Kaitse sügavuti: UI peidab nupu + see server-värav annab puhta eestikeelse 409 + DB-trigger
+ * (migratsioon 020) on viimane kaitse ka Medusa /app-i kaudu.
+ */
+export async function assertReturnReceived(c: Client, returnId: string): Promise<ReturnReceivedResult> {
+  const { rows } = await c.query<{ received_at: string | null; display_id: number | null }>(
+    `SELECT received_at, display_id FROM return WHERE id = $1`,
+    [returnId]
+  )
+  if (!rows.length) {
+    return { received: false, error: "Tagastust ei leitud." }
+  }
+  const r = rows[0]
+  if (r.received_at == null) {
+    return {
+      received: false,
+      receivedAt: null,
+      displayId: r.display_id,
+      error: `Tagastus #${r.display_id ?? "?"} pole veel saabunuks märgitud — märgi kaup kõigepealt saabunuks, seejärel saad otsustada (Vastab / Ei vasta / kauba saatus).`,
+    }
+  }
+  return { received: true, receivedAt: r.received_at, displayId: r.display_id }
+}
+
 /** Tõlgib tuntud toored Medusa-veateated eesti keelde (viimane kaitse, kui värav vahele jääks). */
 export function estonianMedusaError(raw: string): string {
   const s = raw || ""

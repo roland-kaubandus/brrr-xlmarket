@@ -18,7 +18,7 @@ import {
   DISPOSITIONS_REQUIRING_CONDITION,
   type DispositionCode,
 } from "../../../lib/return-taxonomy.js"
-import { assertReturnActive } from "../../../lib/return-guards.js"
+import { assertReturnActive, assertReturnReceived } from "../../../lib/return-guards.js"
 
 const REVIEW_COLS =
   "return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at, " +
@@ -142,6 +142,19 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         const err = new Error(active.error || "Tagastus pole aktiivne") as any
         err.__xlStatus = 409
         throw err
+      }
+      // 🚦 JÄRJEKORRA-VÄRAV (Tarmo 2026-12-22, #49/#9): OTSUST (Vastab/Ei vasta = matches, või kauba
+      //   saatus = disposition) EI tohi salvestada enne, kui tagastus on SAABUNUKS märgitud. Puhas
+      //   seisukord/märkus (condition_ok/note) ilma otsuseta on lubatud. JUUR: #9 sai "Vastab" +
+      //   kreeditarve enne saabumist, sest UI/server ei väravanud otsust received-seisu vastu.
+      const settingDecision = matches !== null || disposition !== null
+      if (settingDecision) {
+        const recv = await assertReturnReceived(c, returnId)
+        if (!recv.received) {
+          const err = new Error(recv.error || "Tagastus pole veel saabunuks märgitud") as any
+          err.__xlStatus = 409
+          throw err
+        }
       }
       // COALESCE: ainult esitatud väljad muutuvad (NULL jätab vana alles) — v.a. selge false.
       // $8 disposition: kui NULL → ei puutu; kui esitatud → sea + disposition_at=now + done=false (tööjärjekord ootel).
