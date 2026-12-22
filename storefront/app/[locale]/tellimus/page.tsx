@@ -259,7 +259,7 @@ export default function CheckoutPage() {
     ? vatCheck.state === "valid" && !!vatCheck.name
     : regCheck.state === "found" && !!regCheck.name
   const nameSourceDown = nameAuthorityCheck.state === "unchecked"
-  const nameEditable = nameSourceDown // allikas maas → ostja saab nime käsitsi sisestada
+  const nameEditable = !nameLocked // ostja saab nime sisestada, kuni allikas selle lukustab
 
   function validateForm(): string | null {
     if (!form.first_name.trim()) return locale === "et" ? "Eesnimi on kohustuslik" : "First name is required"
