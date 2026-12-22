@@ -868,8 +868,9 @@ async function b2bValidate(request: any, action: 'reg' | 'vat', value: string) {
 }
 
 test('S26: B2B kehtiv EE registrikood → äriregistrist firma nimi (või teenus maas → kontrollimata)', async ({ request }) => {
-  // 100217007 = Osaühing Roland Kaubandus (TÕENDATUD live 2026-12-22, avalik äriregistri kirje).
-  const data = await b2bValidate(request, 'reg', '100217007')
+  // 10327682 = Osaühing Roland Kaubandus registrikood (8-kohaline, TÕENDATUD live äriregister 2026-12-22).
+  // NB: 100217007 (9 numbrit) on VAT-numbri osa, MITTE registrikood — äriregister tagastab tühja.
+  const data = await b2bValidate(request, 'reg', '10327682')
   expect(data.type).toBe('reg')
   if (data.result.checked) {
     expect(data.result.found, 'kehtiv registrikood peab äriregistrist LEITAMA').toBe(true)
