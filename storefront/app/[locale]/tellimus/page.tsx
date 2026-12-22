@@ -755,7 +755,6 @@ export default function CheckoutPage() {
                       <input
                         id="company_name"
                         type="text"
-                        required={form.is_company}
                         readOnly={!nameEditable}
                         value={form.company_name}
                         onChange={(e) => updateField("company_name", e.target.value)}
@@ -786,7 +785,6 @@ export default function CheckoutPage() {
                           id="company_reg"
                           type="text"
                           inputMode="numeric"
-                          required={form.is_company}
                           placeholder={locale === "et" ? "8 numbrit" : "8 digits"}
                           value={form.company_reg}
                           onChange={(e) => updateField("company_reg", e.target.value)}
