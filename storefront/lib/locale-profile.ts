@@ -20,6 +20,12 @@ export interface LocaleProfile {
   unitExceptionWords: Record<string, string[]>
   /** Spetsitabeli SILDID kanoonilise võtme kaupa (PDP spec-labels — väärtus tuleb keele-allikast, silt siit). */
   specLabels: Record<string, string>
+  /**
+   * KM-reegel riigi/lehe profiilist (HARD RULE #14 — KM-reeglid profiilis, MITTE koodis).
+   * EE-pood: rate 0.24, reverseChargeEnabled false (kõigile 24% Eesti KM — ka EL-firmadele).
+   * Uus riik = uus profiil oma rate/reverseChargeEnabled väärtusega → 0 koodimuudatust.
+   */
+  vat: { shopCountry: string; rate: number; reverseChargeEnabled: boolean }
 }
 
 const TABLE = profiles as unknown as Record<string, LocaleProfile>

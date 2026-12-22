@@ -20,7 +20,7 @@ export const revalidate = 0
 // käivitab täis-dekoreerimise (versiooni-join + arvutatud summad). Vt route.ts sama fix (9f63eaa0).
 const DETAIL_FIELDS =
   "id,display_id,email,status,payment_status,fulfillment_status,currency_code,created_at," +
-  "total,item_total,shipping_total,tax_total," +
+  "total,item_total,shipping_total,tax_total,metadata," +
   "*items," +
   "fulfillments.id,fulfillments.packed_at,fulfillments.shipped_at,fulfillments.delivered_at,fulfillments.canceled_at," +
   "*shipping_methods," +

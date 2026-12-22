@@ -27,7 +27,9 @@ export async function POST(req: NextRequest) {
   // uudiskirja-hook (marketing_opt_out==="1" → EI salvesta nõusolekut) loeb.
   // marketing_opt_out PEAB siin olema — muidu kassas märgitud opt-out ei jõua order.metadata'sse ja
   // loobunud ostja saaks ikkagi uudiskirja nõusoleku (vt order-placed.ts optedOut-kontroll).
-  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat", "marketing_opt_out"] as const
+  // B2B kontrolli tulemus (company_name_source/company_vat_vies/b2b_check_status) — andmete õigsus,
+  // KM-i EI muuda (kõigile 24%). XL Admin kuvab 'andmed kontrollimata' kui b2b_check_status != verified.
+  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat", "company_name_source", "company_vat_vies", "b2b_check_status", "marketing_opt_out"] as const
   const safeMeta: Record<string, string> = {}
   if (metadata && typeof metadata === "object") {
     for (const k of META_KEYS) {

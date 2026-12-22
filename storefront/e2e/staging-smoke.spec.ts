@@ -853,3 +853,65 @@ test('S25: XL Admin tellimuse detail-LEHT (vana tellimus) — summad≠0, kogus�
   await reasonSel!.selectOption('defekt')
   expect(await reasonSel!.inputValue(), 'põhjust peab saama valida').toBe('defekt')
 })
+
+// ──────────────────────────────────────────────────────────────────────────
+// B2B andmete kontroll (Tarmo 2026-12-22). KM-i EI muuda — kõigile 24%.
+// Kontroll = AINULT andmete õigsus (VIES KMKR + äriregister nimi). Teenus maas → checked:false
+// ("andmed kontrollimata", tellimus läheb siiski läbi) → testid TOLERANTSED selle suhtes.
+async function b2bValidate(request: any, action: 'reg' | 'vat', value: string) {
+  const res = await request.post(`${BASE}/api/b2b/validate`, {
+    data: { action, value },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(res.status(), `/api/b2b/validate ${action} peab vastama 200`).toBe(200)
+  return res.json()
+}
+
+test('S26: B2B kehtiv EE registrikood → äriregistrist firma nimi (või teenus maas → kontrollimata)', async ({ request }) => {
+  // 100217007 = Osaühing Roland Kaubandus (TÕENDATUD live 2026-12-22, avalik äriregistri kirje).
+  const data = await b2bValidate(request, 'reg', '100217007')
+  expect(data.type).toBe('reg')
+  if (data.result.checked) {
+    expect(data.result.found, 'kehtiv registrikood peab äriregistrist LEITAMA').toBe(true)
+    expect((data.result.name || '').length, 'firma nimi peab tulema ALLIKAST').toBeGreaterThan(2)
+  } else {
+    // Teenus maas = aktsepteeritav (tellimus läheb läbi, märge "andmed kontrollimata").
+    expect(data.result.reason).toBe('service_down')
+  }
+})
+
+test('S27: B2B kehtiv EE KMKR (VIES) → valid + firma nimi allikast (või teenus maas)', async ({ request }) => {
+  // EE100217007 = Roland Kaubandus (TÕENDATUD live VIES 2026-12-22).
+  const data = await b2bValidate(request, 'vat', 'EE100217007')
+  expect(data.type).toBe('vat')
+  expect(data.parsed?.countryCode).toBe('EE')
+  if (data.result.checked) {
+    expect(data.result.valid, 'kehtiv EE KMKR peab VIES-is KEHTIMA').toBe(true)
+    expect((data.result.name || '').length, 'VIES peab tagastama firma nime').toBeGreaterThan(2)
+  } else {
+    expect(data.result.reason).toBe('service_down')
+  }
+})
+
+test('S28: B2B väljamõeldud KMKR → VIES invalid (MITTE valid; või teenus maas)', async ({ request }) => {
+  const data = await b2bValidate(request, 'vat', 'EE000000000')
+  expect(data.type).toBe('vat')
+  if (data.result.checked) {
+    expect(data.result.valid, 'väljamõeldud number EI TOHI olla kehtiv').toBe(false)
+  } else {
+    expect(data.result.reason).toBe('service_down')
+  }
+})
+
+test('S29: B2B kehtiv teise EL riigi KMKR (IE, VIES) → valid + nimi (või teenus maas)', async ({ request }) => {
+  // IE6388047V = GOOGLE IRELAND LIMITED (TÕENDATUD live VIES 2026-12-22). Välisfirma-tee: parsed.countryCode != EE.
+  const data = await b2bValidate(request, 'vat', 'IE6388047V')
+  expect(data.type).toBe('vat')
+  expect(data.parsed?.countryCode, 'välisfirma KMKR peab parsima IE-prefiksi').toBe('IE')
+  if (data.result.checked) {
+    expect(data.result.valid, 'kehtiv IE KMKR peab VIES-is KEHTIMA').toBe(true)
+    expect((data.result.name || '').length, 'VIES peab tagastama firma nime').toBeGreaterThan(2)
+  } else {
+    expect(data.result.reason).toBe('service_down')
+  }
+})
