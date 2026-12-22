@@ -6,6 +6,8 @@ import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { getProductTitle } from "@/lib/meilisearch"
+import { parseVatNumber, EU_COUNTRY_CODES } from "@/lib/b2b-validate"
+import { b2bMessage } from "@/lib/b2b-messages"
 import posthog from "posthog-js"
 
 type CartItem = {
@@ -100,6 +102,12 @@ export default function CheckoutPage() {
   const [step, setStep] = useState<"form" | "confirm" | "done">("form")
   const [error, setError] = useState<string | null>(null)
   const [orderId, setOrderId] = useState<string | null>(null)
+  // B2B andmete kontroll (andmete õigsus — KM-i EI muuda, kõigile 24%). SSoT = lib/b2b-validate.ts.
+  // reg: äriregister (EE registrikood → firma nimi). vat: VIES (EL KMKR kehtivus). Teenus maas → "unchecked".
+  type RegState = "idle" | "checking" | "found" | "notfound" | "unchecked" | "badformat"
+  type VatState = "idle" | "checking" | "valid" | "invalid" | "unchecked" | "badformat"
+  const [regCheck, setRegCheck] = useState<{ state: RegState; name: string | null }>({ state: "idle", name: null })
+  const [vatCheck, setVatCheck] = useState<{ state: VatState; name: string | null }>({ state: "idle", name: null })
 
   const fetchCart = useCallback(async () => {
     const cartId = localStorage.getItem("xlmarket_cart_id")
@@ -139,9 +147,93 @@ export default function CheckoutPage() {
     fetchCart()
   }, [fetchCart])
 
+  // B2B registrikood → äriregister (ametlik allikas → firma nimi). Debounce 600ms.
+  // Nimi täidetakse AINULT kui väli tühi (ei kirjuta üle kasutaja sisestust). Teenus maas → "unchecked".
+  useEffect(() => {
+    if (!form.is_company) { setRegCheck({ state: "idle", name: null }); return }
+    const code = form.company_reg.trim()
+    if (!code) { setRegCheck({ state: "idle", name: null }); return }
+    if (!/^\d{8}$/.test(code)) { setRegCheck({ state: "badformat", name: null }); return }
+    let cancelled = false
+    setRegCheck({ state: "checking", name: null })
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/b2b/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "reg", value: code }),
+        })
+        const data = await res.json()
+        if (cancelled) return
+        const r = data.result
+        if (!r?.checked) { setRegCheck({ state: "unchecked", name: null }); return }
+        if (!r.found) { setRegCheck({ state: "notfound", name: null }); return }
+        setRegCheck({ state: "found", name: r.name })
+        if (r.name) setForm((prev) => (prev.company_name.trim() ? prev : { ...prev, company_name: r.name }))
+      } catch {
+        if (!cancelled) setRegCheck({ state: "unchecked", name: null })
+      }
+    }, 600)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [form.company_reg, form.is_company])
+
+  // B2B KMKR → VIES (EL KMKR kehtivus + nimi allikast). Debounce 700ms. Lubab iga EL riigi KMKR-i
+  // (EE + välisfirma). Teenus maas → "unchecked" (tellimus läheb siiski läbi).
+  useEffect(() => {
+    if (!form.is_company) { setVatCheck({ state: "idle", name: null }); return }
+    const raw = form.company_vat.trim()
+    if (!raw) { setVatCheck({ state: "idle", name: null }); return }
+    const parsed = parseVatNumber(raw, "EE")
+    if (!parsed || !EU_COUNTRY_CODES.includes(parsed.countryCode as (typeof EU_COUNTRY_CODES)[number])) {
+      setVatCheck({ state: "badformat", name: null }); return
+    }
+    let cancelled = false
+    setVatCheck({ state: "checking", name: null })
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/b2b/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "vat", value: raw }),
+        })
+        const data = await res.json()
+        if (cancelled) return
+        const r = data.result
+        if (!r?.checked) { setVatCheck({ state: "unchecked", name: null }); return }
+        setVatCheck(r.valid ? { state: "valid", name: r.name } : { state: "invalid", name: null })
+      } catch {
+        if (!cancelled) setVatCheck({ state: "unchecked", name: null })
+      }
+    }, 700)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [form.company_vat, form.is_company])
+
   function updateField(field: keyof FormData, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
     setError(null)
+  }
+
+  // B2B kontrolli tagasiside ühe välja all (reg/vat). Teade + toon locale-profiilist (b2bMessage).
+  // data-b2b-* atribuudid = Playwright-sihtimiseks. ok=roheline, err=punane, warn=kollakas, checking=hall.
+  function renderCheckFeedback(kind: "reg" | "vat") {
+    const c = kind === "reg" ? regCheck : vatCheck
+    if (c.state === "idle") return null
+    const map = {
+      reg: { checking: "checking", found: "regFound", notfound: "regNotFound", unchecked: "regUnchecked", badformat: "regBadFormat" },
+      vat: { checking: "checking", valid: "vatValid", invalid: "vatInvalid", unchecked: "vatUnchecked", badformat: "vatBadFormat" },
+    } as const
+    const tone: Record<string, "ok" | "err" | "warn" | "muted"> = {
+      checking: "muted", found: "ok", valid: "ok", notfound: "err", invalid: "err", badformat: "err", unchecked: "warn",
+    }
+    const key = (map[kind] as Record<string, Parameters<typeof b2bMessage>[1]>)[c.state]
+    if (!key) return null
+    const t = tone[c.state] || "muted"
+    const color = t === "ok" ? "#15803d" : t === "err" ? "#dc2626" : t === "warn" ? "#b45309" : "#94A3B8"
+    return (
+      <p className="mt-1 text-[11px]" style={{ color }} data-b2b-feedback={kind} data-b2b-state={c.state}>
+        {b2bMessage(locale, key, { name: c.name })}
+      </p>
+    )
   }
 
   function validateForm(): string | null {
@@ -152,13 +244,29 @@ export default function CheckoutPage() {
     if (!form.address_1.trim()) return locale === "et" ? "Aadress on kohustuslik" : "Address is required"
     if (!form.city.trim()) return locale === "et" ? "Linn on kohustuslik" : "City is required"
     if (!form.postal_code.trim() || !/^\d{5}$/.test(form.postal_code.trim())) return locale === "et" ? "Postiindeks peab olema 5-kohaline number" : "Postal code must be a 5-digit number"
-    // D1 ettevõtte-ostja vorming: nimi + reg-kood (8 numbrit) kohustuslikud; KMKR valikuline,
-    // aga täidetuna peab vastama vormingule EE + 9 numbrit (kõik firmad pole KM-kohustuslased).
+    // D1/B2B ettevõtte-ostja. KM-i EI muuda — kõigile 24% Eesti KM (ka välisfirmale).
+    // EE-firma: registrikood (8 numbrit) kohustuslik + äriregistrist nimi. Välisfirma (mitte-EE KMKR
+    // antud): registrikood valikuline. KMKR lubatud iga EL riigi oma; kontrollitakse VIES-ist andmete
+    // õigsuseks. Definitiivne VIES-invalid / äriregistrist-puudu (teenus üleval) → blokeeri selge teatega.
+    // Teenus maas (regCheck/vatCheck "unchecked") → EI blokeeri (tellimus läheb läbi, märge XL Adminis).
     if (form.is_company) {
       if (!form.company_name.trim()) return locale === "et" ? "Ettevõtte nimi on kohustuslik" : "Company name is required"
-      if (!/^\d{8}$/.test(form.company_reg.trim())) return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
-      const vat = form.company_vat.trim().toUpperCase().replace(/\s+/g, "")
-      if (vat && !/^EE\d{9}$/.test(vat)) return locale === "et" ? "KMKR number peab olema kujul EE + 9 numbrit" : "VAT number must be in the format EE followed by 9 digits"
+      const vatRaw = form.company_vat.trim()
+      const parsedVat = vatRaw ? parseVatNumber(vatRaw, "EE") : null
+      const isForeign = !!parsedVat && parsedVat.countryCode !== "EE"
+      const reg = form.company_reg.trim()
+      if (!isForeign) {
+        if (!/^\d{8}$/.test(reg)) return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
+      } else if (reg && !/^\d{8}$/.test(reg)) {
+        return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
+      }
+      if (vatRaw) {
+        if (!parsedVat || !EU_COUNTRY_CODES.includes(parsedVat.countryCode as (typeof EU_COUNTRY_CODES)[number])) {
+          return b2bMessage(locale, "vatBadFormat")
+        }
+        if (vatCheck.state === "invalid") return b2bMessage(locale, "vatInvalid")
+      }
+      if (!isForeign && regCheck.state === "notfound") return b2bMessage(locale, "regNotFound")
     }
     return null
   }
@@ -242,12 +350,21 @@ export default function CheckoutPage() {
       // cart'ile ENNE panka-suunamist → Medusa kopeerib cart.metadata → order.metadata complete'il,
       // seega säilib nii otsemakse (Step 4) kui Montonio-redirect-tagasi-tee korral.
       const isCompany = form.is_company && form.company_name.trim()
-      const vatNorm = form.company_vat.trim().toUpperCase().replace(/\s+/g, "")
+      const vatNorm = form.company_vat.trim().toUpperCase().replace(/[\s.\-]/g, "")
       const metadata: Record<string, string> = { locale }
       if (isCompany) {
         metadata.company_name = form.company_name.trim()
-        metadata.company_reg = form.company_reg.trim()
+        if (form.company_reg.trim()) metadata.company_reg = form.company_reg.trim()
         if (vatNorm) metadata.company_vat = vatNorm
+        // B2B kontrolli tulemus order.metadata'sse (andmete õigsus — KM-i EI muuda). XL Admin kuvab
+        // 'andmed kontrollimata' kui b2b_check_status != verified. company_name_source: kas nimi tuli
+        // äriregistrist (allikas) või käsitsi; company_vat_vies: VIES-verdikt sisestatud KMKR-ile.
+        const nameFromReg = regCheck.state === "found" && !!regCheck.name && form.company_name.trim() === regCheck.name.trim()
+        metadata.company_name_source = nameFromReg ? "ariregister" : "manual"
+        if (vatNorm) metadata.company_vat_vies = vatCheck.state === "valid" ? "valid" : vatCheck.state === "invalid" ? "invalid" : "unchecked"
+        const anyBad = regCheck.state === "notfound" || (!!vatNorm && vatCheck.state === "invalid")
+        const anyDown = regCheck.state === "unchecked" || (!!vatNorm && vatCheck.state === "unchecked")
+        metadata.b2b_check_status = anyBad ? "invalid" : anyDown ? "unchecked" : "verified"
       }
       // Ostja soft opt-in (osa A): kui ostja märkis "ei soovi pakkumisi" → opt-out lipp order.metadata'sse.
       // order-placed.ts loeb seda: puudub → lisa purchase-nõusolek (v.a loobunu); '1' → vahele.
@@ -628,6 +745,7 @@ export default function CheckoutPage() {
                           onChange={(e) => updateField("company_reg", e.target.value)}
                           className={inputClass}
                         />
+                        {renderCheckFeedback("reg")}
                       </div>
                       <div>
                         <label htmlFor="company_vat" className={labelClass}>
@@ -644,6 +762,7 @@ export default function CheckoutPage() {
                         <p className="mt-1 text-[11px] text-[#94A3B8]">
                           {locale === "et" ? "Valikuline — täida, kui ettevõte on KM-kohustuslane" : "Optional — fill in if the company is VAT-registered"}
                         </p>
+                        {renderCheckFeedback("vat")}
                       </div>
                     </div>
                   </div>

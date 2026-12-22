@@ -17,6 +17,11 @@ const LOCALES = {
       "position": "before",
       "spaceBeforeSymbol": false
     },
+    "vat": {
+      "shopCountry": "EE",
+      "rate": 0.24,
+      "reverseChargeEnabled": false
+    },
     "units": {
       "mm": "mm",
       "cm": "cm",
@@ -110,6 +115,12 @@ const LOCALES = {
       "position": "after",
       "spaceBeforeSymbol": true
     },
+    "vat": {
+      "_note": "TEST-PROFIIL: tahtlikult ES 21% + shopCountry ES → tõestab, et KM-määr tuleb profiilist, mitte koodist (HARD RULE #14). EE-pood kasutab et.json/en.json (24%).",
+      "shopCountry": "ES",
+      "rate": 0.21,
+      "reverseChargeEnabled": false
+    },
     "units": {
       "mm": "mm",
       "cm": "cm",
@@ -197,6 +208,11 @@ const LOCALES = {
       "code": "EUR",
       "position": "after",
       "spaceBeforeSymbol": true
+    },
+    "vat": {
+      "shopCountry": "EE",
+      "rate": 0.24,
+      "reverseChargeEnabled": false
     },
     "units": {
       "mm": "mm",

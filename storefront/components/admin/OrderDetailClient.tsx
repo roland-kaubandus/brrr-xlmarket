@@ -286,6 +286,29 @@ export default function OrderDetailClient({
               )}
             </div>
           )}
+          {/* B2B ettevõtte-ostja + andmete kontrolli staatus (VIES/äriregister). KM-i EI mõjuta — kõigile 24%. */}
+          {order.metadata?.company_name && (
+            <div className="mt-3 border-t border-slate-100 pt-2 text-slate-600 leading-relaxed">
+              <div className="font-medium text-slate-700">{order.metadata.company_name}</div>
+              {order.metadata.company_reg && <div>Reg: {order.metadata.company_reg}</div>}
+              {order.metadata.company_vat && <div>KMKR: {order.metadata.company_vat}</div>}
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {order.metadata.b2b_check_status === "verified" ? (
+                  <span className="inline-block rounded px-1.5 py-0.5 text-[11px] border bg-emerald-50 text-emerald-700 border-emerald-200">✓ Andmed kontrollitud</span>
+                ) : order.metadata.b2b_check_status === "invalid" ? (
+                  <span className="inline-block rounded px-1.5 py-0.5 text-[11px] border bg-red-50 text-red-700 border-red-200">Andmed VIGASED (VIES/äriregister)</span>
+                ) : (
+                  <span className="inline-block rounded px-1.5 py-0.5 text-[11px] border bg-amber-50 text-amber-700 border-amber-200">⚠ Andmed kontrollimata</span>
+                )}
+                {order.metadata.company_name_source === "ariregister" && (
+                  <span className="inline-block rounded px-1.5 py-0.5 text-[11px] border bg-slate-50 text-slate-500 border-slate-200">nimi äriregistrist</span>
+                )}
+                {order.metadata.company_vat_vies === "valid" && (
+                  <span className="inline-block rounded px-1.5 py-0.5 text-[11px] border bg-slate-50 text-slate-500 border-slate-200">KMKR VIES ✓</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Summad */}

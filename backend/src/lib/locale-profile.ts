@@ -19,6 +19,8 @@ export interface LocaleProfile {
   units: Record<string, string>
   unitExceptionWords: Record<string, string[]>
   specLabels: Record<string, string>
+  /** KM-reegel riigi/lehe profiilist (HARD RULE #14). EE: 0.24, reverseChargeEnabled false. */
+  vat: { shopCountry: string; rate: number; reverseChargeEnabled: boolean }
 }
 
 const DEFAULT_LOCALE = "et"
