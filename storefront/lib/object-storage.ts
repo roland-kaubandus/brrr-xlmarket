@@ -196,3 +196,10 @@ export async function probeBucketAccess(
 }
 
 export const objectStorageEndpoint = () => loadConfig()?.endpoint ?? null
+
+/** Bucketi nimi antud nähtavuse jaoks (foto-viite salvestamiseks DB-sse). null = pole seadistatud. */
+export function objectStorageBucket(v: Visibility): string | null {
+  const cfg = loadConfig()
+  if (!cfg) return null
+  return bucketFor(cfg, v)
+}
