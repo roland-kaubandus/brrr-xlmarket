@@ -59,7 +59,8 @@ export default async function refundReconcile(container: MedusaContainer) {
            OR (status IN ('confirmed','failed') AND updated_at > now() - interval '2 days')
         ORDER BY payment_uuid`
     )
-    if (!rows.length) return
+    // NB: EI return'i siin, kui rows tühi — paari/vastuvõtu-lepitus allpool peab ALATI jooksma
+    //   (kreeditarve ILMA ühegi refund-reata jääks muidu tuvastamata).
 
     // Grupeeri order'i kaupa (üks GET order'i kohta).
     const byOrder = new Map<string, LedgerRow[]>()
@@ -137,9 +138,65 @@ export default async function refundReconcile(container: MedusaContainer) {
       }
     }
 
+    // --- PAARI-REEGEL + ÜLE-VASTUVÕTU LEPITUS (Tarmo 2026-12-22, #49/#3) ---
+    //   Kreeditarve ja raha-tagastus peavad käima KOOS. Trigger 020 (D) jõustab SISSE-kirjutamisel;
+    //   see lepitus püüab varasema/välise/katkise seisu (turvavõrk, HARD RULE #6). Read-only.
+    const pair: string[] = []
+
+    // (a) Kreeditarve ILMA eduka/ootel refundita (paar katki — raha võib olla tagastamata).
+    const cnNoRefund = await pg.query<{ number: string; return_id: string; order_id: string | null }>(
+      `SELECT cn.number, cn.return_id, cn.order_id
+         FROM credit_note_number cn
+        WHERE cn.return_id IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM montonio_refund mr
+             WHERE mr.idempotency_key = cn.return_id AND mr.status IN ('pending','confirmed'))`
+    )
+    for (const c of cnNoRefund.rows) {
+      pair.push(`🧾❌ Kreeditarve ${c.number} (tagastus ${c.return_id}, tellimus ${c.order_id || "?"}): PUUDUB edukas/ootel refund — paar katki, raha võib olla tagastamata`)
+    }
+
+    // (b) Edukas/ootel refund ILMA kreeditarveta (ainult tagastus-seotud refundid).
+    const refundNoCn = await pg.query<{ idempotency_key: string; order_id: string | null; amount_cents: number; status: string }>(
+      `SELECT mr.idempotency_key, mr.order_id, mr.amount_cents, mr.status
+         FROM montonio_refund mr
+        WHERE mr.status IN ('pending','confirmed')
+          AND EXISTS (SELECT 1 FROM "return" r WHERE r.id = mr.idempotency_key)
+          AND NOT EXISTS (SELECT 1 FROM credit_note_number cn WHERE cn.return_id = mr.idempotency_key)`
+    )
+    for (const r of refundNoCn.rows) {
+      pair.push(`💶❌ Refund ${r.idempotency_key} (tellimus ${r.order_id || "?"}, ${(r.amount_cents / 100).toFixed(2)}€, ${r.status}): PUUDUB kreeditarve — paar katki`)
+    }
+
+    // (c) TOPELT kreeditarve samal tagastusel.
+    const dblCn = await pg.query<{ return_id: string; c: string; nums: string }>(
+      `SELECT return_id, count(*)::text c, string_agg(number, ', ') nums
+         FROM credit_note_number
+        WHERE return_id IS NOT NULL
+        GROUP BY return_id HAVING count(*) > 1`
+    )
+    for (const d of dblCn.rows) {
+      pair.push(`🧾🧾 TOPELT kreeditarve tagastusel ${d.return_id}: ${d.c}× (${d.nums})`)
+    }
+
+    // (d) ÜLE-VASTUVÕTT: vastu võetud kogus > väljastatud kogus (order_item on versioonitud).
+    const overRecv = await pg.query<{ order_id: string; item_id: string; fq: number; rrq: number }>(
+      `WITH cur AS (
+         SELECT DISTINCT ON (item_id) item_id, order_id,
+                fulfilled_quantity::int fq, return_received_quantity::int rrq
+           FROM order_item ORDER BY item_id, version DESC)
+       SELECT order_id, item_id, fq, rrq FROM cur WHERE rrq > fq`
+    )
+    for (const o of overRecv.rows) {
+      pair.push(`📦⚠️ Üle-vastuvõtt tellimus ${o.order_id} (rida ${o.item_id}): vastu võetud ${o.rrq} > väljastatud ${o.fq}`)
+    }
+
+    for (const p of pair) diffs.push(p)
+
     if (healed || failedMarked || diffs.length) {
       console.log(
-        `[REFUND-RECONCILE] ${checked} order'it kontrollitud — self-heal ${healed}, failed ${failedMarked}, lahknevusi ${diffs.length}`
+        `[REFUND-RECONCILE] ${checked} order'it kontrollitud — self-heal ${healed}, failed ${failedMarked}, ` +
+          `paari/vastuvõtu-probleeme ${pair.length}, lahknevusi kokku ${diffs.length}`
       )
     }
     // Erinevus → Telegram (Tarmo (c)). Self-heal (pending→confirmed) EI ole erinevus — vaikne.

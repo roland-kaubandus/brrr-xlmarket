@@ -199,6 +199,39 @@ export async function performRefund(input: RefundInput, refundFn?: RefundFn): Pr
   }
 }
 
+/**
+ * Registreerib MANUAALSE refundi ootele-kande (Montonio makse puudub, nt pangaülekanne) —
+ * et kreeditarve ⟺ refund PAARIREEGEL (Tarmo 2026-12-22, punkt 3) püsiks: iga kreeditarvega
+ * käib refund-rida. Manuaalne rida: status='pending', reason='manual', payment_uuid='manual'.
+ * Admin tagastab raha käsitsi ja märgib rea confirmed (refund-reconcile raporteerib vananenud
+ * manuaal-ootel read). Idempotentne: sama võti olemas → NO-OP (ei kirjuta üle).
+ */
+export async function recordManualRefundPending(input: {
+  idempotencyKey: string
+  orderId?: string
+  amountCents: number
+  currency?: string
+  reason?: string
+}): Promise<{ created: boolean }> {
+  if (!input.idempotencyKey) throw new Error("recordManualRefundPending: idempotencyKey on kohustuslik")
+  if (!(input.amountCents > 0)) throw new Error("recordManualRefundPending: amountCents peab olema > 0")
+  const currency = (input.currency || "EUR").toUpperCase()
+  const client = makePgClient()
+  try {
+    await client.connect()
+    await ensureSchema(client)
+    const { rowCount } = await client.query(
+      `INSERT INTO montonio_refund (idempotency_key, order_id, payment_uuid, amount_cents, currency, reason, status)
+       VALUES ($1,$2,'manual',$3,$4,$5,'pending')
+       ON CONFLICT (idempotency_key) DO NOTHING`,
+      [input.idempotencyKey, input.orderId || null, input.amountCents, currency, input.reason || "manual"]
+    )
+    return { created: (rowCount ?? 0) > 0 }
+  } finally {
+    await client.end()
+  }
+}
+
 export interface RefundWebhookPayload {
   refundUuid?: string
   refundStatus?: string // PENDING | PROCESSING | SUCCESSFUL | REJECTED | CANCELED

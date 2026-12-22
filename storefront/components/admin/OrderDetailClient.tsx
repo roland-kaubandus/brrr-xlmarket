@@ -486,6 +486,10 @@ export default function OrderDetailClient({
               //    2026-12-21). Juur: canReceive/canReview on rolli-põhised, EI arvestanud olekut →
               //    tühistatud #10 näitas Saabus/Vastab nuppe. Server + DB-trigger on taga, UI peidab.
               const isCanceled = r.status === "canceled"
+              // 🚦 JÄRJEKORRA-VÄRAV (Tarmo 2026-12-22, #49/#9): OTSUSED (Vastab/Ei vasta/kauba saatus)
+              //    on KEELATUD, kuni kaup on SAABUNUKS märgitud. Juur: #9 sai "Vastab" + kreeditarve,
+              //    kuigi "Saabus" oli märkimata. Server-värav + DB-trigger 020 on taga; UI peidab.
+              const canDecide = canReview && !isCanceled && received
               return (
                 <div key={r.id} className="rounded border border-slate-200 bg-white p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-3 mb-3">
@@ -507,11 +511,17 @@ export default function OrderDetailClient({
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-6">
-                    {/* saabus — read-only Medusa native */}
-                    <label className="flex items-center gap-2 text-slate-600">
-                      <input type="checkbox" checked={received} disabled className="h-4 w-4" />
-                      Saabus {received ? `(${new Date(r.received_at).toLocaleDateString("et-EE")})` : ""}
-                    </label>
+                    {/* SAABUMINE — selge read-only NÄIDIK (mitte klikitav checkbox, Tarmo 2026-12-22).
+                        Vastuvõtt toimub "Märgi saabunuks" nupuga (üleval) või Medusa /app-is — EI ole kast. */}
+                    {received ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                        <span aria-hidden>✓</span> Saabunud ({new Date(r.received_at).toLocaleDateString("et-EE")})
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                        <span aria-hidden>○</span> Pole veel saabunud
+                      </span>
+                    )}
                     {/* seisukord */}
                     <label className={`flex items-center gap-2 ${canReview && !isCanceled ? "cursor-pointer" : "opacity-60"}`}>
                       <input
@@ -524,6 +534,13 @@ export default function OrderDetailClient({
                       Seisukord korras
                     </label>
                   </div>
+                  {/* JÄRJEKORRA-VIHJE: otsus lukus kuni kaup saabunud (Tarmo 2026-12-22, #49/#9). */}
+                  {canReview && !isCanceled && !received && (
+                    <p className="mt-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      Otsused (Vastab / Ei vasta / kauba saatus) on lukus, kuni kaup on saabunuks märgitud.
+                      Märgi kaup kõigepealt <strong>saabunuks</strong>, seejärel saad otsustada.
+                    </p>
+                  )}
                   {/* OTSUS — kaks tahtlikku nuppu (Tarmo loogikaparandus 2026-12-20):
                       Vastab = AKTSEPTEERI → kreeditarve + raha-tagastus (sama tehing, idempotentne).
                       Ei vasta = KEELDU → keeldumiskiri kliendile, EI kreeditarvet/refund'i. */}
@@ -531,7 +548,7 @@ export default function OrderDetailClient({
                     <span className="text-xs font-medium text-slate-500">Otsus:</span>
                     <button
                       type="button"
-                      disabled={!canReview || busy || isCanceled}
+                      disabled={!canDecide || busy}
                       onClick={() => {
                         if (
                           !confirm(
@@ -551,7 +568,7 @@ export default function OrderDetailClient({
                     </button>
                     <button
                       type="button"
-                      disabled={!canReview || busy || isCanceled}
+                      disabled={!canDecide || busy}
                       onClick={() => {
                         if (
                           !confirm(
@@ -582,7 +599,7 @@ export default function OrderDetailClient({
                           </label>
                           <select
                             value={dispCode[r.id] ?? (rev.disposition || "")}
-                            disabled={busy}
+                            disabled={busy || !received}
                             onChange={(e) => {
                               const v = e.target.value as DispositionCode | ""
                               setDispCode((s) => ({ ...s, [r.id]: v }))
@@ -607,7 +624,7 @@ export default function OrderDetailClient({
                             </label>
                             <select
                               value={dispCondition[r.id] ?? (rev.disposition_condition || "")}
-                              disabled={busy}
+                              disabled={busy || !received}
                               onChange={(e) =>
                                 setDispCondition((s) => ({ ...s, [r.id]: e.target.value as OutletConditionCode | "" }))
                               }
@@ -624,7 +641,7 @@ export default function OrderDetailClient({
                         )}
                         <button
                           type="button"
-                          disabled={busy || !(dispCode[r.id] ?? rev.disposition)}
+                          disabled={busy || !received || !(dispCode[r.id] ?? rev.disposition)}
                           onClick={() => saveDisposition(r.id)}
                           className="rounded bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                         >

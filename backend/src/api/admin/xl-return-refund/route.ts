@@ -23,7 +23,7 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
-import { performRefund } from "../../../lib/refund-ledger.js"
+import { performRefund, recordManualRefundPending } from "../../../lib/refund-ledger.js"
 import { issueCreditNote } from "../../../lib/credit-note-issue.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 
@@ -163,6 +163,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       `💸⚠️ Käsitsi-hüvitis vaja — tagastus ${returnId} (tellimus ${orderId}): Montonio makset ei leitud ` +
         `(nt pangaülekanne / pp_system_default). Summa €${(amountCents / 100).toFixed(2)}. Tagasta raha käsitsi.`
     ).catch(() => {})
+    // KREEDITARVE ⟺ REFUND PAAR (Tarmo 2026-12-22, punkt 3): registreeri manuaal-ootel refund-rida
+    //   ENNE kreeditarvet → iga kreeditarvega käib refund-rida (DB-trigger 020 nõuab seda). Admin
+    //   tagastab raha käsitsi ja märgib confirmed; refund-reconcile raporteerib vananenud manuaal-ootel.
+    await recordManualRefundPending({ idempotencyKey: returnId, orderId, amountCents, currency, reason: "manual_no_montonio" })
     const cn = await issueCreditNote(container as any, { orderId, returnId })
     res.json({
       ok: true,
@@ -187,10 +191,28 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       actorEmail,
       actorRole,
     })
-    // Kreeditarve + kiri SAMAS voos (tagastus vastu võetud → "Vastab"). Idempotentne (return_id) →
-    // kordus-"Vastab" ei saada kreeditarvet uuesti. refund.status 'failed' = Montonio keeldus (nt
-    // sandbox vana makse) — kreeditarve siiski väljastatakse, sest tagastus on aktsepteeritud ja
-    // raha-tagastus proovitakse/parandatakse (ledger hoiab seisu); EI blokeeri kreeditarvet.
+    // 🔗 KREEDITARVE ⟺ REFUND PAAR (Tarmo 2026-12-22, punkt 3 — MUUTUS 2026-12-22):
+    //   refund.status === 'failed' (Montonio KEELDUS) → kreeditarvet EI väljastata. Varem väljastati
+    //   kreeditarve ka failed-refundil → vastuolu "kreeditarve on, raha mitte" (tõestatud #24/#49 —
+    //   7/7 kreeditarvel puudus edukas refund). Nüüd: 'pending'/'confirmed' → kreeditarve (raha liigub);
+    //   'failed' → kreeditarve HOITAKSE kinni, Telegram, admin parandab makse ja proovib uuesti
+    //   (performRefund on idempotentne, failed → taasta pending). DB-trigger 020 on viimane kaitse.
+    if (result.status === "failed") {
+      await notifyTelegram(
+        `💸❌ Refund KEELDUTUD (Montonio) — tagastus ${returnId} (tellimus ${orderId}), €${(amountCents / 100).toFixed(2)}: ` +
+          `${result.error || "tundmatu"}. KREEDITARVET EI väljastatud (paari-reegel). Paranda makse ja proovi uuesti.`
+      ).catch(() => {})
+      res.status(502).json({
+        ok: false,
+        status: "failed",
+        error:
+          "Raha-tagastus ebaõnnestus (Montonio keeldus) — kreeditarvet ei väljastatud. Kontrolli makset ja proovi uuesti.",
+        ...(result.error ? { montonio_error: result.error } : {}),
+      })
+      return
+    }
+    // Kreeditarve + kiri SAMAS voos (refund käivitatud: pending/confirmed). Idempotentne (return_id) →
+    // kordus-"Vastab" ei saada kreeditarvet uuesti.
     const cn = await issueCreditNote(container as any, { orderId, returnId })
     res.json({
       ok: true,
