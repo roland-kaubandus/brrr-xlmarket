@@ -3,6 +3,7 @@ import { buildListUnsubscribeHeaders, evaluateEmailGate } from "../modules/newsl
 import { notifyTelegram } from "./telegram.js"
 import { computeInvoiceTotals } from "./invoice-totals.js"
 import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } from "./invoice-view.js"
+import { buildReturnUrl } from "./return-link.js"
 import type { InvoiceLocale } from "./invoice-view.js"
 import { decimalMark } from "./locale-profile.js"
 
@@ -263,6 +264,10 @@ interface ConfirmLabels {
   shipped: string
   shippedBody: (name: string, orderNum: string) => string
   tracking: string
+  // tagastusvorm (TASK 2) — link kinnituskirjas, 14 p taganemisõigus
+  returnsTitle: string
+  returnsBody: string
+  returnsButton: string
 }
 
 const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
@@ -283,6 +288,10 @@ const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
     shipped: "Teie tellimus on teel",
     shippedBody: (n, o) => `Tere, ${n}! Teie tellimus #${o} on teele pandud.`,
     tracking: "Jälgimisnumber",
+    returnsTitle: "Soovite toodet tagastada?",
+    returnsBody:
+      "Teil on õigus tellimusest taganeda 14 päeva jooksul. Täitke tagastusvorm — valige toode, kogus ja põhjus. Soovi korral lisage fotod.",
+    returnsButton: "Alusta tagastust",
   },
   en: {
     thankYou: "Thank you for your order",
@@ -301,6 +310,10 @@ const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
     shipped: "Your order is on its way",
     shippedBody: (n, o) => `Hello, ${n}! Your order #${o} has been shipped.`,
     tracking: "Tracking number",
+    returnsTitle: "Need to return an item?",
+    returnsBody:
+      "You have the right to withdraw from the order within 14 days. Fill in the return form — choose the product, quantity and reason. Add photos if you like.",
+    returnsButton: "Start a return",
   },
 }
 
@@ -312,6 +325,21 @@ export async function sendOrderConfirmation(order: OrderData) {
   const name = order.shipping_address?.first_name || C.customer
   const orderNum = order.display_id || order.id.slice(-8)
   const itemsHtml = renderOrderItems(order, locale)
+
+  // TASK 2: signeeritud tagastuslink (14 p taganemisõigus). Fail-safe — kui JWT_SECRET
+  // puudub, jäetakse plokk kirjast VÄLJA (katkine link oleks hullem kui lingita).
+  let returnsBlock = ""
+  try {
+    const returnUrl = buildReturnUrl({ orderId: order.id, locale })
+    returnsBlock = `
+    <div style="margin-top: 25px; padding: 18px; background: #fffbeb; border: 1px solid #fde68a;">
+      <h2 style="font-size: 15px; color: #92400e; margin: 0 0 8px;">${C.returnsTitle}</h2>
+      <p style="color: #78350f; margin: 0 0 14px; font-size: 13px; line-height: 1.5;">${C.returnsBody}</p>
+      <a href="${returnUrl}" style="display: inline-block; background: #d97706; color: #ffffff; padding: 10px 18px; text-decoration: none; font-weight: 600; font-size: 14px;">${C.returnsButton}</a>
+    </div>`
+  } catch (e) {
+    console.error(`[EMAIL] tagastuslink jäeti välja (order=${orderNum}): ${(e as Error).message}`)
+  }
 
   const html = emailWrapper(`
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${C.thankYou}</h1>
@@ -346,6 +374,7 @@ export async function sendOrderConfirmation(order: OrderData) {
         </div>`
         : ""
     }
+    ${returnsBlock}
     <p style="color: #6b7280; margin-top: 25px; font-size: 13px;">${C.questions('<a href="mailto:info@xlmarket.ee" style="color: #d97706;">info@xlmarket.ee</a>')}</p>
   `)
 
