@@ -82,6 +82,29 @@ export default function OrderDetailClient({
   const [dispCode, setDispCode] = useState<Record<string, DispositionCode | "">>({})
   const [dispCondition, setDispCondition] = useState<Record<string, OutletConditionCode | "">>({})
 
+  // Kliendi tagastuse fotod (PRIVAATNE bucket, signeeritud URL) — laisk-laadimine nupust,
+  // et ajutisi URL-e ei genereerita iga tellimuse-vaate juures.
+  const [photos, setPhotos] = useState<Array<{ url: string | null; content_type?: string; created_at?: string }> | null>(null)
+  const [photosBusy, setPhotosBusy] = useState(false)
+  const [photosMsg, setPhotosMsg] = useState<string | null>(null)
+
+  async function loadPhotos() {
+    if (photosBusy) return
+    setPhotosBusy(true)
+    setPhotosMsg(null)
+    try {
+      const res = await fetch(`/api/admin/orders/return-photos?order_id=${encodeURIComponent(order.id)}`)
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setPhotos(j.photos || [])
+      if (!(j.photos || []).length) setPhotosMsg(j.storage_disabled ? "Fotode hoidla pole seadistatud." : "Fotosid pole.")
+    } catch (e) {
+      setPhotosMsg(e instanceof Error ? e.message : "Fotode laadimine ebaõnnestus")
+    } finally {
+      setPhotosBusy(false)
+    }
+  }
+
   const items: any[] = order.items || []
   const fulfillments: any[] = (order.fulfillments || []).filter((f: any) => !f.canceled_at)
   const allFulfilled = order.fulfillment_status === "fulfilled" || order.fulfillment_status === "shipped" || order.fulfillment_status === "delivered"
@@ -494,6 +517,48 @@ export default function OrderDetailClient({
             </button>
           </div>
         )}
+
+        {/* Kliendi fotod (PRIVAATNE bucket, ajutine signeeritud link — isikuandmed) */}
+        <div className="mb-3">
+          {photos === null ? (
+            <button
+              onClick={loadPhotos}
+              disabled={photosBusy}
+              className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {photosBusy ? "Laen fotosid…" : "🖼 Vaata kliendi fotosid"}
+            </button>
+          ) : photos.length === 0 ? (
+            <p className="text-sm text-slate-500">{photosMsg || "Fotosid pole."}</p>
+          ) : (
+            <div className="rounded border border-slate-200 bg-white p-3">
+              <p className="mb-2 text-xs text-slate-500">
+                Kliendi lisatud fotod · ajutine link (aegub 5 min). Isikuandmed — ära jaga.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {photos.map((p, i) =>
+                  p.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <a key={i} href={p.url} target="_blank" rel="noopener noreferrer">
+                      <img
+                        src={p.url}
+                        alt={`tagastuse foto ${i + 1}`}
+                        className="h-24 w-24 rounded border border-slate-200 object-cover hover:opacity-90"
+                      />
+                    </a>
+                  ) : (
+                    <div key={i} className="flex h-24 w-24 items-center justify-center rounded border border-slate-200 text-xs text-slate-400">
+                      viga
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+          {photosMsg && photos !== null && photos.length > 0 && (
+            <p className="mt-1 text-xs text-rose-600">{photosMsg}</p>
+          )}
+        </div>
 
         {returns.length === 0 ? (
           <div className="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">
