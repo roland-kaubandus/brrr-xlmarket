@@ -1,10 +1,12 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
+import { Client } from "pg"
 import { sendInvoice, sendOrderConfirmation, sendAdminOrderNotification, type OrderData } from "../lib/email.js"
 import { allocateInvoiceNumber, invoiceSeriesEnabled } from "../lib/invoice-number.js"
 import { notifyTelegram } from "../lib/telegram.js"
 import { recordPurchaseConsent, markCartsCompletedByEmail } from "../modules/newsletter/db.js"
 import { shouldRecordPurchaseConsent } from "../modules/newsletter/logic.js"
+import { snapshotOrderLineCost, type LineInput } from "../lib/order-cost-snapshot.js"
 
 export default async function orderPlacedHandler({
   event,
@@ -150,6 +152,39 @@ export default async function orderPlacedHandler({
       const msg = (err as Error).message
       logger.error(`[NEWSLETTER] Ostu-nõusolek/korvi-peatus KUKKUS #${num} (${orderId}): ${msg}`)
       await notifyTelegram(`📬❌ Ostu-nõusolek/korvi-peatus KUKKUS tellimusel #${num}: ${msg}`).catch(() => {})
+    }
+
+    // cost_net SNAPSHOT (Tarmo 2026-12-23, HARD RULE #5 — sama transform mis backfill).
+    // Jäädvusta tellimuse-hetke kulu/marginaal/tarnija/supplier_sku/hinnareegli-versioon reale
+    // (külmutatud, ei triivi ümber-hinnastamisel). Oma try/catch + fail-loud: snapshot-viga EI
+    // tohi mõjutada tellimust ega kirju. skipExisting=true → idempotent (event re-delivery).
+    try {
+      const lines: LineInput[] = (o.items || [])
+        .filter((it) => it && (it as { id?: string }).id)
+        .map((it) => {
+          const line = it as unknown as { id: string; variant_id?: string | null; unit_price?: number | string | null; quantity?: number | null }
+          return {
+            line_item_id: String(line.id),
+            order_id: o.id,
+            variant_id: line.variant_id ? String(line.variant_id) : null,
+            sell_gross_cents: line.unit_price != null ? Math.round(Number(line.unit_price)) : null,
+            quantity: line.quantity != null ? Number(line.quantity) : null,
+          }
+        })
+      if (lines.length && process.env.DATABASE_URL) {
+        const pg = new Client({ connectionString: process.env.DATABASE_URL })
+        await pg.connect()
+        try {
+          const r = await snapshotOrderLineCost(pg, lines, { skipExisting: true })
+          logger.info(`[COST-SNAPSHOT] Tellimus #${num}: ${r.written} rida (täpne ${r.exact}, ≈ ${r.estimated}, vahele ${r.skipped})`)
+        } finally {
+          await pg.end()
+        }
+      }
+    } catch (err) {
+      const msg = (err as Error).message
+      logger.error(`[COST-SNAPSHOT] Kulu-snapshot KUKKUS #${num} (${orderId}): ${msg}`)
+      await notifyTelegram(`💰❌ Kulu-snapshot KUKKUS tellimusel #${num}: ${msg}`).catch(() => {})
     }
   } catch (err) {
     // Väline catch = ootamatu viga ENNE kirja-samme (nt query/graph). Kirja-vead püütakse ülal.

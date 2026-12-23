@@ -38,6 +38,7 @@ interface Rules {
   sell_vat_rate: number
   default_markup: number
   tiers: Tier[]
+  version: string
 }
 
 // Fail-safe fallback — PEAB kokku langema config/pricing-rules.yaml-iga (SSoT).
@@ -45,6 +46,7 @@ interface Rules {
 const FALLBACK: Rules = {
   sell_vat_rate: 0.24,
   default_markup: 1.15,
+  version: "fallback",
   tiers: [
     { markup: 1.6, cost_min: 0, cost_max: 15 },
     { markup: 1.4, cost_min: 15, cost_max: 40 },
@@ -71,6 +73,7 @@ function loadRules(): Rules {
       const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
       const sell_vat_rate = Number(doc.sell_vat_rate) || 0
       const default_markup = Number(doc.default_markup) || 1
+      const version = doc.version != null ? String(doc.version) : "unknown"
       const tiers: Tier[] = (doc.rules || [])
         .filter((r: any) => r && r.enabled && r.markup != null && r.when && r.when.cost_min != null)
         .map((r: any) => ({
@@ -80,7 +83,7 @@ function loadRules(): Rules {
         }))
         .sort((a: Tier, b: Tier) => a.cost_min - b.cost_min)
       if (tiers.length && sell_vat_rate > 0) {
-        _cached = { sell_vat_rate, default_markup, tiers }
+        _cached = { sell_vat_rate, default_markup, tiers, version }
         return _cached
       }
     } catch {
@@ -145,6 +148,11 @@ export function deriveCostMargin(grossCents: number | null | undefined, storedMa
     margin: round4(1 - 1 / markup),
     source: "derived",
   }
+}
+
+/** config/pricing-rules.yaml `version` (snapshot'i jäädvustab, et hilisem astme-muutus oleks jälgitav). */
+export function pricingRulesVersion(): string {
+  return loadRules().version
 }
 
 function round2(n: number): number {

@@ -440,11 +440,16 @@ export default function OrderDetailClient({
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{it.quantity}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{eur(it.unit_price)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{eurFromEuros(en.cost_net)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {en.estimated && en.cost_net != null && (
+                      <span className="text-slate-400" title="Hinnanguline — täpne tellimuse-hetke kulu puudub">≈ </span>
+                    )}
+                    {eurFromEuros(en.cost_net)}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {pct(en.margin)}
-                    {en.margin_source && en.margin_source !== "stored" && (
-                      <span className="ml-1 text-[10px] text-slate-400">({en.margin_source})</span>
+                    {en.snapshot && (
+                      <span className="ml-1 text-[10px] text-emerald-500" title="Jäädvustatud tellimuse loomise hetkel">⤓</span>
                     )}
                   </td>
                 </tr>

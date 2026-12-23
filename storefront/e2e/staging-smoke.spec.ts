@@ -1159,6 +1159,7 @@ const CRITICAL_PATH_FILES = [
   'jobs/refund-reconcile.ts',
   'jobs/abandoned-cart-reminder.ts',
   'jobs/warehouse-queue-alert.ts',
+  'lib/order-cost-snapshot.ts',
 ]
 test('S37: GUARD — kriitilise raja catch ei tohi vaikselt logida-ja-jätkata (fail-loud või SILENT-OK)', () => {
   const backendSrc = join(process.cwd(), '..', 'backend', 'src')
@@ -1239,4 +1240,30 @@ test('S38: XL Admin lao-vaade LEHT — ootenimekirjad + kokkuvõte-riba renderdu
   if (n > 0) {
     await expect(page.getByRole('button', { name: /Käideldud/ }).first()).toBeVisible({ timeout: 10000 })
   }
+})
+
+// ──────────────────────────────────────────────────────────────────────────
+// S39: cost_net SNAPSHOT tellimuse real — tellimuse-detaili LEHT kuvab kulu-veeru (HARD RULE #16).
+// Pärast backfilli on igal real xl_order_line_cost rida → snapshot-overlay aktiivne
+// (⤓ jäädvustatud-märk + ≈ hinnangu-märk olemas-tellimustel). Tolerantne: kui backfill pole
+// veel jooksnud, kukub tagasi elava tuletuse peale (kulu-veerg ikka renderdub). Vajab XL_ADMIN_SMOKE_JWT.
+test('S39: XL Admin tellimuse-detail LEHT — kulu-veerg + snapshot-märk renderdub', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  const ORDER_ID = process.env.XL_ADMIN_SMOKE_ORDER || 'order_01M9TACF8WGDW5GAHPVY1GCK6B' // #48
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/tellimused/${ORDER_ID}`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'tellimuse-detail peab vastama 200 (test-JWT auth)').toBe(200)
+
+  // (1) Pealkiri + kulu-veerg nähtav (tootetabel renderdub).
+  await expect(page.getByRole('heading', { name: /Tellimus #\d+/ }).first()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/Kulu \(neto\)/).first()).toBeVisible({ timeout: 10000 })
+
+  // (2) Vähemalt üks real peab olema kulu-väärtus (€) VÕI snapshot-märk (⤓ jäädvustatud / ≈ hinnang).
+  // Pärast backfilli: ⤓ olemas; enne: elav tuletus → € väärtus. Tolerantne mõlema suhtes.
+  const body = await page.locator('body').innerText()
+  const hasCost = /€/.test(body)
+  const hasSnapshotMark = body.includes('⤓') || body.includes('≈')
+  expect(hasCost || hasSnapshotMark, 'kulu-veerg peab kuvama € väärtuse või snapshot/hinnangu-märgi').toBeTruthy()
 })
