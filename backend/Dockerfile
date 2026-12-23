@@ -89,11 +89,10 @@ COPY --from=builder --chown=medusa:medusa /app/scripts/setup-newsletter-consent.
 COPY --from=builder --chown=medusa:medusa /app/scripts/sql/newsletter-stats.sql ./scripts/sql/newsletter-stats.sql
 COPY --from=builder --chown=medusa:medusa /app/src/filters ./src/filters
 COPY --from=builder --chown=medusa:medusa /app/src/data/filter-profiles.yaml ./src/data/filter-profiles.yaml
-# config/pricing-rules.yaml — pricing-invert.ts#loadRules (cost_net/marginaal tuletus + snapshot
-#   pricing_rules_version). Mitte-TS asset väljaspool src/ → medusa build EI kopeeri → vajab COPY-rida,
-#   muidu loadRules kukub fail-safe FALLBACK'ile (version="fallback" + astme-triivi risk kui yaml muutub).
-#   loadRules otsib /app/config/pricing-rules.yaml (kolmas kandidaat-tee).
-COPY --from=builder --chown=medusa:medusa /app/config/pricing-rules.yaml ./config/pricing-rules.yaml
+# MÄRKUS: config/pricing-rules.yaml EI ole siin kopeeritav — backend build-kontekst on ./backend
+#   (docker-compose context), aga yaml elab repo-juures config/-is (väljaspool konteksti). Backend
+#   kasutab seega pricing-invert.ts FALLBACK-peeglit (numbriliselt == yaml v1; host-skriptid nagu
+#   pipeline-reprice.mjs loevad juure-yaml-i otse). pricing_rules_version="fallback" on seega AUS.
 
 # Install production deps using the package.json from .medusa/server
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
