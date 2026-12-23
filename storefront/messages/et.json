@@ -296,6 +296,8 @@
     "photosLabel": "Lisa fotod (valikuline)",
     "photosHint": "Kuni 6 pilti. Fotosid näevad ainult meie töötajad; asukoha- ja seadme-metaandmed eemaldatakse automaatselt.",
     "photosDisabled": "Fotode lisamine on ajutiselt võimatu — saad tagastuse ikkagi esitada.",
+    "alreadyReturned": "juba tagastatud",
+    "allReturned": "Kõik selle tellimuse tooted on juba tagastatud.",
     "noteLabel": "Lisainfo (valikuline)",
     "notePlaceholder": "Muu info, mida soovid lisada",
     "consentTitle": "14-päevane taganemisõigus",

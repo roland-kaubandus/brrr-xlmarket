@@ -33,13 +33,27 @@ export const runtime = "nodejs"
 
 const MAX_PHOTOS = 6
 
-type OrderItem = { id: string; title: string; quantity: number; thumbnail: string | null }
+type OrderItem = {
+  id: string
+  title: string
+  /** Tellitud kogus (dekoreeritud väli — *items wildcard). */
+  quantity: number
+  /** Neto-tagastatav = tellitud − juba tagastatud/taotletud (see on vormi `max`). */
+  returnable: number
+  /** Kui palju sellest tootest on juba tagastuses (taotletud või vastu võetud). */
+  already_returned: number
+  /** true kui returnable<=0 → vormis hall "juba tagastatud". */
+  fully_returned: boolean
+  thumbnail: string | null
+}
 type OrderSummary = {
   id: string
   display_id: number | null
   email: string | null
   currency_code: string
   items: OrderItem[]
+  /** true kui MITTE ükski rida pole veel tagastatav (kõik juba tagastatud). */
+  nothing_returnable: boolean
 }
 
 /** Tõesta omand: kirja-token VÕI sisse-logitud konto. { ok, email? }. */
@@ -72,28 +86,70 @@ async function verifyOwnership(
   return { ok: false }
 }
 
+/**
+ * Summeeri juba-tagastatud kogus toote (order_item.id) kaupa.
+ * Allikas: /admin/returns?order_id=X. return_item.quantity on PÄRIS salvestatud veerg
+ * (MITTE versioonitud/dekoreeritud) → eksplitsiitne items.quantity töötab siin õigesti.
+ * Loeme KÕIK tagastused, mis EI OLE tühistatud (taotletud + vastu võetud mõlemad "hõivavad" kogust).
+ * Map võti = item_id (order_item.id), mille külge return_item viitab.
+ */
+async function fetchReturnedQtyByItem(orderId: string): Promise<Map<string, number>> {
+  const map = new Map<string, number>()
+  try {
+    const data = await medusaAdminFetch<{ returns?: any[] }>(
+      `/admin/returns?order_id=${encodeURIComponent(orderId)}` +
+        `&fields=id,status,canceled_at,order_id,items.item_id,items.quantity&limit=100`
+    )
+    for (const ret of data?.returns || []) {
+      if (ret?.canceled_at) continue // tühistatud tagastus ei hõiva kogust
+      for (const ri of ret?.items || []) {
+        const itemId = String(ri?.item_id || "")
+        if (!itemId) continue
+        const q = Number(ri?.quantity) || 0
+        map.set(itemId, (map.get(itemId) || 0) + q)
+      }
+    }
+  } catch {
+    /* tagastuste lugemine ebaõnnestus → käsitle kui 0 tagastatud (konservatiivne: lubab tagastada) */
+  }
+  return map
+}
+
 /** Tellimuse read vormile (teenuskonto — ühtlane mõlemal auth-teel). */
 async function fetchOrderSummary(orderId: string): Promise<OrderSummary | null> {
   try {
-    const data = await medusaAdminFetch<{ order?: any }>(
-      // NB: items.quantity on DEKOREERITUD väli — vajab *items wildcard'i, mitte eksplitsiitset items.quantity
-      // (eksplitsiitne → quantity=undefined → vorm näitaks max-kogust 0 → klient ei saaks midagi valida).
-      `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,email,currency_code,*items`
-    )
+    const [data, returnedByItem] = await Promise.all([
+      medusaAdminFetch<{ order?: any }>(
+        // NB: items.quantity on DEKOREERITUD väli — vajab *items wildcard'i, mitte eksplitsiitset items.quantity
+        // (eksplitsiitne → quantity=undefined → vorm näitaks max-kogust 0 → klient ei saaks midagi valida).
+        `/admin/orders/${encodeURIComponent(orderId)}?fields=id,display_id,email,currency_code,*items`
+      ),
+      fetchReturnedQtyByItem(orderId),
+    ])
     const o = data?.order
     if (!o?.id) return null
-    const items: OrderItem[] = (o.items || []).map((it: any) => ({
-      id: String(it.id),
-      title: String(it.title || ""),
-      quantity: Number(it.quantity) || 0,
-      thumbnail: it.thumbnail || null,
-    }))
+    const items: OrderItem[] = (o.items || []).map((it: any) => {
+      const id = String(it.id)
+      const ordered = Number(it.quantity) || 0
+      const already = returnedByItem.get(id) || 0
+      const returnable = Math.max(0, ordered - already)
+      return {
+        id,
+        title: String(it.title || ""),
+        quantity: ordered,
+        already_returned: already,
+        returnable,
+        fully_returned: returnable <= 0,
+        thumbnail: it.thumbnail || null,
+      }
+    })
     return {
       id: o.id,
       display_id: o.display_id ?? null,
       email: o.email ?? null,
       currency_code: o.currency_code || "eur",
       items,
+      nothing_returnable: items.length > 0 && items.every((i) => i.fully_returned),
     }
   } catch {
     return null
@@ -173,6 +229,31 @@ export async function POST(req: NextRequest) {
   // Kliendi e-post: konto-teelt tõestatud, muidu tellimuse e-post.
   const summary = await fetchOrderSummary(orderId)
   const customerEmail = own.email || summary?.email || null
+
+  // ── Server-poole neto-kogus valideerimine (kaitse, kui klient möödub UI max-piirist) ──
+  // Backend /admin/xl-order-return checkReturnableQuantities on LÕPLIK 409-värav, aga
+  // valideerime siin ka selgema vea + kooskõla vormiga (netokogus = tellitud − juba tagastatud).
+  if (summary) {
+    const byId = new Map(summary.items.map((i) => [i.id, i]))
+    for (const req of items) {
+      const si = byId.get(req.id)
+      if (!si) {
+        return jsonCL({ ok: false, error: "Toodet ei leitud tellimusest" }, { status: 400 })
+      }
+      if (req.quantity > si.returnable) {
+        return jsonCL(
+          {
+            ok: false,
+            error:
+              si.returnable <= 0
+                ? `"${si.title}" on juba tagastatud`
+                : `"${si.title}" — tagastatav kogus on maksimaalselt ${si.returnable}`,
+          },
+          { status: 400 }
+        )
+      }
+    }
+  }
 
   // ── Fotod → PRIVAATNE bucket (isikuandmed). Valikuline + graceful degrade. ──
   const photoRefs: Array<{ key: string; bucket: string; content_type: string; bytes: number }> = []
