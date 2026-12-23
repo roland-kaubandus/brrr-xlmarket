@@ -117,6 +117,8 @@ async function loadCompany(orderNum: string | number): Promise<CompanyInfo> {
     }
     return info
   } catch (e) {
+    // SILENT-OK: CMS-lugemis-viga → vaikimisi müüja-rekvisiidid (COMPANY_FALLBACK), arve VALMIB
+    // ikka õigete default-andmetega → EI ole andmekadu, ainult fallback-allikas.
     console.error(
       `[INVOICE] HOIATUS: CMS global lugemine kukkus — kasutan müüja-rekvisiitide vaikeväärtusi (order=${orderNum}): ${(e as Error)?.message || e}`
     )

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { BRANCHES } from '../lib/branches'
-import { readFileSync, readdirSync, statSync } from 'fs'
+import { readFileSync, readdirSync, statSync, existsSync } from 'fs'
 import { join } from 'path'
 
 // STAGING-smoke (nädalane QA). Siht = staging.xlmarket.ee (k33g, PÄRIS pood).
@@ -1133,5 +1133,76 @@ test('S36: GUARD — tühi catch {} nõuab põhjendavat kommentaari (request/UI-
   expect(
     offenders,
     `Dokumenteerimata tühi catch {} (lisa põhjendav kommentaar braces'idesse):\n${offenders.join('\n')}`
+  ).toEqual([])
+})
+
+// S37: GUARD — vaikne "logi-ja-jätka" catch KRIITILISEL rajal (raha / arved / nõusolekud / tagastused /
+// kirjad / laoseis / tellimuse loomine). Muster, mille Tarmo leidis (saveReturnReason): catch logis vea
+// (console/logger) AGA jätkas, request tagastas {ok:true} → klient/admin näeb "õnnestus", kuigi andmed
+// kadusid vaikselt. Reegel kriitilistel failidel: catch, mille keha LOGIB, peab lisaks sisaldama KAS
+// fail-loud signaali (notifyTelegram / throw / res.status(4xx|5xx) / ok:false / reject) VÕI selgesõnalist
+// `SILENT-OK` kommentaari (= teadlikult aktsepteeritud degradatsioon, EI ole andmekadu). Vt
+// reports/silent-catch-audit-2026-12-23.md. Method-`.catch()` (Promise) jäetakse vahele.
+const CRITICAL_PATH_FILES = [
+  'api/admin/xl-order-return/route.ts',
+  'subscribers/montonio-auto-capture.ts',
+  'subscribers/order-placed.ts',
+  'subscribers/order-shipped.ts',
+  'lib/credit-note-pdf.ts',
+  'lib/invoice-pdf.ts',
+  'lib/email.ts',
+  'api/store/newsletter/subscribe/route.ts',
+  'api/store/newsletter/unsubscribe/route.ts',
+  'api/store/newsletter/consent/route.ts',
+  'api/store/newsletter/cart-capture/route.ts',
+  'api/admin/newsletter/route.ts',
+  'jobs/refund-reconcile.ts',
+  'jobs/abandoned-cart-reminder.ts',
+]
+test('S37: GUARD — kriitilise raja catch ei tohi vaikselt logida-ja-jätkata (fail-loud või SILENT-OK)', () => {
+  const backendSrc = join(process.cwd(), '..', 'backend', 'src')
+  const hasLog = (b: string) => /console\.(error|warn|log)|logger\.(error|warn|info)/.test(b)
+  const hasFailSignal = (b: string) =>
+    /notifyTelegram/.test(b) ||
+    /\bthrow\b/.test(b) ||
+    /\.status\(\s*[45]\d\d/.test(b) ||
+    /ok\s*:\s*false/.test(b) ||
+    /\breject\b/.test(b) ||
+    /SILENT-OK/.test(b)
+  const offenders: string[] = []
+  for (const rel of CRITICAL_PATH_FILES) {
+    const p = join(backendSrc, rel)
+    if (!existsSync(p)) continue
+    const src = readFileSync(p, 'utf8')
+    const re = /\bcatch\b/g
+    let m: RegExpExecArray | null
+    while ((m = re.exec(src))) {
+      // Method-`.catch(...)` (Promise) → vahele (eelmine mitte-tühik on punkt).
+      let j = m.index - 1
+      while (j >= 0 && /\s/.test(src[j])) j--
+      if (src[j] === '.') continue
+      // Leia blokki avav `{` (võib olla valikuline `(err)` vahel).
+      let k = m.index + 5
+      while (k < src.length && src[k] !== '{') {
+        if (src[k] === ';' || src[k] === '\n') break
+        k++
+      }
+      if (src[k] !== '{') continue
+      // Brace-match keha.
+      let depth = 0, end = k
+      for (; end < src.length; end++) {
+        if (src[end] === '{') depth++
+        else if (src[end] === '}') { depth--; if (depth === 0) break }
+      }
+      const body = src.slice(k + 1, end)
+      if (hasLog(body) && !hasFailSignal(body)) {
+        const line = src.slice(0, m.index).split('\n').length
+        offenders.push(`${rel}:${line}: logi-ja-jätka ilma fail-loud/SILENT-OK-ta`)
+      }
+    }
+  }
+  expect(
+    offenders,
+    `Vaikne logi-ja-jätka catch kriitilisel rajal (lisa notifyTelegram/throw/fail-vastus VÕI SILENT-OK kommentaar):\n${offenders.join('\n')}`
   ).toEqual([])
 })

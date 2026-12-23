@@ -76,7 +76,9 @@ export default async function refundReconcile(container: MedusaContainer) {
       try {
         order = await client.getOrder(uuid)
       } catch (err) {
-        // Üksik order ei vasta → skip + logi (HARD RULE #5 granulaarsus), EI peata job'i.
+        // SILENT-OK: üksik order ei vasta → skip + logi (HARD RULE #5 granulaarsus), EI peata job'i.
+        // Ledger-rida jääb pending → PROOVITAKSE uuesti järgmisel jooksul (06:00 UTC cron), job
+        // väljastab lõpus Telegram-kokkuvõtte → ise-paranev, EI ole vaikne andmekadu.
         logger.error(`[REFUND-RECONCILE] getOrder ${uuid} KUKKUS: ${(err as Error).message}`)
         continue
       }

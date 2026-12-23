@@ -105,6 +105,8 @@ async function loadCompany(ref: string): Promise<CompanyInfo> {
     }
     return info
   } catch (e) {
+    // SILENT-OK: CMS-lugemis-viga → vaikimisi müüja-rekvisiidid (COMPANY_FALLBACK), kreeditarve
+    // VALMIB ikka õigete default-andmetega → EI ole andmekadu, ainult fallback-allikas.
     console.error(
       `[CREDIT-NOTE] HOIATUS: CMS global lugemine kukkus — kasutan vaikeväärtusi (${ref}): ${(e as Error)?.message || e}`
     )

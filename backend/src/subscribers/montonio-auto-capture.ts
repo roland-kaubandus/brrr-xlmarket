@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { capturePaymentWorkflow } from "@medusajs/core-flows"
+import { notifyTelegram } from "../lib/telegram.js"
 
 // Montonio pangalink/kaart = raha on PAID-hetkel JUBA liikunud (mitte ainult reserveeritud).
 // Medusa webhook/return-flow jätab makse AUTHORIZED-staatusse ("Medusa capture'b järgmisena"),
@@ -44,8 +45,14 @@ export default async function montonioAutoCaptureHandler({
       }
     }
   } catch (err) {
-    // Ära blokeeri tellimust capture-vea korral — logi + jäta admin'ile käsitsi-capture.
-    logger.error(`[MONTONIO] Auto-capture failed for order ${orderId}: ${(err as Error).message}`)
+    // FAIL-LOUD (RAHA): auto-capture kukkus → makse jääb AUTHORIZED, raha on liikunud aga
+    // Medusa näitab "maksmata" → nähtav Telegram, et admin saaks käsitsi capture'da.
+    // Ära blokeeri tellimust capture-vea korral.
+    const msg = (err as Error).message
+    logger.error(`[MONTONIO] Auto-capture failed for order ${orderId}: ${msg}`)
+    await notifyTelegram(
+      `💳❌ Montonio auto-capture KUKKUS tellimusel ${orderId} — makse jäi AUTHORIZED, capture'da käsitsi: ${msg}`
+    ).catch(() => {})
   }
 }
 

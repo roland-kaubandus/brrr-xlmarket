@@ -338,6 +338,8 @@ export async function sendOrderConfirmation(order: OrderData) {
       <a href="${returnUrl}" style="display: inline-block; background: #d97706; color: #ffffff; padding: 10px 18px; text-decoration: none; font-weight: 600; font-size: 14px;">${C.returnsButton}</a>
     </div>`
   } catch (e) {
+    // SILENT-OK: tagastuslingi genereerimine kukkus → plokk jäetakse kirjast VÄLJA (katkine link
+    // oleks hullem), kinnituskiri ise saadetakse → väike degradatsioon, EI ole andmekadu.
     console.error(`[EMAIL] tagastuslink jäeti välja (order=${orderNum}): ${(e as Error).message}`)
   }
 

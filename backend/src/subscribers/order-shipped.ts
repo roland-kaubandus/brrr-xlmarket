@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { sendShippingConfirmation, type OrderData } from "../lib/email.js"
+import { notifyTelegram } from "../lib/telegram.js"
 
 export default async function orderShippedHandler({
   event,
@@ -48,7 +49,11 @@ export default async function orderShippedHandler({
     await sendShippingConfirmation(order as unknown as OrderData, trackingNumber)
     logger.info(`[EMAIL] Shipping confirmation sent for ${orderId}`)
   } catch (err) {
-    logger.error(`[EMAIL] Failed to send shipping confirmation: ${(err as Error).message}`)
+    // FAIL-LOUD (parity order-placed.ts): saatmiskiri kukkus → klient ei tea, et pakk teel →
+    // nähtav Telegram, et admin saaks käsitsi teavitada.
+    const msg = (err as Error).message
+    logger.error(`[EMAIL] Failed to send shipping confirmation: ${msg}`)
+    await notifyTelegram(`📦❌ Saatmiskiri KUKKUS tellimusel ${orderId}: ${msg}`).catch(() => {})
   }
 }
 

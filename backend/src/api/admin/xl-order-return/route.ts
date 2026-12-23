@@ -25,6 +25,7 @@ import {
 } from "@medusajs/core-flows"
 import { isReturnReasonCode } from "../../../lib/return-taxonomy.js"
 import { sendReturnConfirmation } from "../../../lib/email.js"
+import { notifyTelegram } from "../../../lib/telegram.js"
 import {
   makeReturnGuardClient,
   checkReturnableQuantities,
@@ -250,8 +251,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         return
       }
     } catch (ge) {
-      // Värav ise ei tohi tagastust blokeerida DB-vea tõttu → logi + jätka (Medusa natiiv-guard
-      // on ikka taga). Fail-open AINULT värava enda vea korral, mitte rikkumise korral.
+      // SILENT-OK: pre-flight värav ise ei tohi tagastust blokeerida DB-vea tõttu → logi + jätka
+      // (Medusa natiiv-guard jõustab returnable-koguse ikka taga → EI ole andmekadu/üle-tagastus,
+      // kaob ainult kenam eesti 409-sõnum). Fail-open AINULT värava enda vea, mitte rikkumise korral.
       console.error(`[xl-order-return] pre-flight guard DB error order=${orderId}: ${medusaErrMsg(ge, "guard failed")}`)
     } finally {
       await gc.end().catch(() => {})
@@ -297,9 +299,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         customerEmail,
       })
     } catch (pe) {
-      console.error(
-        `[xl-order-return] reason save FAIL return=${begunReturnId} code=${reasonCode}: ${medusaErrMsg(pe, "reason save failed")}`
-      )
+      // FAIL-LOUD: tagastus loodud + klient näeb "esitatud", AGA põhjus + NÕUSOLEKU-tagasivõtt
+      // (GDPR) + klient-märkus kadusid vaikselt → nähtav Telegram, et admin saaks käsitsi lisada.
+      const pm = medusaErrMsg(pe, "reason save failed")
+      console.error(`[xl-order-return] reason save FAIL return=${begunReturnId} code=${reasonCode}: ${pm}`)
+      await notifyTelegram(
+        `🧾❌ Tagastuse PÕHJUS/nõusolek EI salvestunud (return=${begunReturnId}, order=${orderId}, code=${reasonCode}): ${pm}`
+      ).catch(() => {})
     }
 
     // 4b) Salvesta foto-VIITED (best-effort). Baidid on juba privaatses bucketis (storefront upload).
@@ -307,9 +313,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       try {
         await saveReturnPhotos(begunReturnId, orderId, photos)
       } catch (phe) {
-        console.error(
-          `[xl-order-return] photo save FAIL return=${begunReturnId} n=${photos.length}: ${medusaErrMsg(phe, "photo save failed")}`
-        )
+        // FAIL-LOUD: baidid on privaatses bucketis, AGA DB-viited kadusid → XL Admin näeks
+        // "fotosid pole", kuigi klient laadis üles → nähtav Telegram.
+        const phm = medusaErrMsg(phe, "photo save failed")
+        console.error(`[xl-order-return] photo save FAIL return=${begunReturnId} n=${photos.length}: ${phm}`)
+        await notifyTelegram(
+          `📷❌ Tagastuse FOTO-viited EI salvestunud (return=${begunReturnId}, order=${orderId}, n=${photos.length}): ${phm}`
+        ).catch(() => {})
       }
     }
 
@@ -360,9 +370,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         console.warn(`[xl-order-return] kinnituskiri vahele — order ${orderId} ilma e-postita`)
       }
     } catch (me) {
-      console.error(
-        `[xl-order-return] kinnituskiri FAIL return=${begunReturnId} order=${orderId}: ${medusaErrMsg(me, "confirmation email failed")}`
-      )
+      // FAIL-LOUD: tagastus loodud, AGA klient ei saanud vastuvõtu-kinnituskirja → nähtav Telegram
+      // (sama muster kui order-placed.ts kirja-vead).
+      const mm = medusaErrMsg(me, "confirmation email failed")
+      console.error(`[xl-order-return] kinnituskiri FAIL return=${begunReturnId} order=${orderId}: ${mm}`)
+      await notifyTelegram(
+        `📧❌ Tagastuse KINNITUSKIRI KUKKUS (return=${begunReturnId}, order=${orderId}): ${mm}`
+      ).catch(() => {})
     }
 
     res.json({
@@ -389,9 +403,15 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         }
         console.log(`[xl-order-return] ROLLBACK OK order=${orderId} return=${begunReturnId} oc=${begunOrderChangeId}`)
       } catch (re) {
+        // FAIL-LOUD: rollback kukkus → orb pending order_change võib blokeerida kogu order'it
+        // (vrd rogue-index intsident) → nähtav Telegram, et admin saaks käsitsi koristada.
+        const rm = medusaErrMsg(re, "rollback failed")
         console.error(
-          `[xl-order-return] ROLLBACK FAIL order=${orderId} return=${begunReturnId} oc=${begunOrderChangeId}: ${medusaErrMsg(re, "rollback failed")}`
+          `[xl-order-return] ROLLBACK FAIL order=${orderId} return=${begunReturnId} oc=${begunOrderChangeId}: ${rm}`
         )
+        await notifyTelegram(
+          `⚠️❌ Tagastuse ROLLBACK KUKKUS (order=${orderId}, return=${begunReturnId}, oc=${begunOrderChangeId}) — orb order_change võib order'it blokeerida, koristada käsitsi: ${rm}`
+        ).catch(() => {})
       }
     }
     res.status(502).json({ ok: false, error: msg })
