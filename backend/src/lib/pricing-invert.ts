@@ -17,10 +17,11 @@
  * SSoT: config/pricing-rules.yaml (astmed + sell_vat) — ÜKS allikas (HARD RULE #5).
  * Medusa-konteineri build-kontekst on `./backend` → root-yaml EI jõua konteinerisse. Varasem
  * käsitsi-FALLBACK oli TEINE tõeallikas (triivi-oht). Nüüd: `scripts/gen-pricing-fallback.mjs`
- * genereerib yaml-ist `src/data/pricing-rules.generated.json` (build-konteksti sees → COPY'tub
- * konteinerisse `/app/src/data/`). loadRules: (1) elav root-yaml (host), (2) generated JSON
+ * genereerib yaml-ist `src/data/pricing-rules.generated.yaml` (build-konteksti sees → COPY'tub
+ * konteinerisse `/app/src/data/`). loadRules: (1) elav root-yaml (host), (2) generated yaml
  * (konteiner) — MÕLEMAD jälgivad SAMA yaml-i. Deploy regen + `--check` guard hoiab sünkroonis.
- * HARD RULE #14: uus aste = AINULT YAML-muudatus (+ regen).
+ * ⚠️ Generated fail on `.yaml` MITTE `.json`: `medusa build` säilitab `.yaml` assetid src-is,
+ * aga viskab `.json` ära (tõestatud 2026-12-23). HARD RULE #14: uus aste = AINULT YAML-muudatus (+ regen).
  */
 import { readFileSync } from "fs"
 import { resolve } from "path"
@@ -81,16 +82,20 @@ function rulesFromYamlDoc(doc: Record<string, any>): Rules | null {
   return tiers.length && sell_vat_rate > 0 ? { sell_vat_rate, default_markup, tiers, version } : null
 }
 
-/** Loe generated JSON (yaml-ist tuletatud, konteineri-teedel). cost_max null → Infinity. */
+/**
+ * Loe generated YAML (yaml-ist tuletatud, konteineri-teedel). cost_max null → Infinity.
+ * VORMING = YAML, MITTE JSON: `medusa build` viskab `.json` assetid src-ist ära, aga säilitab `.yaml`
+ * (tõestatud 2026-12-23: konteineris /app/src = 0 json). Seetõttu generated fail on `.yaml`.
+ */
 function loadGenerated(): Rules | null {
   const candidates = [
-    resolve(process.cwd(), "src/data/pricing-rules.generated.json"), // konteiner: /app/src/data/
-    resolve(process.cwd(), "backend/src/data/pricing-rules.generated.json"), // host repo-juur
-    "/app/src/data/pricing-rules.generated.json",
+    resolve(process.cwd(), "src/data/pricing-rules.generated.yaml"), // konteiner: /app/src/data/
+    resolve(process.cwd(), "backend/src/data/pricing-rules.generated.yaml"), // host repo-juur
+    "/app/src/data/pricing-rules.generated.yaml",
   ]
   for (const p of candidates) {
     try {
-      const j = JSON.parse(readFileSync(p, "utf8")) as Record<string, any>
+      const j = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
       const sell_vat_rate = Number(j.sell_vat_rate) || 0
       const default_markup = Number(j.default_markup) || 1
       const version = j.version != null ? String(j.version) : "unknown"
@@ -126,11 +131,11 @@ function loadRules(): Rules {
       // proovi järgmist
     }
   }
-  // (2) Generated JSON (konteiner: yaml-ist tuletatud, SAMA allikas) → version = päris yaml-versioon.
+  // (2) Generated yaml (konteiner: yaml-ist tuletatud, SAMA allikas) → version = päris yaml-versioon.
   const gen = loadGenerated()
   if (gen) return (_cached = gen)
-  // (3) EMERGENCY — ei tohiks juhtuda (generated JSON git-is + COPY'tud).
-  console.warn("[pricing-invert] EI yaml EGA generated JSON loetav → EMERGENCY fallback (kontrolli build COPY)")
+  // (3) EMERGENCY — ei tohiks juhtuda (generated yaml git-is + medusa build COPY'tud).
+  console.warn("[pricing-invert] EI yaml EGA generated yaml loetav → EMERGENCY fallback (kontrolli build COPY)")
   return (_cached = EMERGENCY)
 }
 

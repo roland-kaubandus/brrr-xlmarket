@@ -155,24 +155,25 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-
 }
 regen_slug_redirects
 
-# ── REGEN pricing-rules.generated.json (HARD RULE #5: ÜKS allikas = config/pricing-rules.yaml).
+# ── REGEN pricing-rules.generated.yaml (HARD RULE #5: ÜKS allikas = config/pricing-rules.yaml).
 # Deterministlik (ei ajatemplit) → committab AINULT kui yaml tegelikult muutus. Backend-konteiner
-# loeb seda (root-yaml pole build-konteksti sees). Commit AINULT see üks fail + dual-branch (HARD #4). ──
+# loeb seda (root-yaml pole build-konteksti sees). VORMING = YAML, sest medusa build viskab src .json
+# ära, aga säilitab .yaml. Commit AINULT see üks fail + dual-branch (HARD #4). ──
 regen_pricing_fallback() {
-  echo "→ Regen pricing-rules.generated.json…"
+  echo "→ Regen pricing-rules.generated.yaml…"
   if ! node "$ROOT/scripts/gen-pricing-fallback.mjs"; then
     echo "❌ pricing-fallback regen kukkus"; tg "❌ deploy: pricing-fallback regen KUKKUS (gen-pricing-fallback.mjs)"; return 0
   fi
-  local f="backend/src/data/pricing-rules.generated.json"
+  local f="backend/src/data/pricing-rules.generated.yaml"
   if ! git -C "$ROOT" status --porcelain -- "$f" | grep -q .; then
-    echo "  JSON muutumatu — commit pole vajalik."; return 0
+    echo "  yaml muutumatu — commit pole vajalik."; return 0
   fi
   local br; br="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
   if [ "$br" != "main" ] && [ "$br" != "taxonomy-v4" ]; then
-    echo "⚠️  haru '$br' pole main/taxonomy-v4 — EI commiti."; tg "⚠️ deploy: pricing-fallback JSON muutus harul '$br' (ei commiti autom.)"; return 0
+    echo "⚠️  haru '$br' pole main/taxonomy-v4 — EI commiti."; tg "⚠️ deploy: pricing-fallback yaml muutus harul '$br' (ei commiti autom.)"; return 0
   fi
   git -C "$ROOT" add -- "$f"
-  git -C "$ROOT" commit -q -m "chore(deploy): regen pricing-rules.generated.json (auto, deploy-time)
+  git -C "$ROOT" commit -q -m "chore(deploy): regen pricing-rules.generated.yaml (auto, deploy-time)
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-op"; return 0; }
   git -C "$ROOT" push -q origin "$br" && echo "  ✅ push origin $br"
