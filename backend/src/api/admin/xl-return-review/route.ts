@@ -64,25 +64,30 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     return
   }
   try {
-    const { rows, reasonRows } = await withPg(async (c) => {
+    const { rows, reasonRows, photoRows } = await withPg(async (c) => {
       if (returnIds.length) {
-        const [rev, rsn] = await Promise.all([
+        const [rev, rsn, pho] = await Promise.all([
           c.query(`SELECT ${REVIEW_COLS} FROM xl_return_review WHERE return_id = ANY($1)`, [returnIds]),
           c.query(`SELECT ${REASON_COLS} FROM xl_return_reason WHERE return_id = ANY($1)`, [returnIds]),
+          c.query(`SELECT return_id, count(*)::int AS n FROM xl_return_photo WHERE return_id = ANY($1) GROUP BY return_id`, [returnIds]),
         ])
-        return { rows: rev.rows, reasonRows: rsn.rows }
+        return { rows: rev.rows, reasonRows: rsn.rows, photoRows: pho.rows }
       }
-      const [rev, rsn] = await Promise.all([
+      const [rev, rsn, pho] = await Promise.all([
         c.query(`SELECT ${REVIEW_COLS} FROM xl_return_review WHERE order_id = $1`, [orderId]),
         c.query(`SELECT ${REASON_COLS} FROM xl_return_reason WHERE order_id = $1`, [orderId]),
+        c.query(`SELECT return_id, count(*)::int AS n FROM xl_return_photo WHERE order_id = $1 GROUP BY return_id`, [orderId]),
       ])
-      return { rows: rev.rows, reasonRows: rsn.rows }
+      return { rows: rev.rows, reasonRows: rsn.rows, photoRows: pho.rows }
     })
     const reviews: Record<string, unknown> = {}
     for (const r of rows as any[]) reviews[r.return_id] = r
     const reasons: Record<string, unknown> = {}
     for (const r of reasonRows as any[]) reasons[r.return_id] = r
-    res.json({ ok: true, reviews, reasons })
+    // Foto-loendus (ilma signeeritud URL-ita — PII-lugemist EI logita siin; URL tuleb alles "Vaata" nupust).
+    const photo_counts: Record<string, number> = {}
+    for (const r of photoRows as any[]) photo_counts[r.return_id] = Number(r.n) || 0
+    res.json({ ok: true, reviews, reasons, photo_counts })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "read failed" })
   }

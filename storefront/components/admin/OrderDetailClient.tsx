@@ -56,6 +56,7 @@ export default function OrderDetailClient({
   returns,
   reviews,
   reasons,
+  photoCount = 0,
   role,
 }: {
   order: any
@@ -63,6 +64,7 @@ export default function OrderDetailClient({
   returns: any[]
   reviews: Record<string, any>
   reasons?: Record<string, any>
+  photoCount?: number
   role: Role
 }) {
   const canDispatch = role === "admin" || role === "ladu"
@@ -73,6 +75,9 @@ export default function OrderDetailClient({
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [reviewState, setReviewState] = useState<Record<string, any>>(reviews || {})
+  // Tagastused on LOKAALSES olekus, et "Märgi saabunuks" värskendaks näidiku + avaks otsused
+  // KOHE ilma lehe-reload'ita (Tarmo 2026-12-23: received_at jäi vananenud proppi → näidik lukus).
+  const [returnsState, setReturnsState] = useState<any[]>(returns || [])
 
   // "Loo tagastus" modal
   const [showCreate, setShowCreate] = useState(false)
@@ -249,11 +254,16 @@ export default function OrderDetailClient({
       })
       const j = await res.json()
       if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      // Värskenda LOKAALSELT: näidik → "Saabunud" + otsused avanevad KOHE (ilma reload'ita).
+      const recvAt = j.received_at || new Date().toISOString()
+      setReturnsState((list) =>
+        list.map((x) => (x.id === r.id ? { ...x, received_at: recvAt, status: "received" } : x))
+      )
       setMsg({
         tone: "ok",
         text: j.credit_note_event === false
           ? "Saabunuks märgitud, kuid kreeditarve-sündmus ebaõnnestus (vt Telegram)."
-          : "Saabunuks märgitud. Kreeditarve + e-kiri kliendile. Laadi leht uuesti.",
+          : "Saabunuks märgitud. Kreeditarve + e-kiri kliendile.",
       })
     } catch (e) {
       setMsg({ tone: "err", text: e instanceof Error ? e.message : "Vastuvõtt ebaõnnestus" })
@@ -522,13 +532,16 @@ export default function OrderDetailClient({
 
         {/* Kliendi fotod (PRIVAATNE bucket, ajutine signeeritud link — isikuandmed) */}
         <div className="mb-3">
-          {photos === null ? (
+          {photoCount === 0 ? (
+            // Fotosid pole → ära näita "Vaata" nuppu (Tarmo 2026-12-23: nupp eksitas, kui fotosid polnud).
+            <p className="text-sm text-slate-400">Kliendi fotosid pole.</p>
+          ) : photos === null ? (
             <button
               onClick={loadPhotos}
               disabled={photosBusy}
               className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              {photosBusy ? "Laen fotosid…" : "🖼 Vaata kliendi fotosid"}
+              {photosBusy ? "Laen fotosid…" : `🖼 Vaata kliendi fotosid (${photoCount})`}
             </button>
           ) : photos.length === 0 ? (
             <p className="text-sm text-slate-500">{photosMsg || "Fotosid pole."}</p>
@@ -562,13 +575,13 @@ export default function OrderDetailClient({
           )}
         </div>
 
-        {returns.length === 0 ? (
+        {returnsState.length === 0 ? (
           <div className="rounded border border-slate-200 bg-white p-4 text-sm text-slate-500">
             Tagastusi pole.
           </div>
         ) : (
           <div className="space-y-3">
-            {returns.map((r) => {
+            {returnsState.map((r) => {
               const rev = reviewState[r.id] || {}
               const reason = reasons?.[r.id]
               const reasonLabel = reason
