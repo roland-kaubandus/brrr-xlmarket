@@ -89,10 +89,15 @@ COPY --from=builder --chown=medusa:medusa /app/scripts/setup-newsletter-consent.
 COPY --from=builder --chown=medusa:medusa /app/scripts/sql/newsletter-stats.sql ./scripts/sql/newsletter-stats.sql
 COPY --from=builder --chown=medusa:medusa /app/src/filters ./src/filters
 COPY --from=builder --chown=medusa:medusa /app/src/data/filter-profiles.yaml ./src/data/filter-profiles.yaml
-# MÄRKUS: config/pricing-rules.yaml EI ole siin kopeeritav — backend build-kontekst on ./backend
-#   (docker-compose context), aga yaml elab repo-juures config/-is (väljaspool konteksti). Backend
-#   kasutab seega pricing-invert.ts FALLBACK-peeglit (numbriliselt == yaml v1; host-skriptid nagu
-#   pipeline-reprice.mjs loevad juure-yaml-i otse). pricing_rules_version="fallback" on seega AUS.
+# pricing-rules.generated.yaml — ÜKS tõeallikas (HARD #5). Allikas = config/pricing-rules.yaml
+#   (repo-juur, VÄLJASPOOL ./backend build-konteksti → EI ole otse kopeeritav). Deploy-samm
+#   regen_pricing_fallback() (coolify-deploy.sh) genereerib sellest backend/src/data/pricing-rules.generated.yaml
+#   (build-konteksti SEES, git-committed, --check guard = S40 smoke-valve). `medusa build` EI emiteeri
+#   ÜHTEGI yaml-i .medusa/server'i (ka filter-profiles vajab eksplitsiitset COPY-rida — sama muster) →
+#   see COPY-rida toob generated yaml konteineri /app/src/data/-i. Ilma selleta loadRules() langeb
+#   EMERGENCY-peeglile (version="EMERGENCY") → pricing_rules_version pole aus "1". KONTROLL (deploy-teade):
+#   docker exec <medusa> node -e 'console.log(require("/app/src/lib/pricing-invert.js").pricingRulesVersion())' → "1".
+COPY --from=builder --chown=medusa:medusa /app/src/data/pricing-rules.generated.yaml ./src/data/pricing-rules.generated.yaml
 
 # Install production deps using the package.json from .medusa/server
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
