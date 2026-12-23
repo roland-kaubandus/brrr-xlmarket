@@ -24,6 +24,10 @@ const REVIEW_COLS =
   "return_id, order_id, matches, condition_ok, note, reviewed_by, reviewed_role, reviewed_at, " +
   "disposition, disposition_condition, disposition_detail, disposition_by, disposition_at, disposition_done"
 
+// Tagastuse PÕHJUS (kliendi/admin vorm salvestab xl_return_reason) — kuvamiseks XL Adminis.
+const REASON_COLS =
+  "return_id, reason_code, reason_detail, customer_note, channel, customer_email, consent_withdrawal, created_at"
+
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
   return new Client({
@@ -60,23 +64,25 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     return
   }
   try {
-    const rows = await withPg(async (c) => {
+    const { rows, reasonRows } = await withPg(async (c) => {
       if (returnIds.length) {
-        const { rows } = await c.query(
-          `SELECT ${REVIEW_COLS} FROM xl_return_review WHERE return_id = ANY($1)`,
-          [returnIds]
-        )
-        return rows
+        const [rev, rsn] = await Promise.all([
+          c.query(`SELECT ${REVIEW_COLS} FROM xl_return_review WHERE return_id = ANY($1)`, [returnIds]),
+          c.query(`SELECT ${REASON_COLS} FROM xl_return_reason WHERE return_id = ANY($1)`, [returnIds]),
+        ])
+        return { rows: rev.rows, reasonRows: rsn.rows }
       }
-      const { rows } = await c.query(
-        `SELECT ${REVIEW_COLS} FROM xl_return_review WHERE order_id = $1`,
-        [orderId]
-      )
-      return rows
+      const [rev, rsn] = await Promise.all([
+        c.query(`SELECT ${REVIEW_COLS} FROM xl_return_review WHERE order_id = $1`, [orderId]),
+        c.query(`SELECT ${REASON_COLS} FROM xl_return_reason WHERE order_id = $1`, [orderId]),
+      ])
+      return { rows: rev.rows, reasonRows: rsn.rows }
     })
     const reviews: Record<string, unknown> = {}
     for (const r of rows as any[]) reviews[r.return_id] = r
-    res.json({ ok: true, reviews })
+    const reasons: Record<string, unknown> = {}
+    for (const r of reasonRows as any[]) reasons[r.return_id] = r
+    res.json({ ok: true, reviews, reasons })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "read failed" })
   }
