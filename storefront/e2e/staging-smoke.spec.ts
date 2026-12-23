@@ -1158,6 +1158,7 @@ const CRITICAL_PATH_FILES = [
   'api/admin/newsletter/route.ts',
   'jobs/refund-reconcile.ts',
   'jobs/abandoned-cart-reminder.ts',
+  'jobs/warehouse-queue-alert.ts',
 ]
 test('S37: GUARD — kriitilise raja catch ei tohi vaikselt logida-ja-jätkata (fail-loud või SILENT-OK)', () => {
   const backendSrc = join(process.cwd(), '..', 'backend', 'src')
@@ -1205,4 +1206,37 @@ test('S37: GUARD — kriitilise raja catch ei tohi vaikselt logida-ja-jätkata (
     offenders,
     `Vaikne logi-ja-jätka catch kriitilisel rajal (lisa notifyTelegram/throw/fail-vastus VÕI SILENT-OK kommentaar):\n${offenders.join('\n')}`
   ).toEqual([])
+})
+
+// ──────────────────────────────────────────────────────────────────────────
+// S38: RMA F2 lao-vaade (/xl-admin/ladu) — saatuse-järgi ootenimekirjad renderdub.
+// Tõestab PÄRIS LEHE peal (HARD RULE #16): leht vastab 200 (test-JWT), pealkiri + kokkuvõte-riba
+// (≈ cost_net hinnang) nähtav. Kui järjekorras on ridu → vähemalt üks grupp + "Käideldud" nupp.
+// Väärtus = HINNANGULINE cost_net ("≈"). Vajab XL_ADMIN_SMOKE_JWT (sama kui S25).
+test('S38: XL Admin lao-vaade LEHT — ootenimekirjad + kokkuvõte-riba renderdub', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/ladu`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'lao-vaade peab vastama 200 (test-JWT auth)').toBe(200)
+
+  // (1) Pealkiri nähtav.
+  await expect(page.getByRole('heading', { name: /Ladu — tagastuste ootenimekirjad/ }).first()).toBeVisible({ timeout: 10000 })
+
+  // (2) Kokkuvõte-riba: "Kokku ootel:" + ≈ (väärtus-alus = cost_net hinnang) + Värskenda-nupp.
+  await expect(page.getByText(/Kokku ootel:/).first()).toBeVisible({ timeout: 10000 })
+  const body = await page.locator('body').innerText()
+  expect(body, 'väärtus peab olema märgitud hinnanguks (≈)').toContain('≈')
+  await expect(page.getByRole('button', { name: /Värskenda/ }).first()).toBeVisible()
+
+  // (3) Vea-kast EI tohi olla nähtav (migratsioon 022 + backend-ühendus OK).
+  await expect(page.getByText(/Ei saanud lao-järjekorda lugeda/)).toHaveCount(0)
+
+  // (4) Kui järjekorras on ridu → vähemalt üks "Käideldud ✓" nupp (tolerantne: tühi järjekord OK).
+  const kokku = body.match(/Kokku ootel:\s*(\d+)\s*rida/)
+  const n = kokku ? Number(kokku[1]) : 0
+  if (n > 0) {
+    await expect(page.getByRole('button', { name: /Käideldud/ }).first()).toBeVisible({ timeout: 10000 })
+  }
 })
