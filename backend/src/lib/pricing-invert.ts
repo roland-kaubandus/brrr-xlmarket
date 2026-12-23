@@ -3,7 +3,9 @@
  *
  * TAUST: kulu (cost_net) ega MAP EI OLE tootel püsivalt salvestatud (audit 2026-12-19).
  * Autoriteetne marginaal on AINULT `price_history.margin` real, mille `pipeline-reprice.mjs`
- * kirjutas — praegu ~14% kataloogist (ülejäänu viimane rida = seed-backup, margin NULL).
+ * kirjutas — ~80% kataloogist (kontrollitud 2026-12-23: 16314/20247 variandil margin>0).
+ * Toore feed-hinna (MAP/cost_net) EI salvestata variandile → cost tuletatakse marginaalist
+ * (olemas → täpne) või müügihinnast (puudu → hinnanguline ≈).
  *
  * See moodul tuletab kulu+marginaali MÜÜGIHINNAST, kui salvestatud marginaal puudub:
  *   retail_gross (salvestatud) → retail_net = gross / (1 + sell_vat)
@@ -12,8 +14,13 @@
  * langeb selle astme vahemikku [cost_min, cost_max). Astme-piiril (markup langeb) võib
  * kehtida KAKS astet (nt 37.66×1.40 = 41.19×1.28 = 52.73) → KAHEMÕTTELINE → EI oleta.
  *
- * SSoT: config/pricing-rules.yaml (astmed + sell_vat). Fail puudu konteineris → fail-safe
- * fallback (praeguste astmetega) + console.warn. HARD RULE #14: uus aste = YAML-muudatus.
+ * SSoT: config/pricing-rules.yaml (astmed + sell_vat) — ÜKS allikas (HARD RULE #5).
+ * Medusa-konteineri build-kontekst on `./backend` → root-yaml EI jõua konteinerisse. Varasem
+ * käsitsi-FALLBACK oli TEINE tõeallikas (triivi-oht). Nüüd: `scripts/gen-pricing-fallback.mjs`
+ * genereerib yaml-ist `src/data/pricing-rules.generated.json` (build-konteksti sees → COPY'tub
+ * konteinerisse `/app/src/data/`). loadRules: (1) elav root-yaml (host), (2) generated JSON
+ * (konteiner) — MÕLEMAD jälgivad SAMA yaml-i. Deploy regen + `--check` guard hoiab sünkroonis.
+ * HARD RULE #14: uus aste = AINULT YAML-muudatus (+ regen).
  */
 import { readFileSync } from "fs"
 import { resolve } from "path"
@@ -41,12 +48,13 @@ interface Rules {
   version: string
 }
 
-// Fail-safe fallback — PEAB kokku langema config/pricing-rules.yaml-iga (SSoT).
-// Kasutatakse AINULT kui YAML-faili ei leita (konteineri path-lünk) — + console.warn.
-const FALLBACK: Rules = {
+// EMERGENCY — kasutatakse AINULT kui EI elav yaml EGA generated JSON ole loetav (ei tohi juhtuda;
+// generated JSON on git-is + COPY'tud). version="EMERGENCY" → nähtavalt degradeerunud, mitte vaikne
+// teine allikas. Numbrid = praeguse yaml v1 peegel, puhtalt krahhi-vältimiseks.
+const EMERGENCY: Rules = {
   sell_vat_rate: 0.24,
   default_markup: 1.15,
-  version: "fallback",
+  version: "EMERGENCY",
   tiers: [
     { markup: 1.6, cost_min: 0, cost_max: 15 },
     { markup: 1.4, cost_min: 15, cost_max: 40 },
@@ -57,44 +65,73 @@ const FALLBACK: Rules = {
   ],
 }
 
+/** Normaliseeri yaml `doc` → Rules (või null kui vigane). */
+function rulesFromYamlDoc(doc: Record<string, any>): Rules | null {
+  const sell_vat_rate = Number(doc.sell_vat_rate) || 0
+  const default_markup = Number(doc.default_markup) || 1
+  const version = doc.version != null ? String(doc.version) : "unknown"
+  const tiers: Tier[] = (doc.rules || [])
+    .filter((r: any) => r && r.enabled && r.markup != null && r.when && r.when.cost_min != null)
+    .map((r: any) => ({
+      markup: Number(r.markup),
+      cost_min: Number(r.when.cost_min),
+      cost_max: r.when.cost_max != null ? Number(r.when.cost_max) : Infinity,
+    }))
+    .sort((a: Tier, b: Tier) => a.cost_min - b.cost_min)
+  return tiers.length && sell_vat_rate > 0 ? { sell_vat_rate, default_markup, tiers, version } : null
+}
+
+/** Loe generated JSON (yaml-ist tuletatud, konteineri-teedel). cost_max null → Infinity. */
+function loadGenerated(): Rules | null {
+  const candidates = [
+    resolve(process.cwd(), "src/data/pricing-rules.generated.json"), // konteiner: /app/src/data/
+    resolve(process.cwd(), "backend/src/data/pricing-rules.generated.json"), // host repo-juur
+    "/app/src/data/pricing-rules.generated.json",
+  ]
+  for (const p of candidates) {
+    try {
+      const j = JSON.parse(readFileSync(p, "utf8")) as Record<string, any>
+      const sell_vat_rate = Number(j.sell_vat_rate) || 0
+      const default_markup = Number(j.default_markup) || 1
+      const version = j.version != null ? String(j.version) : "unknown"
+      const tiers: Tier[] = (j.tiers || []).map((t: any) => ({
+        markup: Number(t.markup),
+        cost_min: Number(t.cost_min),
+        cost_max: t.cost_max != null ? Number(t.cost_max) : Infinity,
+      }))
+      if (tiers.length && sell_vat_rate > 0) return { sell_vat_rate, default_markup, tiers, version }
+    } catch {
+      // proovi järgmist
+    }
+  }
+  return null
+}
+
 let _cached: Rules | null = null
 
 function loadRules(): Rules {
   if (_cached) return _cached
-  const candidates = [
+  // (1) Elav root-yaml (host: hosti-skriptid + dev). Host-muudatus jõustub ilma regen'ita.
+  const yamlPaths = [
     process.env.PRICING_RULES_PATH,
     resolve(process.cwd(), "config/pricing-rules.yaml"),
     resolve(process.cwd(), "../config/pricing-rules.yaml"),
     "/app/config/pricing-rules.yaml",
   ].filter(Boolean) as string[]
-
-  for (const p of candidates) {
+  for (const p of yamlPaths) {
     try {
-      const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
-      const sell_vat_rate = Number(doc.sell_vat_rate) || 0
-      const default_markup = Number(doc.default_markup) || 1
-      const version = doc.version != null ? String(doc.version) : "unknown"
-      const tiers: Tier[] = (doc.rules || [])
-        .filter((r: any) => r && r.enabled && r.markup != null && r.when && r.when.cost_min != null)
-        .map((r: any) => ({
-          markup: Number(r.markup),
-          cost_min: Number(r.when.cost_min),
-          cost_max: r.when.cost_max != null ? Number(r.when.cost_max) : Infinity,
-        }))
-        .sort((a: Tier, b: Tier) => a.cost_min - b.cost_min)
-      if (tiers.length && sell_vat_rate > 0) {
-        _cached = { sell_vat_rate, default_markup, tiers, version }
-        return _cached
-      }
+      const r = rulesFromYamlDoc((yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>)
+      if (r) return (_cached = r)
     } catch {
-      // proovi järgmist kandidaati
+      // proovi järgmist
     }
   }
-  console.warn(
-    "[pricing-invert] config/pricing-rules.yaml ei leitud üheltki teelt → fail-safe fallback (astmed võivad triivida; lisa Dockerfile COPY)"
-  )
-  _cached = FALLBACK
-  return _cached
+  // (2) Generated JSON (konteiner: yaml-ist tuletatud, SAMA allikas) → version = päris yaml-versioon.
+  const gen = loadGenerated()
+  if (gen) return (_cached = gen)
+  // (3) EMERGENCY — ei tohiks juhtuda (generated JSON git-is + COPY'tud).
+  console.warn("[pricing-invert] EI yaml EGA generated JSON loetav → EMERGENCY fallback (kontrolli build COPY)")
+  return (_cached = EMERGENCY)
 }
 
 /**

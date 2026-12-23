@@ -1,0 +1,37 @@
+{
+  "sell_vat_rate": 0.24,
+  "default_markup": 1.15,
+  "version": "1",
+  "tiers": [
+    {
+      "markup": 1.6,
+      "cost_min": 0,
+      "cost_max": 15
+    },
+    {
+      "markup": 1.4,
+      "cost_min": 15,
+      "cost_max": 40
+    },
+    {
+      "markup": 1.28,
+      "cost_min": 40,
+      "cost_max": 100
+    },
+    {
+      "markup": 1.15,
+      "cost_min": 100,
+      "cost_max": 300
+    },
+    {
+      "markup": 1.15,
+      "cost_min": 300,
+      "cost_max": 800
+    },
+    {
+      "markup": 1.15,
+      "cost_min": 800,
+      "cost_max": null
+    }
+  ]
+}
