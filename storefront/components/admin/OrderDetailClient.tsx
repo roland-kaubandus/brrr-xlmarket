@@ -55,12 +55,14 @@ export default function OrderDetailClient({
   enrich,
   returns,
   reviews,
+  reasons,
   role,
 }: {
   order: any
   enrich: Record<string, any>
   returns: any[]
   reviews: Record<string, any>
+  reasons?: Record<string, any>
   role: Role
 }) {
   const canDispatch = role === "admin" || role === "ladu"
@@ -568,6 +570,10 @@ export default function OrderDetailClient({
           <div className="space-y-3">
             {returns.map((r) => {
               const rev = reviewState[r.id] || {}
+              const reason = reasons?.[r.id]
+              const reasonLabel = reason
+                ? RETURN_REASONS.find((rr) => rr.code === reason.reason_code)?.et || reason.reason_code
+                : null
               const received = !!r.received_at
               const rl = returnLabel(r.status)
               // 🛡 Tühistatud tagastusel EI tohi aktiivseid toiminguid näidata (#49/#10 intsident,
@@ -598,6 +604,26 @@ export default function OrderDetailClient({
                       </button>
                     )}
                   </div>
+                  {/* TAGASTUSE PÕHJUS (kliendi/admin vorm → xl_return_reason). Kohustuslik nähtavus. */}
+                  {reasonLabel ? (
+                    <div className="mb-3 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                      <span className="font-medium text-slate-700">Põhjus:</span>{" "}
+                      <span className="text-slate-900">{reasonLabel}</span>
+                      {reason?.channel ? (
+                        <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">
+                          {reason.channel === "klient" ? "kliendi vorm" : reason.channel}
+                        </span>
+                      ) : null}
+                      {reason?.reason_detail ? (
+                        <p className="mt-1 text-slate-600">{reason.reason_detail}</p>
+                      ) : null}
+                      {reason?.customer_note ? (
+                        <p className="mt-1 text-slate-500">
+                          <span className="font-medium">Kliendi märkus:</span> {reason.customer_note}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-6">
                     {/* SAABUMINE — selge read-only NÄIDIK (mitte klikitav checkbox, Tarmo 2026-12-22).
                         Vastuvõtt toimub "Märgi saabunuks" nupuga (üleval) või Medusa /app-is — EI ole kast. */}

@@ -74,14 +74,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   }
 
   let reviews: Record<string, any> = {}
+  let reasons: Record<string, any> = {}
   try {
-    const rv = await medusaAdminFetch<{ reviews: Record<string, any> }>(
+    const rv = await medusaAdminFetch<{ reviews: Record<string, any>; reasons?: Record<string, any> }>(
       `/admin/xl-return-review?order_id=${encodeURIComponent(id)}`,
       { method: "GET" }
     )
     reviews = rv.reviews || {}
+    reasons = rv.reasons || {}
   } catch {
-    /* linnukesed teadmata */
+    /* linnukesed/põhjused teadmata */
   }
 
   return (
@@ -96,6 +98,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         enrich={enrich}
         returns={returns}
         reviews={reviews}
+        reasons={reasons}
         role={role}
       />
     </div>
