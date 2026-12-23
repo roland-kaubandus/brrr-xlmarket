@@ -1267,3 +1267,21 @@ test('S39: XL Admin tellimuse-detail LEHT — kulu-veerg + snapshot-märk render
   const hasSnapshotMark = body.includes('⤓') || body.includes('≈')
   expect(hasCost || hasSnapshotMark, 'kulu-veerg peab kuvama € väärtuse või snapshot/hinnangu-märgi').toBeTruthy()
 })
+
+// S40: HINNA-REEGLI ÜKS ALLIKAS (HARD RULE #5) — generated JSON PEAB olema sünkroonis
+// config/pricing-rules.yaml-iga. Backend-konteiner loeb generated JSON-i (root-yaml pole
+// build-konteksti sees); kui yaml muutub ilma regen'ita → peegel triivib vaikselt → VALE kulu/marginaal.
+// Smoke-valve: `gen-pricing-fallback.mjs --check` → diff → FAIL (Tarmo 2026-12-23).
+test('S40: pricing-rules.generated.json sünkroonis yaml-iga (üks allikas, ei peegel-triivi)', () => {
+  const { execSync } = require('child_process') as typeof import('child_process')
+  const repoRoot = join(__dirname, '..', '..')
+  let rc = 0
+  let out = ''
+  try {
+    out = execSync('node scripts/gen-pricing-fallback.mjs --check', { cwd: repoRoot, encoding: 'utf8' })
+  } catch (e: any) {
+    rc = e?.status ?? 1
+    out = `${e?.stdout || ''}${e?.stderr || ''}`
+  }
+  expect(rc, `generated JSON EI ole sünkroonis config/pricing-rules.yaml-iga — jooksuta node scripts/gen-pricing-fallback.mjs. ${out}`).toBe(0)
+})

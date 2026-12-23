@@ -155,6 +155,41 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-
 }
 regen_slug_redirects
 
+# ── REGEN pricing-rules.generated.json (HARD RULE #5: ÜKS allikas = config/pricing-rules.yaml).
+# Deterministlik (ei ajatemplit) → committab AINULT kui yaml tegelikult muutus. Backend-konteiner
+# loeb seda (root-yaml pole build-konteksti sees). Commit AINULT see üks fail + dual-branch (HARD #4). ──
+regen_pricing_fallback() {
+  echo "→ Regen pricing-rules.generated.json…"
+  if ! node "$ROOT/scripts/gen-pricing-fallback.mjs"; then
+    echo "❌ pricing-fallback regen kukkus"; tg "❌ deploy: pricing-fallback regen KUKKUS (gen-pricing-fallback.mjs)"; return 0
+  fi
+  local f="backend/src/data/pricing-rules.generated.json"
+  if ! git -C "$ROOT" status --porcelain -- "$f" | grep -q .; then
+    echo "  JSON muutumatu — commit pole vajalik."; return 0
+  fi
+  local br; br="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  if [ "$br" != "main" ] && [ "$br" != "taxonomy-v4" ]; then
+    echo "⚠️  haru '$br' pole main/taxonomy-v4 — EI commiti."; tg "⚠️ deploy: pricing-fallback JSON muutus harul '$br' (ei commiti autom.)"; return 0
+  fi
+  git -C "$ROOT" add -- "$f"
+  git -C "$ROOT" commit -q -m "chore(deploy): regen pricing-rules.generated.json (auto, deploy-time)
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-op"; return 0; }
+  git -C "$ROOT" push -q origin "$br" && echo "  ✅ push origin $br"
+  local other sha wt; sha="$(git -C "$ROOT" rev-parse HEAD)"
+  other="main"; [ "$br" = "main" ] && other="taxonomy-v4"
+  wt="$(mktemp -d)"
+  if git -C "$ROOT" worktree add -q --detach "$wt" "origin/$other" 2>/dev/null \
+     && git -C "$wt" cherry-pick -x "$sha" 2>/dev/null \
+     && git -C "$wt" push -q origin "HEAD:$other" 2>/dev/null; then
+    echo "  ✅ replay origin/$other"
+  else
+    echo "⚠️  replay harule '$other' kukkus — kontrolli käsitsi"; tg "⚠️ deploy: pricing-fallback commit EI jõudnud harule '$other' (HARD RULE #4)"
+  fi
+  git -C "$ROOT" worktree remove --force "$wt" 2>/dev/null || true
+}
+regen_pricing_fallback
+
 echo "→ Coolify redeploy: $UUID (force=$FORCE)"
 # Jäädvusta VANAD konteineri-nimed ENNE triggerit — recreated-värav võrdleb nende vastu.
 OLD_MED="$(resolve_medusa_container)"; OLD_WRK="$(resolve_worker_container)"
