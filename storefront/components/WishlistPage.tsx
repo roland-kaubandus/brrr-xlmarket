@@ -23,7 +23,7 @@ export default function WishlistPage() {
     try {
       const raw = localStorage.getItem("xlmarket_wishlist")
       if (raw) setItems(JSON.parse(raw))
-    } catch {}
+    } catch { /* rikutud/puuduv localStorage JSON → tühi soovinimekiri (ohutu fallback) */ }
   }, [])
 
   function remove(id: string) {

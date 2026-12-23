@@ -102,7 +102,7 @@ export default function CardBuyButton({
       // NavCartButton badge uueneb KOHE, drawerit EI ava.
       try {
         window.dispatchEvent(new Event("cart:updated"))
-      } catch {}
+      } catch { /* dispatchEvent ei saa sisuliselt kukkuda; korvi tegelik tulem on juba res.ok harus */ }
       timerRef.current = setTimeout(() => setState("idle"), 2000)
     } else {
       setState("error")

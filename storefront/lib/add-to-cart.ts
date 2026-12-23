@@ -94,7 +94,7 @@ export async function addToCart(variantId: string, quantity = 1): Promise<AddToC
       let message: string | undefined
       try {
         message = (await addRes.clone().json())?.message
-      } catch {}
+      } catch { /* vastuse keha pole JSON → message jääb määramata; viga ise tagastatakse {ok:false} all */ }
       return { ok: false, kind: "stock_or_variant", status: addRes.status, message }
     }
 
@@ -102,7 +102,7 @@ export async function addToCart(variantId: string, quantity = 1): Promise<AddToC
     try {
       const cur = parseInt(localStorage.getItem(COUNT_KEY) || "0", 10)
       localStorage.setItem(COUNT_KEY, String(cur + quantity))
-    } catch {}
+    } catch { /* localStorage puudub/täis → badge-cache vahele jäetud (kosmeetiline, korv ise õnnestus) */ }
 
     return { ok: true, cartId }
   } catch {
