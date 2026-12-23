@@ -55,7 +55,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   try {
     const e = await medusaAdminFetch<{ enrich: Record<string, any> }>("/admin/xl-order-enrich", {
       method: "POST",
-      body: { variant_ids: variantIds },
+      body: { variant_ids: variantIds, order_id: id },
     })
     enrich = e.enrich || {}
   } catch {

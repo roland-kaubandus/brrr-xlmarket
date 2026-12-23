@@ -34,10 +34,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(401).json({ ok: false, error: "Authentication required" })
     return
   }
-  const body = (req.body || {}) as { variant_ids?: unknown }
+  const body = (req.body || {}) as { variant_ids?: unknown; order_id?: unknown }
   const ids = Array.isArray(body.variant_ids)
     ? [...new Set(body.variant_ids.map((v) => String(v)).filter(Boolean))].slice(0, 200)
     : []
+  // order_id valikuline: kui antud, EELISTA külmutatud snapshot'i (xl_order_line_cost) tuletusele
+  // (Tarmo 2026-12-23 — kulu/marginaal ei triivi ümber-hinnastamisel).
+  const orderId = typeof body.order_id === "string" && body.order_id.trim() ? body.order_id.trim() : null
   if (!ids.length) {
     res.json({ ok: true, enrich: {} })
     return
@@ -81,8 +84,38 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         cost_net: cm.cost_net,
         margin: cm.margin,
         margin_source: cm.source,
+        estimated: cm.source !== "stored",
+        snapshot: false,
       }
     }
+
+    // SNAPSHOT-OVERLAY: kui order_id antud, kata kulu/marginaal külmutatud snapshot'iga (kui olemas).
+    // Snapshot = tellimuse-hetke väärtus → ei triivi. margin_source="snapshot" (täpne) / "snapshot≈" (hinnang).
+    if (orderId) {
+      try {
+        const { rows: snap } = await c.query(
+          `SELECT variant_id, cost_net_cents, margin, estimated
+           FROM xl_order_line_cost
+           WHERE order_id = $1 AND variant_id IS NOT NULL`,
+          [orderId]
+        )
+        for (const s of snap as any[]) {
+          const vid = String(s.variant_id)
+          const base = (enrich[vid] as Record<string, unknown>) || {}
+          enrich[vid] = {
+            ...base,
+            cost_net: s.cost_net_cents != null ? Number(s.cost_net_cents) / 100 : null,
+            margin: s.margin != null ? Number(s.margin) : null,
+            margin_source: s.estimated ? "snapshot≈" : "snapshot",
+            estimated: s.estimated === true,
+            snapshot: true,
+          }
+        }
+      } catch {
+        /* snapshot-tabel puudub (migration 023 jooksmata) → jää tuletuse juurde */
+      }
+    }
+
     res.json({ ok: true, enrich })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "enrich failed" })
