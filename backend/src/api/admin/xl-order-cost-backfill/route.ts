@@ -38,13 +38,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   const c = makeClient()
   await c.connect()
   try {
+    // order_item on VERSIONEERITUD (sama item_id → mitu versiooni-rida) → DISTINCT ON uusim
+    // versioon, muidu join paisutab (67 rida → 139). order_id on versioonide üleselt sama.
     const { rows } = await c.query(
-      `SELECT oli.id AS line_item_id, oit.order_id, oli.variant_id,
+      `SELECT DISTINCT ON (oli.id)
+              oli.id AS line_item_id, oit.order_id, oli.variant_id,
               oli.unit_price AS sell_gross_cents, oit.quantity
        FROM order_line_item oli
        JOIN order_item oit ON oit.item_id = oli.id
        LEFT JOIN xl_order_line_cost x ON x.line_item_id = oli.id
-       WHERE x.line_item_id IS NULL`
+       WHERE x.line_item_id IS NULL
+       ORDER BY oli.id, oit.version DESC`
     )
     const lines: LineInput[] = (rows as any[]).map((r) => ({
       line_item_id: String(r.line_item_id),
