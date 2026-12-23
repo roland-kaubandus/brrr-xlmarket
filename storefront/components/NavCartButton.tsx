@@ -16,7 +16,7 @@ export default function NavCartButton({ variant = "light" }: { variant?: "light"
       if (!cartId) { setCount(0); return }
       const raw = localStorage.getItem("xlmarket_cart_count")
       if (raw) setCount(parseInt(raw, 10) || 0)
-    } catch {}
+    } catch { /* localStorage puudub/blokeeritud → badge jääb 0-le (kosmeetiline fallback) */ }
   }
 
   useEffect(() => {

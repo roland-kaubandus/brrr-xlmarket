@@ -1097,3 +1097,41 @@ test('S35: RMA tagastusvorm — netokogus-väljad + token tellimuse-seotud', asy
   const cross = await request.get(`${BASE}/api/tagastus?orderId=${encodeURIComponent(other)}&t=${encodeURIComponent(RET_TOKEN)}`)
   expect(cross.status(), 'token teisel orderId-l peab andma 403').toBe(403)
 })
+
+// S36: GUARD — ükski UUS dokumenteerimata tühi `catch {}` ei tohi tekkida request/UI-rajale.
+// Vaikselt-neelav catch peitab vigu (nt "saabunud aga ei saabunud" tüüpi regressioon). Reegel:
+// tühi catch on lubatud AINULT koos põhjendava kommentaariga braces'ide sees (`catch { /* miks */ }`).
+// Skoop: storefront app/components/lib + backend/src (VÄLJA ARVATUD src/scripts — CLI-tööriistade
+// log/cleanup catch'id on healoomulised). Vt reports/silent-catch-audit-2026-12-23.md.
+test('S36: GUARD — tühi catch {} nõuab põhjendavat kommentaari (request/UI-rada)', () => {
+  const ROOTS = [
+    join(process.cwd(), 'app'), join(process.cwd(), 'components'), join(process.cwd(), 'lib'),
+    join(process.cwd(), '..', 'backend', 'src'),
+  ]
+  // Tühi catch: `catch {}` või `catch (e) {}` kus braces'ides AINULT tühik (ei koodi, ei kommentaari).
+  const EMPTY_CATCH = /catch\s*(?:\([^)]*\))?\s*\{\s*\}/
+  const offenders: string[] = []
+  function walk(dir: string) {
+    let entries: string[]
+    try { entries = readdirSync(dir) } catch { /* kaust puudub antud rootis → vahele */ return }
+    for (const name of entries) {
+      if (name === 'node_modules' || name === '.next' || name === '.medusa' || name === 'scripts') continue
+      const p = join(dir, name)
+      let st
+      try { st = statSync(p) } catch { /* sümbol-link vms kadunud → vahele */ continue }
+      if (st.isDirectory()) { walk(p); continue }
+      if (!/\.(ts|tsx|mjs|js)$/.test(name)) continue
+      if (name.endsWith('.spec.ts') || name.endsWith('.test.ts')) continue
+      const src = readFileSync(p, 'utf8')
+      const lines = src.split('\n')
+      for (let i = 0; i < lines.length; i++) {
+        if (EMPTY_CATCH.test(lines[i])) offenders.push(`${p}:${i + 1}: ${lines[i].trim()}`)
+      }
+    }
+  }
+  for (const r of ROOTS) walk(r)
+  expect(
+    offenders,
+    `Dokumenteerimata tühi catch {} (lisa põhjendav kommentaar braces'idesse):\n${offenders.join('\n')}`
+  ).toEqual([])
+})
