@@ -98,6 +98,8 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       const sql = readStatsSql()
       if (sql) {
         try { stats = (await c.query(sql)).rows[0]?.stats ?? null }
+        // SILENT-OK: admin-dashboardi statistika-päring kukkus → stats=null (UI näitab "—"),
+        // nimekiri+total laetakse eraldi → read-path degradatsioon, EI ole andmekadu.
         catch (e: any) { console.warn("[admin/newsletter] stats-päring kukkus:", e.message) }
       }
 

@@ -85,7 +85,8 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
           blocked++
         }
       } catch (err) {
-        // Üksik kukkumine → skip + jätka (HARD RULE #5 kukkumis-granulaarsus). EI peata kogu job'i.
+        // SILENT-OK: üksik kukkumine → skip + jätka (HARD RULE #5 kukkumis-granulaarsus). EI peata
+        // kogu job'i. Korv jääb due'ks → proovitakse uuesti; failed[] loetakse job-kokkuvõttes.
         failed.push(cart.id)
         logger.error(`[CART] Meeldetuletus KUKKUS korvil ${cart.id}: ${(err as Error).message}`)
       }

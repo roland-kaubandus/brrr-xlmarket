@@ -101,7 +101,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       try {
         await sendNewsletterWelcome(row.email, row.locale, unsubscribeUrl, oneClickUrl)
       } catch (e) {
-        // Kiri kukkus → logi (fail-loud), AGA vastus jääb 200: nõusolek-rida on olemas (idempotentne).
+        // SILENT-OK: tervituskiri kukkus → logi, AGA vastus jääb 200: NÕUSOLEK-rida (kriitiline andmed)
+        // ON JUBA salvestatud (idempotentne) → ainult tervituskiri jäi saatmata, EI ole andmekadu.
         // Ära leki viga vormile.
         console.error("[newsletter] tervituskirja saatmine ebaõnnestus:", e)
       }
