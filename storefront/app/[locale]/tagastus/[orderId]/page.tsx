@@ -20,13 +20,22 @@ import { RETURN_REASONS, reasonRequiresDetail } from "@/lib/return-taxonomy"
 
 const MAX_PHOTOS = 6
 
-type OrderItem = { id: string; title: string; quantity: number; thumbnail: string | null }
+type OrderItem = {
+  id: string
+  title: string
+  quantity: number
+  returnable: number
+  already_returned: number
+  fully_returned: boolean
+  thumbnail: string | null
+}
 type OrderSummary = {
   id: string
   display_id: number | null
   email: string | null
   currency_code: string
   items: OrderItem[]
+  nothing_returnable: boolean
 }
 
 type Selected = Record<string, number> // itemId → kogus
@@ -101,15 +110,16 @@ export default function ReturnFormPage() {
   const anySelected = Object.values(selected).some((q) => q > 0)
 
   function toggleItem(item: OrderItem, checked: boolean) {
+    if (item.fully_returned) return // juba tagastatud → ei saa valida
     setSelected((prev) => {
       const next = { ...prev }
-      if (checked) next[item.id] = Math.min(item.quantity, prev[item.id] || 1)
+      if (checked) next[item.id] = Math.min(item.returnable, prev[item.id] || 1)
       else delete next[item.id]
       return next
     })
   }
   function setQty(item: OrderItem, qty: number) {
-    setSelected((prev) => ({ ...prev, [item.id]: Math.max(1, Math.min(item.quantity, qty)) }))
+    setSelected((prev) => ({ ...prev, [item.id]: Math.max(1, Math.min(item.returnable, qty)) }))
   }
 
   function onPhotos(files: FileList | null) {
@@ -217,17 +227,27 @@ export default function ReturnFormPage() {
         {/* Tooted */}
         <fieldset className="border border-[#E2E8F0] rounded-xl p-5">
           <legend className="px-2 text-sm font-semibold text-[#1a1a2e]">{t("selectItems")}</legend>
+          {order?.nothing_returnable && (
+            <p className="mt-2 text-sm text-[#B45309] bg-[#FEF3C7] rounded-lg px-3 py-2">
+              {t("allReturned")}
+            </p>
+          )}
           <div className="space-y-3 mt-2">
             {order?.items.map((item) => {
               const checked = item.id in selected
+              const done = item.fully_returned
               return (
-                <div key={item.id} className="flex items-center gap-3">
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-3 ${done ? "opacity-50" : ""}`}
+                >
                   <input
                     type="checkbox"
                     id={`it-${item.id}`}
                     checked={checked}
+                    disabled={done}
                     onChange={(e) => toggleItem(item, e.target.checked)}
-                    className="h-4 w-4 accent-[#0b7d79]"
+                    className="h-4 w-4 accent-[#0b7d79] disabled:cursor-not-allowed"
                   />
                   {item.thumbnail && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -235,19 +255,24 @@ export default function ReturnFormPage() {
                   )}
                   <label htmlFor={`it-${item.id}`} className="flex-1 text-sm text-[#1a1a2e]">
                     {item.title}
+                    {done && (
+                      <span className="ml-2 inline-block rounded bg-[#E2E8F0] px-1.5 py-0.5 text-[11px] font-medium text-[#64748B] align-middle">
+                        {t("alreadyReturned")}
+                      </span>
+                    )}
                   </label>
-                  {checked && (
+                  {checked && !done && (
                     <div className="flex items-center gap-1">
                       <span className="text-xs text-[#94A3B8]">{t("quantity")}</span>
                       <input
                         type="number"
                         min={1}
-                        max={item.quantity}
+                        max={item.returnable}
                         value={selected[item.id]}
                         onChange={(e) => setQty(item, Number(e.target.value))}
                         className="w-16 rounded border border-[#E2E8F0] px-2 py-1 text-sm"
                       />
-                      <span className="text-xs text-[#94A3B8]">/ {item.quantity}</span>
+                      <span className="text-xs text-[#94A3B8]">/ {item.returnable}</span>
                     </div>
                   )}
                 </div>

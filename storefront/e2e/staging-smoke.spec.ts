@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { BRANCHES } from '../lib/branches'
+import { readFileSync, readdirSync, statSync } from 'fs'
+import { join } from 'path'
 
 // STAGING-smoke (nädalane QA). Siht = staging.xlmarket.ee (k33g, PÄRIS pood).
 // EI aja segi homepage.spec.ts-iga, mis käib xlmarket.ee (PROD uo28 coming-soon) pihta
@@ -1001,4 +1003,97 @@ test('S32: B2B EKRAANIL — SUVALINE nimi ilma reg-koodita → tellimust EI SAA 
   await page.screenshot({ path: `${SHOT}/b2b-s32-suvaline-nimi-blokeeritud.png`, fullPage: true })
   const alertText = await alert.innerText()
   expect(alertText.length, 'veateade peab olema sisukas').toBeGreaterThan(5)
+})
+
+// ──────────────────────────────────────────────────────────────────────────
+// RMA F1 — kliendi tagastusvorm (TASK 2). S33-S35.
+// ──────────────────────────────────────────────────────────────────────────
+
+// S33: STAATILINE VALVE — items.quantity dekoreerimis-lõks EI TOHI korduda.
+// Juurpõhjus (3× korratud: XL Admin list, detail-leht, /api/tagastus): Medusa v2
+// `/admin/orders` päring EKSPLITSIITSE `items.quantity`-ga (ilma `*items` wildcard'ita)
+// → quantity=undefined (versioonitud order_item ei dekoreerita). See test skännib KOGU
+// lähtekoodi (storefront + backend) ja KUKUB, kui mõni /admin/orders fields-string
+// sisaldab eksplitsiitset items.<dekoreeritud> ilma *items'ita. Nii ei saa viga 4. korda tulla.
+test('S33: GUARD — ükski /admin/orders päring ei kasuta eksplitsiitset items.quantity ilma *items wildcard\'ita', () => {
+  const ROOTS = [join(process.cwd(), 'app'), join(process.cwd(), 'lib'), join(process.cwd(), '..', 'backend', 'src')]
+  // Dekoreeritud order_item väljad, mis vajavad *items wildcard'i (versioonitud → muidu undefined).
+  const DECORATED = ['quantity', 'detail', 'subtotal', 'total', 'tax_total', 'unit_price', 'original_total',
+    'fulfilled_quantity', 'shipped_quantity', 'return_requested_quantity', 'return_received_quantity']
+  const offenders: string[] = []
+  function walk(dir: string) {
+    let entries: string[]
+    try { entries = readdirSync(dir) } catch { return }
+    for (const name of entries) {
+      if (name === 'node_modules' || name === '.next' || name === '.medusa') continue
+      const p = join(dir, name)
+      let st
+      try { st = statSync(p) } catch { continue }
+      if (st.isDirectory()) { walk(p); continue }
+      if (!/\.(ts|tsx|mjs|js)$/.test(name)) continue
+      if (name.endsWith('.spec.ts') || name.endsWith('.test.ts')) continue
+      const src = readFileSync(p, 'utf8')
+      // Leia iga /admin/orders…fields=… string (kuni jutumärgi/tagaküliku lõpuni).
+      const re = /\/admin\/orders[^"'`]*?fields=([^"'`\n]+)/g
+      let m: RegExpExecArray | null
+      while ((m = re.exec(src)) !== null) {
+        const fieldsStr = m[1]
+        if (fieldsStr.includes('*items')) continue // wildcard olemas → OK
+        for (const d of DECORATED) {
+          // items.<decorated>  (sõna-piir, et items.item_id vms ei vallanduks valesti)
+          if (new RegExp(`items\\.${d}(?![a-z_])`).test(fieldsStr)) {
+            offenders.push(`${p}: items.${d} ilma *items`)
+            break
+          }
+        }
+      }
+    }
+  }
+  for (const r of ROOTS) walk(r)
+  expect(offenders, `/admin/orders dekoreeritud väli ilma *items wildcard'ita:\n${offenders.join('\n')}`).toEqual([])
+})
+
+// S34: TURVALISUS — võõras / muudetud link EI näe teise kliendi tellimust.
+// Ligipääs nõuab KAS signeeritud kirja-tokenit KAS sisse-logitud konto Bearer-it.
+// Ilma tokenita / vigase tokeniga / tüvenenud orderId-ga → 403 (mitte 200, mitte andmed).
+test('S34: TURVALISUS — /api/tagastus ilma/vale tokeniga → 403 (ei leki tellimust)', async ({ request }) => {
+  const realOrder = OLD_ORDER_ID // olemasolev tellimus
+  // (a) ilma tokeni + ilma Bearer → 403
+  const noTok = await request.get(`${BASE}/api/tagastus?orderId=${encodeURIComponent(realOrder)}`)
+  expect(noTok.status(), 'ilma tokenita peab olema 403').toBe(403)
+  const noBody = await noTok.json().catch(() => ({}))
+  expect(noBody.order, 'keha EI TOHI sisaldada tellimust').toBeUndefined()
+  // (b) vigane/võltsitud token → 403
+  const badTok = await request.get(`${BASE}/api/tagastus?orderId=${encodeURIComponent(realOrder)}&t=9999999999.VALEVALEVALE`)
+  expect(badTok.status(), 'vigase tokeniga peab olema 403').toBe(403)
+  // (c) olematu orderId ilma tokenita → 403 (mitte 404, et ei lekiks olemasolu)
+  const guess = await request.get(`${BASE}/api/tagastus?orderId=order_01GUESSGUESSGUESSGUESS000`)
+  expect(guess.status(), 'võõra orderId-ga peab olema 403').toBe(403)
+})
+
+// S35: RUNTIME NETOKOGUS — kehtiva kirja-tokeniga /api/tagastus tagastab tooted,
+// millel on arvuline `returnable` + `quantity>0` (dekoreerimine TÖÖTAB elusal route'il,
+// S33 staatilise valve runtime-pool). SAMA token teisel orderId-l → 403 (token on tellimuse-seotud).
+// Vajab eel-mint'itud tokenit env-ist (XL_RETURN_SMOKE_TOKEN + XL_RETURN_SMOKE_ORDER); muidu skip.
+const RET_TOKEN = process.env.XL_RETURN_SMOKE_TOKEN || ''
+const RET_ORDER = process.env.XL_RETURN_SMOKE_ORDER || ''
+test('S35: RMA tagastusvorm — netokogus-väljad + token tellimuse-seotud', async ({ request }) => {
+  test.skip(!RET_TOKEN || !RET_ORDER, 'XL_RETURN_SMOKE_TOKEN/ORDER puudub')
+  const res = await request.get(`${BASE}/api/tagastus?orderId=${encodeURIComponent(RET_ORDER)}&t=${encodeURIComponent(RET_TOKEN)}`)
+  expect(res.status(), 'kehtiva tokeniga peab olema 200').toBe(200)
+  const data = await res.json()
+  expect(data.ok).toBe(true)
+  expect(Array.isArray(data.order?.items), 'order.items peab olema massiiv').toBe(true)
+  for (const it of data.order.items) {
+    expect(typeof it.quantity, 'quantity peab olema arv (dekoreerimine töötab)').toBe('number')
+    expect(typeof it.returnable, 'returnable peab olema arv').toBe('number')
+    expect(typeof it.fully_returned).toBe('boolean')
+    expect(it.quantity, 'tellitud kogus peab olema > 0').toBeGreaterThan(0)
+    expect(it.returnable, 'returnable ei tohi ületada tellitut').toBeLessThanOrEqual(it.quantity)
+  }
+  // Token on SELLE tellimuse jaoks → teisel orderId-l EI TOHI töötada (403).
+  const other = 'order_01M9TACF8WGDW5GAHPVY1GCK6B' === RET_ORDER
+    ? 'order_01OTHEROTHEROTHEROTHER00' : 'order_01M9TACF8WGDW5GAHPVY1GCK6B'
+  const cross = await request.get(`${BASE}/api/tagastus?orderId=${encodeURIComponent(other)}&t=${encodeURIComponent(RET_TOKEN)}`)
+  expect(cross.status(), 'token teisel orderId-l peab andma 403').toBe(403)
 })

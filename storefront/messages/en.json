@@ -296,6 +296,8 @@
     "photosLabel": "Add photos (optional)",
     "photosHint": "Up to 6 images. Photos are visible only to our staff; location and device metadata is stripped automatically.",
     "photosDisabled": "Adding photos is temporarily unavailable — you can still submit the return.",
+    "alreadyReturned": "already returned",
+    "allReturned": "All items in this order have already been returned.",
     "noteLabel": "Additional info (optional)",
     "notePlaceholder": "Anything else you'd like to add",
     "consentTitle": "14-day right of withdrawal",
