@@ -73,7 +73,7 @@ async function saveReturnReason(
           consent_withdrawal, consent_at, channel, customer_note, customer_email,
           created_at, updated_at)
        VALUES ($1,$2,$3,$4,$5,
-               $6, CASE WHEN $6 IS NULL THEN NULL ELSE now() END, $7, $8, $9,
+               $6::boolean, CASE WHEN $6::boolean IS NULL THEN NULL ELSE now() END, $7, $8, $9,
                now(), now())
        ON CONFLICT (return_id) DO UPDATE SET
          order_id           = EXCLUDED.order_id,
