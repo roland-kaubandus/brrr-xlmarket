@@ -112,3 +112,29 @@ export async function medusaAdminFetch<T = unknown>(
   }
   return (await res.json()) as T
 }
+
+/**
+ * Raw-vastus (GET) teenuskonto-auth'iga — binaarsele allalaadimisele (nt xlsx/csv eksport),
+ * kus `res.json()` ei sobi. Tagastab toore `Response`'i (route-handler striimib keha + päised).
+ * 401/403 → üks kordus värske tokeniga (sama muster mis medusaAdminFetch).
+ */
+export async function medusaAdminFetchRaw(path: string): Promise<Response> {
+  const token = await getAdminToken()
+  let res = await fetch(`${BACKEND_URL}${path}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+  })
+  if (res.status === 401 || res.status === 403) {
+    cached = null
+    const fresh = await getAdminToken()
+    res = await fetch(`${BACKEND_URL}${path}`, {
+      headers: { authorization: `Bearer ${fresh}` },
+      cache: "no-store",
+    })
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "")
+    throw errorFromResponse("GET", path, res.status, text)
+  }
+  return res
+}

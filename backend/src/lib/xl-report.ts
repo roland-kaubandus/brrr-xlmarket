@@ -1,0 +1,343 @@
+/**
+ * xl-report.ts — KUU ARUANDE aggregatsioon (ÜKS SSoT).
+ *
+ * HARD RULE #5: üks transform, kaks kutsujat — buildMonthlyReport() jookseb nii
+ *   (a) admin-route'ist (`/admin/xl-report`, Tarmo vaatab) kui
+ *   (b) kuu-alguse cron-jobist (`jobs/monthly-report.ts`, auto-Telegram).
+ * Üks kood → UI-arv ja Telegrami-arv EI lahkne kunagi.
+ *
+ * KÕIK summad SENTIDES (nagu Medusa order.total / xl_order_line_cost.*_cents).
+ * Vorming (koma/punkt, valuuta) toimub ALLES kuvamisel (storefront formatPrice,
+ * locale profiilist — HARD RULE #14). See lib EI vorminda, ei hardcode'i keelt.
+ *
+ * Allikad:
+ *  - MÜÜK: Medusa dekoreeritud order-totals (query.graph) + computeInvoiceTotals SSoT.
+ *  - OSTUHIND (COGS) + marginaal: xl_order_line_cost (feed/invoice/estimated).
+ *  - TAGASTUSED: xl_return_reason (põhjused) + credit_note_number (kreeditarved) +
+ *    montonio_refund (päris raha, ainult status='confirmed').
+ *  - KAUBA SAATUS (dispositsioon): xl_return_review.disposition + return_item → xl_order_line_cost.
+ *  - OUTLET: disposition='outlet' paigutused (algne ostuhind); edasimüügi-tulu JÄLGIMATU → null.
+ *  - NETO: müügi-marginaal − tagastatud raha − praak (mahakanne).
+ */
+import type { Client } from "pg"
+import { computeInvoiceTotals } from "./invoice-totals.js"
+import type { OrderData } from "./email.js"
+import { DISPOSITION_CODES, RETURN_REASON_CODES } from "./return-taxonomy.js"
+
+export interface MonthlyReport {
+  period: { from: string; to: string }
+  currency: string
+  generatedAt: string
+  sales: {
+    orders: number
+    itemsGross: number
+    shippingGross: number
+    grandTotal: number
+    net: number
+    vat: number
+    vatRate: number
+    goodsNet: number
+    cogs: number
+    costRows: number
+    costSource: { feed: number; invoice: number; estimated: number }
+    marginEur: number
+    marginPct: number
+  }
+  returns: {
+    count: number
+    valueGross: number
+    pctOfSales: number
+    reasons: { code: string; count: number }[]
+    creditNotes: number
+    refunded: number
+    refundPending: number
+    refundFailed: number
+  }
+  dispositions: {
+    rows: { code: string; returns: number; tk: number; costNet: number }[]
+  }
+  outlet: {
+    placements: number
+    originalCost: number
+    resaleRevenue: number | null // null = jälgimatu (poleks aus arvutada)
+  }
+  net: {
+    salesMargin: number
+    refunded: number
+    writeOff: number
+    total: number
+  }
+  control: {
+    ok: boolean
+    issues: string[]
+  }
+}
+
+interface BuildOpts {
+  from: Date
+  to: Date // eksklusiivne ülempiir
+  query: { graph: (args: any) => Promise<{ data: any[] }> }
+  pg: Client // juba ühendatud
+}
+
+function cents(n: unknown): number {
+  const v = Number(n)
+  return Number.isFinite(v) ? Math.round(v) : 0
+}
+
+export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport> {
+  const { from, to, query, pg } = opts
+  const fromIso = from.toISOString()
+  const toIso = to.toISOString()
+  const issues: string[] = []
+
+  // ── MÜÜK (Medusa dekoreeritud order-totals) ─────────────────────────────
+  const { data: orders } = await query.graph({
+    entity: "order",
+    fields: [
+      "id",
+      "display_id",
+      "created_at",
+      "total",
+      "subtotal",
+      "shipping_total",
+      "tax_total",
+      "currency_code",
+      "is_draft_order",
+      "status",
+      "items.*",
+    ],
+    filters: { created_at: { $gte: fromIso, $lt: toIso } },
+  })
+
+  let currency = "EUR"
+  let sItemsGross = 0
+  let sShippingGross = 0
+  let sGrandTotal = 0
+  let sNet = 0
+  let sVat = 0
+  let orderCount = 0
+  for (const o of orders || []) {
+    if (o.is_draft_order) continue
+    if (o.status === "canceled") continue
+    const tot = computeInvoiceTotals(o as unknown as OrderData)
+    currency = (tot.currency || currency).toUpperCase()
+    sItemsGross += cents(tot.itemsGross)
+    sShippingGross += cents(tot.shippingGross)
+    sGrandTotal += cents(tot.grandTotal)
+    sNet += cents(tot.net)
+    sVat += cents(tot.vat)
+    orderCount++
+  }
+  // KM-määr tegelikust (fallback 24 = sell_vat SSoT) — EI hardcode'i.
+  const vatRate = sNet > 0 && sVat > 0 ? Math.round((sVat / sNet) * 100) : 24
+
+  // Liitumis-kontroll: kaubad + tarne = kokku (invoice SSoT garanteerib rea-tasandil,
+  // aga agregaadi ümardus võib tekitada 1-2-sendilise hälbe → väike tolerants).
+  const reconDiff = Math.abs(sItemsGross + sShippingGross - sGrandTotal)
+  if (reconDiff > Math.max(orderCount, 2)) {
+    issues.push(
+      `Müügi liitumine ei klapi: kaubad+tarne=${sItemsGross + sShippingGross} ≠ kokku=${sGrandTotal} (hälve ${reconDiff} senti)`
+    )
+  }
+
+  // ── OSTUHIND (COGS) + marginaal (xl_order_line_cost) ────────────────────
+  const costAgg = await pg.query<{
+    cost_rows: string
+    cogs: string
+    goods_gross: string
+    feed: string
+    invoice: string
+    estimated: string
+  }>(
+    `SELECT count(*)                                            AS cost_rows,
+            COALESCE(SUM(lc.cost_net_cents  * lc.quantity),0)   AS cogs,
+            COALESCE(SUM(lc.sell_gross_cents* lc.quantity),0)   AS goods_gross,
+            COUNT(*) FILTER (WHERE lc.cost_source = 'feed')     AS feed,
+            COUNT(*) FILTER (WHERE lc.cost_source = 'invoice')  AS invoice,
+            COUNT(*) FILTER (WHERE lc.cost_source IS NULL
+                               OR lc.cost_source NOT IN ('feed','invoice')
+                               OR lc.estimated = true)          AS estimated
+       FROM xl_order_line_cost lc
+       JOIN "order" o ON o.id = lc.order_id
+      WHERE o.created_at >= $1 AND o.created_at < $2
+        AND COALESCE(o.is_draft_order,false) = false`,
+    [fromIso, toIso]
+  )
+  const ca = costAgg.rows[0]
+  const cogs = cents(ca?.cogs)
+  const costGoodsGross = cents(ca?.goods_gross)
+  const costRows = Number(ca?.cost_rows || 0)
+  const costSource = {
+    feed: Number(ca?.feed || 0),
+    invoice: Number(ca?.invoice || 0),
+    estimated: Number(ca?.estimated || 0),
+  }
+  // Kaupade neto (marginaali alus) — kuluridade bruto-müük neto'ks KM-määraga.
+  const goodsNet = Math.round(costGoodsGross / (1 + vatRate / 100))
+  const marginEur = goodsNet - cogs
+  const marginPct = goodsNet > 0 ? Math.round((marginEur / goodsNet) * 1000) / 10 : 0
+
+  // Katvus-kontroll: kuluridade müük vs tellimuste kaubad — lahknevus → read ilma ostuhinnata.
+  if (sItemsGross > 0) {
+    const covDiff = sItemsGross - costGoodsGross
+    const covPct = (covDiff / sItemsGross) * 100
+    if (covPct > 2) {
+      issues.push(
+        `Ostuhinna katvus puudulik: ${covPct.toFixed(1)}% müügist ilma kulureata (kaubad ${sItemsGross} vs kulu-müük ${costGoodsGross} senti) — marginaal üle hinnatud`
+      )
+    }
+  }
+  if (costSource.estimated > 0) {
+    issues.push(`${costSource.estimated} kulurida hinnangulist (≈) — ostuhind pole tellimuse-hetke päris`)
+  }
+
+  // ── TAGASTUSED ──────────────────────────────────────────────────────────
+  const retCount = await pg.query<{ c: string }>(
+    `SELECT count(*) AS c FROM return r WHERE r.created_at >= $1 AND r.created_at < $2`,
+    [fromIso, toIso]
+  )
+  const returnsCount = Number(retCount.rows[0]?.c || 0)
+
+  const retValue = await pg.query<{ v: string }>(
+    `SELECT COALESCE(SUM(lc.sell_gross_cents * ri.quantity),0) AS v
+       FROM return r
+       JOIN return_item ri ON ri.return_id = r.id
+       LEFT JOIN xl_order_line_cost lc ON lc.line_item_id = ri.item_id
+      WHERE r.created_at >= $1 AND r.created_at < $2`,
+    [fromIso, toIso]
+  )
+  const returnsValueGross = cents(retValue.rows[0]?.v)
+
+  const reasonsRows = await pg.query<{ reason_code: string; c: string }>(
+    `SELECT COALESCE(rr.reason_code,'muu') AS reason_code, count(*) AS c
+       FROM xl_return_reason rr
+      WHERE rr.created_at >= $1 AND rr.created_at < $2
+      GROUP BY 1`,
+    [fromIso, toIso]
+  )
+  const reasonMap = new Map(reasonsRows.rows.map((r) => [r.reason_code, Number(r.c)]))
+  const reasons: { code: string; count: number }[] = RETURN_REASON_CODES.map((code) => ({
+    code: code as string,
+    count: reasonMap.get(code) || 0,
+  }))
+  // Tundmatud koodid (kui reason-taksonoomia on muutunud) — lisa lõppu, et mitte kaotada.
+  for (const [code, count] of reasonMap) {
+    if (!RETURN_REASON_CODES.includes(code as any)) reasons.push({ code, count })
+  }
+
+  const cnRows = await pg.query<{ c: string }>(
+    `SELECT count(*) AS c FROM credit_note_number WHERE issued_at >= $1 AND issued_at < $2`,
+    [fromIso, toIso]
+  )
+  const creditNotes = Number(cnRows.rows[0]?.c || 0)
+
+  const refundRows = await pg.query<{ status: string; amt: string }>(
+    `SELECT status, COALESCE(SUM(amount_cents),0) AS amt
+       FROM montonio_refund
+      WHERE created_at >= $1 AND created_at < $2
+      GROUP BY status`,
+    [fromIso, toIso]
+  )
+  let refunded = 0
+  let refundPending = 0
+  let refundFailed = 0
+  for (const r of refundRows.rows) {
+    const amt = cents(r.amt)
+    if (r.status === "confirmed") refunded += amt
+    else if (r.status === "pending") refundPending += amt
+    else if (r.status === "failed") refundFailed += amt
+  }
+  if (refundFailed > 0) {
+    issues.push(`${formatCentsPlain(refundFailed)} tagastusmakset EBAÕNNESTUS (status=failed) — vajab käsitlust`)
+  }
+
+  const pctOfSales = sGrandTotal > 0 ? Math.round((returnsValueGross / sGrandTotal) * 1000) / 10 : 0
+
+  // ── KAUBA SAATUS (dispositsioon) ─────────────────────────────────────────
+  const dispRows = await pg.query<{ disposition: string | null; returns: string; tk: string; cost: string }>(
+    `SELECT rv.disposition AS disposition,
+            count(DISTINCT rv.return_id)                       AS returns,
+            COALESCE(SUM(ri.quantity),0)                       AS tk,
+            COALESCE(SUM(lc.cost_net_cents * ri.quantity),0)   AS cost
+       FROM xl_return_review rv
+       JOIN return r          ON r.id = rv.return_id
+       LEFT JOIN return_item ri         ON ri.return_id = rv.return_id
+       LEFT JOIN xl_order_line_cost lc  ON lc.line_item_id = ri.item_id
+      WHERE r.created_at >= $1 AND r.created_at < $2
+      GROUP BY rv.disposition`,
+    [fromIso, toIso]
+  )
+  const dispMap = new Map<string, { returns: number; tk: number; costNet: number }>()
+  for (const d of dispRows.rows) {
+    const key = d.disposition || "määramata"
+    dispMap.set(key, { returns: Number(d.returns || 0), tk: Number(d.tk || 0), costNet: cents(d.cost) })
+  }
+  const dispositionRows = [...DISPOSITION_CODES, "määramata"].map((code) => ({
+    code,
+    returns: dispMap.get(code)?.returns || 0,
+    tk: dispMap.get(code)?.tk || 0,
+    costNet: dispMap.get(code)?.costNet || 0,
+  }))
+
+  // ── OUTLET ───────────────────────────────────────────────────────────────
+  const outlet = dispositionRows.find((d) => d.code === "outlet")
+  const writeOff = dispositionRows.find((d) => d.code === "praak")?.costNet || 0
+
+  // ── NETO ──────────────────────────────────────────────────────────────────
+  const netTotal = marginEur - refunded - writeOff
+
+  return {
+    period: { from: fromIso, to: toIso },
+    currency,
+    generatedAt: new Date().toISOString(),
+    sales: {
+      orders: orderCount,
+      itemsGross: sItemsGross,
+      shippingGross: sShippingGross,
+      grandTotal: sGrandTotal,
+      net: sNet,
+      vat: sVat,
+      vatRate,
+      goodsNet,
+      cogs,
+      costRows,
+      costSource,
+      marginEur,
+      marginPct,
+    },
+    returns: {
+      count: returnsCount,
+      valueGross: returnsValueGross,
+      pctOfSales,
+      reasons,
+      creditNotes,
+      refunded,
+      refundPending,
+      refundFailed,
+    },
+    dispositions: { rows: dispositionRows },
+    outlet: {
+      placements: outlet?.tk || 0,
+      originalCost: outlet?.costNet || 0,
+      resaleRevenue: null, // dispositsioon=outlet on logitud, AGA edasimüügi-tellimust ei seota tagasi → jälgimatu
+    },
+    net: {
+      salesMargin: marginEur,
+      refunded,
+      writeOff,
+      total: netTotal,
+    },
+    control: {
+      ok: issues.length === 0,
+      issues,
+    },
+  }
+}
+
+// Minimaalne sent→€ string AINULT Telegrami/log-tekstile (mitte UI). UI kasutab formatPrice'i.
+function formatCentsPlain(c: number): string {
+  return `${(c / 100).toFixed(2)} €`
+}
+
+export { formatCentsPlain }
