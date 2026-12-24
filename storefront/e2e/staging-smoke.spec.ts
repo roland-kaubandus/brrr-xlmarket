@@ -1380,13 +1380,15 @@ test('S44: XL Admin kuu aruanne LEHT — 5 sektsiooni + KONTROLL + eksport rende
   await expect(page.getByRole('heading', { name: /Kuu aruanne/ }).first()).toBeVisible({ timeout: 10000 })
 
   // (2) KÕIK 5 sektsiooni-pealkirja nähtavad (Müük / Tagastused / Kauba saatus / Outlet / Neto).
+  //     NB: kaardi-pealkirjad renderduvad CSS-iga SUURTÄHELISELT → võrdle väiketähtedega.
   const body = await page.locator('body').innerText()
-  for (const sec of ['Müük', 'Tagastused', 'Kauba saatus', 'Outlet', 'Neto']) {
-    expect(body.includes(sec), `aruandes peab olema sektsioon "${sec}"`).toBe(true)
+  const bodyLc = body.toLowerCase()
+  for (const sec of ['müük', 'tagastused', 'kauba saatus', 'outlet', 'neto']) {
+    expect(bodyLc.includes(sec), `aruandes peab olema sektsioon "${sec}"`).toBe(true)
   }
 
   // (3) KONTROLL-värav nähtav (roheline VÕI punane — mõlemad sisaldavad sõna KONTROLL).
-  expect(body.includes('KONTROLL'), 'aruandes peab olema KONTROLL-värav (roheline või punane)').toBe(true)
+  expect(bodyLc.includes('kontroll'), 'aruandes peab olema KONTROLL-värav (roheline või punane)').toBe(true)
 
   // (4) Eksport-lingid (Excel + CSV) nähtavad.
   await expect(page.getByRole('link', { name: /Excel/i }).first()).toBeVisible({ timeout: 10000 })
