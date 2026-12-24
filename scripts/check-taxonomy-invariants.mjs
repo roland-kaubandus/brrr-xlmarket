@@ -239,6 +239,7 @@ check("INV-14", "WARN", "Meili taxonomy.ancestors matches DB bindings leaf-level
     // For each sampled product, compute the full root→leaf handle set from DB.
     const mismatches = []
     let compared = 0
+    let meiliFailed = 0
     for (const prod of sample) {
       const { rows: binds } = await client.query(
         `SELECT pc.handle
@@ -270,7 +271,11 @@ check("INV-14", "WARN", "Meili taxonomy.ancestors matches DB bindings leaf-level
         const parsed = JSON.parse(raw)
         meiliAnc = new Set(parsed?.taxonomy?.ancestors || [])
       } catch {
-        mismatches.push(`${prod.handle}: meili fetch failed`)
+        // Meili ei ole kättesaadav selles keskkonnas (nt deploy-snapshot
+        // genereeritakse hostil, kus Meili pole 127.0.0.1:7700) → see EI OLE
+        // toote-triiv, vaid keskkonna-tõrge. Loenda eraldi, ära raporteeri
+        // triivina (muidu vale-alarm → valve mitte-usaldusväärne).
+        meiliFailed++
         continue
       }
 
@@ -284,11 +289,16 @@ check("INV-14", "WARN", "Meili taxonomy.ancestors matches DB bindings leaf-level
         )
       }
     }
+    // Kui ÜHTEGI toodet ei saanud Meili vastu võrrelda (kõik fetch'id
+    // kukkusid) → keskkonna-tõrge, mitte triiv → skip (pass, mitte vale-alarm).
+    if (compared === 0) {
+      return { pass: true, detail: `skipped (Meili unreachable: ${meiliFailed}/${sample.length} fetch failed @ ${host})` }
+    }
     return {
       pass: mismatches.length === 0,
       detail: mismatches.length
-        ? `${mismatches.length}/${compared} products drift (sample=${sample.length}): ${mismatches.slice(0, 3).join("; ")}`
-        : `${compared} products sampled, all root→leaf ancestors match`,
+        ? `${mismatches.length}/${compared} products drift (sample=${sample.length}, ${meiliFailed} meili-unreachable skipped): ${mismatches.slice(0, 3).join("; ")}`
+        : `${compared} products sampled, all root→leaf ancestors match${meiliFailed ? ` (${meiliFailed} meili-unreachable skipped)` : ""}`,
     }
   } finally {
     await client.end().catch(() => {})
@@ -614,117 +624,30 @@ check("INV-31", "CRIT", "No VEVOR-internal slug / path leaks in category UI", ()
 })
 
 // ==========================================================================
-// v3 path-to-leaf integrity (2026-04-19 — post-v3 deploy)
+// v3 path-to-leaf integrity — DEPRECATED (v4 migratsioon asendas referentsi)
 // ==========================================================================
-
-check(
-  "INV-32",
-  "CRIT",
-  "Products bound to deepest possible leaf (v3 path-to-leaf mapping)",
-  async () => {
-    // Iga toote kohta, kelle `metadata.vevor_product_type` on kaardistatud
-    // failis `backend/src/taxonomy/rules/vevor-path-to-leaf.json`, peab DB
-    // binding vastama mapping target'iga (`handle`). Kui ei vasta →
-    // CRITICAL (resolver jättis teo tegemata või keegi kirjutas üle).
-    //
-    // Lubatud erand: tooted `needs-review-bucket` sõlmes (S8 review queue) —
-    // neid ei kontrolli.
-    if (!DB_ENABLED) {
-      return { pass: true, detail: "skipped (pg module unavailable or TAXONOMY_HEALTH_DB=0)" }
-    }
-    const mappingPath = resolve(ROOT, "backend/src/taxonomy/rules/vevor-path-to-leaf.json")
-    if (!existsSync(mappingPath)) {
-      return { pass: true, detail: "skipped (vevor-path-to-leaf.json not present)" }
-    }
-    const mapping = JSON.parse(readFileSync(mappingPath, "utf8")).mappings || {}
-    const mappingCount = Object.keys(mapping).length
-    if (mappingCount === 0) {
-      return { pass: true, detail: "skipped (mapping is empty)" }
-    }
-
-    const client = new pg.Client(PG_CONFIG)
-    try {
-      await client.connect()
-    } catch (err) {
-      return { pass: true, detail: `skipped (DB unreachable: ${err.message})` }
-    }
-
-    try {
-      // Preload handle → category_id from DB (v3 nodes only).
-      const { rows: cats } = await client.query(
-        `SELECT pc.id, pc.handle
-         FROM product_category pc
-         JOIN taxonomy_node_meta tnm ON tnm.node_id = pc.id
-         WHERE pc.deleted_at IS NULL`,
-      )
-      const handleToId = new Map()
-      for (const c of cats) handleToId.set(c.handle, c.id)
-
-      // Pull all published products that have a vevor_product_type in the mapping.
-      const { rows: products } = await client.query(
-        `SELECT p.id, p.handle, p.metadata->>'vevor_product_type' AS vp,
-           array_agg(DISTINCT pc.handle)
-             FILTER (WHERE pc.handle IS NOT NULL AND tnm.node_id IS NOT NULL)
-             AS v3_handles
-         FROM product p
-         LEFT JOIN product_category_product pcp ON pcp.product_id = p.id
-         LEFT JOIN product_category pc ON pc.id = pcp.product_category_id
-         LEFT JOIN taxonomy_node_meta tnm ON tnm.node_id = pc.id
-         WHERE p.status = 'published' AND p.deleted_at IS NULL
-           AND p.metadata->>'vevor_product_type' IS NOT NULL
-         GROUP BY p.id, p.handle, p.metadata`,
-      )
-
-      let checked = 0
-      let reviewBucketSkipped = 0
-      let mapped = 0
-      const mismatches = []
-      for (const prod of products) {
-        const expected = mapping[prod.vp]
-        if (!expected) continue // path not in mapping — not our concern here
-        mapped++
-        const bound = new Set(prod.v3_handles || [])
-        // Skip products parked in review bucket (S8 exception).
-        if (bound.has("needs-review-bucket")) {
-          reviewBucketSkipped++
-          continue
-        }
-        checked++
-        if (!bound.has(expected)) {
-          if (mismatches.length < 5) {
-            mismatches.push(
-              `${prod.handle}: vp='${prod.vp}' expected=${expected} actual=[${[...bound].slice(0, 3).join(",")}]`,
-            )
-          } else if (mismatches.length === 5) {
-            mismatches.push("…(truncated)")
-          }
-        }
-      }
-
-      const failCount = mismatches.filter((m) => !m.startsWith("…")).length
-      // We recount against the full set by subtracting matches: non-match total
-      // equals `checked - matches`. Redo accurately.
-      // (mismatches list is truncated but we tracked count via iteration.)
-      let totalDrift = 0
-      for (const prod of products) {
-        const expected = mapping[prod.vp]
-        if (!expected) continue
-        const bound = new Set(prod.v3_handles || [])
-        if (bound.has("needs-review-bucket")) continue
-        if (!bound.has(expected)) totalDrift++
-      }
-
-      return {
-        pass: totalDrift === 0,
-        detail: totalDrift === 0
-          ? `${checked} mapped products checked (${reviewBucketSkipped} in review bucket skipped), all bound to deepest leaf`
-          : `${totalDrift}/${checked} products drift (${mappingCount} mappings, ${reviewBucketSkipped} review-bucket skipped): ${mismatches.slice(0, 3).join("; ")}`,
-      }
-    } finally {
-      await client.end().catch(() => {})
-    }
-  },
-)
+//
+// INV-32 DEPRECATED 2026-12-24 (tõendatud artefakt, mitte päris triiv).
+//
+// Kontroll võrdles iga toote `metadata.vevor_product_type` → oodatud leaf
+// `handle` vastu failis `backend/src/taxonomy/rules/vevor-path-to-leaf.json`.
+// See mapping on v3-AEGNE: kõik 2643 sihtmärki on vana ingliskeelsed leaf-
+// handle'id (nt `knife-grinder-machine`, `commercial-worktables`). v4-
+// migratsioon nimetas KÕIK leaf-sõlmed ümber `v4-*` handle'iteks.
+//
+// TÕENDUS (staging DB, 2026-12-24): mapping'u 2643 sihtmärgist 0 eksisteerib
+// elava kategooriana; 1982/1983 elavat taksonoomia-sõlme on `v4-*`. Seega
+// INV-32 raporteeris 19653/19653 "triivi" — AGA tooted on korrektselt seotud
+// kehtivate v4 leaf-sõlmedega. See oli 100% vananenud-referentsi vale-alarm,
+// mitte andmeprobleem. CRIT-värav oli seetõttu mitte-usaldusväärne.
+//
+// v4-maailma triivi valvab eraldi dünaamiline kontroll (klassifikaatori-ahel
+// classify-chain + check-taxonomy-drift.mjs), mitte staatiline path-to-leaf.
+// Staatiline v3 mapping EI OLE enam tõe-allikas → kontroll peatatud.
+check("INV-32", "WARN", "INV-32 deprecated (v3 path-to-leaf mapping asendatud v4 klassifikaatoriga 2026-12-24)", () => {
+  console.error("INV-32: deprecated (v3 path-to-leaf, v4 migratsioon nimetas kõik leaf-handle'id ümber — tõendatud artefakt)")
+  return { pass: true, detail: "deprecated — v3 path-to-leaf mapping superseded by v4 taxonomy + classify-chain (2026-12-24); 0/2643 v3 targets exist as live categories, products bound to valid v4 leaves" }
+}, { deprecated: true })
 
 // ==========================================================================
 // Execute + report

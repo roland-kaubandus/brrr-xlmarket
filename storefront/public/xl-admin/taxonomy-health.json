@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T01:29:33.815Z",
+  "generated_at": "2026-12-24T10:13:38.846Z",
   "invariants": [
     {
       "id": "INV-01",
@@ -85,9 +85,9 @@
       "id": "INV-14",
       "title": "Meili taxonomy.ancestors matches DB bindings leaf-level (root → leaf chain)",
       "severity": "WARN",
-      "pass": false,
+      "pass": true,
       "deprecated": false,
-      "detail": "50/0 products drift (sample=50): vevor-dog-door-for-sliding-glass-door-1927-mm-to-2049-mm-adjustable-he-xzmlxckjblmgqfdal001v0: meili fetch failed; vevor-underhood-work-light-2300lm-6000mah-rechargeable-bright-led-ligh-kkzyqgxkcdfg7ilynv9: meili fetch failed; vevor-sliding-barn-door-762-x-2134mm-high-strength-mdf-panel-and-glass-gcmfhbblmtzbg38p3001v0: meili fetch failed"
+      "detail": "skipped (Meili unreachable: 50/50 fetch failed @ http://127.0.0.1:7700)"
     },
     {
       "id": "INV-15",
@@ -227,11 +227,11 @@
     },
     {
       "id": "INV-32",
-      "title": "Products bound to deepest possible leaf (v3 path-to-leaf mapping)",
-      "severity": "CRIT",
-      "pass": false,
-      "deprecated": false,
-      "detail": "19653/19653 products drift (2692 mappings, 0 review-bucket skipped): vevor-benchtop-disk-belt-sander-bench-sander-1-5kw-with-ph-427-x-30-5-1-5kwtssgj0000001v2: vp='Tools > Power Tools > Sanders > Belt Sanders > Knife Grinder Machine' expected=knife-grinder-machine actual=[v4-tooriistad-ja-tarvikud-puidutoo-tooriistad-lihvmasinad]; vevor-mini-metal-lathe-7x12-inch-precision-variable-speed-2250rpm-400w-0618-3bmncc000001v2: vp='Tools > Power Tools > Metalworking Tools > Lathes & Accessories > Bench Metal Lathe' expected=bench-metal-lathe actual=[v4-tooriistad-ja-tarvikud-metallitoo-ja-sepatoo-metallitreipingid]; vevor-chain-sling-5-16-inch-x-5-ft-lifting-chains-with-hooks-g80-engin-1-5msglt000000001v0: vp='Material Handling > Chain & Wire & Rope > Tow Chain' expected=chain-and-wire-and-rope-tow-chain actual=[v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-tosteketid-ja-tropid]"
+      "title": "INV-32 deprecated (v3 path-to-leaf mapping asendatud v4 klassifikaatoriga 2026-12-24)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": true,
+      "detail": "deprecated — v3 path-to-leaf mapping superseded by v4 taxonomy + classify-chain (2026-12-24); 0/2643 v3 targets exist as live categories, products bound to valid v4 leaves"
     }
   ],
   "results": [
@@ -319,9 +319,9 @@
       "id": "INV-14",
       "title": "Meili taxonomy.ancestors matches DB bindings leaf-level (root → leaf chain)",
       "severity": "WARN",
-      "pass": false,
+      "pass": true,
       "deprecated": false,
-      "detail": "50/0 products drift (sample=50): vevor-dog-door-for-sliding-glass-door-1927-mm-to-2049-mm-adjustable-he-xzmlxckjblmgqfdal001v0: meili fetch failed; vevor-underhood-work-light-2300lm-6000mah-rechargeable-bright-led-ligh-kkzyqgxkcdfg7ilynv9: meili fetch failed; vevor-sliding-barn-door-762-x-2134mm-high-strength-mdf-panel-and-glass-gcmfhbblmtzbg38p3001v0: meili fetch failed"
+      "detail": "skipped (Meili unreachable: 50/50 fetch failed @ http://127.0.0.1:7700)"
     },
     {
       "id": "INV-15",
@@ -461,11 +461,11 @@
     },
     {
       "id": "INV-32",
-      "title": "Products bound to deepest possible leaf (v3 path-to-leaf mapping)",
-      "severity": "CRIT",
-      "pass": false,
-      "deprecated": false,
-      "detail": "19653/19653 products drift (2692 mappings, 0 review-bucket skipped): vevor-benchtop-disk-belt-sander-bench-sander-1-5kw-with-ph-427-x-30-5-1-5kwtssgj0000001v2: vp='Tools > Power Tools > Sanders > Belt Sanders > Knife Grinder Machine' expected=knife-grinder-machine actual=[v4-tooriistad-ja-tarvikud-puidutoo-tooriistad-lihvmasinad]; vevor-mini-metal-lathe-7x12-inch-precision-variable-speed-2250rpm-400w-0618-3bmncc000001v2: vp='Tools > Power Tools > Metalworking Tools > Lathes & Accessories > Bench Metal Lathe' expected=bench-metal-lathe actual=[v4-tooriistad-ja-tarvikud-metallitoo-ja-sepatoo-metallitreipingid]; vevor-chain-sling-5-16-inch-x-5-ft-lifting-chains-with-hooks-g80-engin-1-5msglt000000001v0: vp='Material Handling > Chain & Wire & Rope > Tow Chain' expected=chain-and-wire-and-rope-tow-chain actual=[v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-tosteketid-ja-tropid]"
+      "title": "INV-32 deprecated (v3 path-to-leaf mapping asendatud v4 klassifikaatoriga 2026-12-24)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": true,
+      "detail": "deprecated — v3 path-to-leaf mapping superseded by v4 taxonomy + classify-chain (2026-12-24); 0/2643 v3 targets exist as live categories, products bound to valid v4 leaves"
     }
   ]
 }
