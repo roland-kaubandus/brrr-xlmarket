@@ -54,6 +54,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {t(dict, "admin.nav.uudiskiri")}
           </Link>
           {isAdmin ? (
+            <Link href="/xl-admin/aruanne" className={linkCls}>
+              {t(dict, "admin.nav.aruanne")}
+            </Link>
+          ) : null}
+          {isAdmin ? (
             <>
               <Link href="/xl-admin/kasutajad" className={linkCls}>
                 {t(dict, "admin.nav.kasutajad")}

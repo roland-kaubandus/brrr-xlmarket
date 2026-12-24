@@ -1,0 +1,271 @@
+"use client"
+
+/**
+ * AruanneClient — kuu aruande vaade (TASK 3). Kuu-valija + 5 sektsiooni + KONTROLL + eksport.
+ * Summad tulevad sentides → formatPrice (locale et). Dispositsioonid/põhjused eestikeelsed.
+ */
+import { useRouter } from "next/navigation"
+import { formatPrice } from "@/lib/medusa"
+
+export interface MonthlyReport {
+  period: { from: string; to: string }
+  currency: string
+  generatedAt: string
+  sales: {
+    orders: number
+    itemsGross: number
+    shippingGross: number
+    grandTotal: number
+    net: number
+    vat: number
+    vatRate: number
+    goodsNet: number
+    cogs: number
+    costRows: number
+    costSource: { feed: number; invoice: number; estimated: number }
+    marginEur: number
+    marginPct: number
+  }
+  returns: {
+    count: number
+    valueGross: number
+    pctOfSales: number
+    reasons: { code: string; count: number }[]
+    creditNotes: number
+    refunded: number
+    refundPending: number
+    refundFailed: number
+  }
+  dispositions: { rows: { code: string; returns: number; tk: number; costNet: number }[] }
+  outlet: { placements: number; originalCost: number; resaleRevenue: number | null }
+  net: { salesMargin: number; refunded: number; writeOff: number; total: number }
+  control: { ok: boolean; issues: string[] }
+}
+
+const DISP_ET: Record<string, string> = {
+  restock: "Müüki tagasi",
+  outlet: "Outlet",
+  remont: "Remont",
+  praak: "Praak (mahakanne)",
+  tarnijale: "Tarnijale",
+  "määramata": "Määramata",
+}
+const REASON_ET: Record<string, string> = {
+  taganemine: "Taganemine (14p)",
+  defekt: "Defekt",
+  transpordikahjustus: "Transpordikahjustus",
+  vale_toode: "Vale toode",
+  ei_sobinud: "Ei sobinud",
+  muu: "Muu",
+}
+const ET_MONTHS = [
+  "jaanuar", "veebruar", "märts", "aprill", "mai", "juuni",
+  "juuli", "august", "september", "oktoober", "november", "detsember",
+]
+
+function eur(cents: number, currency: string): string {
+  return formatPrice(cents, (currency || "EUR").toUpperCase(), "et")
+}
+function monthTitle(month: string): string {
+  const [y, m] = month.split("-").map(Number)
+  return m >= 1 && m <= 12 ? `${ET_MONTHS[m - 1]} ${y}` : month
+}
+
+function Row({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-4 py-1.5 border-b border-slate-100 last:border-0 ${muted ? "text-slate-500" : ""}`}>
+      <span className={strong ? "font-semibold" : ""}>{label}</span>
+      <span className={`tabular-nums ${strong ? "font-semibold" : ""}`}>{value}</span>
+    </div>
+  )
+}
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">{title}</h2>
+      <div className="text-sm text-slate-800">{children}</div>
+    </section>
+  )
+}
+
+export default function AruanneClient({
+  month,
+  report,
+  loadError,
+}: {
+  month: string
+  report: MonthlyReport | null
+  loadError: string | null
+}) {
+  const router = useRouter()
+  const C = report?.currency || "EUR"
+
+  return (
+    <div className="p-2">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div>
+          <h1 className="text-xl font-bold">Kuu aruanne</h1>
+          <p className="text-sm text-slate-500">{monthTitle(month)} · müük, tagastused, kauba saatus, outlet, neto</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-slate-600">Kuu:</label>
+          <input
+            type="month"
+            defaultValue={month}
+            onChange={(e) => {
+              if (e.target.value) router.push(`/xl-admin/aruanne?month=${e.target.value}`)
+            }}
+            className="rounded border border-slate-300 px-2 py-1 text-sm"
+          />
+          <a
+            href={`/xl-admin/aruanne/export?month=${month}&format=xlsx`}
+            className="rounded bg-[#0b7d79] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#095f5c]"
+          >
+            Excel
+          </a>
+          <a
+            href={`/xl-admin/aruanne/export?month=${month}&format=csv`}
+            className="rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            CSV
+          </a>
+        </div>
+      </div>
+
+      {loadError ? (
+        <div className="rounded border border-red-300 bg-red-50 p-4 text-red-800 text-sm">
+          Aruande laadimine ebaõnnestus: {loadError}
+        </div>
+      ) : !report ? (
+        <div className="rounded border border-slate-200 bg-white p-6 text-slate-500 text-sm">Andmed puuduvad.</div>
+      ) : (
+        <>
+          {/* KONTROLL-värav */}
+          {report.control.ok ? (
+            <div className="mb-5 rounded border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+              ✓ KONTROLL roheline — summad klapivad, ostuhinna katvus olemas.
+            </div>
+          ) : (
+            <div className="mb-5 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+              <div className="font-semibold mb-1">🔴 KONTROLL — {report.control.issues.length} probleemi:</div>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {report.control.issues.map((i, n) => (
+                  <li key={n}>{i}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {/* MÜÜK */}
+            <Card title="Müük">
+              <Row label="Tellimusi" value={String(report.sales.orders)} />
+              <Row label="Kaubad (KM-ga)" value={eur(report.sales.itemsGross, C)} />
+              <Row label="Tarne (KM-ga)" value={eur(report.sales.shippingGross, C)} />
+              <Row label="Kokku (KM-ga)" value={eur(report.sales.grandTotal, C)} strong />
+              <Row label="KM-ta (neto)" value={eur(report.sales.net, C)} muted />
+              <Row label={`KM (${report.sales.vatRate}%)`} value={eur(report.sales.vat, C)} muted />
+              <Row label="Ostuhind (neto)" value={eur(report.sales.cogs, C)} />
+              <Row label="Marginaal €" value={eur(report.sales.marginEur, C)} strong />
+              <Row label="Marginaal %" value={`${String(report.sales.marginPct).replace(".", ",")}%`} strong />
+              <p className="mt-2 text-xs text-slate-400">
+                Kuluread — ⤓ feed {report.sales.costSource.feed} · ✓ arve {report.sales.costSource.invoice} · ≈ hinnang{" "}
+                {report.sales.costSource.estimated}
+              </p>
+            </Card>
+
+            {/* TAGASTUSED */}
+            <Card title="Tagastused">
+              <Row label="Tagastusi" value={String(report.returns.count)} />
+              <Row label="Väärtus (KM-ga)" value={eur(report.returns.valueGross, C)} />
+              <Row label="% müügist" value={`${String(report.returns.pctOfSales).replace(".", ",")}%`} muted />
+              <Row label="Kreeditarveid" value={String(report.returns.creditNotes)} />
+              <Row label="Raha tagastatud" value={eur(report.returns.refunded, C)} strong />
+              {report.returns.refundPending > 0 && (
+                <Row label="Raha ootel" value={eur(report.returns.refundPending, C)} muted />
+              )}
+              {report.returns.refundFailed > 0 && (
+                <Row label="⚠ Raha ebaõnnestunud" value={eur(report.returns.refundFailed, C)} />
+              )}
+              <div className="mt-3">
+                <div className="text-xs font-semibold uppercase text-slate-400 mb-1">Põhjused</div>
+                {report.returns.reasons
+                  .filter((r) => r.count > 0)
+                  .map((r) => (
+                    <Row key={r.code} label={REASON_ET[r.code] || r.code} value={`${r.count} tk`} muted />
+                  ))}
+                {report.returns.reasons.every((r) => r.count === 0) && (
+                  <p className="text-xs text-slate-400">Tagastuse põhjuseid pole.</p>
+                )}
+              </div>
+            </Card>
+
+            {/* KAUBA SAATUS */}
+            <Card title="Kauba saatus (tagastatud kauba dispositsioon)">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-slate-500">
+                    <tr>
+                      <th className="py-1 font-semibold">Saatus</th>
+                      <th className="py-1 font-semibold text-right">Tagastusi</th>
+                      <th className="py-1 font-semibold text-right">Tk</th>
+                      <th className="py-1 font-semibold text-right">Ostuhind</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.dispositions.rows.map((d) => (
+                      <tr key={d.code} className="border-t border-slate-100">
+                        <td className="py-1.5">{DISP_ET[d.code] || d.code}</td>
+                        <td className="py-1.5 text-right tabular-nums">{d.returns}</td>
+                        <td className="py-1.5 text-right tabular-nums">{d.tk}</td>
+                        <td className="py-1.5 text-right tabular-nums">{eur(d.costNet, C)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                Dispositsioon = tagastatud kauba saatus (müüki tagasi / Outlet / remont / praak = mahakanne / tarnijale).
+                Ostuhind = cost_net (tellimuse-hetke).
+              </p>
+            </Card>
+
+            {/* OUTLET */}
+            <Card title="Outlet">
+              <Row label="Outletisse paigutatud" value={`${report.outlet.placements} tk`} />
+              <Row label="Algne ostuhind (neto)" value={eur(report.outlet.originalCost, C)} />
+              <Row
+                label="Edasimüügi tulu"
+                value={report.outlet.resaleRevenue == null ? "—" : eur(report.outlet.resaleRevenue, C)}
+                muted
+              />
+              {report.outlet.resaleRevenue == null && (
+                <p className="mt-2 text-xs text-amber-600">
+                  Piirang: Outlet-kauba edasimüüki ei seostata praegu automaatselt tagastusega — edasimüügi tulu ei ole
+                  jälgitav. Näitab ausalt ainult paigutused + algse ostuhinna.
+                </p>
+              )}
+            </Card>
+
+            {/* NETO */}
+            <Card title="Neto">
+              <Row label="Müügi marginaal" value={eur(report.net.salesMargin, C)} />
+              <Row label="− Raha tagastatud" value={eur(report.net.refunded, C)} muted />
+              <Row label="− Praak (mahakanne)" value={eur(report.net.writeOff, C)} muted />
+              <div className="mt-2 flex justify-between gap-4 border-t-2 border-slate-300 pt-2 text-base font-bold">
+                <span>= NETO</span>
+                <span className="tabular-nums">{eur(report.net.total, C)}</span>
+              </div>
+            </Card>
+          </div>
+
+          <p className="mt-5 text-xs text-slate-400">
+            Koostatud {new Date(report.generatedAt).toLocaleString("et-EE")} · vana-tellimuste ostuhind võib olla ≈
+            hinnanguline (vt kuluridade jaotus).
+          </p>
+        </>
+      )}
+    </div>
+  )
+}

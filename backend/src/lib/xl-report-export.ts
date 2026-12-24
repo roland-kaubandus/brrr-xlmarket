@@ -1,0 +1,213 @@
+/**
+ * xl-report-export.ts — KUU ARUANDE eksport (CSV + Excel).
+ *
+ * Võtab buildMonthlyReport() väljundi (sama SSoT) ja vormindab Tarmo jaoks:
+ *  - CSV: Eesti Excel (eraldaja ';', koma-kümnend) — avaneb topeltklõpsuga õigesti.
+ *  - XLSX: exceljs, üks leht sektsiooni kohta.
+ *
+ * KÕIK summad tulevad sentides → €-ks siin (koma-kümnend, HARD RULE #14 admin=ET).
+ * exceljs imporditakse AINULT siin (mitte xl-report.ts-s) → JSON-route ei lae teeki.
+ */
+import type { MonthlyReport } from "./xl-report.js"
+
+const DISP_ET: Record<string, string> = {
+  restock: "Müüki tagasi",
+  outlet: "Outlet",
+  remont: "Remont",
+  praak: "Praak (mahakanne)",
+  tarnijale: "Tarnijale",
+  "määramata": "Määramata",
+}
+const REASON_ET: Record<string, string> = {
+  taganemine: "Taganemine (14p)",
+  defekt: "Defekt",
+  transpordikahjustus: "Transpordikahjustus",
+  vale_toode: "Vale toode",
+  ei_sobinud: "Ei sobinud",
+  muu: "Muu",
+}
+
+function eur(cents: number): number {
+  return Math.round(cents) / 100
+}
+function eurStr(cents: number): string {
+  return eur(cents).toFixed(2).replace(".", ",")
+}
+function pct(n: number): string {
+  return `${String(n).replace(".", ",")}%`
+}
+
+export function monthLabel(fromIso: string): string {
+  const months = [
+    "jaanuar", "veebruar", "märts", "aprill", "mai", "juuni",
+    "juuli", "august", "september", "oktoober", "november", "detsember",
+  ]
+  // period.from on UTC instant kuu algusest Tallinnas → kuu nime jaoks loeme Tallinna kuu
+  const d = new Date(fromIso)
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value])
+  ) as Record<string, string>
+  return `${months[+p.month - 1]} ${p.year}`
+}
+
+export function reportFilename(r: MonthlyReport, ext: string): string {
+  const d = new Date(r.period.from)
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value])
+  ) as Record<string, string>
+  return `xl-aruanne-${p.year}-${p.month}.${ext}`
+}
+
+// ── CSV (Eesti Excel: ';' eraldaja) ────────────────────────────────────────
+export function reportToCsv(r: MonthlyReport): string {
+  const rows: string[][] = []
+  const push = (...cols: (string | number)[]) => rows.push(cols.map((c) => String(c)))
+  const C = r.currency
+
+  push(`XL kuu aruanne — ${monthLabel(r.period.from)}`)
+  push(`Valuuta`, C)
+  push()
+
+  push("MÜÜK")
+  push("Tellimusi", r.sales.orders)
+  push("Kaubad (KM-ga)", eurStr(r.sales.itemsGross))
+  push("Tarne (KM-ga)", eurStr(r.sales.shippingGross))
+  push("Kokku (KM-ga)", eurStr(r.sales.grandTotal))
+  push("KM-ta (neto)", eurStr(r.sales.net))
+  push(`KM (${r.sales.vatRate}%)`, eurStr(r.sales.vat))
+  push("Ostuhind (neto)", eurStr(r.sales.cogs))
+  push("Marginaal €", eurStr(r.sales.marginEur))
+  push("Marginaal %", pct(r.sales.marginPct))
+  push("Kuluread (feed/arve/hinnang)", `${r.sales.costSource.feed}/${r.sales.costSource.invoice}/${r.sales.costSource.estimated}`)
+  push()
+
+  push("TAGASTUSED")
+  push("Tagastusi", r.returns.count)
+  push("Väärtus (KM-ga)", eurStr(r.returns.valueGross))
+  push("% müügist", pct(r.returns.pctOfSales))
+  push("Kreeditarveid", r.returns.creditNotes)
+  push("Raha tagastatud", eurStr(r.returns.refunded))
+  push("Raha ootel", eurStr(r.returns.refundPending))
+  push("Raha ebaõnnestunud", eurStr(r.returns.refundFailed))
+  push()
+  push("Põhjus", "Tk")
+  for (const x of r.returns.reasons) push(REASON_ET[x.code] || x.code, x.count)
+  push()
+
+  push("KAUBA SAATUS (tagastatud kauba dispositsioon)")
+  push("Saatus", "Tagastusi", "Tk", "Ostuhind €")
+  for (const d of r.dispositions.rows) push(DISP_ET[d.code] || d.code, d.returns, d.tk, eurStr(d.costNet))
+  push()
+
+  push("OUTLET")
+  push("Paigutatud (tk)", r.outlet.placements)
+  push("Algne ostuhind", eurStr(r.outlet.originalCost))
+  push("Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (ei seostata)" : eurStr(r.outlet.resaleRevenue))
+  push()
+
+  push("NETO")
+  push("Müügi marginaal", eurStr(r.net.salesMargin))
+  push("− Raha tagastatud", eurStr(r.net.refunded))
+  push("− Praak (mahakanne)", eurStr(r.net.writeOff))
+  push("= NETO", eurStr(r.net.total))
+  push()
+
+  push("KONTROLL", r.control.ok ? "roheline" : `${r.control.issues.length} probleemi`)
+  for (const i of r.control.issues) push("", i)
+
+  // Escape: väljad jutumärkidesse kui sisaldavad ';' või '"' või reavahetust.
+  const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  return "\uFEFF" + rows.map((r) => r.map(esc).join(";")).join("\r\n")
+}
+
+// ── XLSX (exceljs) ──────────────────────────────────────────────────────────
+export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
+  const ExcelJS = (await import("exceljs")).default
+  const wb = new ExcelJS.Workbook()
+  wb.creator = "XL Admin"
+  wb.created = new Date()
+  const C = r.currency
+  const money = '#,##0.00" ' + C + '"'
+
+  const money2 = (ws: any, row: any[], label: string, cents: number) => {
+    const rr = ws.addRow([label, eur(cents)])
+    rr.getCell(2).numFmt = money
+  }
+
+  // Müük
+  const s1 = wb.addWorksheet("Müük")
+  s1.addRow([`XL kuu aruanne — ${monthLabel(r.period.from)}`]).font = { bold: true, size: 14 }
+  s1.addRow([])
+  s1.addRow(["Tellimusi", r.sales.orders])
+  money2(s1, [], "Kaubad (KM-ga)", r.sales.itemsGross)
+  money2(s1, [], "Tarne (KM-ga)", r.sales.shippingGross)
+  money2(s1, [], "Kokku (KM-ga)", r.sales.grandTotal)
+  money2(s1, [], "KM-ta (neto)", r.sales.net)
+  money2(s1, [], `KM (${r.sales.vatRate}%)`, r.sales.vat)
+  money2(s1, [], "Ostuhind (neto)", r.sales.cogs)
+  money2(s1, [], "Marginaal €", r.sales.marginEur)
+  s1.addRow(["Marginaal %", r.sales.marginPct / 100]).getCell(2).numFmt = "0.0%"
+  s1.addRow(["Kuluread feed/arve/hinnang", `${r.sales.costSource.feed}/${r.sales.costSource.invoice}/${r.sales.costSource.estimated}`])
+  s1.getColumn(1).width = 28
+  s1.getColumn(2).width = 18
+
+  // Tagastused
+  const s2 = wb.addWorksheet("Tagastused")
+  s2.addRow(["Tagastusi", r.returns.count])
+  money2(s2, [], "Väärtus (KM-ga)", r.returns.valueGross)
+  s2.addRow(["% müügist", r.returns.pctOfSales / 100]).getCell(2).numFmt = "0.0%"
+  s2.addRow(["Kreeditarveid", r.returns.creditNotes])
+  money2(s2, [], "Raha tagastatud", r.returns.refunded)
+  money2(s2, [], "Raha ootel", r.returns.refundPending)
+  money2(s2, [], "Raha ebaõnnestunud", r.returns.refundFailed)
+  s2.addRow([])
+  const h2 = s2.addRow(["Põhjus", "Tk"])
+  h2.font = { bold: true }
+  for (const x of r.returns.reasons) s2.addRow([REASON_ET[x.code] || x.code, x.count])
+  s2.getColumn(1).width = 28
+  s2.getColumn(2).width = 16
+
+  // Kauba saatus
+  const s3 = wb.addWorksheet("Kauba saatus")
+  const h3 = s3.addRow(["Saatus", "Tagastusi", "Tk", "Ostuhind €"])
+  h3.font = { bold: true }
+  for (const d of r.dispositions.rows) {
+    const row = s3.addRow([DISP_ET[d.code] || d.code, d.returns, d.tk, eur(d.costNet)])
+    row.getCell(4).numFmt = money
+  }
+  s3.getColumn(1).width = 22
+  ;[2, 3, 4].forEach((c) => (s3.getColumn(c).width = 14))
+
+  // Outlet
+  const s4 = wb.addWorksheet("Outlet")
+  s4.addRow(["Paigutatud (tk)", r.outlet.placements])
+  money2(s4, [], "Algne ostuhind", r.outlet.originalCost)
+  s4.addRow(["Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (ei seostata)" : eur(r.outlet.resaleRevenue)])
+  s4.getColumn(1).width = 22
+  s4.getColumn(2).width = 18
+
+  // Neto
+  const s5 = wb.addWorksheet("Neto")
+  money2(s5, [], "Müügi marginaal", r.net.salesMargin)
+  money2(s5, [], "− Raha tagastatud", r.net.refunded)
+  money2(s5, [], "− Praak (mahakanne)", r.net.writeOff)
+  const tot = s5.addRow(["= NETO", eur(r.net.total)])
+  tot.font = { bold: true }
+  tot.getCell(2).numFmt = money
+  s5.getColumn(1).width = 24
+  s5.getColumn(2).width = 18
+
+  // Kontroll
+  const s6 = wb.addWorksheet("Kontroll")
+  s6.addRow(["Seis", r.control.ok ? "roheline" : `${r.control.issues.length} probleemi`])
+  for (const i of r.control.issues) s6.addRow(["", i])
+  s6.getColumn(1).width = 16
+  s6.getColumn(2).width = 80
+
+  const buf = await wb.xlsx.writeBuffer()
+  return Buffer.from(buf)
+}

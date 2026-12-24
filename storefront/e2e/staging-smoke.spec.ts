@@ -1362,3 +1362,53 @@ test('S43: GUARD — feed-cost.ts kasutab forward-valemit + getSupplierPricing (
   // Ei tohi kõvakodeerida VEVOR KM/allahindlust (0.22 / 0.05) valemisse.
   expect(/[*/]\s*0\.(22|05)\b/.test(src), 'feed-cost EI tohi kõvakodeerida 0.22/0.05 — loeb SSoT-ist').toBe(false)
 })
+
+// ──────────────────────────────────────────────────────────────────────────
+// S44 (TASK 3): XL Admin KUU ARUANNE leht renderdub test-JWT-ga — kõik 5 sektsiooni
+// + KONTROLL-värav + eksport-nupud nähtavad (HARD RULE #16 — tõesta mida Tarmo NÄEB).
+// Vajab XL_ADMIN_SMOKE_JWT.
+test('S44: XL Admin kuu aruanne LEHT — 5 sektsiooni + KONTROLL + eksport renderdub', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/aruanne`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  expect(resp?.status(), 'aruande-leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await page.waitForTimeout(1500)
+
+  // (1) Pealkiri nähtav.
+  await expect(page.getByRole('heading', { name: /Kuu aruanne/ }).first()).toBeVisible({ timeout: 10000 })
+
+  // (2) KÕIK 5 sektsiooni-pealkirja nähtavad (Müük / Tagastused / Kauba saatus / Outlet / Neto).
+  const body = await page.locator('body').innerText()
+  for (const sec of ['Müük', 'Tagastused', 'Kauba saatus', 'Outlet', 'Neto']) {
+    expect(body.includes(sec), `aruandes peab olema sektsioon "${sec}"`).toBe(true)
+  }
+
+  // (3) KONTROLL-värav nähtav (roheline VÕI punane — mõlemad sisaldavad sõna KONTROLL).
+  expect(body.includes('KONTROLL'), 'aruandes peab olema KONTROLL-värav (roheline või punane)').toBe(true)
+
+  // (4) Eksport-lingid (Excel + CSV) nähtavad.
+  await expect(page.getByRole('link', { name: /Excel/i }).first()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByRole('link', { name: /CSV/i }).first()).toBeVisible()
+
+  // (5) Crash-markereid EI tohi olla.
+  for (const m of CRASH_MARKERS) {
+    expect(body.includes(m), `aruandes crash-marker "${m}"`).toBe(false)
+  }
+})
+
+// S45 (TASK 3) — GUARD: kuu-aruande SSoT (xl-report.ts) taaskasutab computeInvoiceTotals
+// JA EI kõvakodeeri KM-määra (ainult dokumenteeritud fallback 24). Lukustab HARD RULE #5
+// (üks transform) + HARD RULE #14 (KM tuleb actuals'ist, mitte kõvakodeeritud). Staatiline, võrguta.
+test('S45: GUARD — xl-report.ts taaskasutab computeInvoiceTotals + ei kõvakodeeri KM-määra', () => {
+  const fs = require('fs') as typeof import('fs')
+  const p = join(process.cwd(), '..', 'backend', 'src', 'lib', 'xl-report.ts')
+  const src = fs.readFileSync(p, 'utf8')
+  // (1) Taaskasutab computeInvoiceTotals SSoT-i (ei dubleeri summade-loogikat).
+  expect(/computeInvoiceTotals/.test(src), 'xl-report peab taaskasutama computeInvoiceTotals (üks transform)').toBe(true)
+  // (2) EI tohi kõvakodeerida muud KM-määra kui dokumenteeritud fallback (24).
+  //     Lubatud: `|| 24`, `?? 24`, `: 24` (fallback). Keelatud: 0.22/0.20/0.21 vms valemis.
+  const vatLiterals = src.match(/\b0\.(2[0-5]|1\d)\b/g) || []
+  expect(vatLiterals, `xl-report EI tohi kõvakodeerida KM-määra kümnendkohana (leitud: ${vatLiterals.join(', ')})`).toEqual([])
+})
