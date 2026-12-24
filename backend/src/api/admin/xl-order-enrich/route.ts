@@ -79,6 +79,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         supplier: { slug: supplier.slug, name: supplier.name },
         supplier_sku: supplier.sku,
         supplier_url: supplier.productUrl,
+        // ET nimi, mida klient poes näeb (SSoT getProductTitle: title_et → title_en_clean → raw).
+        // Admin kuvab selle; originaal (order_line_item.title) jääb hõljukisse (HARD #14 / Tarmo 2026-12-23).
+        title_et: (metadata.title_et as string) || null,
+        title_en_clean: (metadata.title_en_clean as string) || null,
         ean: (metadata.vevor_upc as string) || null,
         sell_gross: r.price_amount != null ? Number(r.price_amount) / 100 : null,
         cost_net: cm.cost_net,

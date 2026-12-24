@@ -7,10 +7,14 @@
  */
 
 import { useState } from "react"
+import { getProductTitle } from "@/lib/meilisearch"
+import type { Locale } from "@/lib/i18n"
 
 interface LookupProduct {
   id: string
   title: string
+  title_et: string | null
+  title_en_clean: string | null
   handle: string
   thumbnail: string | null
   supplier: { slug: string | null; name: string | null }
@@ -76,7 +80,14 @@ function MarginBadge({ source }: { source: string }) {
   )
 }
 
-export default function TootedClient() {
+function etName(p: LookupProduct, locale: Locale): string {
+  return getProductTitle(
+    { title_et: p.title_et ?? undefined, title_en_clean: p.title_en_clean ?? undefined, title: p.title },
+    locale,
+  )
+}
+
+export default function TootedClient({ locale }: { locale: Locale }) {
   const [q, setQ] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -157,8 +168,9 @@ export default function TootedClient() {
                       target="_blank"
                       rel="noreferrer"
                       className="line-clamp-2 text-sm font-medium text-indigo-700 hover:underline"
+                      title={p.title + (p.supplier_sku ? " · " + p.supplier_sku : "")}
                     >
-                      {p.title}
+                      {etName(p, locale)}
                     </a>
                     <div className="mt-1 text-xs text-slate-600">
                       {p.supplier.name || "tarnija teadmata"}
@@ -231,8 +243,9 @@ export default function TootedClient() {
                           target="_blank"
                           rel="noreferrer"
                           className="line-clamp-2 max-w-[260px] text-indigo-700 hover:underline"
+                          title={p.title + (p.supplier_sku ? " · " + p.supplier_sku : "")}
                         >
-                          {p.title}
+                          {etName(p, locale)}
                         </a>
                       </div>
                     </td>

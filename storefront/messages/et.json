@@ -311,5 +311,80 @@
     "photoErrorsTitle": "Mõnda fotot ei õnnestunud lisada:",
     "backToAccount": "Tagasi kontole",
     "accountLink": "Tagasta"
+  },
+  "admin": {
+    "brand": "XL Admin",
+    "viewShop": "Vaata poodi",
+    "emergency": "hädaabi",
+    "nav": {
+      "tellimused": "Tellimused",
+      "ladu": "Ladu",
+      "tooted": "Tooted",
+      "uudiskiri": "Uudiskiri",
+      "kasutajad": "Kasutajad",
+      "logi": "Logi",
+      "tehniline": "Tehniline",
+      "taxonomyHealth": "Taksonoomia tervis",
+      "reviewBucket": "Ülevaatus-ämber",
+      "categorizationQueue": "Liigitus-järjekord",
+      "kategooriad": "Kategooriad",
+      "kalibreerimine": "Kalibreerimine"
+    },
+    "product": {
+      "skuLabel": "SKU",
+      "originalLabel": "Originaalnimi (EN)"
+    },
+    "cost": {
+      "ourPurchase": "meie ostuhind (neto)",
+      "estimated": "≈ hinnanguline"
+    },
+    "ladu": {
+      "title": "Ladu — tagastuste ootenimekirjad",
+      "subtitle": "Vastuvõetud tagastused saatuse järgi, mis ootavad käitlemist. Väärtus ≈ hinnanguline meie ostuhind (neto, müügihinnast tuletatud). >300 € grupp või >60 p ootel → märgitud (sama lävi mis öine Telegram-hoiatus).",
+      "errorRead": "Ei saanud lao-järjekorda lugeda:",
+      "errorHint": "Kontrolli backend-ühendust + et migratsioon 022 on rakendatud."
+    },
+    "dashboard": {
+      "title": "XL Admin",
+      "taxonomyHealth": "Taksonoomia tervis (19 invarianti)",
+      "categorizationQueue": "Liigitus-järjekord (ülevaatust vajavad tooted)",
+      "medusaNote": "Medusa admin (tehniline):",
+      "medusaNoteTail": "(poe seaded, tellimused, tooted)"
+    },
+    "taxonomyHealth": {
+      "title": "Taksonoomia tervis",
+      "generatedAt": "Koostatud",
+      "allGreen": "KÕIK KORRAS",
+      "warnings": "HOIATUSED",
+      "criticalFailures": "KRIITILISED VEAD",
+      "summaryPass": "korras",
+      "summaryWarn": "hoiatust",
+      "summaryCrit": "kriitilist",
+      "colStatus": "Olek",
+      "colId": "ID",
+      "colInvariant": "Invariant",
+      "colSev": "Raskus",
+      "badgePass": "KORRAS",
+      "badgeFail": "VIGA",
+      "badgeWarn": "HOIATUS",
+      "bootstrapFail": "Invariandi-skripti ei õnnestunud käivitada",
+      "rerunTitle": "Käivita uuesti käsurealt:",
+      "liveNote1": "Live-URL kontrollid (INV-15) on vaikimisi välja lülitatud — sea",
+      "liveNote2": "need sisselülitamiseks."
+    },
+    "reviewBucket": {
+      "title": "Ülevaatus-ämber — klassifikaator",
+      "subtitle": "Kodutud feed-tooted, mille öine klassifikaator jättis inimotsuseks (ei loo kategooriat automaatselt). Klastrite kaupa · topelt-kodu värav sunnib valima ühe kodu · otsused tagasivõetavad.",
+      "errorRead": "Ei saanud ülevaatus-ämbrit lugeda:",
+      "errorHint": "Kontrolli MEDUSA_ADMIN_EMAIL/PASSWORD + backend'i ühendust."
+    },
+    "categorizationQueue": {
+      "title": "Liigitus-järjekord",
+      "subtitle": "Kodutud tooted, mille öine klassifikaator jättis inimotsuseks (ei loo kategooriat automaatselt). Klastrite kaupa — tüüp · arv · lähim olemasolev kategooria.",
+      "footer": "Ainult vaatamiseks. Tegevused (loo kategooria / kinnita paigutus) = järgmine faas."
+    },
+    "newsletter": {
+      "registerNote": "Nõusolekute register. E-post, allikas, staatus, aeg."
+    }
   }
 }

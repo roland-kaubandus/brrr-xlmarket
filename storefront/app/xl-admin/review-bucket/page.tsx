@@ -12,11 +12,14 @@
 
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import ReviewBucketClient, { type ReviewBucketData } from "./ReviewBucketClient"
+import { getTranslations, t } from "@/lib/i18n"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export default async function ReviewBucketPage() {
+  const dict = getTranslations(await getAdminLocale())
   let data: ReviewBucketData | null = null
   let error: string | null = null
   try {
@@ -28,17 +31,16 @@ export default async function ReviewBucketPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-2xl font-bold">Review-bucket — klassifikaator</h1>
+        <h1 className="text-2xl font-bold">{t(dict, "admin.reviewBucket.title")}</h1>
         <p className="text-sm text-[#64748B] mt-1">
-          Kodutud feed-tooted, mille öine klassifikaator jättis inimotsuseks (propose-not-create).
-          Klastrite kaupa · DUP-värav sunnib ühe kodu · otsused tagasivõetavad.
+          {t(dict, "admin.reviewBucket.subtitle")}
         </p>
       </div>
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 mb-6 text-sm text-red-700">
-          <strong>Ei saanud review-bucketit lugeda:</strong> {error}
-          <p className="mt-2 text-xs">Kontrolli MEDUSA_ADMIN_EMAIL/PASSWORD + backend'i ühendust.</p>
+          <strong>{t(dict, "admin.reviewBucket.errorRead")}</strong> {error}
+          <p className="mt-2 text-xs">{t(dict, "admin.reviewBucket.errorHint")}</p>
         </div>
       )}
 

@@ -14,6 +14,8 @@
  */
 
 import { medusaAdminFetch } from "@/lib/medusa-admin"
+import { getTranslations, t } from "@/lib/i18n"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -64,6 +66,7 @@ function humanHandle(h: string | null): string {
 }
 
 export default async function CategorizationQueuePage() {
+  const dict = getTranslations(await getAdminLocale())
   let data: ClustersResp | null = null
   let error: string | null = null
   try {
@@ -88,10 +91,9 @@ export default async function CategorizationQueuePage() {
     <div>
       <div className="flex items-center justify-between mb-2">
         <div>
-          <h1 className="text-2xl font-bold">Klassifikatsiooni review</h1>
+          <h1 className="text-2xl font-bold">{t(dict, "admin.categorizationQueue.title")}</h1>
           <p className="text-sm text-[#64748B] mt-1">
-            Kodutud tooted, mille feed-cron jättis inimotsuseks (propose-not-create). Klastrite kaupa —
-            tüüp · arv · lähim olemas-L3.
+            {t(dict, "admin.categorizationQueue.subtitle")}
           </p>
         </div>
         <span className={`inline-block px-3 py-1.5 rounded-full text-sm font-semibold ${healthColor}`}>
@@ -188,8 +190,7 @@ export default async function CategorizationQueuePage() {
       </div>
 
       <p className="text-xs text-[#94A3B8] mt-6">
-        Read-only ülevaade. Tegevused (loo L3 / kinnita paigutus) = järgmine faas. Vana resolver-v2 järjekord
-        (Meili <code>needs-review-bucket</code>) on asendumas selle pipeline-bucketiga.
+        {t(dict, "admin.categorizationQueue.footer")}
       </p>
     </div>
   )

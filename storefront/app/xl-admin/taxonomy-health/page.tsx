@@ -14,6 +14,8 @@ import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 import { promisify } from "node:util"
 import { intlLocale } from "@/lib/medusa"
+import { getTranslations, t } from "@/lib/i18n"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 const execFileAsync = promisify(execFile)
 
@@ -88,6 +90,8 @@ function scriptLocation(candidate: string): string {
 }
 
 export default async function TaxonomyHealthPage() {
+  const locale = await getAdminLocale()
+  const dict = getTranslations(locale)
   const { generated_at, results } = await runInvariants()
   const critFails = results.filter((r) => !r.pass && r.severity === "CRIT").length
   const warnFails = results.filter((r) => !r.pass && r.severity === "WARN").length
@@ -101,27 +105,31 @@ export default async function TaxonomyHealthPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-2">Taxonomy Health</h1>
+      <h1 className="text-2xl font-bold mb-2">{t(dict, "admin.taxonomyHealth.title")}</h1>
       <p className="text-sm text-[#64748B] mb-6">
-        Generated at {new Date(generated_at).toLocaleString(intlLocale("et"))}
+        {t(dict, "admin.taxonomyHealth.generatedAt")} {new Date(generated_at).toLocaleString(intlLocale(locale))}
       </p>
 
       <div className={`rounded-lg border p-4 mb-8 ${overallBg}`}>
         <div className={`text-lg font-semibold ${overallText}`}>
-          {overall === "green" ? "ALL GREEN" : overall === "amber" ? "WARNINGS" : "CRITICAL FAILURES"}
+          {overall === "green"
+            ? t(dict, "admin.taxonomyHealth.allGreen")
+            : overall === "amber"
+              ? t(dict, "admin.taxonomyHealth.warnings")
+              : t(dict, "admin.taxonomyHealth.criticalFailures")}
         </div>
         <div className="text-sm mt-1 text-[#1a1a2e]">
-          {passes} pass · {warnFails} warn · {critFails} crit
+          {passes} {t(dict, "admin.taxonomyHealth.summaryPass")} · {warnFails} {t(dict, "admin.taxonomyHealth.summaryWarn")} · {critFails} {t(dict, "admin.taxonomyHealth.summaryCrit")}
         </div>
       </div>
 
       <table className="w-full text-sm bg-white rounded-lg shadow-sm overflow-hidden">
         <thead>
           <tr className="bg-[#F1F5F9] text-[#64748B] text-xs uppercase tracking-wider">
-            <th className="text-left px-4 py-3 w-20">Status</th>
-            <th className="text-left px-4 py-3 w-20">ID</th>
-            <th className="text-left px-4 py-3">Invariant</th>
-            <th className="text-left px-4 py-3 w-20">Sev</th>
+            <th className="text-left px-4 py-3 w-20">{t(dict, "admin.taxonomyHealth.colStatus")}</th>
+            <th className="text-left px-4 py-3 w-20">{t(dict, "admin.taxonomyHealth.colId")}</th>
+            <th className="text-left px-4 py-3">{t(dict, "admin.taxonomyHealth.colInvariant")}</th>
+            <th className="text-left px-4 py-3 w-20">{t(dict, "admin.taxonomyHealth.colSev")}</th>
           </tr>
         </thead>
         <tbody>
@@ -131,7 +139,12 @@ export default async function TaxonomyHealthPage() {
               : r.severity === "CRIT"
                 ? "bg-red-100 text-red-700"
                 : "bg-amber-100 text-amber-700"
-            const label = r.pass ? "PASS" : r.severity === "CRIT" ? "FAIL" : "WARN"
+            const label = r.pass
+              ? t(dict, "admin.taxonomyHealth.badgePass")
+              : r.severity === "CRIT"
+                ? t(dict, "admin.taxonomyHealth.badgeFail")
+                : t(dict, "admin.taxonomyHealth.badgeWarn")
+            const title = r.id === "BOOTSTRAP" ? t(dict, "admin.taxonomyHealth.bootstrapFail") : r.title
             return (
               <tr key={r.id} className="border-t border-[#E2E8F0]">
                 <td className="px-4 py-3">
@@ -139,7 +152,7 @@ export default async function TaxonomyHealthPage() {
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-[#64748B]">{r.id}</td>
                 <td className="px-4 py-3">
-                  <div className="font-medium text-[#1a1a2e]">{r.title}</div>
+                  <div className="font-medium text-[#1a1a2e]">{title}</div>
                   {r.detail && <div className="text-xs text-[#64748B] mt-1">{r.detail}</div>}
                 </td>
                 <td className="px-4 py-3 text-xs text-[#94A3B8]">{r.severity}</td>
@@ -151,14 +164,13 @@ export default async function TaxonomyHealthPage() {
 
       <div className="mt-8 text-sm text-[#64748B]">
         <p className="mb-2">
-          <strong>Rerun via CLI:</strong>
+          <strong>{t(dict, "admin.taxonomyHealth.rerunTitle")}</strong>
         </p>
         <pre className="bg-[#1a1a2e] text-[#E2E8F0] p-3 rounded text-xs overflow-x-auto">
           node scripts/check-taxonomy-invariants.mjs
         </pre>
         <p className="mt-3">
-          Live URL checks (INV-15) disabled by default — set <code className="bg-[#E2E8F0] px-1 rounded">TAXONOMY_HEALTH_LIVE=1</code> to
-          enable.
+          {t(dict, "admin.taxonomyHealth.liveNote1")} <code className="bg-[#E2E8F0] px-1 rounded">TAXONOMY_HEALTH_LIVE=1</code> {t(dict, "admin.taxonomyHealth.liveNote2")}
         </p>
       </div>
     </div>
