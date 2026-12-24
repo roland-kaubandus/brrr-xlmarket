@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T01:22:35.896Z",
+  "generated_at": "2026-12-24T01:29:33.815Z",
   "invariants": [
     {
       "id": "INV-01",
@@ -87,7 +87,7 @@
       "severity": "WARN",
       "pass": false,
       "deprecated": false,
-      "detail": "50/0 products drift (sample=50): vevor-straight-trailer-coupler-for-2-inch-hitch-ball-2-inch-channel-35-zxtcohqcy2204ljdwv0: meili fetch failed; vevor-pressure-washer-hose-30-5m-6-35mm-kink-free-brass-thread-replace-gyqxrg100ft1wfya4v0: meili fetch failed; vevor-spin-down-filter-40-micron-whole-house-sediment-filter-for-well-sdcxqzsglqfct30ofv0: meili fetch failed"
+      "detail": "50/0 products drift (sample=50): vevor-dog-door-for-sliding-glass-door-1927-mm-to-2049-mm-adjustable-he-xzmlxckjblmgqfdal001v0: meili fetch failed; vevor-underhood-work-light-2300lm-6000mah-rechargeable-bright-led-ligh-kkzyqgxkcdfg7ilynv9: meili fetch failed; vevor-sliding-barn-door-762-x-2134mm-high-strength-mdf-panel-and-glass-gcmfhbblmtzbg38p3001v0: meili fetch failed"
     },
     {
       "id": "INV-15",
@@ -321,7 +321,7 @@
       "severity": "WARN",
       "pass": false,
       "deprecated": false,
-      "detail": "50/0 products drift (sample=50): vevor-straight-trailer-coupler-for-2-inch-hitch-ball-2-inch-channel-35-zxtcohqcy2204ljdwv0: meili fetch failed; vevor-pressure-washer-hose-30-5m-6-35mm-kink-free-brass-thread-replace-gyqxrg100ft1wfya4v0: meili fetch failed; vevor-spin-down-filter-40-micron-whole-house-sediment-filter-for-well-sdcxqzsglqfct30ofv0: meili fetch failed"
+      "detail": "50/0 products drift (sample=50): vevor-dog-door-for-sliding-glass-door-1927-mm-to-2049-mm-adjustable-he-xzmlxckjblmgqfdal001v0: meili fetch failed; vevor-underhood-work-light-2300lm-6000mah-rechargeable-bright-led-ligh-kkzyqgxkcdfg7ilynv9: meili fetch failed; vevor-sliding-barn-door-762-x-2134mm-high-strength-mdf-panel-and-glass-gcmfhbblmtzbg38p3001v0: meili fetch failed"
     },
     {
       "id": "INV-15",
