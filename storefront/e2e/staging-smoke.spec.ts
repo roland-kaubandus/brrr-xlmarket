@@ -1345,3 +1345,20 @@ test('S42: suppliers.generated.yaml sünkroonis config/suppliers.yaml-iga (üks 
   }
   expect(rc, `suppliers.generated.yaml EI ole sünkroonis config/suppliers.yaml-iga — jooksuta node scripts/gen-suppliers-fallback.mjs. ${out}`).toBe(0)
 })
+
+// S43 — GUARD (Tarmo 2026-12-24): feed-cost cost_net = FORWARD-arvutus feed-hinnast (⤓ feed-hind),
+// MITTE tagasiarvutus. Lukustab SSoT-valemi `priceEur / (1 + source_vat_rate) * (1 - discount_value)`
+// (sama kui cost-engine.mjs) ja getSupplierPricing kasutuse. Kui keegi "lihtsustab" feed-cost'i
+// tagasiarvutuseks või kõvakodeerib KM/allahindluse → see guard FAIL (staatiline, võrguta).
+test('S43: GUARD — feed-cost.ts kasutab forward-valemit + getSupplierPricing (ei tagasiarvuta, ei kõvakodeeri)', () => {
+  const fs = require('fs') as typeof import('fs')
+  const p = join(process.cwd(), '..', 'backend', 'src', 'lib', 'feed-cost.ts')
+  const src = fs.readFileSync(p, 'utf8')
+  // Forward-valem: jagatakse (1 + source_vat_rate), korrutatakse (1 - discount_value).
+  expect(/\/\s*\(1\s*\+\s*pricing\.source_vat_rate\)/.test(src), 'feed-cost peab jagama (1 + source_vat_rate)').toBe(true)
+  expect(/\*\s*\(1\s*-\s*pricing\.discount_value\)/.test(src), 'feed-cost peab korrutama (1 - discount_value)').toBe(true)
+  // Parameetrid tulevad getSupplierPricing-ist (suppliers.generated.yaml), MITTE kõvakodeeritud arvust.
+  expect(/getSupplierPricing\(/.test(src), 'feed-cost peab lugema source_vat/discount getSupplierPricing-ist').toBe(true)
+  // Ei tohi kõvakodeerida VEVOR KM/allahindlust (0.22 / 0.05) valemisse.
+  expect(/[*/]\s*0\.(22|05)\b/.test(src), 'feed-cost EI tohi kõvakodeerida 0.22/0.05 — loeb SSoT-ist').toBe(false)
+})

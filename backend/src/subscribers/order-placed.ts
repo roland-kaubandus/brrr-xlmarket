@@ -175,7 +175,8 @@ export default async function orderPlacedHandler({
         const pg = new Client({ connectionString: process.env.DATABASE_URL })
         await pg.connect()
         try {
-          const r = await snapshotOrderLineCost(pg, lines, { skipExisting: true })
+          // feedLookup: uus tellimus → salvesta tarnija feed'i PÄRIS ostuhind (⤓ feed-hind), mitte tagasiarvutus.
+          const r = await snapshotOrderLineCost(pg, lines, { skipExisting: true, feedLookup: true })
           logger.info(`[COST-SNAPSHOT] Tellimus #${num}: ${r.written} rida (täpne ${r.exact}, ≈ ${r.estimated}, vahele ${r.skipped})`)
         } finally {
           await pg.end()

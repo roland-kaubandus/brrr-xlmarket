@@ -17,9 +17,15 @@ export interface SupplierInfo {
   productUrl: string | null // link tarnija tootelehele
 }
 
-let _suppliers: Record<string, { name?: string }> | null = null
+interface SupplierRow {
+  name?: string
+  source_vat_rate?: number
+  discount_value?: number
+}
 
-function loadSuppliers(): Record<string, { name?: string }> {
+let _suppliers: Record<string, SupplierRow> | null = null
+
+function loadSuppliers(): Record<string, SupplierRow> {
   if (_suppliers) return _suppliers
   const candidates = [
     process.env.SUPPLIERS_PATH,
@@ -37,7 +43,7 @@ function loadSuppliers(): Record<string, { name?: string }> {
     try {
       const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
       if (doc && doc.suppliers && typeof doc.suppliers === "object") {
-        _suppliers = doc.suppliers as Record<string, { name?: string }>
+        _suppliers = doc.suppliers as Record<string, SupplierRow>
         return _suppliers
       }
     } catch {
@@ -92,4 +98,25 @@ export function getSupplierInfo(
     (typeof metadata?.vevor_link === "string" && metadata.vevor_link) ||
     null
   return { slug, name, sku, productUrl }
+}
+
+export interface SupplierPricing {
+  source_vat_rate: number
+  discount_value: number
+}
+
+/**
+ * Tarnija hinnastamis-parameetrid (feed-cost.ts kasutab feed-hinnast cost_net arvutuseks).
+ * Loeb suppliers.generated.yaml-ist (source_vat_rate + discount_value, juba defaults-iga merge'itud
+ * generaatoris). Tundmatu tarnija / väli puudu → null (EI oleta — feed-cost jätab cost_net arvutamata).
+ */
+export function getSupplierPricing(slug: string | null | undefined): SupplierPricing | null {
+  if (!slug) return null
+  const row = loadSuppliers()[slug]
+  if (!row) return null
+  const svr = row.source_vat_rate
+  const disc = row.discount_value
+  if (typeof svr !== "number" || !isFinite(svr) || svr < 0) return null
+  if (typeof disc !== "number" || !isFinite(disc) || disc < 0 || disc >= 1) return null
+  return { source_vat_rate: svr, discount_value: disc }
 }
