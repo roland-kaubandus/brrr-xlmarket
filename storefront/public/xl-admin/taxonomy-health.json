@@ -1,0 +1,471 @@
+{
+  "generated_at": "2026-12-24T01:22:35.896Z",
+  "invariants": [
+    {
+      "id": "INV-01",
+      "title": "taxonomy.yaml parses + top-level shape",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 entries"
+    },
+    {
+      "id": "INV-02",
+      "title": "Taxonomy size counters (informational — WARN, not blocking; user 2026-04-18: no category may have limits)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 / 225 L2 / 1729 L3 (informational — no thresholds enforced)"
+    },
+    {
+      "id": "INV-03",
+      "title": "No duplicate slugs in tree",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 unique slugs"
+    },
+    {
+      "id": "INV-04",
+      "title": "category-tree.generated.json matches taxonomy.yaml",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "OK: /opt/xlmarket-github/storefront/lib/category-tree.generated.json matches taxonomy.yaml"
+    },
+    {
+      "id": "INV-05",
+      "title": "No redirect from_slug collides with an active node",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "0 redirects, 0 collisions"
+    },
+    {
+      "id": "INV-06",
+      "title": "Every L1 has et + en names",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all 22 L1 have et+en"
+    },
+    {
+      "id": "INV-10",
+      "title": "taxonomy_node DB == taxonomy.yaml (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (run check-taxonomy-drift.mjs in backend)"
+    },
+    {
+      "id": "INV-11",
+      "title": "Every product has ≥1 category (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (run SQL check in backend)"
+    },
+    {
+      "id": "INV-12",
+      "title": "INV-12 deprecated (v2 piirang — product-count thresholds eemaldatud spec §3.1.1 revision 2026-04-18)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": true,
+      "detail": "deprecated — no category may be hidden by product count (user decision 2026-04-18)"
+    },
+    {
+      "id": "INV-13",
+      "title": "No product placed at hidden node (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (SQL check in backend)"
+    },
+    {
+      "id": "INV-14",
+      "title": "Meili taxonomy.ancestors matches DB bindings leaf-level (root → leaf chain)",
+      "severity": "WARN",
+      "pass": false,
+      "deprecated": false,
+      "detail": "50/0 products drift (sample=50): vevor-straight-trailer-coupler-for-2-inch-hitch-ball-2-inch-channel-35-zxtcohqcy2204ljdwv0: meili fetch failed; vevor-pressure-washer-hose-30-5m-6-35mm-kink-free-brass-thread-replace-gyqxrg100ft1wfya4v0: meili fetch failed; vevor-spin-down-filter-40-micron-whole-house-sediment-filter-for-well-sdcxqzsglqfct30ofv0: meili fetch failed"
+    },
+    {
+      "id": "INV-15",
+      "title": "Every L1/L2 slug resolves to 200 on /kategooriad/{slug}",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (set TAXONOMY_HEALTH_LIVE=1 to enable)"
+    },
+    {
+      "id": "INV-16",
+      "title": "No slug_redirect chain >3 hops (skipped — TBD)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires slug_redirect DB table)"
+    },
+    {
+      "id": "INV-17",
+      "title": "vertical_collection materialization ≤ 26h old (skipped — backend SQL)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires vertical_collection table query)"
+    },
+    {
+      "id": "INV-18",
+      "title": "needs-review-bucket size <500 (skipped — backend SQL)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires category_classification_audit)"
+    },
+    {
+      "id": "INV-19",
+      "title": "Unmapped VEVOR paths last import ≤10 new (skipped)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires imports/<ts>/summary.json)"
+    },
+    {
+      "id": "INV-20",
+      "title": "100% v3 nodes have image (või pärivad, või on tootetu leaf → ikoon-fallback)",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+    },
+    {
+      "id": "INV-21",
+      "title": "Every image_path file exists on disk",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all image_path files on disk"
+    },
+    {
+      "id": "INV-22",
+      "title": "taxonomy-image-aliases.yaml: no alias target missing from category-images.json",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "165 aliases valid"
+    },
+    {
+      "id": "INV-23",
+      "title": "All v3 handles have unique parent_handle chains ending at an L1 root",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all chains valid"
+    },
+    {
+      "id": "INV-24",
+      "title": "Category breadcrumb ends at a category node, not a product",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 breadcrumbs end at category node"
+    },
+    {
+      "id": "INV-25",
+      "title": "Subcategory carousel hides 0-product children (skipped — needs Meili facet)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (set TAXONOMY_HEALTH_LIVE=1 + requires Meili)"
+    },
+    {
+      "id": "INV-26",
+      "title": "Every node has image_source !== 'none' (carousel cards have image; tootetu leaf = ikoon-fallback OK)",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+    },
+    {
+      "id": "INV-27",
+      "title": "Breadcrumb trail length === depth(handle) + 1",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all trail lengths match level"
+    },
+    {
+      "id": "INV-28",
+      "title": "No 'category_handles' references remain in storefront category page",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "no category_handles references in kategooriad pages"
+    },
+    {
+      "id": "INV-29",
+      "title": "Product grid renders 4 columns at >=1280px (Playwright E2E only)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (Playwright — add to tests/e2e/category-invariants.spec.ts)"
+    },
+    {
+      "id": "INV-30",
+      "title": "MegaMenu drills L1 → Ln without 404 (Playwright E2E only)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (Playwright — add to tests/e2e/category-invariants.spec.ts)"
+    },
+    {
+      "id": "INV-31",
+      "title": "No VEVOR-internal slug / path leaks in category UI",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "no vevor_product_type / vevor_path references"
+    },
+    {
+      "id": "INV-32",
+      "title": "Products bound to deepest possible leaf (v3 path-to-leaf mapping)",
+      "severity": "CRIT",
+      "pass": false,
+      "deprecated": false,
+      "detail": "19653/19653 products drift (2692 mappings, 0 review-bucket skipped): vevor-benchtop-disk-belt-sander-bench-sander-1-5kw-with-ph-427-x-30-5-1-5kwtssgj0000001v2: vp='Tools > Power Tools > Sanders > Belt Sanders > Knife Grinder Machine' expected=knife-grinder-machine actual=[v4-tooriistad-ja-tarvikud-puidutoo-tooriistad-lihvmasinad]; vevor-mini-metal-lathe-7x12-inch-precision-variable-speed-2250rpm-400w-0618-3bmncc000001v2: vp='Tools > Power Tools > Metalworking Tools > Lathes & Accessories > Bench Metal Lathe' expected=bench-metal-lathe actual=[v4-tooriistad-ja-tarvikud-metallitoo-ja-sepatoo-metallitreipingid]; vevor-chain-sling-5-16-inch-x-5-ft-lifting-chains-with-hooks-g80-engin-1-5msglt000000001v0: vp='Material Handling > Chain & Wire & Rope > Tow Chain' expected=chain-and-wire-and-rope-tow-chain actual=[v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-tosteketid-ja-tropid]"
+    }
+  ],
+  "results": [
+    {
+      "id": "INV-01",
+      "title": "taxonomy.yaml parses + top-level shape",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 entries"
+    },
+    {
+      "id": "INV-02",
+      "title": "Taxonomy size counters (informational — WARN, not blocking; user 2026-04-18: no category may have limits)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 / 225 L2 / 1729 L3 (informational — no thresholds enforced)"
+    },
+    {
+      "id": "INV-03",
+      "title": "No duplicate slugs in tree",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 unique slugs"
+    },
+    {
+      "id": "INV-04",
+      "title": "category-tree.generated.json matches taxonomy.yaml",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "OK: /opt/xlmarket-github/storefront/lib/category-tree.generated.json matches taxonomy.yaml"
+    },
+    {
+      "id": "INV-05",
+      "title": "No redirect from_slug collides with an active node",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "0 redirects, 0 collisions"
+    },
+    {
+      "id": "INV-06",
+      "title": "Every L1 has et + en names",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all 22 L1 have et+en"
+    },
+    {
+      "id": "INV-10",
+      "title": "taxonomy_node DB == taxonomy.yaml (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (run check-taxonomy-drift.mjs in backend)"
+    },
+    {
+      "id": "INV-11",
+      "title": "Every product has ≥1 category (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (run SQL check in backend)"
+    },
+    {
+      "id": "INV-12",
+      "title": "INV-12 deprecated (v2 piirang — product-count thresholds eemaldatud spec §3.1.1 revision 2026-04-18)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": true,
+      "detail": "deprecated — no category may be hidden by product count (user decision 2026-04-18)"
+    },
+    {
+      "id": "INV-13",
+      "title": "No product placed at hidden node (skipped — needs backend env)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (SQL check in backend)"
+    },
+    {
+      "id": "INV-14",
+      "title": "Meili taxonomy.ancestors matches DB bindings leaf-level (root → leaf chain)",
+      "severity": "WARN",
+      "pass": false,
+      "deprecated": false,
+      "detail": "50/0 products drift (sample=50): vevor-straight-trailer-coupler-for-2-inch-hitch-ball-2-inch-channel-35-zxtcohqcy2204ljdwv0: meili fetch failed; vevor-pressure-washer-hose-30-5m-6-35mm-kink-free-brass-thread-replace-gyqxrg100ft1wfya4v0: meili fetch failed; vevor-spin-down-filter-40-micron-whole-house-sediment-filter-for-well-sdcxqzsglqfct30ofv0: meili fetch failed"
+    },
+    {
+      "id": "INV-15",
+      "title": "Every L1/L2 slug resolves to 200 on /kategooriad/{slug}",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (set TAXONOMY_HEALTH_LIVE=1 to enable)"
+    },
+    {
+      "id": "INV-16",
+      "title": "No slug_redirect chain >3 hops (skipped — TBD)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires slug_redirect DB table)"
+    },
+    {
+      "id": "INV-17",
+      "title": "vertical_collection materialization ≤ 26h old (skipped — backend SQL)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires vertical_collection table query)"
+    },
+    {
+      "id": "INV-18",
+      "title": "needs-review-bucket size <500 (skipped — backend SQL)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires category_classification_audit)"
+    },
+    {
+      "id": "INV-19",
+      "title": "Unmapped VEVOR paths last import ≤10 new (skipped)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (requires imports/<ts>/summary.json)"
+    },
+    {
+      "id": "INV-20",
+      "title": "100% v3 nodes have image (või pärivad, või on tootetu leaf → ikoon-fallback)",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+    },
+    {
+      "id": "INV-21",
+      "title": "Every image_path file exists on disk",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all image_path files on disk"
+    },
+    {
+      "id": "INV-22",
+      "title": "taxonomy-image-aliases.yaml: no alias target missing from category-images.json",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "165 aliases valid"
+    },
+    {
+      "id": "INV-23",
+      "title": "All v3 handles have unique parent_handle chains ending at an L1 root",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all chains valid"
+    },
+    {
+      "id": "INV-24",
+      "title": "Category breadcrumb ends at a category node, not a product",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "25 L1 breadcrumbs end at category node"
+    },
+    {
+      "id": "INV-25",
+      "title": "Subcategory carousel hides 0-product children (skipped — needs Meili facet)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (set TAXONOMY_HEALTH_LIVE=1 + requires Meili)"
+    },
+    {
+      "id": "INV-26",
+      "title": "Every node has image_source !== 'none' (carousel cards have image; tootetu leaf = ikoon-fallback OK)",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "1979 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+    },
+    {
+      "id": "INV-27",
+      "title": "Breadcrumb trail length === depth(handle) + 1",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "all trail lengths match level"
+    },
+    {
+      "id": "INV-28",
+      "title": "No 'category_handles' references remain in storefront category page",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "no category_handles references in kategooriad pages"
+    },
+    {
+      "id": "INV-29",
+      "title": "Product grid renders 4 columns at >=1280px (Playwright E2E only)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (Playwright — add to tests/e2e/category-invariants.spec.ts)"
+    },
+    {
+      "id": "INV-30",
+      "title": "MegaMenu drills L1 → Ln without 404 (Playwright E2E only)",
+      "severity": "WARN",
+      "pass": true,
+      "deprecated": false,
+      "detail": "skipped (Playwright — add to tests/e2e/category-invariants.spec.ts)"
+    },
+    {
+      "id": "INV-31",
+      "title": "No VEVOR-internal slug / path leaks in category UI",
+      "severity": "CRIT",
+      "pass": true,
+      "deprecated": false,
+      "detail": "no vevor_product_type / vevor_path references"
+    },
+    {
+      "id": "INV-32",
+      "title": "Products bound to deepest possible leaf (v3 path-to-leaf mapping)",
+      "severity": "CRIT",
+      "pass": false,
+      "deprecated": false,
+      "detail": "19653/19653 products drift (2692 mappings, 0 review-bucket skipped): vevor-benchtop-disk-belt-sander-bench-sander-1-5kw-with-ph-427-x-30-5-1-5kwtssgj0000001v2: vp='Tools > Power Tools > Sanders > Belt Sanders > Knife Grinder Machine' expected=knife-grinder-machine actual=[v4-tooriistad-ja-tarvikud-puidutoo-tooriistad-lihvmasinad]; vevor-mini-metal-lathe-7x12-inch-precision-variable-speed-2250rpm-400w-0618-3bmncc000001v2: vp='Tools > Power Tools > Metalworking Tools > Lathes & Accessories > Bench Metal Lathe' expected=bench-metal-lathe actual=[v4-tooriistad-ja-tarvikud-metallitoo-ja-sepatoo-metallitreipingid]; vevor-chain-sling-5-16-inch-x-5-ft-lifting-chains-with-hooks-g80-engin-1-5msglt000000001v0: vp='Material Handling > Chain & Wire & Rope > Tow Chain' expected=chain-and-wire-and-rope-tow-chain actual=[v4-tooriistad-ja-tarvikud-tostmine-ja-kinnitamine-tosteketid-ja-tropid]"
+    }
+  ]
+}

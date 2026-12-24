@@ -1,16 +1,20 @@
 /**
  * Taxonomy Health Dashboard — spec F5.7
  *
- * Runs `scripts/check-taxonomy-invariants.mjs --json` and renders a
- * color-coded table of the 19+ invariants.
- *
- * PERF-C3: Uses async execFile (not execSync — never sync I/O in server
- * components) plus a 60s module-level cache so rapid refreshes serve from
- * memory instead of spawning a 3-5s Node subprocess per request.
+ * ARHITEKTUUR 2026-12-24 (live-spawn → deploy-snapshot): varem jooksis see leht
+ * `scripts/check-taxonomy-invariants.mjs --json` KONTEINERIS (execFile). Standalone
+ * storefront-konteineris EI ole seda skripti ega taksonoomia-yaml-i ega pg-DB-ühendust →
+ * leht KRAHHIS igal laadimisel ("Cannot find module …/scripts/check-taxonomy-invariants.mjs",
+ * BOOTSTRAP-rida). Nüüd (nagu kalibreerimine + slug-redirects): deploy genereerib snapshot'i
+ * HOSTIL (kus DB + skript + yaml on olemas) → `storefront/public/xl-admin/taxonomy-health.json`
+ * → build küpsetab selle `public/`-i → see leht LOEB staatilist JSON-faili (fail-safe, 0 spawn).
+ * Regen: coolify-deploy.sh regen_taxonomy_health(). Host-dev fallback: kui snapshot puudub, AGA
+ * skript on olemas (repo-juur), jooksuta live (dev-mugavus); muidu näita selget "snapshot puudub".
  */
 
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
+import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { promisify } from "node:util"
 import { intlLocale } from "@/lib/medusa"
@@ -29,6 +33,15 @@ interface InvariantResult {
   detail: string
 }
 
+/** Skripti väljund kasutab `invariants`; see leht `results`. Normaliseeri kumbki. */
+function normalizePayload(raw: Record<string, unknown>): InvariantsPayload {
+  const list = (Array.isArray(raw.results) ? raw.results : raw.invariants) as InvariantResult[] | undefined
+  return {
+    generated_at: typeof raw.generated_at === "string" ? raw.generated_at : new Date().toISOString(),
+    results: (list || []).filter((r) => r && !((r as { deprecated?: boolean }).deprecated)),
+  }
+}
+
 interface InvariantsPayload {
   generated_at: string
   results: InvariantResult[]
@@ -37,56 +50,81 @@ interface InvariantsPayload {
 const CACHE_TTL_MS = 60_000
 let invariantsCache: { data: InvariantsPayload; cachedAt: number } | null = null
 
+/** Snapshot-JSON asukohad: konteiner (process.cwd()=/app/public) + host-dev (repo-juurest). */
+function snapshotCandidates(): string[] {
+  return [
+    resolve(process.cwd(), "public/xl-admin/taxonomy-health.json"), // standalone konteiner: /app/public
+    resolve(process.cwd(), "storefront/public/xl-admin/taxonomy-health.json"), // host: repo-juur cwd
+    resolve(process.cwd(), "../storefront/public/xl-admin/taxonomy-health.json"),
+  ]
+}
+
 async function runInvariants(): Promise<InvariantsPayload> {
   if (invariantsCache && Date.now() - invariantsCache.cachedAt < CACHE_TTL_MS) {
     return invariantsCache.data
   }
 
-  try {
-    const candidate = resolve(process.cwd(), "../scripts/check-taxonomy-invariants.mjs")
-    const scriptPath = scriptLocation(candidate)
-    const { stdout } = await execFileAsync("node", [scriptPath, "--json"], {
-      cwd: resolve(scriptPath, "..", ".."),
-      maxBuffer: 16 * 1024 * 1024,
-      // 30s hard timeout — if the script hangs, the cache still caps the
-      // blast radius but a hung subprocess would still hold the worker
-      // thread without this. Security review 2026-04-20.
-      timeout: 30_000,
-    })
-    const data = JSON.parse(stdout) as InvariantsPayload
-    invariantsCache = { data, cachedAt: Date.now() }
-    return data
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err)
-    const data: InvariantsPayload = {
-      generated_at: new Date().toISOString(),
-      results: [
-        {
-          id: "BOOTSTRAP",
-          title: "Invariant script failed to run",
-          severity: "CRIT",
-          pass: false,
-          detail: message,
-        },
-      ],
+  // (1) ESMANE: deploy-aegne snapshot (public/xl-admin/taxonomy-health.json). Konteineris AINUS tee.
+  for (const p of snapshotCandidates()) {
+    if (!existsSync(p)) continue
+    try {
+      const data = normalizePayload(JSON.parse(await readFile(p, "utf8")) as Record<string, unknown>)
+      if (data.results.length) {
+        invariantsCache = { data, cachedAt: Date.now() }
+        return data
+      }
+    } catch {
+      // vigane snapshot → proovi järgmist / fallback
     }
-    // Cache errors too — if the script is broken, don't hammer it every request.
-    invariantsCache = { data, cachedAt: Date.now() }
-    return data
   }
+
+  // (2) HOST-DEV FALLBACK: snapshot puudub, AGA skript olemas repo-juures → jooksuta live (dev-mugavus).
+  const scriptPath = scriptLocation()
+  if (scriptPath) {
+    try {
+      const { stdout } = await execFileAsync("node", [scriptPath, "--json"], {
+        cwd: resolve(scriptPath, "..", ".."),
+        maxBuffer: 16 * 1024 * 1024,
+        timeout: 30_000, // hang-kaitse (security review 2026-04-20)
+      })
+      const data = normalizePayload(JSON.parse(stdout) as Record<string, unknown>)
+      invariantsCache = { data, cachedAt: Date.now() }
+      return data
+    } catch {
+      // kukkus → näita puudub-rida
+    }
+  }
+
+  // (3) Ei snapshot EGA skript → selge WARN-rida (MITTE krahh). Konteineris normaalne, kui regen ununes.
+  const data: InvariantsPayload = {
+    generated_at: new Date().toISOString(),
+    results: [
+      {
+        id: "SNAPSHOT",
+        title: "Taxonomy-health snapshot puudub",
+        severity: "WARN",
+        pass: false,
+        detail:
+          "public/xl-admin/taxonomy-health.json puudub. Deploy regenereerib selle (coolify-deploy.sh " +
+          "regen_taxonomy_health). Jooksuta uuesti deploy, või hostil: node scripts/check-taxonomy-invariants.mjs --json.",
+      },
+    ],
+  }
+  invariantsCache = { data, cachedAt: Date.now() }
+  return data
 }
 
-function scriptLocation(candidate: string): string {
-  if (existsSync(candidate)) return candidate
-  // Fallbacks for varied deploy layouts
-  const fallbacks = [
-    "/home/brrr/brrr-xlmarket/scripts/check-taxonomy-invariants.mjs",
+/** Leia invariant-skript (ainult host-dev; konteineris puudub → null). */
+function scriptLocation(): string | null {
+  const candidates = [
+    resolve(process.cwd(), "../scripts/check-taxonomy-invariants.mjs"),
     resolve(process.cwd(), "scripts/check-taxonomy-invariants.mjs"),
+    "/opt/xlmarket-github/scripts/check-taxonomy-invariants.mjs",
   ]
-  for (const p of fallbacks) {
+  for (const p of candidates) {
     if (existsSync(p)) return p
   }
-  return candidate
+  return null
 }
 
 export default async function TaxonomyHealthPage() {

@@ -34,13 +34,14 @@ try {
   pg = null
 }
 
-// Shared PG config — mirrors scripts/reassign-v3-from-mapping.mjs exactly.
+// Shared PG config — env-aware (vaikeväärtus = vana VPS localhost:5435; k33g deploy-snapshot
+// annab PGHOST/PGPORT docker-bridge kaudu db-konteinerisse). PGPASSWORD nõutav kui DB_ENABLED.
 const PG_CONFIG = {
-  host: "localhost",
-  port: 5435,
-  user: "xlmarket",
+  host: process.env.PGHOST || "localhost",
+  port: Number(process.env.PGPORT) || 5435,
+  user: process.env.PGUSER || "xlmarket",
   password: process.env.PGPASSWORD,
-  database: "xlmarket",
+  database: process.env.PGDATABASE || "xlmarket",
 }
 
 // Allow DB-backed invariants to be skipped in environments without Postgres

@@ -94,10 +94,20 @@ COPY --from=builder --chown=medusa:medusa /app/src/data/filter-profiles.yaml ./s
 #   regen_pricing_fallback() (coolify-deploy.sh) genereerib sellest backend/src/data/pricing-rules.generated.yaml
 #   (build-konteksti SEES, git-committed, --check guard = S40 smoke-valve). `medusa build` EI emiteeri
 #   ÜHTEGI yaml-i .medusa/server'i (ka filter-profiles vajab eksplitsiitset COPY-rida — sama muster) →
-#   see COPY-rida toob generated yaml konteineri /app/src/data/-i. Ilma selleta loadRules() langeb
-#   EMERGENCY-peeglile (version="EMERGENCY") → pricing_rules_version pole aus "1". KONTROLL (deploy-teade):
+#   see COPY-rida toob generated yaml konteineri /app/src/data/-i. Ilma selleta loadRules() tagastab
+#   null → kulu/marginaal = unknown (fail-loud, EI hardcode'itud peeglit, HARD #5). KONTROLL (deploy-teade):
 #   docker exec <medusa> node -e 'console.log(require("/app/src/lib/pricing-invert.js").pricingRulesVersion())' → "1".
 COPY --from=builder --chown=medusa:medusa /app/src/data/pricing-rules.generated.yaml ./src/data/pricing-rules.generated.yaml
+# suppliers.generated.yaml — ÜKS tõeallikas (HARD #5). Allikas = config/suppliers.yaml (repo-juur,
+#   VÄLJASPOOL ./backend build-konteksti). Deploy regen_suppliers_fallback() genereerib sellest
+#   backend/src/data/suppliers.generated.yaml (git-committed, --check guard = smoke). Ilma selleta
+#   loadSuppliers() ei leia faili → tarnija NIMI = null (xl-order-enrich/product-lookup/cost-snapshot).
+COPY --from=builder --chown=medusa:medusa /app/src/data/suppliers.generated.yaml ./src/data/suppliers.generated.yaml
+# l1-l2-overrides.json — categorization-queue create_rule POST loeb seda (src/taxonomy/rules/).
+#   `medusa build` viskab .json ära .medusa/server/src-ist → eksplitsiitne COPY builder-src-ist (kus
+#   originaal säilib). MÄRKUS: create_rule KIRJUTAB ka siia (writeFileSync) → konteineris EFEMEERNE
+#   (redeploy taastab image-versiooni); püsiv kirjutus = OOTEL (UI: "järgmine faas"). Lugemine töötab.
+COPY --from=builder --chown=medusa:medusa /app/src/taxonomy/rules/l1-l2-overrides.json ./src/taxonomy/rules/l1-l2-overrides.json
 
 # Install production deps using the package.json from .medusa/server
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force

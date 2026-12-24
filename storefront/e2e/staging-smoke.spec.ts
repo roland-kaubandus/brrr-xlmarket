@@ -1272,7 +1272,7 @@ test('S39: XL Admin tellimuse-detail LEHT — kulu-veerg + snapshot-märk render
 // config/pricing-rules.yaml-iga. Backend-konteiner loeb generated JSON-i (root-yaml pole
 // build-konteksti sees); kui yaml muutub ilma regen'ita → peegel triivib vaikselt → VALE kulu/marginaal.
 // Smoke-valve: `gen-pricing-fallback.mjs --check` → diff → FAIL (Tarmo 2026-12-23).
-test('S40: pricing-rules.generated.json sünkroonis yaml-iga (üks allikas, ei peegel-triivi)', () => {
+test('S40: pricing-rules.generated.yaml sünkroonis yaml-iga (üks allikas, ei peegel-triivi)', () => {
   const { execSync } = require('child_process') as typeof import('child_process')
   const repoRoot = join(__dirname, '..', '..')
   let rc = 0
@@ -1284,4 +1284,64 @@ test('S40: pricing-rules.generated.json sünkroonis yaml-iga (üks allikas, ei p
     out = `${e?.stdout || ''}${e?.stderr || ''}`
   }
   expect(rc, `generated JSON EI ole sünkroonis config/pricing-rules.yaml-iga — jooksuta node scripts/gen-pricing-fallback.mjs. ${out}`).toBe(0)
+})
+
+// S41 — SMOKE-VALVE (Tarmo 2026-12-24): IGA XL Admini leht renderdub ilma veata.
+// JUURPÕHJUS: "fail puudub konteineris" (pricing-rules.yaml, check-taxonomy-invariants.mjs) crashis
+// lehe runtime'is VAIKSELT. See test külastab KÕIKI admin-lehti ja nõuab HTTP 200 + crash-markeri
+// puudumist (Cannot find module / BOOTSTRAP / server-side exception / ENOENT). CRIT-invariant-rida
+// EI ole crash (kehtiv sisu) → seda EI loeta veaks, otsime ainult lehe-tasandi kokkujooksu. S25/S38/S39.
+const ADMIN_PAGES = [
+  '/xl-admin',
+  '/xl-admin/categories',
+  '/xl-admin/categorization-queue',
+  '/xl-admin/kalibreerimine',
+  '/xl-admin/kasutajad',
+  '/xl-admin/ladu',
+  '/xl-admin/logi',
+  '/xl-admin/newsletter',
+  '/xl-admin/review-bucket',
+  '/xl-admin/taxonomy-health',
+  '/xl-admin/tellimused',
+  '/xl-admin/tooted',
+]
+const CRASH_MARKERS = [
+  'Cannot find module',
+  'MODULE_NOT_FOUND',
+  'ERR_MODULE_NOT_FOUND',
+  'BOOTSTRAP',
+  'Application error: a server-side exception',
+  'Internal Server Error',
+  'ENOENT',
+  'This page could not be found',
+]
+for (const path of ADMIN_PAGES) {
+  test(`S41 (${path}): XL Admin leht renderdub ilma veata (HTTP 200 + ei crash-markerit)`, async ({ page, context }) => {
+    test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+    await context.addCookies([
+      { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+    ])
+    const resp = await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    const status = resp?.status() ?? 0
+    expect(status, `${path} andis HTTP ${status} (oodatud 200) — leht crashib/puudub`).toBe(200)
+    await page.waitForTimeout(1500)
+    const body = await page.content()
+    for (const m of CRASH_MARKERS) {
+      expect(body.includes(m), `${path} sisaldab crash-markerit "${m}" — konteineri-fail puudu või server-komponent viskab`).toBe(false)
+    }
+  })
+}
+
+test('S42: suppliers.generated.yaml sünkroonis config/suppliers.yaml-iga (üks allikas, ei peegel-triivi)', () => {
+  const { execSync } = require('child_process') as typeof import('child_process')
+  const repoRoot = join(__dirname, '..', '..')
+  let rc = 0
+  let out = ''
+  try {
+    out = execSync('node scripts/gen-suppliers-fallback.mjs --check', { cwd: repoRoot, encoding: 'utf8' })
+  } catch (e: any) {
+    rc = e?.status ?? 1
+    out = `${e?.stdout || ''}${e?.stderr || ''}`
+  }
+  expect(rc, `suppliers.generated.yaml EI ole sünkroonis config/suppliers.yaml-iga — jooksuta node scripts/gen-suppliers-fallback.mjs. ${out}`).toBe(0)
 })

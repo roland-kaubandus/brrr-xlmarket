@@ -1,0 +1,8 @@
+# GENEREERITUD — ÄRA MUUDA KÄSITSI. Allikas: config/suppliers.yaml
+# Regen: node scripts/gen-suppliers-fallback.mjs  ·  Guard: --check (smoke)
+suppliers:
+  powermat:
+    name: Powermat
+  vevor:
+    name: VEVOR
+version: '1'

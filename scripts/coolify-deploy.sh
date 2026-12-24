@@ -155,25 +155,19 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-
 }
 regen_slug_redirects
 
-# ── REGEN pricing-rules.generated.yaml (HARD RULE #5: ÜKS allikas = config/pricing-rules.yaml).
-# Deterministlik (ei ajatemplit) → committab AINULT kui yaml tegelikult muutus. Backend-konteiner
-# loeb seda (root-yaml pole build-konteksti sees). VORMING = YAML, sest medusa build viskab src .json
-# ära, aga säilitab .yaml. Commit AINULT see üks fail + dual-branch (HARD #4). ──
-regen_pricing_fallback() {
-  echo "→ Regen pricing-rules.generated.yaml…"
-  if ! node "$ROOT/scripts/gen-pricing-fallback.mjs"; then
-    echo "❌ pricing-fallback regen kukkus"; tg "❌ deploy: pricing-fallback regen KUKKUS (gen-pricing-fallback.mjs)"; return 0
-  fi
-  local f="backend/src/data/pricing-rules.generated.yaml"
+# ── ABI: commit ÜKS generated fail + dual-branch replay (HARD #4). Kasutavad pricing + suppliers regen.
+# $1 = repo-relatiivne path, $2 = commit-subject, $3 = lühi-silt Telegram/log'i jaoks. ──
+commit_generated_dual_branch() {
+  local f="$1" subject="$2" label="$3"
   if ! git -C "$ROOT" status --porcelain -- "$f" | grep -q .; then
-    echo "  yaml muutumatu — commit pole vajalik."; return 0
+    echo "  $label muutumatu — commit pole vajalik."; return 0
   fi
   local br; br="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
   if [ "$br" != "main" ] && [ "$br" != "taxonomy-v4" ]; then
-    echo "⚠️  haru '$br' pole main/taxonomy-v4 — EI commiti."; tg "⚠️ deploy: pricing-fallback yaml muutus harul '$br' (ei commiti autom.)"; return 0
+    echo "⚠️  haru '$br' pole main/taxonomy-v4 — EI commiti."; tg "⚠️ deploy: $label muutus harul '$br' (ei commiti autom.)"; return 0
   fi
   git -C "$ROOT" add -- "$f"
-  git -C "$ROOT" commit -q -m "chore(deploy): regen pricing-rules.generated.yaml (auto, deploy-time)
+  git -C "$ROOT" commit -q -m "$subject
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-op"; return 0; }
   git -C "$ROOT" push -q origin "$br" && echo "  ✅ push origin $br"
@@ -185,11 +179,64 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>" || { echo "  commit no-
      && git -C "$wt" push -q origin "HEAD:$other" 2>/dev/null; then
     echo "  ✅ replay origin/$other"
   else
-    echo "⚠️  replay harule '$other' kukkus — kontrolli käsitsi"; tg "⚠️ deploy: pricing-fallback commit EI jõudnud harule '$other' (HARD RULE #4)"
+    echo "⚠️  replay harule '$other' kukkus — kontrolli käsitsi"; tg "⚠️ deploy: $label commit EI jõudnud harule '$other' (HARD RULE #4)"
   fi
   git -C "$ROOT" worktree remove --force "$wt" 2>/dev/null || true
 }
+
+# ── REGEN pricing-rules.generated.yaml (HARD RULE #5: ÜKS allikas = config/pricing-rules.yaml).
+# Deterministlik (ei ajatemplit) → committab AINULT kui yaml tegelikult muutus. Backend-konteiner
+# loeb seda (root-yaml pole build-konteksti sees). VORMING = YAML, sest medusa build viskab src .json
+# ära, aga säilitab .yaml. Commit AINULT see üks fail + dual-branch (HARD #4). ──
+regen_pricing_fallback() {
+  echo "→ Regen pricing-rules.generated.yaml…"
+  if ! node "$ROOT/scripts/gen-pricing-fallback.mjs"; then
+    echo "❌ pricing-fallback regen kukkus"; tg "❌ deploy: pricing-fallback regen KUKKUS (gen-pricing-fallback.mjs)"; return 0
+  fi
+  commit_generated_dual_branch "backend/src/data/pricing-rules.generated.yaml" \
+    "chore(deploy): regen pricing-rules.generated.yaml (auto, deploy-time)" "pricing-fallback"
+}
 regen_pricing_fallback
+
+# ── REGEN suppliers.generated.yaml (HARD RULE #5: ÜKS allikas = config/suppliers.yaml).
+# Sama muster kui pricing: root-yaml pole build-konteksti sees → generated yaml konteinerisse.
+# Ilma selleta tarnija NIMI = null konteineris (xl-order-enrich/product-lookup/order-cost-snapshot). ──
+regen_suppliers_fallback() {
+  echo "→ Regen suppliers.generated.yaml…"
+  if ! node "$ROOT/scripts/gen-suppliers-fallback.mjs"; then
+    echo "❌ suppliers-fallback regen kukkus"; tg "❌ deploy: suppliers-fallback regen KUKKUS (gen-suppliers-fallback.mjs)"; return 0
+  fi
+  commit_generated_dual_branch "backend/src/data/suppliers.generated.yaml" \
+    "chore(deploy): regen suppliers.generated.yaml (auto, deploy-time)" "suppliers-fallback"
+}
+regen_suppliers_fallback
+
+# ── REGEN taxonomy-health.json snapshot (deploy-snapshot muster, nagu slug-redirects).
+# JUURPÕHJUS: standalone storefront-konteinerist EI saa live-spawn'ida check-taxonomy-invariants.mjs
+# (skript + node pole image'is) → taxonomy-health leht crashis "Cannot find module". Lahendus: host
+# genereerib snapshot'i deploy-ajal (kus DB + skript on), küpsetab public/-i, konteiner loeb staatilist
+# JSON-i. DB pole host-port'il → ühendu docker bridge IP kaudu, parool docker exec'ist (HARD #11: väärtust
+# EI prindi). Deterministlik (ignoreerib generated_at) → committab AINULT kui invariant-sisu muutus. ──
+regen_taxonomy_health() {
+  echo "→ Regen taxonomy-health.json snapshot…"
+  local db ip pw
+  db="$(resolve_db_container)"
+  if [ -z "$db" ]; then
+    echo "⚠️  db-konteiner puudub — jätan taxonomy-health snapshot'i vahele (EI blokeeri deploy'd)"; tg "⚠️ deploy: taxonomy-health snapshot vahele (db-konteiner puudub)"; return 0
+  fi
+  ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$db" 2>/dev/null | head -c 40)"
+  pw="$(docker exec "$db" sh -lc 'printf %s "$POSTGRES_PASSWORD"' 2>/dev/null)"
+  if [ -z "$ip" ] || [ -z "$pw" ]; then
+    echo "⚠️  db IP/parool lahendamata — jätan taxonomy-health snapshot'i vahele"; tg "⚠️ deploy: taxonomy-health snapshot vahele (db IP/parool lahendamata)"; return 0
+  fi
+  if ! PGHOST="$ip" PGPORT=5432 PGUSER=xlmarket PGPASSWORD="$pw" PGDATABASE=xlmarket TAXONOMY_HEALTH_DB=1 \
+       node "$ROOT/scripts/gen-taxonomy-health-snapshot.mjs"; then
+    echo "❌ taxonomy-health snapshot regen kukkus"; tg "❌ deploy: taxonomy-health snapshot regen KUKKUS (gen-taxonomy-health-snapshot.mjs)"; return 0
+  fi
+  commit_generated_dual_branch "storefront/public/xl-admin/taxonomy-health.json" \
+    "chore(deploy): regen taxonomy-health.json snapshot (auto, deploy-time)" "taxonomy-health"
+}
+regen_taxonomy_health
 
 echo "→ Coolify redeploy: $UUID (force=$FORCE)"
 # Jäädvusta VANAD konteineri-nimed ENNE triggerit — recreated-värav võrdleb nende vastu.
@@ -254,6 +301,50 @@ sitemap_gate() {
 }
 SITEMAP_FAIL=0
 sitemap_gate
+
+# ── KONTEINERI-FAILI-VALVE (Tarmo 2026-12-24, "fail puudub konteineris" = 2. kord).
+# JUURPÕHJUS: konteineri kood loeb repo-faile (scripts/, config/, data/, taxonomy/rules/), mida
+# `medusa build` / standalone-build EI emiteeri → ainus tee = eksplitsiitne Dockerfile COPY. Kui COPY
+# puudub → leht/endpoint crashib runtime'is VAIKSELT. See värav kontrollib pärast deploy'd, et KÕIK
+# konteineri-vajatud failid on tegelikult image'is. Puudu → fail-loud + Telegram (EI blokeeri, deploy
+# juba toimus, aga teeb vea NÄHTAVAKS — HARD #6 nähtavus). ──
+CONTAINER_FILES_FAIL=0
+resolve_storefront_container() { docker ps --format '{{.Names}}' | grep -E '^storefront-k33g' | head -1; }
+container_files_gate() {
+  local med sf missing
+  med="$(resolve_medusa_container)"; sf="$(resolve_storefront_container)"
+  missing=""
+  # medusa (cwd=/app): repo-failid, mida build EI emiteeri → vajavad eksplitsiitset COPY-rida.
+  local med_files="src/data/pricing-rules.generated.yaml src/data/suppliers.generated.yaml src/data/filter-profiles.yaml src/taxonomy/rules/l1-l2-overrides.json scripts/sql/newsletter-stats.sql"
+  if [ -n "$med" ]; then
+    local f
+    for f in $med_files; do
+      docker exec "$med" sh -lc "[ -f /app/$f ]" 2>/dev/null || missing="$missing medusa:/app/$f"
+    done
+  else
+    missing="$missing (medusa-konteiner-puudu)"
+  fi
+  # storefront (standalone, cwd=/app): public/ kopeeritakse → deploy-snapshot peab olema image'is.
+  local sf_files="public/xl-admin/taxonomy-health.json"
+  if [ -n "$sf" ]; then
+    local f
+    for f in $sf_files; do
+      docker exec "$sf" sh -lc "[ -f /app/$f ]" 2>/dev/null || missing="$missing storefront:/app/$f"
+    done
+  else
+    missing="$missing (storefront-konteiner-puudu)"
+  fi
+  if [ -n "$missing" ]; then
+    echo "❌ KONTEINERI-FAILID PUUDU:$missing"
+    tg "❌ deploy k33g: konteineri-failid PUUDU pärast deploy'd:$missing — kontrolli Dockerfile COPY-ridu (kood loeb, aga image'is pole)."
+    CONTAINER_FILES_FAIL=1
+  else
+    echo "✅ Konteineri-failid OK: kõik $(echo $med_files $sf_files | wc -w) vajatud faili image'is."
+  fi
+}
+container_files_gate
+
 echo "✅ Deploy valmis — jälgi Coolify UI-s."
 [ "${SITEMAP_FAIL:-0}" = "1" ] && { echo "⚠️  Deploy tehtud, AGA sitemap-värav FAIL (vt Telegram)."; exit 3; }
+[ "${CONTAINER_FILES_FAIL:-0}" = "1" ] && { echo "⚠️  Deploy tehtud, AGA konteineri-faili-valve FAIL (vt Telegram)."; exit 3; }
 exit 0
