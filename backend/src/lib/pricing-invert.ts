@@ -49,22 +49,10 @@ interface Rules {
   version: string
 }
 
-// EMERGENCY — kasutatakse AINULT kui EI elav yaml EGA generated JSON ole loetav (ei tohi juhtuda;
-// generated JSON on git-is + COPY'tud). version="EMERGENCY" → nähtavalt degradeerunud, mitte vaikne
-// teine allikas. Numbrid = praeguse yaml v1 peegel, puhtalt krahhi-vältimiseks.
-const EMERGENCY: Rules = {
-  sell_vat_rate: 0.24,
-  default_markup: 1.15,
-  version: "EMERGENCY",
-  tiers: [
-    { markup: 1.6, cost_min: 0, cost_max: 15 },
-    { markup: 1.4, cost_min: 15, cost_max: 40 },
-    { markup: 1.28, cost_min: 40, cost_max: 100 },
-    { markup: 1.15, cost_min: 100, cost_max: 300 },
-    { markup: 1.15, cost_min: 300, cost_max: 800 },
-    { markup: 1.15, cost_min: 800, cost_max: Infinity },
-  ],
-}
+// EI OLE koodipeeglit (HARD RULE #5 — üks tõeallikas). Astme-numbreid EI dubleerita koodis.
+// Allikad = AINULT yaml (elav root-yaml hostil VÕI generated yaml konteineris, mõlemad SAMA
+// `config/pricing-rules.yaml`-ist). Kumbki ei loe → loadRules() tagastab null → deriveCostMargin
+// annab source:"unknown" + vali log (fail-loud), MITTE vaikselt vale hardcode'itud number.
 
 /** Normaliseeri yaml `doc` → Rules (või null kui vigane). */
 function rulesFromYamlDoc(doc: Record<string, any>): Rules | null {
@@ -113,8 +101,9 @@ function loadGenerated(): Rules | null {
 }
 
 let _cached: Rules | null = null
+let _warnedNoRules = false
 
-function loadRules(): Rules {
+function loadRules(): Rules | null {
   if (_cached) return _cached
   // (1) Elav root-yaml (host: hosti-skriptid + dev). Host-muudatus jõustub ilma regen'ita.
   const yamlPaths = [
@@ -134,9 +123,17 @@ function loadRules(): Rules {
   // (2) Generated yaml (konteiner: yaml-ist tuletatud, SAMA allikas) → version = päris yaml-versioon.
   const gen = loadGenerated()
   if (gen) return (_cached = gen)
-  // (3) EMERGENCY — ei tohiks juhtuda (generated yaml git-is + medusa build COPY'tud).
-  console.warn("[pricing-invert] EI yaml EGA generated yaml loetav → EMERGENCY fallback (kontrolli build COPY)")
-  return (_cached = EMERGENCY)
+  // (3) FAIL-LOUD — ei elav yaml EGA generated yaml loetav. EI hardcode'itud fallback'i
+  // (koodipeegel = teine tõeallikas, HARD RULE #5). Degradeeru nähtavalt: null → source:"unknown".
+  // Ei cache'ita null-i (host-dev: yaml võib ilmuda); log ainult üks kord protsessi kohta (ära spämmi).
+  if (!_warnedNoRules) {
+    console.error(
+      "[pricing-invert] FAIL: ei elav yaml EGA generated yaml loetav → kulu/marginaal = unknown. " +
+        "Kontrolli build COPY (backend/src/data/pricing-rules.generated.yaml peab image'is olema).",
+    )
+    _warnedNoRules = true
+  }
+  return null
 }
 
 /**
@@ -147,7 +144,12 @@ export function deriveCostMargin(grossCents: number | null | undefined, storedMa
   if (grossCents == null || !(grossCents > 0)) {
     return { cost_net: null, markup: null, margin: null, source: "unknown" }
   }
-  const { sell_vat_rate, default_markup, tiers } = loadRules()
+  const rules = loadRules()
+  if (!rules) {
+    // Yaml puudub image'ist → nähtav degradatsioon (fail-loud juba loadRules-is), MITTE vale hardcode.
+    return { cost_net: null, markup: null, margin: null, source: "unknown" }
+  }
+  const { sell_vat_rate, default_markup, tiers } = rules
   const retailGross = grossCents / 100
   const retailNet = retailGross / (1 + sell_vat_rate)
 
@@ -194,7 +196,7 @@ export function deriveCostMargin(grossCents: number | null | undefined, storedMa
 
 /** config/pricing-rules.yaml `version` (snapshot'i jäädvustab, et hilisem astme-muutus oleks jälgitav). */
 export function pricingRulesVersion(): string {
-  return loadRules().version
+  return loadRules()?.version ?? "unknown"
 }
 
 function round2(n: number): number {

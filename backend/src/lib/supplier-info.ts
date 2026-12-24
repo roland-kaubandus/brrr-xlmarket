@@ -23,9 +23,15 @@ function loadSuppliers(): Record<string, { name?: string }> {
   if (_suppliers) return _suppliers
   const candidates = [
     process.env.SUPPLIERS_PATH,
+    // (1) Elav root-yaml (host + dev) — muudatus jõustub ilma regen'ita.
     resolve(process.cwd(), "config/suppliers.yaml"),
     resolve(process.cwd(), "../config/suppliers.yaml"),
     "/app/config/suppliers.yaml",
+    // (2) Generated yaml (konteiner: yaml-ist tuletatud, SAMA allikas, COPY'tud build-kontekstist).
+    // medusa build viskab .json ära, säilitab .yaml → vorming = yaml (vt scripts/gen-suppliers-fallback.mjs).
+    resolve(process.cwd(), "src/data/suppliers.generated.yaml"), // konteiner: /app/src/data/
+    resolve(process.cwd(), "backend/src/data/suppliers.generated.yaml"), // host repo-juur
+    "/app/src/data/suppliers.generated.yaml",
   ].filter(Boolean) as string[]
   for (const p of candidates) {
     try {
