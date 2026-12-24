@@ -13,10 +13,13 @@
  * ⚠️ VORMING = YAML, MITTE JSON: `medusa build` KOPEERIB `.yaml` assetid `.medusa/server/src/`-i,
  * AGA VISKAB ÄRA `.json` (tõestatud 2026-12-23). Seetõttu generated fail on `.yaml` (sama nagu pricing).
  *
- * Väljund = MINIMAALNE projektsioon, mida konteineri-kood vajab: `{ version, suppliers: { <slug>: { name } } }`.
- * `getSupplierInfo` loeb AINULT `suppliers[slug].name`. Muud väljad (field_map, source_vat_rate, discount…)
- * kuuluvad HOSTI hinnastamis-/kulu-mootorisse (cost-engine.mjs, jookseb hostil, loeb elavat yaml-i) → neid
- * EI dubleerita konteinerisse. Kui konteiner-kood kunagi vajab lisavälja → laienda SIIN (üks koht).
+ * Väljund = MINIMAALNE projektsioon, mida konteineri-kood vajab:
+ *   `{ version, suppliers: { <slug>: { name, source_vat_rate, discount_value } } }`.
+ * `getSupplierInfo` loeb `suppliers[slug].name`; `getSupplierPricing` loeb `source_vat_rate` +
+ * `discount_value` (feed-cost.ts kasutab tellimuse-hetke feed-hinnast cost_net arvutuseks — Tarmo
+ * 2026-12-24). source_vat_rate + discount_value MERGE'itakse `defaults`-iga (puuduv tarnijal → default).
+ * Muud väljad (field_map, feed_format, discount_model…) kuuluvad HOSTI kulu-mootorisse
+ * (cost-engine.mjs, loeb elavat yaml-i) → neid EI dubleerita. Lisaväli konteinerile → laienda SIIN.
  */
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname } from "node:path"
@@ -31,10 +34,19 @@ function build() {
   const doc = yaml.load(readFileSync(SRC, "utf8")) || {}
   const version = doc.version != null ? String(doc.version) : "unknown"
   const src = doc.suppliers && typeof doc.suppliers === "object" ? doc.suppliers : {}
+  const defaults = doc.defaults && typeof doc.defaults === "object" ? doc.defaults : {}
+  // source_vat_rate + discount_value MERGE'itakse defaults-iga (tarnijal puudu → default).
+  const numOr = (v, d) => (typeof v === "number" && isFinite(v) ? v : d)
+  const defSourceVat = numOr(defaults.source_vat_rate, 0)
+  const defDiscount = numOr(defaults.discount_value, 0)
   const suppliers = {}
   for (const [slug, cfg] of Object.entries(src)) {
     if (cfg && typeof cfg === "object" && cfg.name != null) {
-      suppliers[slug] = { name: String(cfg.name) }
+      suppliers[slug] = {
+        name: String(cfg.name),
+        source_vat_rate: numOr(cfg.source_vat_rate, defSourceVat),
+        discount_value: numOr(cfg.discount_value, defDiscount),
+      }
     }
   }
   if (!Object.keys(suppliers).length) {

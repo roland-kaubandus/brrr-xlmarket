@@ -194,6 +194,27 @@ export function deriveCostMargin(grossCents: number | null | undefined, storedMa
   }
 }
 
+/**
+ * Arvuta marginaal + markup ETTEANTUD netokulust (cost_net) + müügihinnast (bruto, sentides).
+ * Kasutab FEED-põhine kulu-tee (feed-cost.ts): kui meil ON päris ostuhind (feed MAP või arve),
+ * marginaal tuletatakse OTSE sellest, mitte astme-pöördarvutusest → täpne (⤓ / ✓).
+ * sell_vat_rate SSoT = pricing-rules.yaml (sama allikas mis deriveCostMargin) — ÜKS tõde.
+ * Tagastab null, kui reeglid puuduvad (fail-loud) või sisend kehtetu.
+ */
+export function marginFromCostNet(
+  grossCents: number | null | undefined,
+  costNet: number | null | undefined,
+): { markup: number; margin: number } | null {
+  if (grossCents == null || !(grossCents > 0)) return null
+  if (costNet == null || !(costNet > 0)) return null
+  const rules = loadRules()
+  if (!rules) return null
+  const retailNet = grossCents / 100 / (1 + rules.sell_vat_rate)
+  if (!(retailNet > 0)) return null
+  const markup = retailNet / costNet
+  return { markup: round4(markup), margin: round4(1 - 1 / markup) }
+}
+
 /** config/pricing-rules.yaml `version` (snapshot'i jäädvustab, et hilisem astme-muutus oleks jälgitav). */
 export function pricingRulesVersion(): string {
   return loadRules()?.version ?? "unknown"

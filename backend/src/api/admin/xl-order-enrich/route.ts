@@ -94,11 +94,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     }
 
     // SNAPSHOT-OVERLAY: kui order_id antud, kata kulu/marginaal külmutatud snapshot'iga (kui olemas).
-    // Snapshot = tellimuse-hetke väärtus → ei triivi. margin_source="snapshot" (täpne) / "snapshot≈" (hinnang).
+    // Snapshot = tellimuse-hetke väärtus → ei triivi. cost_source määrab kuvamise märgi:
+    //   invoice → ✓ arvelt · feed → ⤓ feed-hind · muu (stored/derived/…) → ≈ hinnang.
     if (orderId) {
       try {
         const { rows: snap } = await c.query(
-          `SELECT variant_id, cost_net_cents, margin, estimated
+          `SELECT variant_id, cost_net_cents, margin, estimated,
+                  feed_price_eur_cents, feed_cost_net_cents, invoice_cost_net_cents, cost_source
            FROM xl_order_line_cost
            WHERE order_id = $1 AND variant_id IS NOT NULL`,
           [orderId]
@@ -106,6 +108,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         for (const s of snap as any[]) {
           const vid = String(s.variant_id)
           const base = (enrich[vid] as Record<string, unknown>) || {}
+          const costSource = (s.cost_source as string) || (s.estimated ? "derived" : "stored")
           enrich[vid] = {
             ...base,
             cost_net: s.cost_net_cents != null ? Number(s.cost_net_cents) / 100 : null,
@@ -113,10 +116,15 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
             margin_source: s.estimated ? "snapshot≈" : "snapshot",
             estimated: s.estimated === true,
             snapshot: true,
+            // Uued väljad (migration 024): päritolu + feed/arve tõend.
+            cost_source: costSource, // invoice | feed | stored | derived | ambiguous | unknown
+            feed_price_eur: s.feed_price_eur_cents != null ? Number(s.feed_price_eur_cents) / 100 : null,
+            feed_cost_net: s.feed_cost_net_cents != null ? Number(s.feed_cost_net_cents) / 100 : null,
+            invoice_cost_net: s.invoice_cost_net_cents != null ? Number(s.invoice_cost_net_cents) / 100 : null,
           }
         }
       } catch {
-        /* snapshot-tabel puudub (migration 023 jooksmata) → jää tuletuse juurde */
+        /* snapshot-tabel puudub (migration 023/024 jooksmata) → jää tuletuse juurde */
       }
     }
 

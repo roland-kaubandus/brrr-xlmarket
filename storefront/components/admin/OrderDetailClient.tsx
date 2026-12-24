@@ -68,6 +68,17 @@ function pct(v: number | null | undefined): string {
   return `${(v * 100).toFixed(1)} %`
 }
 
+// Kulu päritolu-märk (Tarmo 2026-12-24): ⤓ feed-hind · ✓ arvelt · ≈ hinnang.
+// cost_source (migration 024): invoice → ✓ (päris ostuhind arvelt); feed → ⤓ (tarnija feed'i päris
+// ostuhind tellimuse hetkel); muu (stored/derived/ambiguous/unknown või vana tuletus) → ≈ hinnang.
+function costMark(en: any): { sym: string; cls: string; title: string } | null {
+  if (!en || en.cost_net == null) return null
+  const src = en.cost_source
+  if (src === "invoice") return { sym: "✓", cls: "text-emerald-600", title: "Tegelik ostuhind arvelt" }
+  if (src === "feed") return { sym: "⤓", cls: "text-emerald-500", title: "Tarnija feed'i päris ostuhind (tellimuse hetkel)" }
+  return { sym: "≈", cls: "text-slate-400", title: "Hinnang — tagasiarvutus müügihinnast" }
+}
+
 export default function OrderDetailClient({
   order,
   enrich,
@@ -461,22 +472,26 @@ export default function OrderDetailClient({
                   <td className="px-3 py-2 text-right tabular-nums">{it.quantity}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{eur(it.unit_price)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">
-                    {en.cost_net != null && en.estimated && (
-                      <span className="text-slate-400" title="Hinnanguline — täpne tellimuse-hetke kulu puudub">≈ </span>
-                    )}
-                    {en.cost_net != null && en.snapshot && !en.estimated && (
-                      <span className="mr-1 text-[10px] text-emerald-500" title="Jäädvustatud tellimuse loomise hetkel (täpne)">⤓ </span>
-                    )}
+                    {(() => {
+                      const m = costMark(en)
+                      return m ? (
+                        <span className={`mr-1 text-[10px] ${m.cls}`} title={m.title}>
+                          {m.sym}{" "}
+                        </span>
+                      ) : null
+                    })()}
                     {eurFromEuros(en.cost_net)}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {pct(en.margin)}
-                    {en.margin != null && en.estimated && (
-                      <span className="ml-1 text-slate-400" title="Hinnanguline — pärib kulu täpsuse">≈</span>
-                    )}
-                    {en.margin != null && en.snapshot && !en.estimated && (
-                      <span className="ml-1 text-[10px] text-emerald-500" title="Jäädvustatud tellimuse loomise hetkel (täpne)">⤓</span>
-                    )}
+                    {(() => {
+                      const m = en.margin != null ? costMark(en) : null
+                      return m ? (
+                        <span className={`ml-1 text-[10px] ${m.cls}`} title={m.title}>
+                          {m.sym}
+                        </span>
+                      ) : null
+                    })()}
                   </td>
                 </tr>
               )

@@ -18,8 +18,9 @@
  * SSoT taaskasutus: deriveCostMargin + getSupplierInfo + pricingRulesVersion (samad moodulid mis
  * xl-order-enrich / xl-product-lookup). Fail-loud: kutsuja püüab vea + Telegram (HARD #5).
  */
-import { deriveCostMargin, pricingRulesVersion } from "./pricing-invert.js"
+import { deriveCostMargin, marginFromCostNet, pricingRulesVersion } from "./pricing-invert.js"
 import { getSupplierInfo } from "./supplier-info.js"
+import { computeFeedCost } from "./feed-cost.js"
 
 /** Minimaalne pg-klienti liides (pg.Client sobib). */
 export interface PgLike {
@@ -46,11 +47,13 @@ export interface SnapshotResult {
  * Jäädvusta antud ridade cost_net/marginaal/tarnija `xl_order_line_cost`-i (UPSERT).
  * @param opts.forceEstimated kõik read märgitakse estimated=true (backfill — ei tea kas margin oli sama tellimuse-hetkel).
  * @param opts.skipExisting   juba-olemas rida jäetakse vahele (idempotent re-run); muidu UPSERT (värskenda).
+ * @param opts.feedLookup     uus tellimus: otsi tarnija feed-cache'ist PÄRIS ostuhind (⤓ feed-hind, täpne).
+ *                            Vanad tellimused (backfill) EI saa tellimuse-hetke feed-hinda → feedLookup=false.
  */
 export async function snapshotOrderLineCost(
   pg: PgLike,
   lines: LineInput[],
-  opts: { forceEstimated?: boolean; skipExisting?: boolean } = {}
+  opts: { forceEstimated?: boolean; skipExisting?: boolean; feedLookup?: boolean } = {}
 ): Promise<SnapshotResult> {
   const result: SnapshotResult = { written: 0, exact: 0, estimated: 0, skipped: 0 }
   if (!lines.length) return result
@@ -97,16 +100,43 @@ export async function snapshotOrderLineCost(
     const v = l.variant_id ? vmap.get(l.variant_id) : undefined
     const supplier = v ? getSupplierInfo(v.external_id, v.metadata, v.sku) : { slug: null, name: null, sku: null, productUrl: null }
     const cm = deriveCostMargin(l.sell_gross_cents, v?.margin ?? null)
-    const costNetCents = cm.cost_net != null ? Math.round(cm.cost_net * 100) : null
-    // TÄPNE (estimated=false) AINULT uue tellimuse snapshot + autoriteetne stored margin.
-    const estimated = opts.forceEstimated === true || cm.source !== "stored"
+
+    // FEED-hind: uus tellimus → otsi tarnija feed-cache'ist PÄRIS ostuhind (⤓, täpne forward-arvutus).
+    // Fail-soft: feed puudu / SKU puudu → feedCost=null → tagasiarvutus (≈). forceEstimated (backfill)
+    // EI küsi feed-hinda (vana tellimuse hetkel polnud see hind teada).
+    let feedCost: { feed_price_eur_cents: number; feed_cost_net_cents: number } | null = null
+    if (opts.feedLookup && opts.forceEstimated !== true) {
+      const upc = (v?.metadata?.vevor_upc ?? v?.metadata?.upc ?? null) as string | null
+      feedCost = computeFeedCost(supplier.sku, upc, supplier.slug)
+    }
+
+    let effCostNetCents: number | null
+    let effMargin: number | null
+    let costSource: string
+    let estimated: boolean
+    if (feedCost) {
+      // ⤓ feed-hind = PÄRIS ostuhind → täpne (estimated=false). Marginaal feed-cost_net'ist.
+      effCostNetCents = feedCost.feed_cost_net_cents
+      const mm = marginFromCostNet(l.sell_gross_cents, feedCost.feed_cost_net_cents / 100)
+      effMargin = mm ? mm.margin : cm.margin
+      costSource = "feed"
+      estimated = false
+    } else {
+      // Tagasiarvutus: stored margin → täpne; derived/ambiguous/unknown → ≈ hinnang.
+      effCostNetCents = cm.cost_net != null ? Math.round(cm.cost_net * 100) : null
+      effMargin = cm.margin
+      costSource = cm.source
+      estimated = opts.forceEstimated === true || cm.source !== "stored"
+    }
 
     await pg.query(
       `INSERT INTO xl_order_line_cost
          (line_item_id, order_id, variant_id, supplier_slug, supplier_sku,
           cost_net_cents, sell_gross_cents, quantity, margin, margin_source,
-          pricing_rules_version, estimated, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now(), now())
+          pricing_rules_version, estimated,
+          feed_price_eur_cents, feed_cost_net_cents, invoice_cost_net_cents, cost_source,
+          created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, now(), now())
        ON CONFLICT (line_item_id) DO UPDATE SET
          order_id = EXCLUDED.order_id,
          variant_id = EXCLUDED.variant_id,
@@ -119,6 +149,11 @@ export async function snapshotOrderLineCost(
          margin_source = EXCLUDED.margin_source,
          pricing_rules_version = EXCLUDED.pricing_rules_version,
          estimated = EXCLUDED.estimated,
+         feed_price_eur_cents = EXCLUDED.feed_price_eur_cents,
+         feed_cost_net_cents = EXCLUDED.feed_cost_net_cents,
+         -- invoice_cost_net_cents: EI kirjuta üle hankevoo väärtust snapshot-reruniga (COALESCE säilitab olemasoleva ✓).
+         invoice_cost_net_cents = COALESCE(xl_order_line_cost.invoice_cost_net_cents, EXCLUDED.invoice_cost_net_cents),
+         cost_source = EXCLUDED.cost_source,
          updated_at = now()`,
       [
         l.line_item_id,
@@ -126,13 +161,17 @@ export async function snapshotOrderLineCost(
         l.variant_id,
         supplier.slug,
         supplier.sku,
-        costNetCents,
+        effCostNetCents,
         l.sell_gross_cents,
         l.quantity,
-        cm.margin,
+        effMargin,
         cm.source,
         version,
         estimated,
+        feedCost ? feedCost.feed_price_eur_cents : null,
+        feedCost ? feedCost.feed_cost_net_cents : null,
+        null, // invoice_cost_net_cents — hankevoog täidab hiljem (✓ arvelt)
+        costSource,
       ]
     )
     result.written++
