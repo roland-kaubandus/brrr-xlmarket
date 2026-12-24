@@ -49,6 +49,9 @@ type QueueRow = {
   order_display_id: number | null
   product_title: string | null
   line_title: string | null
+  sku: string | null
+  title_et: string | null
+  title_en_clean: string | null
   quantity: string | number
   gross_cents: string | number
 }
@@ -66,12 +69,16 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
                 r.display_id AS return_display_id, r.received_at,
                 o.display_id AS order_display_id,
                 oli.product_title, oli.title AS line_title,
+                oli.variant_sku AS sku,
+                p.metadata->>'title_et' AS title_et,
+                p.metadata->>'title_en_clean' AS title_en_clean,
                 ri.quantity, oli.unit_price AS gross_cents
            FROM xl_return_review rr
            JOIN "return" r ON r.id = rr.return_id AND r.deleted_at IS NULL
            JOIN "order" o ON o.id = rr.order_id
            JOIN return_item ri ON ri.return_id = rr.return_id AND ri.deleted_at IS NULL
            JOIN order_line_item oli ON oli.id = ri.item_id
+           LEFT JOIN product p ON p.id = oli.product_id AND p.deleted_at IS NULL
           WHERE rr.disposition IS NOT NULL AND rr.disposition_done = false
           ORDER BY rr.disposition, rr.disposition_at ASC NULLS LAST`
       )
@@ -103,6 +110,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         return_display_id: r.return_display_id,
         order_display_id: r.order_display_id,
         product_title: r.product_title || r.line_title || "—",
+        // ET nimi klient-poes-vaates (SSoT getProductTitle); originaal jääb product_title'is (hõljuk).
+        title_et: r.title_et,
+        title_en_clean: r.title_en_clean,
+        sku: r.sku,
         quantity: qty,
         disposition_condition: r.disposition_condition,
         disposition_detail: r.disposition_detail,

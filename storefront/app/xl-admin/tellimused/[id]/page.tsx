@@ -10,6 +10,7 @@ import { notFound } from "next/navigation"
 import { readAdminSession } from "@/lib/admin-session"
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import OrderDetailClient from "@/components/admin/OrderDetailClient"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -34,6 +35,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const { id } = await params
   const session = await readAdminSession()
   const role = session?.role || "müük"
+  const locale = await getAdminLocale()
 
   let order: any = null
   try {
@@ -104,6 +106,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         reasons={reasons}
         photoCount={photoCount}
         role={role}
+        locale={locale}
       />
     </div>
   )

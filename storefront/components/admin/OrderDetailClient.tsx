@@ -24,8 +24,26 @@ import {
   type DispositionCode,
   type OutletConditionCode,
 } from "@/lib/return-taxonomy"
+import { getProductTitle } from "@/lib/meilisearch"
+import type { Locale } from "@/lib/i18n"
 
 type Role = "admin" | "ladu" | "müük"
+
+// ET nimi, mida klient poes näeb (SSoT getProductTitle). Originaal + SKU jäävad hõljukisse.
+// title_et / title_en_clean tulevad xl-order-enrich rikastusest (product.metadata).
+function displayTitle(it: any, enrich: Record<string, any>, locale: Locale): string {
+  const en = enrich[it.variant_id] || {}
+  return getProductTitle(
+    { title_et: en.title_et ?? undefined, title_en_clean: en.title_en_clean ?? undefined, title: it.title },
+    locale,
+  )
+}
+
+function origHint(it: any, enrich: Record<string, any>): string {
+  const en = enrich[it.variant_id] || {}
+  const sku = en.supplier_sku || it.variant_sku
+  return it.title + (sku ? " · " + sku : "")
+}
 
 const EUR_FMT = new Intl.NumberFormat("et-EE", {
   style: "currency",
@@ -58,6 +76,7 @@ export default function OrderDetailClient({
   reasons,
   photoCount = 0,
   role,
+  locale,
 }: {
   order: any
   enrich: Record<string, any>
@@ -66,6 +85,7 @@ export default function OrderDetailClient({
   reasons?: Record<string, any>
   photoCount?: number
   role: Role
+  locale: Locale
 }) {
   const canDispatch = role === "admin" || role === "ladu"
   const canReview = role === "admin" || role === "müük"
@@ -425,7 +445,7 @@ export default function OrderDetailClient({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={it.thumbnail} alt="" className="h-8 w-8 rounded object-cover" />
                       )}
-                      <span>{it.title}</span>
+                      <span title={origHint(it, enrich)}>{displayTitle(it, enrich, locale)}</span>
                     </div>
                   </td>
                   <td className="px-3 py-2 font-mono text-xs text-slate-600">{sku}</td>
@@ -486,8 +506,8 @@ export default function OrderDetailClient({
             <div className="space-y-2">
               {items.map((it) => (
                 <div key={it.id} className="flex items-center justify-between gap-3">
-                  <span className="flex-1">
-                    {it.title} <span className="text-slate-400">(tellitud {it.quantity})</span>
+                  <span className="flex-1" title={origHint(it, enrich)}>
+                    {displayTitle(it, enrich, locale)} <span className="text-slate-400">(tellitud {it.quantity})</span>
                   </span>
                   <input
                     type="number"

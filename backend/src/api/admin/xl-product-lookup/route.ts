@@ -134,6 +134,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
       return {
         id: r.id,
         title: r.title,
+        // ET nimi, mida klient poes näeb (SSoT getProductTitle). title jääb originaaliks (hõljuk).
+        title_et: (metadata.title_et as string) || null,
+        title_en_clean: (metadata.title_en_clean as string) || null,
         handle: r.handle,
         thumbnail: r.thumbnail,
         supplier: { slug: supplier.slug, name: supplier.name },

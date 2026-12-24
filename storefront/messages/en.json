@@ -311,5 +311,80 @@
     "photoErrorsTitle": "Some photos could not be added:",
     "backToAccount": "Back to account",
     "accountLink": "Return"
+  },
+  "admin": {
+    "brand": "XL Admin",
+    "viewShop": "View shop",
+    "emergency": "emergency",
+    "nav": {
+      "tellimused": "Orders",
+      "ladu": "Warehouse",
+      "tooted": "Products",
+      "uudiskiri": "Newsletter",
+      "kasutajad": "Users",
+      "logi": "Log",
+      "tehniline": "Technical",
+      "taxonomyHealth": "Taxonomy health",
+      "reviewBucket": "Review queue",
+      "categorizationQueue": "Categorization queue",
+      "kategooriad": "Categories",
+      "kalibreerimine": "Calibration"
+    },
+    "product": {
+      "skuLabel": "SKU",
+      "originalLabel": "Original name (EN)"
+    },
+    "cost": {
+      "ourPurchase": "our purchase price (net)",
+      "estimated": "≈ estimated"
+    },
+    "ladu": {
+      "title": "Warehouse — return handling queues",
+      "subtitle": "Received returns grouped by disposition, awaiting handling. Value ≈ estimated purchase price (net, back-calculated from sale price). >€300 group or >60 days waiting → flagged (same threshold as the nightly Telegram alert).",
+      "errorRead": "Could not read the warehouse queue:",
+      "errorHint": "Check the backend connection + that migration 022 is applied."
+    },
+    "dashboard": {
+      "title": "XL Admin",
+      "taxonomyHealth": "Taxonomy health (19 invariants)",
+      "categorizationQueue": "Categorization queue (products needing review)",
+      "medusaNote": "Medusa admin (technical):",
+      "medusaNoteTail": "(store config, orders, products)"
+    },
+    "taxonomyHealth": {
+      "title": "Taxonomy health",
+      "generatedAt": "Generated at",
+      "allGreen": "ALL GREEN",
+      "warnings": "WARNINGS",
+      "criticalFailures": "CRITICAL FAILURES",
+      "summaryPass": "pass",
+      "summaryWarn": "warn",
+      "summaryCrit": "crit",
+      "colStatus": "Status",
+      "colId": "ID",
+      "colInvariant": "Invariant",
+      "colSev": "Sev",
+      "badgePass": "PASS",
+      "badgeFail": "FAIL",
+      "badgeWarn": "WARN",
+      "bootstrapFail": "Invariant script failed to run",
+      "rerunTitle": "Rerun via CLI:",
+      "liveNote1": "Live URL checks (INV-15) disabled by default — set",
+      "liveNote2": "to enable."
+    },
+    "reviewBucket": {
+      "title": "Review queue — classifier",
+      "subtitle": "Homeless feed products the nightly classifier left for a human decision (does not create a category automatically). Grouped by cluster · duplicate-home gate forces picking one home · decisions are reversible.",
+      "errorRead": "Could not read the review queue:",
+      "errorHint": "Check MEDUSA_ADMIN_EMAIL/PASSWORD + the backend connection."
+    },
+    "categorizationQueue": {
+      "title": "Categorization queue",
+      "subtitle": "Homeless products the nightly classifier left for a human decision (does not create a category automatically). Grouped by cluster — type · count · nearest existing category.",
+      "footer": "Read-only overview. Actions (create category / confirm placement) = next phase."
+    },
+    "newsletter": {
+      "registerNote": "Consent register. Email, source, status, time."
+    }
   }
 }

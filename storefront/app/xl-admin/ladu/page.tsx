@@ -9,12 +9,16 @@
  * käib storefront-proxy /api/admin/warehouse-queue (roll admin|ladu, logAction).
  */
 import { medusaAdminFetch } from "@/lib/medusa-admin"
+import { getTranslations, t } from "@/lib/i18n"
+import { getAdminLocale } from "@/lib/admin-locale"
 import LaduClient, { type WarehouseQueueData } from "./LaduClient"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export default async function LaduPage() {
+  const locale = await getAdminLocale()
+  const dict = getTranslations(locale)
   let data: WarehouseQueueData | null = null
   let error: string | null = null
   try {
@@ -26,22 +30,18 @@ export default async function LaduPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-2xl font-bold">Ladu — tagastuste ootenimekirjad</h1>
-        <p className="text-sm text-[#64748B] mt-1">
-          Vastuvõetud tagastused saatuse järgi, mis ootavad käitlemist. Väärtus ≈ hinnanguline
-          meie kulu (cost_net, müügihinnast tuletatud). &gt;300&nbsp;€ grupp või &gt;60&nbsp;p
-          ootel → märgitud (sama lävi mis öine Telegram-hoiatus).
-        </p>
+        <h1 className="text-2xl font-bold">{t(dict, "admin.ladu.title")}</h1>
+        <p className="text-sm text-[#64748B] mt-1">{t(dict, "admin.ladu.subtitle")}</p>
       </div>
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 mb-6 text-sm text-red-700">
-          <strong>Ei saanud lao-järjekorda lugeda:</strong> {error}
-          <p className="mt-2 text-xs">Kontrolli backend-ühendust + et migratsioon 022 on rakendatud.</p>
+          <strong>{t(dict, "admin.ladu.errorRead")}</strong> {error}
+          <p className="mt-2 text-xs">{t(dict, "admin.ladu.errorHint")}</p>
         </div>
       )}
 
-      {data?.ok && <LaduClient data={data} />}
+      {data?.ok && <LaduClient data={data} locale={locale} />}
     </div>
   )
 }

@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { DISPOSITIONS, dispositionLabel, outletConditionLabel } from "@/lib/return-taxonomy"
+import { getProductTitle } from "@/lib/meilisearch"
+import type { Locale } from "@/lib/i18n"
 
 export interface QueueItem {
   return_id: string
@@ -10,6 +12,9 @@ export interface QueueItem {
   return_display_id: number | null
   order_display_id: number | null
   product_title: string
+  title_et: string | null
+  title_en_clean: string | null
+  sku: string | null
   quantity: number
   disposition_condition: string | null
   disposition_detail: string | null
@@ -49,7 +54,7 @@ const DISP_ACCENT: Record<string, string> = {
   tarnijale: "border-violet-200 bg-violet-50",
 }
 
-export default function LaduClient({ data }: { data: WarehouseQueueData }) {
+export default function LaduClient({ data, locale }: { data: WarehouseQueueData; locale: Locale }) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -153,9 +158,15 @@ export default function LaduClient({ data }: { data: WarehouseQueueData }) {
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium truncate">
+                        <div
+                          className="font-medium truncate"
+                          title={it.product_title + (it.sku ? " · " + it.sku : "")}
+                        >
                           {isDone && <span className="text-emerald-600">✓ </span>}
-                          {it.product_title}
+                          {getProductTitle(
+                            { title_et: it.title_et ?? undefined, title_en_clean: it.title_en_clean ?? undefined, title: it.product_title },
+                            locale,
+                          )}
                         </div>
                         <div className="text-xs text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
                           <span>Tellimus #{it.order_display_id ?? "?"}</span>

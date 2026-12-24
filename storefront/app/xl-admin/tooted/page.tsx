@@ -9,12 +9,14 @@
 
 import { readAdminSession } from "@/lib/admin-session"
 import TootedClient from "./TootedClient"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export default async function TootedPage() {
   const session = await readAdminSession()
+  const locale = await getAdminLocale()
   if (!session) {
     return (
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 text-amber-900">
@@ -31,7 +33,7 @@ export default async function TootedPage() {
         Otsi SKU, EAN-i või nime järgi. Kuvatakse tarnija, hinnad, marginaal ja laoseis —{" "}
         <strong>ainult sisekasutuseks</strong> (kliendile ei näidata).
       </p>
-      <TootedClient />
+      <TootedClient locale={locale} />
     </div>
   )
 }

@@ -9,6 +9,8 @@
  */
 
 import { medusaAdminFetch } from "@/lib/medusa-admin"
+import { getTranslations, t } from "@/lib/i18n"
+import { getAdminLocale } from "@/lib/admin-locale"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -82,6 +84,7 @@ export default async function NewsletterPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const dict = getTranslations(await getAdminLocale())
   const sp = await searchParams
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || ""
   const q = one(sp.q).trim()
@@ -134,8 +137,7 @@ export default async function NewsletterPage({
         <div>
           <h1 className="text-2xl font-bold">Uudiskiri — tellijad</h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Nõusolekute register (<code>newsletter_consent</code>). E-post, allikas, staatus, aeg.
-            CSV-eksport GDPR-i jaoks — ainult admin.
+            {t(dict, "admin.newsletter.registerNote")} CSV-eksport GDPR-i jaoks — ainult admin.
           </p>
         </div>
         <a
