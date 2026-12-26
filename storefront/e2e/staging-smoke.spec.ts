@@ -1736,3 +1736,61 @@ test('S61: LIVE — XL Admin "Telli tarnijalt" leht renderdub (moodul 1)', async
     'kas tarnija-järjekord või tühja-järjekorra teade peab renderduma (klient-fetch lõppenud)',
   ).toBeVisible({ timeout: 15000 })
 })
+
+// ──────────────────────────────────────────────────────────────────────────
+// MOODUL 2 — Jälgimiskoodid / pakid (S62–S64). "Kiri IGA paki kohta" + käsitsi
+// "Väljastatud" + erand 1 (1 toode×1 → auto) + erand 2 (dispatch-reminder job).
+// ──────────────────────────────────────────────────────────────────────────
+test('S62: LIVE — /api/admin/order-tracking tagastab tellimuse paki-read (moodul 2)', async ({ request }) => {
+  test.skip(!ADMIN_JWT || !RET_ORDER, 'XL_ADMIN_SMOKE_JWT / XL_RETURN_SMOKE_ORDER puudub')
+  const res = await request.get(`${BASE}/api/admin/order-tracking?order_id=${encodeURIComponent(RET_ORDER)}`, {
+    headers: { cookie: `xlm_admin_session=${ADMIN_JWT}` },
+  })
+  expect(res.status(), '/api/admin/order-tracking 200 (test-JWT auth)').toBe(200)
+  const body = await res.json()
+  expect(body.ok, 'vastus ok:true').toBe(true)
+  expect(Array.isArray(body.rows), 'rows on massiiv (võib olla tühi)').toBe(true)
+  for (const r of body.rows as Array<any>) {
+    expect(typeof r.tracking_code, 'rea tracking_code').toBe('string')
+    expect(typeof r.package_no, 'rea package_no').toBe('number')
+  }
+})
+
+test('S63: LIVE — XL Admin tellimuse detail renderdab paki-sektsiooni (moodul 2)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT || !RET_ORDER, 'XL_ADMIN_SMOKE_JWT / XL_RETURN_SMOKE_ORDER puudub')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/tellimused/${encodeURIComponent(RET_ORDER)}`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'tellimuse detail peab vastama 200 (test-JWT auth)').toBe(200)
+  // Paki-sektsiooni raam renderdub alati (klient-fetch järel loend VÕI "pole veel pakke").
+  await expect(
+    page.locator('[data-testid="order-tracking"]').first(),
+    'paki-jälgimise sektsioon peab renderduma',
+  ).toBeVisible({ timeout: 15000 })
+})
+
+test('S64: KOOD — moodul 2 SSoT: paki-kiri BACKENDis, subscriber-topeltkaitse, job toore-SQL, fail-loud', () => {
+  const root = join(process.cwd(), '..')
+  // (1) Paki-kiri elab backend email.ts-s (HARD #5 — e-post backend-only).
+  const email = readFileSync(join(root, 'backend', 'src', 'lib', 'email.ts'), 'utf8')
+  expect(/export async function sendPackageTracking/.test(email), 'email.ts peab eksportima sendPackageTracking').toBe(true)
+  // (2) order-shipped subscriber ei saada topeltkirja, kui paki-kirjad juba läinud.
+  const sub = readFileSync(join(root, 'backend', 'src', 'subscribers', 'order-shipped.ts'), 'utf8')
+  expect(/perPackageEmailsSent|email_sent_at/.test(sub), 'order-shipped peab kontrollima, kas paki-kirjad juba saadetud (ei topelda)').toBe(true)
+  expect(/xl_order_tracking/.test(sub), 'order-shipped peab vaatama xl_order_tracking tabelit').toBe(true)
+  // (3) Backend route: GET/POST/DELETE + saadab paki-kirja + fail-loud + erand 1 toore-SQL.
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-order-tracking', 'route.ts'), 'utf8')
+  expect(/export async function GET/.test(route) && /export async function POST/.test(route) && /export async function DELETE/.test(route),
+    'route peab eksportima GET+POST+DELETE').toBe(true)
+  expect(/sendPackageTracking/.test(route), 'route peab saatma paki-kirja (kiri IGA paki kohta)').toBe(true)
+  expect(/notifyTelegram/.test(route), 'route peab olema fail-loud (Telegram, kui kiri kukub)').toBe(true)
+  expect(/order_item/.test(route) && /fulfilled_quantity|SUM\(oi\.quantity\)/.test(route),
+    'erand 1 (1 toode×1) peab arvutama toore-SQL order_item-ist, MITTE query.graph items.quantity').toBe(true)
+  // (4) dispatch-reminder job (erand 2): toore-SQL makstud+väljastus, anti-spämm, Telegram, fail-loud.
+  const job = readFileSync(join(root, 'backend', 'src', 'jobs', 'dispatch-reminder.ts'), 'utf8')
+  expect(/payment_collection/.test(job) && /order_item/.test(job), 'job peab arvutama makstud+väljastus toore-SQL-ist (mitte query.graph staatus-väljad)').toBe(true)
+  expect(/xl_dispatch_reminder/.test(job) && /ON CONFLICT/.test(job), 'job peab olema anti-spämm (hoiata üks kord)').toBe(true)
+  expect(/notifyTelegram/.test(job), 'job peab hoiatama Telegramis').toBe(true)
+  expect(/dispatch_reminder_days/.test(job), 'job peab lugema läve seadest (xl_setting)').toBe(true)
+})

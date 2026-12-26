@@ -1,6 +1,34 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { Client } from "pg"
 import { sendShippingConfirmation, type OrderData } from "../lib/email.js"
 import { notifyTelegram } from "../lib/telegram.js"
+
+// MOODUL 2: kas sellel tellimusel on juba paki-kiri saadetud (xl_order_tracking.email_sent_at)?
+// Kui JAH → generic saatmiskiri VAHELE (klient sai juba paki-põhised kirjad; Tarmo: "EI topeltkirja").
+// Fail-safe: tabel puudu / viga → false (generic kiri läheb, parem liiga palju kui üldse mitte).
+async function perPackageEmailsSent(orderId: string): Promise<boolean> {
+  const client = process.env.DATABASE_URL
+    ? new Client({ connectionString: process.env.DATABASE_URL })
+    : new Client({
+        host: process.env.PGHOST || "localhost",
+        port: Number(process.env.PGPORT) || 5435,
+        user: process.env.PGUSER || "xlmarket",
+        password: process.env.PGPASSWORD,
+        database: process.env.PGDATABASE || "xlmarket",
+      })
+  try {
+    await client.connect()
+    const { rows } = await client.query(
+      `SELECT 1 FROM xl_order_tracking WHERE order_id = $1 AND email_sent_at IS NOT NULL LIMIT 1`,
+      [orderId]
+    )
+    return rows.length > 0
+  } catch {
+    return false
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
 
 export default async function orderShippedHandler({
   event,
@@ -39,6 +67,12 @@ export default async function orderShippedHandler({
 
     if (!order) {
       logger.warn(`[EMAIL] Order ${orderId} not found for shipping notification`)
+      return
+    }
+
+    // MOODUL 2 skip-guard: paki-kirjad juba saadetud → ÄRA saada generic saatmiskirja (topelt).
+    if (await perPackageEmailsSent(orderId)) {
+      logger.info(`[EMAIL] ${orderId}: paki-kirjad juba saadetud → generic saatmiskiri vahele`)
       return
     }
 

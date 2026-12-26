@@ -1,0 +1,229 @@
+/**
+ * /admin/xl-order-tracking — Moodul 2 "Jälgimiskoodid / pakid" (Tarmo 2026-12-26).
+ *
+ * GET  ?order_id=...            → loe tellimuse paki-read (järjekorras package_no).
+ * POST { order_id, tracking_code, carrier?, tracking_url?, package_no? }
+ *        → INSERT paki-rida + saada KOHE kliendile paki-kiri (sendPackageTracking) + email_sent_at.
+ *        → tagastab auto_dispatch=true, kui tellimus = 1 toode × kogus 1 JA see on ESIMENE kood
+ *          (ei saa olla mitu pakki → esimene kood = väljastatud; klient kutsub dispatch'i).
+ * DELETE { id }                 → eemalda ekslik rida.
+ *
+ * "Kiri IGA paki kohta" (Tarmo): iga lisatud kood = kohe eraldi kiri. "Märgi väljastatuks"
+ * (OrderDetailClient nupp → /api/admin/orders/dispatch) EI saada topeltkirja —
+ * order-shipped.ts hoiab generic-kirja tagasi, kui paki-kirjad juba saadetud (email_sent_at).
+ *
+ * Tarnija-agnostiline, fail-loud. Auth: teenuskonto (actor_id); roll + logAction = storefront-proxy.
+ * HARD #5 — e-posti saatmine elab BACKENDis (email.ts on backend-only), mitte proxys.
+ */
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { Client } from "pg"
+import { sendPackageTracking, type OrderData } from "../../../lib/email.js"
+import { notifyTelegram } from "../../../lib/telegram.js"
+
+function makeClient(): Client {
+  if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
+  return new Client({
+    host: process.env.PGHOST || "localhost",
+    port: Number(process.env.PGPORT) || 5435,
+    user: process.env.PGUSER || "xlmarket",
+    password: process.env.PGPASSWORD,
+    database: process.env.PGDATABASE || "xlmarket",
+  })
+}
+
+function authed(req: MedusaRequest): boolean {
+  return Boolean((req as any).auth_context?.actor_id)
+}
+
+export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  if (!authed(req)) {
+    res.status(401).json({ ok: false, error: "Authentication required" })
+    return
+  }
+  const orderId = String((req.query?.order_id as string) ?? "").trim()
+  if (!orderId) {
+    res.status(400).json({ ok: false, error: "order_id required" })
+    return
+  }
+  const client = makeClient()
+  try {
+    await client.connect()
+    const { rows } = await client.query(
+      `SELECT id, order_id, package_no, tracking_code, carrier, tracking_url, email_sent_at, note, created_at, created_by
+         FROM xl_order_tracking WHERE order_id = $1 ORDER BY package_no ASC, created_at ASC`,
+      [orderId]
+    )
+    res.json({ ok: true, rows })
+  } catch (e: any) {
+    // Tabel puudu (migratsioon rakendamata) → fail-safe tühi, EI 500 (admin-leht ei kuku).
+    if (e?.code === "42P01") {
+      res.json({ ok: true, rows: [], degraded: "table_missing" })
+      return
+    }
+    res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "read failed" })
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
+
+export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  if (!authed(req)) {
+    res.status(401).json({ ok: false, error: "Authentication required" })
+    return
+  }
+  const body = (req.body || {}) as {
+    order_id?: string
+    tracking_code?: string
+    carrier?: string
+    tracking_url?: string
+    package_no?: number
+    actor_detail?: string
+  }
+  const orderId = String(body.order_id ?? "").trim()
+  const trackingCode = String(body.tracking_code ?? "").trim()
+  if (!orderId || !trackingCode) {
+    res.status(400).json({ ok: false, error: "order_id + tracking_code required" })
+    return
+  }
+  const carrier = body.carrier ? String(body.carrier).slice(0, 120).trim() : null
+  const trackingUrl = body.tracking_url ? String(body.tracking_url).slice(0, 2000).trim() : null
+  const actorDetail = body.actor_detail ? String(body.actor_detail).slice(0, 320) : null
+
+  const client = makeClient()
+  try {
+    await client.connect()
+
+    // (1) Praegused read → package_no + "esimene kood?" (erand 1 jaoks).
+    const existing = await client.query(
+      `SELECT COUNT(*)::int AS n, COALESCE(MAX(package_no), 0)::int AS maxpkg FROM xl_order_tracking WHERE order_id = $1`,
+      [orderId]
+    )
+    const existingCount = existing.rows[0]?.n ?? 0
+    const packageNo = Number.isFinite(body.package_no) && Number(body.package_no) > 0
+      ? Number(body.package_no)
+      : (existing.rows[0]?.maxpkg ?? 0) + 1
+
+    // Erand 1 tingimus: kas tellimus = 1 rida × kogus 1? (toore SQL order_item'ist jooksval
+    // versioonil — query.graph `items.quantity` tagastab undefined ja `items.detail.quantity`
+    // kukub "Item version is required to load adjustments"; vt dispatch-reminder.ts päist.)
+    let singleLineQty1 = false
+    try {
+      const ql = await client.query<{ lines: number; qty: number }>(
+        `SELECT COUNT(*)::int AS lines, COALESCE(SUM(oi.quantity),0)::int AS qty
+           FROM order_item oi
+           JOIN "order" o ON o.id = oi.order_id AND o.version = oi.version
+          WHERE oi.order_id = $1 AND oi.deleted_at IS NULL`,
+        [orderId]
+      )
+      singleLineQty1 = (ql.rows[0]?.lines ?? 0) === 1 && (ql.rows[0]?.qty ?? 0) === 1
+    } catch {
+      /* ebakindel → ohutu vaikimisi: ära auto-väljasta (jääb käsitsi-nupule) */
+    }
+
+    // (2) INSERT rida (idempotentne UNIQUE(order_id, tracking_code) → duplikaat = 409).
+    const id = `xot_${orderId.slice(-16)}_${Date.now().toString(36)}`
+    try {
+      await client.query(
+        `INSERT INTO xl_order_tracking (id, order_id, package_no, tracking_code, carrier, tracking_url, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [id, orderId, packageNo, trackingCode, carrier, trackingUrl, actorDetail]
+      )
+    } catch (e: any) {
+      if (e?.code === "23505") {
+        res.status(409).json({ ok: false, error: "See jälgimiskood on juba lisatud" })
+        return
+      }
+      throw e
+    }
+
+    // (3) Loe tellimuse andmed Medusa-query'st + saada paki-kiri. Fail-loud, AGA kiri ei murra
+    //     rida (rida on juba sees) — kirja-viga → Telegram + email_sent_at jääb NULL (retry hiljem).
+    let emailSent = false
+    try {
+      const query = (req.scope.resolve("query") as any)
+      const { data } = await query.graph({
+        entity: "order",
+        fields: [
+          "id",
+          "display_id",
+          "email",
+          "currency_code",
+          "metadata",
+          "shipping_address.first_name",
+        ],
+        filters: { id: orderId },
+      })
+      const o = data?.[0]
+      if (o) {
+        const orderData: OrderData = {
+          id: o.id,
+          display_id: o.display_id,
+          email: o.email,
+          total: 0, // paki-kiri ei kuva summat (sendPackageTracking ei kasuta total'it)
+          currency_code: o.currency_code || "eur",
+          items: [],
+          metadata: o.metadata || undefined,
+          shipping_address: o.shipping_address || undefined,
+        }
+        try {
+          await sendPackageTracking(orderData, {
+            packageNo,
+            trackingCode,
+            trackingUrl: trackingUrl || undefined,
+            carrier: carrier || undefined,
+          })
+          emailSent = true
+          await client.query(`UPDATE xl_order_tracking SET email_sent_at = now() WHERE id = $1`, [id])
+        } catch (mailErr) {
+          await notifyTelegram(
+            `⚠️ Paki-kiri EI läinud — tellimus ${o.display_id ?? orderId}, kood ${trackingCode}: ${
+              mailErr instanceof Error ? mailErr.message : String(mailErr)
+            }`
+          ).catch(() => {})
+        }
+      }
+    } catch (qErr) {
+      await notifyTelegram(
+        `⚠️ Paki-kiri: tellimuse lugemine kukkus (${orderId}): ${
+          qErr instanceof Error ? qErr.message : String(qErr)
+        }`
+      ).catch(() => {})
+    }
+
+    // Erand 1: 1 toode × kogus 1 JA esimene kood → auto-väljastus (klient kutsub dispatch'i).
+    const autoDispatch = singleLineQty1 && existingCount === 0
+
+    res.json({
+      ok: true,
+      row: { id, order_id: orderId, package_no: packageNo, tracking_code: trackingCode, carrier, tracking_url: trackingUrl, email_sent_at: emailSent ? new Date().toISOString() : null },
+      email_sent: emailSent,
+      auto_dispatch: autoDispatch,
+    })
+  } catch (e) {
+    res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "insert failed" })
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
+
+export async function DELETE(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  if (!authed(req)) {
+    res.status(401).json({ ok: false, error: "Authentication required" })
+    return
+  }
+  const id = String(((req.body || {}) as any).id ?? (req.query?.id as string) ?? "").trim()
+  if (!id) {
+    res.status(400).json({ ok: false, error: "id required" })
+    return
+  }
+  const client = makeClient()
+  try {
+    await client.connect()
+    const r = await client.query(`DELETE FROM xl_order_tracking WHERE id = $1`, [id])
+    res.json({ ok: true, deleted: r.rowCount ?? 0 })
+  } catch (e) {
+    res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "delete failed" })
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
