@@ -1628,3 +1628,22 @@ test('S56: KOOD — GA/Meta/track no-op ilma env-ID-ta + nõusoleku-värav (SSoT
   expect(/hasAnalyticsConsent/.test(track) && /hasMarketingConsent/.test(track), 'track.ts peab väravama GA4 ja Meta eraldi nõusolekuga').toBe(true)
   expect(/purchase/.test(track) && /transaction_id/.test(track), 'trackPurchase peab saatma purchase + transaction_id (summaga)').toBe(true)
 })
+
+// S57 — TARNIJA & TARNEVIISI SSoT (HARD RULE #5, moodul 0) — generated YAML PEAB olema
+// sünkroonis config/*.yaml-iga (backend-konteiner loeb generated YAML-i; root-yaml pole
+// build-konteksti sees). Lisaks: tarneviisi lõike-loogika andme-guard (dropship=VEVOR → AINULT
+// kuller, pakiautomaat EI avane dropship'ile). Peegli-triiv/vale yaml → kassa pakub vale viisi.
+test('S57: suppliers + fulfillment generated YAML sünkroonis + tarneviisi lõige õige (moodul 0 SSoT)', () => {
+  const { execSync } = require('child_process') as typeof import('child_process')
+  const repoRoot = join(__dirname, '..', '..')
+  function check(cmd: string): { rc: number; out: string } {
+    try { return { rc: 0, out: execSync(cmd, { cwd: repoRoot, encoding: 'utf8' }) } }
+    catch (e: any) { return { rc: e?.status ?? 1, out: `${e?.stdout || ''}${e?.stderr || ''}` } }
+  }
+  const sup = check('node scripts/gen-suppliers-fallback.mjs --check')
+  expect(sup.rc, `suppliers.generated.yaml EI sünkroonis — jooksuta node scripts/gen-suppliers-fallback.mjs. ${sup.out}`).toBe(0)
+  const ful = check('node scripts/gen-fulfillment-fallback.mjs --check')
+  expect(ful.rc, `fulfillment.generated.yaml EI sünkroonis — jooksuta node scripts/gen-fulfillment-fallback.mjs. ${ful.out}`).toBe(0)
+  const unit = check('node backend/scripts/lib/fulfillment-config.test.mjs')
+  expect(unit.rc, `fulfillment-config lõike-loogika test KUKKUS (dropship→kuller / segakorv / ohutu vaikimisi). ${unit.out}`).toBe(0)
+})

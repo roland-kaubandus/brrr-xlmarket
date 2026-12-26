@@ -103,6 +103,11 @@ COPY --from=builder --chown=medusa:medusa /app/src/data/pricing-rules.generated.
 #   backend/src/data/suppliers.generated.yaml (git-committed, --check guard = smoke). Ilma selleta
 #   loadSuppliers() ei leia faili → tarnija NIMI = null (xl-order-enrich/product-lookup/cost-snapshot).
 COPY --from=builder --chown=medusa:medusa /app/src/data/suppliers.generated.yaml ./src/data/suppliers.generated.yaml
+# fulfillment.generated.yaml — ÜKS tõeallikas (HARD #5). Allikas = config/fulfillment.yaml (repo-juur,
+#   VÄLJASPOOL ./backend build-konteksti). Deploy regen_fulfillment_fallback() genereerib sellest
+#   backend/src/data/fulfillment.generated.yaml. Ilma selleta loadFulfillmentConfig() ei leia faili →
+#   0 tarneviisi → kassa ei paku ühtegi viisi (moodul 6).
+COPY --from=builder --chown=medusa:medusa /app/src/data/fulfillment.generated.yaml ./src/data/fulfillment.generated.yaml
 # l1-l2-overrides.json — categorization-queue create_rule POST loeb seda (src/taxonomy/rules/).
 #   `medusa build` viskab .json ära .medusa/server/src-ist → eksplitsiitne COPY builder-src-ist (kus
 #   originaal säilib). MÄRKUS: create_rule KIRJUTAB ka siia (writeFileSync) → konteineris EFEMEERNE
