@@ -905,6 +905,68 @@ export async function sendShippingConfirmation(order: OrderData, trackingNumber?
   })
 }
 
+// MOODUL 2 — PAKI-PÕHINE JÄLGIMISKIRI (Tarmo 2026-12-26: "Kiri IGA paki kohta").
+// Iga lisatud jälgimiskood saadab KOHE eraldi kirja ("Sinu pakk on teel" + kood/link).
+// Üks tellimus → mitu paki-kirja (tarnija saadab tooted eri pakkides). "Märgi väljastatuks"
+// EI saada topeltkirja — see on ainult staatus (order-shipped.ts hoiab generic-kirja tagasi,
+// kui paki-kirjad juba saadetud). emailGate (sendEmail sees) jõustab staging-allowlist'i.
+//   packageNo    = mitmes pakk (1,2,3…) — info kliendile, kui tuleb mitu pakki.
+//   trackingCode = jälgimisnumber (kohustuslik).
+//   trackingUrl  = kuller-lingi URL (valikuline; olemas → nupp, muidu ainult kood).
+//   carrier      = kulleri nimi (valikuline; nt "Venipak", "DPD").
+export async function sendPackageTracking(
+  order: OrderData,
+  pkg: { packageNo: number; trackingCode: string; trackingUrl?: string; carrier?: string }
+) {
+  const locale = resolveLocale(order)
+  const et = locale === "et"
+  const name = order.shipping_address?.first_name || (et ? "klient" : "customer")
+  const orderNum = order.display_id || order.id.slice(-8)
+  const T = et
+    ? {
+        subject: `Pakk ${pkg.packageNo} on teel — tellimus #${orderNum}`,
+        h: "Sinu pakk on teel",
+        body: `Tere, ${escapeHtml(name)}! Tellimuse #${orderNum} pakk ${pkg.packageNo} on teele pandud.`,
+        carrier: "Kuller",
+        tracking: "Jälgimisnumber",
+        btn: "Jälgi pakki",
+        help: "Küsimuste korral kirjuta",
+      }
+    : {
+        subject: `Package ${pkg.packageNo} is on its way — order #${orderNum}`,
+        h: "Your package is on its way",
+        body: `Hello, ${escapeHtml(name)}! Package ${pkg.packageNo} of order #${orderNum} has been dispatched.`,
+        carrier: "Carrier",
+        tracking: "Tracking number",
+        btn: "Track package",
+        help: "Questions? Write to",
+      }
+
+  const carrierRow = pkg.carrier
+    ? `<p style="margin: 0 0 6px;">${T.carrier}: <strong>${escapeHtml(pkg.carrier)}</strong></p>`
+    : ""
+  const btn = pkg.trackingUrl
+    ? `<p style="margin: 14px 0 0;"><a href="${escapeHtml(pkg.trackingUrl)}" style="display:inline-block;background:#d97706;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px;">${T.btn}</a></p>`
+    : ""
+
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.h}</h1>
+    <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
+    <div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;">
+      ${carrierRow}
+      <p style="margin: 0;">${T.tracking}: <strong>${escapeHtml(pkg.trackingCode)}</strong></p>
+      ${btn}
+    </div>
+    <p style="color: #6b7280; font-size: 13px;">${T.help} <a href="mailto:info@xlmarket.ee" style="color: #d97706;">info@xlmarket.ee</a></p>
+  `)
+
+  await sendEmail({
+    to: order.email,
+    subject: `${T.subject} — ${EMAIL_FROM_NAME}`,
+    html,
+  })
+}
+
 // Uudiskirja TERVITUSKIRI (JALUS-vorm, single opt-in, 2026-12-08: double opt-in asendatud).
 // Saadetakse pärast recordConfirmedConsent'it (source='footer'): aadress on KOHE confirmed,
 // klikkimist EI ole vaja. Kiri = kinnitus liitumisest + ühe-kliki loobumise-link (+ List-Unsubscribe

@@ -9,7 +9,7 @@
  *   - Tagastuse linnukesed vastab/seisukord (admin|müük) → /api/admin/orders/return-review
  *   - "saabus" = Medusa native received_at, LUGEMINE (vastuvõtt toimub Medusa /app-is).
  */
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { FailedRefundRow, type FailedRefund } from "@/components/admin/FailedRefundResolve"
 import {
   StatusPill,
@@ -452,11 +452,14 @@ export default function OrderDetailClient({
               disabled={busy}
               className="mt-3 rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
             >
-              {busy ? "Väljastan…" : "Väljasta (dispatch)"}
+              {busy ? "Väljastan…" : "Märgi täielikult väljastatuks"}
             </button>
           )}
         </div>
       </div>
+
+      {/* Jälgimiskoodid / pakid (Moodul 2) */}
+      <OrderTrackingSection orderId={order.id} canEdit={canDispatch} />
 
       {/* Tooteread + rikastus */}
       <div className="rounded border border-slate-200 bg-white overflow-x-auto">
@@ -886,6 +889,214 @@ export default function OrderDetailClient({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// ── Moodul 2: Jälgimiskoodid / pakid ────────────────────────────────────────
+// Üks tellimus → mitu paki-rida. Iga lisatud kood saadab KOHE kliendile eraldi
+// kirja (backend). Erand 1: 1 toode × kogus 1 + esimene kood → backend tagastab
+// auto_dispatch=true → kutsume KOHE /api/admin/orders/dispatch (esimene kood = väljastatud).
+type TrackingRow = {
+  id: string
+  package_no: number
+  tracking_code: string
+  carrier?: string | null
+  tracking_url?: string | null
+  email_sent_at?: string | null
+  created_at?: string
+}
+
+function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
+  const [rows, setRows] = useState<TrackingRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  const [code, setCode] = useState("")
+  const [carrier, setCarrier] = useState("")
+  const [url, setUrl] = useState("")
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/admin/order-tracking?order_id=${encodeURIComponent(orderId)}`)
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setRows(j.rows || [])
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Laadimine ebaõnnestus" })
+    } finally {
+      setLoading(false)
+    }
+  }, [orderId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function addTracking() {
+    if (busy) return
+    const c = code.trim()
+    if (!c) {
+      setMsg({ tone: "err", text: "Sisesta jälgimiskood." })
+      return
+    }
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/order-tracking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: orderId,
+          tracking_code: c,
+          carrier: carrier.trim() || undefined,
+          tracking_url: url.trim() || undefined,
+        }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setCode("")
+      setCarrier("")
+      setUrl("")
+      let note = j.email_sent ? "Pakk lisatud — kiri kliendile saadetud." : "Pakk lisatud (kiri EI läinud — vaata Telegramist)."
+      // Erand 1: 1 toode × kogus 1 → esimene kood = automaatselt väljastatud.
+      if (j.auto_dispatch) {
+        try {
+          const dr = await fetch("/api/admin/orders/dispatch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order_id: orderId }),
+          })
+          const dj = await dr.json()
+          if (dr.ok && dj.ok) note += " Tellimus automaatselt väljastatud (1 toode) — laadi leht uuesti."
+        } catch {
+          /* auto-väljastus kukkus — pakk+kiri siiski tehtud, admin saab käsitsi väljastada */
+        }
+      }
+      setMsg({ tone: "ok", text: note })
+      await load()
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Lisamine ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function deleteTracking(id: string) {
+    if (busy) return
+    if (!confirm("Eemalda see jälgimiskood? (Juba saadetud kirja see ei tühista.)")) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/order-tracking", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, order_id: orderId }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setMsg({ tone: "ok", text: "Jälgimiskood eemaldatud." })
+      await load()
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Kustutamine ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded border border-slate-200 bg-white p-4 text-sm" data-testid="order-tracking">
+      <h2 className="font-semibold mb-2">Jälgimiskoodid / pakid</h2>
+      <p className="text-slate-500 mb-3 text-xs">
+        Iga lisatud kood saadab kliendile kohe eraldi paki-kirja. Üks tellimus võib saabuda mitme pakina.
+      </p>
+
+      {msg && (
+        <div className={`mb-3 rounded px-3 py-2 text-xs ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+          {msg.text}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-slate-500">Laadin…</div>
+      ) : rows.length ? (
+        <ul className="mb-4 space-y-2" data-testid="tracking-list">
+          {rows.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
+              <div className="min-w-0">
+                <span className="font-medium">Pakk {r.package_no}</span>
+                {r.carrier ? <span className="text-slate-500"> · {r.carrier}</span> : null}
+                <span className="text-slate-700"> · </span>
+                {r.tracking_url ? (
+                  <a href={r.tracking_url} target="_blank" rel="noopener noreferrer" className="text-[#0b7d79] underline break-all">
+                    {r.tracking_code}
+                  </a>
+                ) : (
+                  <span className="break-all">{r.tracking_code}</span>
+                )}
+                <span className="ml-2 text-xs text-slate-400">
+                  {r.email_sent_at ? "✉ kiri saadetud" : "✉ kiri ootel"}
+                </span>
+              </div>
+              {canEdit && (
+                <button
+                  onClick={() => deleteTracking(r.id)}
+                  disabled={busy}
+                  className="shrink-0 text-xs text-red-600 hover:underline disabled:opacity-50"
+                >
+                  Eemalda
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mb-4 text-slate-500" data-testid="tracking-empty">
+          Jälgimiskoode pole veel lisatud.
+        </div>
+      )}
+
+      {canEdit && (
+        <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
+          <label className="flex flex-col text-xs text-slate-600">
+            Jälgimiskood
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="nt 1Z999..."
+              data-testid="tracking-code"
+              className="mt-1 w-48 rounded border border-slate-300 px-2 py-1 text-sm"
+            />
+          </label>
+          <label className="flex flex-col text-xs text-slate-600">
+            Kuller (valikuline)
+            <input
+              value={carrier}
+              onChange={(e) => setCarrier(e.target.value)}
+              placeholder="nt Venipak"
+              className="mt-1 w-32 rounded border border-slate-300 px-2 py-1 text-sm"
+            />
+          </label>
+          <label className="flex flex-col text-xs text-slate-600">
+            Jälgimis-link (valikuline)
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://..."
+              className="mt-1 w-56 rounded border border-slate-300 px-2 py-1 text-sm"
+            />
+          </label>
+          <button
+            onClick={addTracking}
+            disabled={busy}
+            data-testid="tracking-add"
+            className="rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+          >
+            {busy ? "Lisan…" : "Lisa pakk + saada kiri"}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
