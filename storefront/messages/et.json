@@ -147,10 +147,20 @@
     "paymentMethods": "Maksemeetodid:"
   },
   "cookie": {
-    "message": "Kasutame küpsiseid e-poe toimimiseks ja kasutuskogemuse parandamiseks.",
+    "message": "Kasutame küpsiseid e-poe toimimiseks ja — sinu nõusolekul — statistika ning turunduse jaoks.",
     "readMore": "Loe lähemalt",
     "necessary": "Ainult vajalikud",
-    "acceptAll": "Nõustun kõigiga"
+    "acceptAll": "Nõustun kõigiga",
+    "reject": "Keeldun",
+    "settings": "Seaded",
+    "save": "Salvesta valik",
+    "settingsTitle": "Küpsiste seaded",
+    "necessaryLabel": "Vajalikud (alati)",
+    "necessaryDesc": "Hädavajalikud e-poe toimimiseks (ostukorv, sisselogimine, turvalisus). Ei saa välja lülitada.",
+    "analyticsLabel": "Statistika",
+    "analyticsDesc": "Aitab mõista, kuidas e-poodi kasutatakse (Google Analytics, PostHog). Anonüümne.",
+    "marketingLabel": "Turundus",
+    "marketingDesc": "Asjakohasemad reklaamid ja konversioonide mõõtmine (Meta Pixel)."
   },
   "cart": {
     "title": "Ostukorv",

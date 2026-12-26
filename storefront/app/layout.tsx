@@ -2,6 +2,7 @@ import { DM_Sans, Playfair_Display } from "next/font/google"
 import JsonLdOrganization from "@/components/JsonLdOrganization"
 import JsonLdWebsite from "@/components/JsonLdWebsite"
 import PostHogProvider from "@/components/PostHogProvider"
+import ConsentMode from "@/components/ConsentMode"
 import { AdminProvider } from "@/components/admin/AdminProvider"
 import AdminBar from "@/components/admin/AdminBar"
 import "./globals.css"
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href={CATEGORY_FONTS_URL} />
       </head>
       <body className={dmSans.variable + " " + playfair.variable + " min-h-screen flex flex-col font-[family-name:var(--font-dm-sans)] antialiased bg-off-white text-off-black"}>
+        <ConsentMode />
         <JsonLdOrganization />
         <JsonLdWebsite />
         <div className="noise-overlay" />

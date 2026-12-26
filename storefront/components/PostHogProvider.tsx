@@ -3,6 +3,7 @@
 import posthog from "posthog-js"
 import { PostHogProvider as PHProvider } from "posthog-js/react"
 import { useEffect, useState } from "react"
+import { hasAnalyticsConsent, CONSENT_EVENT } from "@/lib/consent"
 
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || ""
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
@@ -14,14 +15,6 @@ const SESSION_RECORDING_SAMPLE = 0.1
 
 // Moodulitasandi lipp — väldib topelt-init'i (React strict mode + consent-event).
 let initialized = false
-
-function hasAnalyticsConsent(): boolean {
-  try {
-    return localStorage.getItem("xlmarket_cookie_consent") === "all"
-  } catch {
-    return false
-  }
-}
 
 function initPostHog(): boolean {
   if (initialized || !POSTHOG_KEY) return initialized
@@ -61,11 +54,11 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
     }
     tryInit()
     // Reageeri nõusoleku-muutusele ILMA reloadita: CookieConsent "Nõustu kõigiga"
-    // saadab "xlmarket-consent-changed"; "storage" katab teised vahekaardid.
-    window.addEventListener("xlmarket-consent-changed", tryInit)
+    // saadab CONSENT_EVENT; "storage" katab teised vahekaardid.
+    window.addEventListener(CONSENT_EVENT, tryInit)
     window.addEventListener("storage", tryInit)
     return () => {
-      window.removeEventListener("xlmarket-consent-changed", tryInit)
+      window.removeEventListener(CONSENT_EVENT, tryInit)
       window.removeEventListener("storage", tryInit)
     }
   }, [])

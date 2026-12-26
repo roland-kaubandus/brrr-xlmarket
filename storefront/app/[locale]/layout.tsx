@@ -6,6 +6,7 @@ import CookieConsent from "@/components/CookieConsent"
 import CartSlideOver from "@/components/CartSlideOver"
 import MetaPixel from "@/components/MetaPixel"
 import UmamiAnalytics from "@/components/UmamiAnalytics"
+import GoogleAnalytics from "@/components/GoogleAnalytics"
 import SetHtmlLang from "@/components/SetHtmlLang"
 import MuujaWidget from "@/components/MuujaWidget"
 import VevorHeader from "@/components/VevorHeader"
@@ -80,6 +81,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       {/* MuujaWidget disabled — not smart enough yet, re-enable when AI search works */}
       <MetaPixel />
       <UmamiAnalytics />
+      <GoogleAnalytics />
     </CompareProvider>
   )
 }

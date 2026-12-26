@@ -1522,3 +1522,109 @@ test('S50: LIVE — /feeds/facebook-feed.xml serveerib kehtiva Meta Commerce fee
   expect(body.includes('xmlns:g="http://base.google.com/ns/1.0"'), 'peab olema Commerce RSS namespace').toBe(true)
   expect(/<g:id>/.test(body) && /<g:availability>/.test(body), 'peab sisaldama tooteid availability-ga').toBe(true)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KÜPSISTE NÕUSOLEK + JÄLGIMINE (GA4 + Meta Pixel + PostHog, Consent Mode v2)
+// Tarmo nõue 2026-12-26: keeldu = sama lihtne kui nõustu · granulaarsed kategooriad ·
+// Google Consent Mode v2 · muudetav jaluse lingist · jälgimine AINULT nõusolekul ·
+// ID-d env'is (staging'is tühjad → GA/Meta no-op, aga consent-loogika + dataLayer testitav).
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('S51: LIVE — küpsiste-bänner näitab KEELDU sama esiletõstetult kui NÕUSTU (3 nuppu)', async ({ page }) => {
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  const banner = page.getByTestId('cookie-consent')
+  await expect(banner, 'värske sessioonis peab bänner ilmuma').toBeVisible({ timeout: 10000 })
+  await expect(page.getByTestId('cookie-reject'), 'Keeldu nupp peab olema olemas').toBeVisible()
+  await expect(page.getByTestId('cookie-settings-toggle'), 'Seaded nupp peab olema olemas').toBeVisible()
+  await expect(page.getByTestId('cookie-accept-all'), 'Nõustun kõigiga nupp peab olema olemas').toBeVisible()
+})
+
+test('S52: LIVE — Google Consent Mode v2 default = KÕIK keelatud (enne nõusolekut)', async ({ page }) => {
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1500)
+  const consent = await page.evaluate(() => {
+    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer || []
+    return dl
+      .map((a) => { try { return Array.from(a as ArrayLike<unknown>) } catch { return a } })
+      .filter((e) => Array.isArray(e) && e[0] === 'consent' && e[1] === 'default')
+      .map((e) => (e as unknown[])[2] as Record<string, string>)
+  })
+  expect(consent.length, 'dataLayer peab sisaldama consent default kirjet (Consent Mode v2)').toBeGreaterThan(0)
+  const d = consent[0]
+  for (const k of ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization']) {
+    expect(d[k], `${k} peab vaikimisi olema denied (ohutu vaikimisi)`).toBe('denied')
+  }
+})
+
+test('S53: LIVE — KEELDU kirjutab ainult-vajalik nõusoleku, 0 analüütika/turundus-küpsist', async ({ page }) => {
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('cookie-reject').click({ timeout: 10000 })
+  await expect(page.getByTestId('cookie-consent'), 'pärast keeldumist peab bänner kaduma').toBeHidden({ timeout: 5000 })
+  const stored = await page.evaluate(() => localStorage.getItem('xlmarket_cookie_consent'))
+  expect(stored, 'nõusolek peab olema salvestatud').toBeTruthy()
+  const parsed = JSON.parse(stored as string)
+  expect(parsed.analytics, 'keeldumisel analytics=false').toBe(false)
+  expect(parsed.marketing, 'keeldumisel marketing=false').toBe(false)
+  await page.waitForTimeout(1000)
+  const cookies = await page.context().cookies()
+  const tracking = cookies.filter((c) => /^_ga|^_gid|^_fbp|^ph_|posthog/i.test(c.name))
+  expect(tracking.map((c) => c.name), 'keeldumisel EI tohi olla jälgimis-küpsiseid').toHaveLength(0)
+})
+
+test('S54: LIVE — granulaarne valik: ainult Statistika → consent update analytics granted, ad denied', async ({ page }) => {
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('cookie-settings-toggle').click({ timeout: 10000 })
+  await page.getByTestId('cookie-cat-analytics').check()
+  await page.getByTestId('cookie-save').click()
+  await expect(page.getByTestId('cookie-consent')).toBeHidden({ timeout: 5000 })
+  const parsed = JSON.parse(await page.evaluate(() => localStorage.getItem('xlmarket_cookie_consent')) as string)
+  expect(parsed.analytics, 'analytics=true').toBe(true)
+  expect(parsed.marketing, 'marketing=false').toBe(false)
+  const upd = await page.evaluate(() => {
+    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer || []
+    return dl
+      .map((a) => { try { return Array.from(a as ArrayLike<unknown>) } catch { return a } })
+      .filter((e) => Array.isArray(e) && e[0] === 'consent' && e[1] === 'update')
+      .map((e) => (e as unknown[])[2] as Record<string, string>)
+  })
+  expect(upd.length, 'peab olema consent update kirje').toBeGreaterThan(0)
+  const last = upd[upd.length - 1]
+  expect(last.analytics_storage, 'statistika lubatud → analytics_storage granted').toBe('granted')
+  expect(last.ad_storage, 'turundus keelatud → ad_storage denied').toBe('denied')
+})
+
+test('S55: LIVE — jaluse "Küpsiste seaded" link avab bänneri uuesti (muudetav)', async ({ page }) => {
+  await page.goto(`${BASE}/et`, { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('cookie-reject').click({ timeout: 10000 })
+  await expect(page.getByTestId('cookie-consent')).toBeHidden({ timeout: 5000 })
+  const link = page.getByTestId('footer-cookie-settings')
+  await link.scrollIntoViewIfNeeded()
+  await expect(link, 'jaluses peab olema "Küpsiste seaded" link').toBeVisible()
+  await link.click()
+  await expect(page.getByTestId('cookie-consent'), 'lingiklõps peab bänneri uuesti avama').toBeVisible({ timeout: 5000 })
+})
+
+test('S56: KOOD — GA/Meta/track no-op ilma env-ID-ta + nõusoleku-värav (SSoT lib/track.ts)', async () => {
+  const root = join(__dirname, '..')
+  const ga = readFileSync(join(root, 'components', 'GoogleAnalytics.tsx'), 'utf8')
+  expect(/NEXT_PUBLIC_GA_ID/.test(ga), 'GA peab lugema ID env-ist').toBe(true)
+  expect(/hasAnalyticsConsent/.test(ga), 'GA peab käivituma ainult analüütika-nõusolekul').toBe(true)
+  expect(/!GA_ID|GA_ID\s*(===|==)?\s*["'`]{2}|!GA_ID/.test(ga) || /if\s*\(\s*!GA_ID/.test(ga), 'GA peab olema no-op ilma ID-ta').toBe(true)
+
+  const meta = readFileSync(join(root, 'components', 'MetaPixel.tsx'), 'utf8')
+  expect(/NEXT_PUBLIC_META_PIXEL_ID|PIXEL_ID/.test(meta), 'Meta peab lugema Pixel-ID env-ist').toBe(true)
+  expect(/hasMarketingConsent/.test(meta), 'Meta peab käivituma ainult turundus-nõusolekul').toBe(true)
+
+  const consent = readFileSync(join(root, 'lib', 'consent.ts'), 'utf8')
+  expect(/analytics_storage/.test(consent) && /ad_storage/.test(consent) && /ad_user_data/.test(consent) && /ad_personalization/.test(consent),
+    'consent.ts peab katma kõik 4 Consent Mode v2 signaali').toBe(true)
+  expect(/consent['"`],\s*['"`]update/.test(consent) || /"consent",\s*"update"/.test(consent) || /'consent',\s*'update'/.test(consent),
+    'consent.ts peab saatma gtag consent update').toBe(true)
+
+  const track = readFileSync(join(root, 'lib', 'track.ts'), 'utf8')
+  for (const fn of ['trackViewItem', 'trackAddToCart', 'trackBeginCheckout', 'trackPurchase']) {
+    expect(new RegExp(`export function ${fn}|export const ${fn}`).test(track), `track.ts peab eksportima ${fn}`).toBe(true)
+  }
+  expect(/hasAnalyticsConsent/.test(track) && /hasMarketingConsent/.test(track), 'track.ts peab väravama GA4 ja Meta eraldi nõusolekuga').toBe(true)
+  expect(/purchase/.test(track) && /transaction_id/.test(track), 'trackPurchase peab saatma purchase + transaction_id (summaga)').toBe(true)
+})

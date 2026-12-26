@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { ShoppingCart } from "lucide-react"
 import { addToCart } from "@/lib/add-to-cart"
 import posthog from "posthog-js"
+import { trackAddToCart } from "@/lib/track"
 
 type Props = {
   variantId: string
@@ -39,6 +40,7 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
       if (result.ok) {
         setAdded(true)
         setTimeout(() => setAdded(false), 2500)
+        trackAddToCart({ id: variantId, name: title, quantity: 1 })
         window.dispatchEvent(new CustomEvent("cart:open"))
       }
     } catch {
@@ -62,6 +64,7 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
         return // ÄRA suuna — korv säilib
       }
       posthog.capture("buy_now", { variant_id: variantId, quantity: 1, source: "sticky_bar" })
+      trackAddToCart({ id: variantId, name: title, quantity: 1 })
       router.push(`/${locale}/tellimus`)
     } catch {
       setBuyError(true)

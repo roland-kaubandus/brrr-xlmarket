@@ -6,9 +6,12 @@ import Link from "@/components/SafeLink"
 import { ShoppingCart, Check } from "lucide-react"
 import posthog from "posthog-js"
 import { addToCart } from "@/lib/add-to-cart"
+import { trackAddToCart } from "@/lib/track"
+
+type TrackProduct = { id: string; name?: string; price?: number; currency?: string }
 
 // qty on KONTROLLITUD (tõstetud ProductPurchasePanel'i), et "Osta kohe" kasutaks SAMA kogust.
-export default function AddToCartButton({ variantId, qty, setQty }: { variantId: string; qty: number; setQty: (n: number) => void }) {
+export default function AddToCartButton({ variantId, qty, setQty, product }: { variantId: string; qty: number; setQty: (n: number) => void; product?: TrackProduct }) {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
   const [loading, setLoading] = useState(false)
@@ -40,6 +43,8 @@ export default function AddToCartButton({ variantId, qty, setQty }: { variantId:
         variant_id: variantId,
         quantity: qty,
       })
+      // GA4 + Meta Pixel (consent-gated, no-op ilma ID-ta)
+      trackAddToCart({ id: product?.id ?? variantId, name: product?.name, price: product?.price, quantity: qty }, product?.currency || "EUR")
       window.dispatchEvent(new CustomEvent("cart:open"))
     } catch {
       setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")

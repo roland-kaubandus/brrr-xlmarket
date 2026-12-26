@@ -4,6 +4,7 @@ import Link from "@/components/SafeLink"
 import { useEffect, useState, useRef } from "react"
 import { usePathname } from "next/navigation"
 import posthog from "posthog-js"
+import { trackPurchase, type TrackItem } from "@/lib/track"
 
 /**
  * Montonio (vm muu redirect-provideri) tagasi-leht.
@@ -103,6 +104,19 @@ export default function PaymentReturnPage() {
             cart_id: cartId,
             via: "montonio_return",
           })
+          // GA4 purchase + Meta Purchase koos summaga (consent-gated, no-op ilma ID-ta).
+          // Medusa order summad sentides → /100.
+          const orderItems: TrackItem[] = Array.isArray(orderObj?.items)
+            ? orderObj.items.map((i: any) => ({ id: i.variant_id || i.id, name: i.product_title || i.title, price: typeof i.unit_price === "number" ? i.unit_price / 100 : undefined, quantity: i.quantity }))
+            : []
+          if (typeof orderObj?.total === "number") {
+            trackPurchase({
+              transactionId: resolvedId,
+              value: orderObj.total / 100,
+              currency: orderObj.currency_code || "EUR",
+              items: orderItems,
+            })
+          }
           localStorage.removeItem("xlmarket_cart_id")
           localStorage.removeItem("xlmarket_checkout_email")
           return
