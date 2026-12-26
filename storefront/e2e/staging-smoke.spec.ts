@@ -1726,11 +1726,13 @@ test('S61: LIVE — XL Admin "Telli tarnijalt" leht renderdub (moodul 1)', async
   await context.addCookies([
     { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
   ])
-  const resp = await page.goto(`${BASE}/et/xl-admin/tellimused/telli-tarnijalt`, { waitUntil: 'domcontentloaded' })
+  const resp = await page.goto(`${BASE}/xl-admin/tellimused/telli-tarnijalt`, { waitUntil: 'domcontentloaded' })
   expect(resp?.status(), 'leht peab vastama 200 (test-JWT auth)').toBe(200)
   await expect(page.getByRole('heading', { name: /Telli tarnijalt/i }).first()).toBeVisible({ timeout: 10000 })
-  // Kas tarnija-kaart VÕI tühja-järjekorra teade renderdub (üks neist peab olema).
-  const hasSupplier = await page.locator('[data-testid^="supplier-"]').first().isVisible().catch(() => false)
-  const hasEmpty = await page.getByTestId('queue-empty').isVisible().catch(() => false)
-  expect(hasSupplier || hasEmpty, 'kas tarnija-kaart või tühja-järjekorra teade peab renderduma').toBe(true)
+  // Klient fetchib /api/admin/supplier-queue (algul "Laadin…") → OODA kuni järjekord settib:
+  // kas tarnija-järjekord (supplier-queue) VÕI tühja-järjekorra teade (queue-empty) renderdub.
+  await expect(
+    page.locator('[data-testid="supplier-queue"], [data-testid="queue-empty"]').first(),
+    'kas tarnija-järjekord või tühja-järjekorra teade peab renderduma (klient-fetch lõppenud)',
+  ).toBeVisible({ timeout: 15000 })
 })
