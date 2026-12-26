@@ -38,6 +38,9 @@ function build() {
         },
         needs_parcel_terminal: cfg.needs_parcel_terminal === true,
         option_key: String(cfg.option_key || key),
+        medusa_option_names: Array.isArray(cfg.medusa_option_names)
+          ? cfg.medusa_option_names.map((n) => String(n))
+          : [],
         active: cfg.active !== false,
       }
     }

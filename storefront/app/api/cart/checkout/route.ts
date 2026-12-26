@@ -33,7 +33,8 @@ export async function POST(req: NextRequest) {
   // loobunud ostja saaks ikkagi uudiskirja nõusoleku (vt order-placed.ts optedOut-kontroll).
   // B2B kontrolli tulemus (company_name_source/company_vat_vies/b2b_check_status) — andmete õigsus,
   // KM-i EI muuda (kõigile 24%). XL Admin kuvab 'andmed kontrollimata' kui b2b_check_status != verified.
-  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat", "company_name_source", "company_vat_vies", "b2b_check_status", "marketing_opt_out"] as const
+  // delivery_note (moodul 6) = kliendi märkus kullerile → order.metadata, XL Admin + tarnija-tellimus loeb.
+  const META_KEYS = ["locale", "company_name", "company_reg", "company_vat", "company_name_source", "company_vat_vies", "b2b_check_status", "marketing_opt_out", "delivery_note"] as const
   const safeMeta: Record<string, string> = {}
   if (metadata && typeof metadata === "object") {
     for (const k of META_KEYS) {

@@ -30,6 +30,9 @@ methods:
       phone: true                 # telefon kohustuslik
       address_full: true          # täisaadress (korter + märkus kullerile)
     option_key: kuller            # Medusa shipping_option.metadata.key → sealt hind
+    # Medusa shipping_option nime-vasted (fallback, kui metadata.fulfillment_key puudub).
+    # Esmane mapping = shipping_option.metadata.fulfillment_key; see nimekiri on nime-fallback.
+    medusa_option_names: ["Kulleriga ukseni", "Tavaline tarne"]
     active: true
 
   # ── OMA-LAO VIISID (ehitamata — struktuur valmis, active:false kuni oma ladu olemas) ──

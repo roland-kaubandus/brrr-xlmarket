@@ -23,6 +23,8 @@ export interface FulfillmentMethod {
   requires: { phone?: boolean; address_full?: boolean }
   needs_parcel_terminal: boolean
   option_key: string
+  /** Medusa shipping_option nime-vasted (nime-fallback, kui metadata.fulfillment_key puudub). */
+  medusa_option_names: string[]
   active: boolean
 }
 
@@ -50,6 +52,9 @@ function coerceMethod(key: string, raw: any): FulfillmentMethod | null {
     },
     needs_parcel_terminal: raw.needs_parcel_terminal === true,
     option_key: String(raw.option_key || key),
+    medusa_option_names: Array.isArray(raw.medusa_option_names)
+      ? raw.medusa_option_names.map((n: any) => String(n).trim()).filter(Boolean)
+      : [],
     active: raw.active !== false,
   }
 }
@@ -99,6 +104,62 @@ export function allowedMethodsForModes(modes: Set<string>): FulfillmentMethod[] 
 /** Segakorv = rohkem kui üks eri fulfillment_model → vaja "osa eraldi pakis" teadet. */
 export function cartIsMixed(modes: Set<string>): boolean {
   return modes.size > 1
+}
+
+export interface ShippingOptionLike {
+  id?: string
+  name?: string | null
+  metadata?: Record<string, any> | null
+}
+
+/**
+ * Leia Medusa shipping_option → meie tarneviisi võti (method.key).
+ * Järjekord: (1) metadata.fulfillment_key (täpne võti), (2) nime-vaste medusa_option_names'ist.
+ * Leidmata → null (tundmatu — fail-open loogika otsustab).
+ */
+export function methodKeyForShippingOption(
+  opt: ShippingOptionLike,
+  methods: FulfillmentMethod[] = loadFulfillmentConfig()
+): string | null {
+  const metaKey = String(opt?.metadata?.fulfillment_key || "").trim()
+  if (metaKey) {
+    const byMeta = methods.find((m) => m.key === metaKey || m.option_key === metaKey)
+    if (byMeta) return byMeta.key
+  }
+  const name = String(opt?.name || "").trim().toLowerCase()
+  if (name) {
+    const byName = methods.find((m) =>
+      m.medusa_option_names.some((n) => n.toLowerCase() === name)
+    )
+    if (byName) return byName.key
+  }
+  return null
+}
+
+/**
+ * Filtreeri Medusa shipping_option'id korvi fulfillment_model-hulga järgi.
+ * - lubatud method.key'd = allowedMethodsForModes(modes)
+ * - option jääb alles, kui ta map'ib lubatud method'ile
+ * - FAIL-OPEN: kui filter jätab 0 alles AGA toore nimekiri polnud tühi → tagasta KÕIK
+ *   (ei blokeeri kunagi kassat; HARD RULE #6 ohutu vaikimisi kassa jaoks = ära takista ostu)
+ */
+export function filterShippingOptions<T extends ShippingOptionLike>(
+  options: T[],
+  modes: Set<string>
+): { options: T[]; failOpen: boolean } {
+  if (!Array.isArray(options) || options.length === 0) {
+    return { options: [], failOpen: false }
+  }
+  const methods = loadFulfillmentConfig()
+  const allowedKeys = new Set(allowedMethodsForModes(modes).map((m) => m.key))
+  const kept = options.filter((opt) => {
+    const k = methodKeyForShippingOption(opt, methods)
+    return k !== null && allowedKeys.has(k)
+  })
+  if (kept.length === 0) {
+    return { options, failOpen: true }
+  }
+  return { options: kept, failOpen: false }
 }
 
 /** Testide/regen jaoks: nulli cache. */

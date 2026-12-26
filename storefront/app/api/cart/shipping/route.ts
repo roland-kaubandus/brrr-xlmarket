@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const res = await medusaProxy(`/store/shipping-options?cart_id=${cartId}`)
+    // Moodul 6: xl-shipping-options filtreerib viisid korvi toodete tarnija-allika järgi
+    // (dropship=VEVOR → ainult kuller; segakorv → ühisosa + teade). Fail-open kassa kaitseks.
+    const res = await medusaProxy(`/store/xl-shipping-options?cart_id=${cartId}`)
     const data = await res.json()
     return NextResponse.json(data, { status: res.status })
   } catch {

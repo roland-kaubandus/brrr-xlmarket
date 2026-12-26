@@ -33,7 +33,9 @@ function coerce(key, raw) {
     ? raw.fulfillment_models.map((m) => String(m).trim().toLowerCase()).filter(Boolean) : [];
   if (!models.length) return null;
   return { key, mode, fulfillment_models: models, active: raw.active !== false,
-    needs_parcel_terminal: raw.needs_parcel_terminal === true, option_key: String(raw.option_key || key) };
+    needs_parcel_terminal: raw.needs_parcel_terminal === true, option_key: String(raw.option_key || key),
+    medusa_option_names: Array.isArray(raw.medusa_option_names)
+      ? raw.medusa_option_names.map((n) => String(n).trim()).filter(Boolean) : [] };
 }
 function loadMethods() {
   const doc = yaml.load(readFileSync(YAML_PATH, "utf8")) || {};
@@ -44,6 +46,27 @@ function allowedForModes(methods, modes) {
   if (!modes || modes.size === 0) return [];
   const wanted = [...modes];
   return methods.filter((m) => m.active && wanted.every((x) => m.fulfillment_models.includes(x)));
+}
+// --- Peegeldus: methodKeyForShippingOption + filterShippingOptions (fulfillment-config.ts) ---
+function methodKeyForOption(opt, methods) {
+  const metaKey = String(opt?.metadata?.fulfillment_key || "").trim();
+  if (metaKey) {
+    const byMeta = methods.find((m) => m.key === metaKey || m.option_key === metaKey);
+    if (byMeta) return byMeta.key;
+  }
+  const name = String(opt?.name || "").trim().toLowerCase();
+  if (name) {
+    const byName = methods.find((m) => m.medusa_option_names.some((n) => n.toLowerCase() === name));
+    if (byName) return byName.key;
+  }
+  return null;
+}
+function filterOptions(methods, options, modes) {
+  if (!Array.isArray(options) || options.length === 0) return { options: [], failOpen: false };
+  const allowedKeys = new Set(allowedForModes(methods, modes).map((m) => m.key));
+  const kept = options.filter((o) => { const k = methodKeyForOption(o, methods); return k !== null && allowedKeys.has(k); });
+  if (kept.length === 0) return { options, failOpen: true };
+  return { options: kept, failOpen: false };
 }
 
 console.log("fulfillment-config testid:");
@@ -92,6 +115,43 @@ t("stock-korv → kuller sisaldub (oma ladu saab ka kulleriga)", () => {
 
 t("iga viis deklareerib vähemalt ühe fulfillment_model'i (coerce-värav)", () => {
   for (const m of methods) assert.ok(m.fulfillment_models.length > 0, `${m.key} ilma mudelita`);
+});
+
+// --- Moodul 6: option→method mapping + filter ---
+t("'Tavaline tarne' nime-vaste → kuller (praegune staging shipping_option)", () => {
+  assert.strictEqual(methodKeyForOption({ name: "Tavaline tarne" }, methods), "kuller");
+});
+
+t("metadata.fulfillment_key='kuller' → kuller (esmane mapping, nimest sõltumatu)", () => {
+  assert.strictEqual(methodKeyForOption({ name: "Ükskõik mis", metadata: { fulfillment_key: "kuller" } }, methods), "kuller");
+});
+
+t("tundmatu nimi ilma metadata'ta → null", () => {
+  assert.strictEqual(methodKeyForOption({ name: "Test tarne A" }, methods), null);
+});
+
+t("dropship-korv filter → jätab 'Tavaline tarne', viskab 'Test tarne A/B'", () => {
+  const raw = [
+    { id: "so_std", name: "Tavaline tarne" },
+    { id: "so_a", name: "Test tarne A" },
+    { id: "so_b", name: "Test tarne B" },
+  ];
+  const { options, failOpen } = filterOptions(methods, raw, new Set(["dropship"]));
+  assert.strictEqual(failOpen, false);
+  assert.deepStrictEqual(options.map((o) => o.id), ["so_std"]);
+});
+
+t("FAIL-OPEN: 0 vastet aga nimekiri mittetühi → tagasta KÕIK (ära blokeeri kassat)", () => {
+  const raw = [{ id: "x", name: "Täiesti tundmatu viis" }];
+  const { options, failOpen } = filterOptions(methods, raw, new Set(["dropship"]));
+  assert.strictEqual(failOpen, true);
+  assert.deepStrictEqual(options.map((o) => o.id), ["x"]);
+});
+
+t("tühi option-nimekiri → [] (mitte fail-open)", () => {
+  const { options, failOpen } = filterOptions(methods, [], new Set(["dropship"]));
+  assert.strictEqual(failOpen, false);
+  assert.deepStrictEqual(options, []);
 });
 
 console.log(`\n${fail === 0 ? "✅ KÕIK LÄBIS" : "❌ KUKKUS"}: ${pass} pass / ${fail} fail`);
