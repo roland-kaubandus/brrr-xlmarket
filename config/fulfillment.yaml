@@ -1,0 +1,80 @@
+# config/fulfillment.yaml — TARNEVIISIDE SSoT (HARD RULE #14 — uus viis/kuller = YAML-rida, 0 koodimuudatust)
+#
+# HINNAD EI ole siin — hinnad elavad Medusa shipping_option-is (admin muudab, "seadetest").
+# See fail seob iga tarneviisi → režiim (kuller/automaat/järeletulek) + mis tarnija
+# fulfillment_model'itele see viis lubatud on.
+#
+# Loeb: backend/src/lib/fulfillment-config.ts (loadFulfillmentConfig)
+#
+# ── KASSA-LOOGIKA (moodul 6) ────────────────────────────────────────────────
+# Korvis olevate toodete tarnija fulfillment_model'ite HULK → lubatud viisid =
+#   iga viis, mis toetab KÕIKI korvis esinevaid mudeleid (hulga lõige).
+#   Segakorv (dropship + stock) → ainult mõlemat toetav viis (kuller) + teade
+#   "osa tooteid tuleb eraldi pakis kulleriga".
+#
+# ── REŽIIMID ja mis tarnija fulfillment_model neid toetab ────────────────────
+#   dropship (VEVOR, otse EL-laost) → AINULT courier (pakiautomaati EI toimeta — VEVOR 2026-12-22)
+#   stock    (oma / Eesti ladu)      → courier + parcel_machine + pickup
+#   mixed                            → courier (ainult ühisosa)
+
+version: 1
+
+methods:
+  # ── AKTIIVNE (VEVOR dropship vajab ainult kullerit) ──────────────────────
+  kuller:
+    label_et: "Kulleriga ukseni"
+    mode: courier
+    carrier: manual               # manual | omniva | dpd | smartpost | itella (liides oma-lao faasis)
+    fulfillment_models: [dropship, stock, mixed]
+    requires:
+      phone: true                 # telefon kohustuslik
+      address_full: true          # täisaadress (korter + märkus kullerile)
+    option_key: kuller            # Medusa shipping_option.metadata.key → sealt hind
+    active: true
+
+  # ── OMA-LAO VIISID (ehitamata — struktuur valmis, active:false kuni oma ladu olemas) ──
+  # Oma lao lisamisel: tooted saavad supplier_slug mille fulfillment_model=stock →
+  # need viisid avanevad automaatselt (andmed, mitte kood). Liidesed (automaatide
+  # nimekiri + sildid) lisatakse kulleri-integratsiooni faasis.
+  pakiautomaat_omniva:
+    label_et: "Omniva pakiautomaat"
+    mode: parcel_machine
+    carrier: omniva
+    fulfillment_models: [stock]   # dropship EI toeta (VEVOR ei toimeta automaati)
+    requires:
+      phone: true
+    needs_parcel_terminal: true   # kassa näitab automaatide valikut (liidesest)
+    option_key: pakiautomaat_omniva
+    active: false
+
+  pakiautomaat_dpd:
+    label_et: "DPD pakiautomaat"
+    mode: parcel_machine
+    carrier: dpd
+    fulfillment_models: [stock]
+    requires:
+      phone: true
+    needs_parcel_terminal: true
+    option_key: pakiautomaat_dpd
+    active: false
+
+  pakiautomaat_smartpost:
+    label_et: "Itella SmartPOST pakiautomaat"
+    mode: parcel_machine
+    carrier: smartpost
+    fulfillment_models: [stock]
+    requires:
+      phone: true
+    needs_parcel_terminal: true
+    option_key: pakiautomaat_smartpost
+    active: false
+
+  jarele_tulek:
+    label_et: "Tule ise järele"
+    mode: pickup
+    carrier: pickup
+    fulfillment_models: [stock]
+    requires:
+      phone: true
+    option_key: jarele_tulek
+    active: false

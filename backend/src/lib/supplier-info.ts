@@ -19,11 +19,19 @@ export interface SupplierInfo {
 
 interface SupplierRow {
   name?: string
+  active?: boolean
   source_vat_rate?: number
   discount_value?: number
+  fulfillment_model?: string // dropship | stock | mixed
+  shipping_model?: string // per_order | per_batch | included
+  default_location?: string | null
+  return_url_template?: string | null
 }
 
+export type FulfillmentModel = "dropship" | "stock" | "mixed"
+
 let _suppliers: Record<string, SupplierRow> | null = null
+let _defaults: SupplierRow | null = null
 
 function loadSuppliers(): Record<string, SupplierRow> {
   if (_suppliers) return _suppliers
@@ -44,6 +52,7 @@ function loadSuppliers(): Record<string, SupplierRow> {
       const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
       if (doc && doc.suppliers && typeof doc.suppliers === "object") {
         _suppliers = doc.suppliers as Record<string, SupplierRow>
+        _defaults = (doc.defaults && typeof doc.defaults === "object" ? doc.defaults : {}) as SupplierRow
         return _suppliers
       }
     } catch {
@@ -119,4 +128,50 @@ export function getSupplierPricing(slug: string | null | undefined): SupplierPri
   if (typeof svr !== "number" || !isFinite(svr) || svr < 0) return null
   if (typeof disc !== "number" || !isFinite(disc) || disc < 0 || disc >= 1) return null
   return { source_vat_rate: svr, discount_value: disc }
+}
+
+export interface SupplierFulfillment {
+  fulfillment_model: FulfillmentModel
+  shipping_model: string
+  default_location: string | null
+  name: string
+  return_url_template: string | null
+}
+
+const VALID_MODELS: ReadonlySet<string> = new Set(["dropship", "stock", "mixed"])
+
+/**
+ * Tarnija täitmis-profiil (moodul 6 kasutab: mis tarneviisid lubatud).
+ * Merge'ib `defaults` üle (puuduv väli tarnijal → defaults). Tundmatu tarnija → null.
+ * fulfillment_model vigane/puudu → FAIL-SAFE 'dropship' (konservatiivseim: ainult kuller, ei automaati).
+ * Põhjus (HARD RULE #6 ohutu vaikimisi): kui mudel on teadmata, EI tohi avada pakiautomaati
+ * tootele, mida tegelikult saadab tarnija otse kulleriga.
+ */
+export function getSupplierFulfillment(slug: string | null | undefined): SupplierFulfillment | null {
+  if (!slug) return null
+  const row = loadSuppliers()[slug]
+  if (!row) return null
+  const d = _defaults || {}
+  const rawModel = String(row.fulfillment_model ?? d.fulfillment_model ?? "dropship").trim().toLowerCase()
+  const fulfillment_model = (VALID_MODELS.has(rawModel) ? rawModel : "dropship") as FulfillmentModel
+  const shipping_model = String(row.shipping_model ?? d.shipping_model ?? "per_order").trim()
+  const default_location = (row.default_location ?? d.default_location ?? null) as string | null
+  const name = row.name || slug.toUpperCase()
+  const return_url_template = (row.return_url_template ?? null) as string | null
+  return { fulfillment_model, shipping_model, default_location, name, return_url_template }
+}
+
+/** Kõik tarnijad (slug + profiil). Moodul 1 kasutab (grupeerimine tarnija kaupa). */
+export function listSuppliers(): Array<{ slug: string; name: string; active: boolean; fulfillment: SupplierFulfillment }> {
+  const all = loadSuppliers()
+  return Object.keys(all).map((slug) => {
+    const row = all[slug]
+    const fulfillment = getSupplierFulfillment(slug)!
+    return {
+      slug,
+      name: row.name || slug.toUpperCase(),
+      active: row.active !== false,
+      fulfillment,
+    }
+  })
 }

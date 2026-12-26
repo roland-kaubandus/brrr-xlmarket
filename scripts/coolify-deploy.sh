@@ -211,6 +211,19 @@ regen_suppliers_fallback() {
 }
 regen_suppliers_fallback
 
+# ── REGEN fulfillment.generated.yaml (HARD RULE #5: ÜKS allikas = config/fulfillment.yaml).
+# Sama muster kui suppliers: root-yaml pole build-konteksti sees → generated yaml konteinerisse.
+# Ilma selleta loadFulfillmentConfig() = 0 viisi → kassa ei paku tarneviise (moodul 6). ──
+regen_fulfillment_fallback() {
+  echo "→ Regen fulfillment.generated.yaml…"
+  if ! node "$ROOT/scripts/gen-fulfillment-fallback.mjs"; then
+    echo "❌ fulfillment-fallback regen kukkus"; tg "❌ deploy: fulfillment-fallback regen KUKKUS (gen-fulfillment-fallback.mjs)"; return 0
+  fi
+  commit_generated_dual_branch "backend/src/data/fulfillment.generated.yaml" \
+    "chore(deploy): regen fulfillment.generated.yaml (auto, deploy-time)" "fulfillment-fallback"
+}
+regen_fulfillment_fallback
+
 # ── REGEN taxonomy-health.json snapshot (deploy-snapshot muster, nagu slug-redirects).
 # JUURPÕHJUS: standalone storefront-konteinerist EI saa live-spawn'ida check-taxonomy-invariants.mjs
 # (skript + node pole image'is) → taxonomy-health leht crashis "Cannot find module". Lahendus: host

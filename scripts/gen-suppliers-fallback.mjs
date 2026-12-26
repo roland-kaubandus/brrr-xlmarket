@@ -39,13 +39,22 @@ function build() {
   const numOr = (v, d) => (typeof v === "number" && isFinite(v) ? v : d)
   const defSourceVat = numOr(defaults.source_vat_rate, 0)
   const defDiscount = numOr(defaults.discount_value, 0)
+  const defFulfillment = defaults.fulfillment_model != null ? String(defaults.fulfillment_model) : "dropship"
+  const defShipping = defaults.shipping_model != null ? String(defaults.shipping_model) : "per_order"
+  const strOrNull = (v) => (v == null || v === "" ? null : String(v))
   const suppliers = {}
   for (const [slug, cfg] of Object.entries(src)) {
     if (cfg && typeof cfg === "object" && cfg.name != null) {
       suppliers[slug] = {
         name: String(cfg.name),
+        active: cfg.active !== false,
         source_vat_rate: numOr(cfg.source_vat_rate, defSourceVat),
         discount_value: numOr(cfg.discount_value, defDiscount),
+        // Moodul 0/6: täitmis-profiil (getSupplierFulfillment loeb konteineris).
+        fulfillment_model: cfg.fulfillment_model != null ? String(cfg.fulfillment_model) : defFulfillment,
+        shipping_model: cfg.shipping_model != null ? String(cfg.shipping_model) : defShipping,
+        default_location: strOrNull(cfg.default_location != null ? cfg.default_location : defaults.default_location),
+        return_url_template: strOrNull(cfg.return_url_template),
       }
     }
   }

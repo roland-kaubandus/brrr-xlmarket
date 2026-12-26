@@ -1,0 +1,66 @@
+# GENEREERITUD — ÄRA MUUDA KÄSITSI. Allikas: config/fulfillment.yaml
+# Regen: node scripts/gen-fulfillment-fallback.mjs  ·  Guard: --check (smoke)
+methods:
+  jarele_tulek:
+    active: false
+    carrier: pickup
+    fulfillment_models:
+      - stock
+    label_et: Tule ise järele
+    mode: pickup
+    needs_parcel_terminal: false
+    option_key: jarele_tulek
+    requires:
+      address_full: false
+      phone: true
+  kuller:
+    active: true
+    carrier: manual
+    fulfillment_models:
+      - dropship
+      - stock
+      - mixed
+    label_et: Kulleriga ukseni
+    mode: courier
+    needs_parcel_terminal: false
+    option_key: kuller
+    requires:
+      address_full: true
+      phone: true
+  pakiautomaat_dpd:
+    active: false
+    carrier: dpd
+    fulfillment_models:
+      - stock
+    label_et: DPD pakiautomaat
+    mode: parcel_machine
+    needs_parcel_terminal: true
+    option_key: pakiautomaat_dpd
+    requires:
+      address_full: false
+      phone: true
+  pakiautomaat_omniva:
+    active: false
+    carrier: omniva
+    fulfillment_models:
+      - stock
+    label_et: Omniva pakiautomaat
+    mode: parcel_machine
+    needs_parcel_terminal: true
+    option_key: pakiautomaat_omniva
+    requires:
+      address_full: false
+      phone: true
+  pakiautomaat_smartpost:
+    active: false
+    carrier: smartpost
+    fulfillment_models:
+      - stock
+    label_et: Itella SmartPOST pakiautomaat
+    mode: parcel_machine
+    needs_parcel_terminal: true
+    option_key: pakiautomaat_smartpost
+    requires:
+      address_full: false
+      phone: true
+version: '1'
