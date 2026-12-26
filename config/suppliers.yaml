@@ -22,6 +22,8 @@ defaults:
   shipping_model: per_order   # per_order | per_batch | included
   default_location: null      # oma-lao asukoht (StockLocation) kui stock/mixed
   markup_override: null        # kui täidetud → see markup, muidu config/pricing-rules.yaml
+  vat_id: null                 # tarnija KMKR (ostuarve-märkel); puudub → ei kuvata
+  reverse_charge: false        # ostuarve pöördmaksustamine 0% — FAIL-SAFE false (ei oleta)
   # LAO-TURVAPUHVER (Tarmo 2026-12-19, OTSUS: N=0 — müü KÕIK, mida feed näitab).
   # Põhjus: paljudel kalleil VEVOR-toodetel ainult 1 tk; puhver 2 jätaks need müümata (216 toodet 1-tk).
   # Puhver-mehhanism JÄÄB (env STOCK_SAFETY_BUFFER), AGA väärtus 0 = inertne = endine käitumine (qty−0).
@@ -62,6 +64,9 @@ suppliers:
     shipping_model: per_order
     default_location: null
     markup_override: null         # → astmeline markup pricing-rules.yaml (Tarmo ärotsus, praegused astmed kehtivad)
+    # OSTUARVE KM (moodul 3): 0% pöördmaksustamine (reverse charge, intra-EU B2B). KINNITATUD Tarmo.
+    vat_id: "EE100217007"         # VEVOR KMKR (kuvatakse ostuarve-märkel)
+    reverse_charge: true          # arve neto = KM-ta; ostja arvestab KM ise (pöördmaksustamine)
 
   # ── POWERMAT (ŠABLOON — täida kui koostöö algab; migratsiooni-tõestus #5) ──
   # Kõik allolev = KONF. Kood ei muutu (v.a eksootiline transport → adapters/powermat.mjs).

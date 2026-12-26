@@ -8,8 +8,10 @@ suppliers:
     fulfillment_model: stock
     name: Powermat
     return_url_template: null
+    reverse_charge: false
     shipping_model: per_batch
     source_vat_rate: 0.23
+    vat_id: null
   vevor:
     active: true
     default_location: null
@@ -17,6 +19,8 @@ suppliers:
     fulfillment_model: dropship
     name: VEVOR
     return_url_template: null
+    reverse_charge: true
     shipping_model: per_order
     source_vat_rate: 0.22
+    vat_id: EE100217007
 version: '1'

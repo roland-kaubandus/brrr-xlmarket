@@ -105,6 +105,7 @@ export default function OrderDetailClient({
   const canReview = role === "admin" || role === "müük"
   const canCreateReturn = role === "admin" || role === "müük"
   const canReceive = role === "admin" || role === "ladu"
+  const canInvoice = role === "admin" || role === "müük"
 
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -531,6 +532,9 @@ export default function OrderDetailClient({
           </tbody>
         </table>
       </div>
+
+      {/* Tarnija arve (Moodul 3) */}
+      <SupplierInvoiceSection orderId={order.id} canEdit={canInvoice} />
 
       {/* Tagastused */}
       <div>
@@ -1095,6 +1099,226 @@ function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: 
           >
             {busy ? "Lisan…" : "Lisa pakk + saada kiri"}
           </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Moodul 3: Tarnija arve ──────────────────────────────────────────────
+type InvoiceSupplier = {
+  supplier_slug: string
+  name: string
+  vat_id: string | null
+  reverse_charge: boolean
+  line_count: number
+  invoiced_line_count: number
+  invoice_no: string | null
+  invoice_net_cents: number | null
+  invoice_shipping_cents: number | null
+  invoice_received_at: string | null
+  invoice_by: string | null
+}
+
+function centsToInput(c: number | null | undefined): string {
+  if (c == null) return ""
+  return (c / 100).toFixed(2)
+}
+function inputToCents(s: string): number | null {
+  const v = s.trim().replace(",", ".")
+  if (v === "") return null
+  const n = Number(v)
+  if (!Number.isFinite(n) || n < 0) return NaN
+  return Math.round(n * 100)
+}
+
+function SupplierInvoiceSection({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
+  const [suppliers, setSuppliers] = useState<InvoiceSupplier[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  // Vormi-sisend per tarnija (slug → {no, net, ship})
+  const [form, setForm] = useState<Record<string, { no: string; net: string; ship: string }>>({})
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/admin/supplier-invoice?order_id=${encodeURIComponent(orderId)}`)
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      const list: InvoiceSupplier[] = j.suppliers || []
+      setSuppliers(list)
+      // Täida vorm salvestatud väärtustega (muutmiseks)
+      const f: Record<string, { no: string; net: string; ship: string }> = {}
+      for (const s of list) {
+        f[s.supplier_slug] = {
+          no: s.invoice_no || "",
+          net: centsToInput(s.invoice_net_cents),
+          ship: centsToInput(s.invoice_shipping_cents),
+        }
+      }
+      setForm(f)
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Laadimine ebaõnnestus" })
+    } finally {
+      setLoading(false)
+    }
+  }, [orderId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  function setField(slug: string, key: "no" | "net" | "ship", val: string) {
+    setForm((prev) => ({ ...prev, [slug]: { ...(prev[slug] || { no: "", net: "", ship: "" }), [key]: val } }))
+  }
+
+  async function save(slug: string) {
+    if (busy) return
+    const f = form[slug] || { no: "", net: "", ship: "" }
+    const netCents = inputToCents(f.net)
+    if (netCents == null) {
+      setMsg({ tone: "err", text: "Sisesta toodete neto-summa (KM-ta)." })
+      return
+    }
+    if (Number.isNaN(netCents)) {
+      setMsg({ tone: "err", text: "Toodete neto peab olema number ≥ 0." })
+      return
+    }
+    const shipRaw = inputToCents(f.ship)
+    if (Number.isNaN(shipRaw)) {
+      setMsg({ tone: "err", text: "Tarne peab olema number ≥ 0." })
+      return
+    }
+    const shipCents = shipRaw == null ? 0 : shipRaw
+    setBusy(slug)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/supplier-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: orderId,
+          supplier_slug: slug,
+          invoice_net_cents: netCents,
+          invoice_shipping_cents: shipCents,
+          invoice_no: f.no.trim() || undefined,
+        }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      const n = j.apportion?.lines_updated ?? 0
+      setMsg({ tone: "ok", text: `Arve salvestatud — ${n} rida märgitud "✓ arvelt". Laadi leht uuesti, et kulud aruandes värskeneda.` })
+      await load()
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Salvestus ebaõnnestus" })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="rounded border border-slate-200 bg-white p-4 text-sm" data-testid="supplier-invoice">
+      <h2 className="font-semibold mb-2">Tarnija arve</h2>
+      <p className="text-slate-500 mb-3 text-xs">
+        Sisesta tarnija arvelt <strong>toodete neto</strong> (KM-ta) ja <strong>tarne</strong> eraldi. Toodete neto jaotatakse
+        tellimuse ridadele → tegelik ostuhind (<span className="text-emerald-600">✓ arvelt</span>) aruandes. Tarne jääb eraldi
+        (ei lisandu toote kulusse).
+      </p>
+
+      {msg && (
+        <div className={`mb-3 rounded px-3 py-2 text-xs ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+          {msg.text}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-slate-500">Laadin…</div>
+      ) : suppliers.length === 0 ? (
+        <div className="text-slate-500" data-testid="invoice-empty">
+          Tellimusel pole kuluridadega tarnijaid. (Kulu-snapshot tekib tellimuse loomisel.)
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {suppliers.map((s) => {
+            const f = form[s.supplier_slug] || { no: "", net: "", ship: "" }
+            const hasInvoice = s.invoice_net_cents != null
+            return (
+              <div key={s.supplier_slug} className="rounded border border-slate-100 bg-slate-50 p-3" data-testid={`invoice-supplier-${s.supplier_slug}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="font-medium">
+                    {s.name}
+                    <span className="ml-2 text-xs text-slate-500">
+                      {s.invoiced_line_count}/{s.line_count} rida{" "}
+                      <span className="text-emerald-600">✓ arvelt</span>
+                    </span>
+                  </div>
+                  {hasInvoice && (
+                    <span className="text-xs text-emerald-700" data-testid="invoice-saved">
+                      Arve salvestatud{s.invoice_no ? ` (${s.invoice_no})` : ""}
+                      {s.invoice_received_at ? ` · ${new Date(s.invoice_received_at).toLocaleDateString("et-EE")}` : ""}
+                    </span>
+                  )}
+                </div>
+
+                {s.reverse_charge && (
+                  <div className="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" data-testid="invoice-reverse-charge">
+                    Pöördmaksustamine 0% — KMKR {s.vat_id || "—"}. Sisesta arve netosumma (KM-ta).
+                  </div>
+                )}
+
+                {canEdit ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col text-xs text-slate-600">
+                      Arve nr (valikuline)
+                      <input
+                        value={f.no}
+                        onChange={(e) => setField(s.supplier_slug, "no", e.target.value)}
+                        data-testid={`invoice-no-${s.supplier_slug}`}
+                        className="mt-1 w-40 rounded border border-slate-300 px-2 py-1 text-sm"
+                      />
+                    </label>
+                    <label className="flex flex-col text-xs text-slate-600">
+                      Tooted neto € (KM-ta)
+                      <input
+                        value={f.net}
+                        onChange={(e) => setField(s.supplier_slug, "net", e.target.value)}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        data-testid={`invoice-net-${s.supplier_slug}`}
+                        className="mt-1 w-32 rounded border border-slate-300 px-2 py-1 text-sm text-right tabular-nums"
+                      />
+                    </label>
+                    <label className="flex flex-col text-xs text-slate-600">
+                      Tarne € (KM-ta)
+                      <input
+                        value={f.ship}
+                        onChange={(e) => setField(s.supplier_slug, "ship", e.target.value)}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        data-testid={`invoice-ship-${s.supplier_slug}`}
+                        className="mt-1 w-28 rounded border border-slate-300 px-2 py-1 text-sm text-right tabular-nums"
+                      />
+                    </label>
+                    <button
+                      onClick={() => save(s.supplier_slug)}
+                      disabled={busy === s.supplier_slug}
+                      data-testid={`invoice-save-${s.supplier_slug}`}
+                      className="rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+                    >
+                      {busy === s.supplier_slug ? "Salvestan…" : hasInvoice ? "Uuenda arvet" : "Salvesta arve"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-500">
+                    {hasInvoice
+                      ? `Tooted ${centsToInput(s.invoice_net_cents)} € · tarne ${centsToInput(s.invoice_shipping_cents) || "0.00"} €`
+                      : "Arvet pole veel sisestatud."}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
