@@ -1810,3 +1810,57 @@ test('S64: KOOD — moodul 2 SSoT: paki-kiri BACKENDis, subscriber-topeltkaitse,
   expect(/notifyTelegram/.test(job), 'job peab hoiatama Telegramis').toBe(true)
   expect(/dispatch_reminder_days/.test(job), 'job peab lugema läve seadest (xl_setting)').toBe(true)
 })
+
+// ── MOODUL 3 — Tarnija arve (S65–S67) ─────────────────────────────────────
+// Admin sisestab tarnija arvelt toodete neto (KM-ta) + tarne → jaotus ridadele
+// (cost_source='invoice', "✓ arvelt"). 0% pöördmaksustamine (VEVOR KMKR) tarnija-konstant.
+
+test('S65: LIVE — /api/admin/supplier-invoice tagastab tellimuse tarnijad + KM-profiili (moodul 3)', async ({ request }) => {
+  test.skip(!ADMIN_JWT || !RET_ORDER, 'XL_ADMIN_SMOKE_JWT / XL_RETURN_SMOKE_ORDER puudub')
+  const res = await request.get(`${BASE}/api/admin/supplier-invoice?order_id=${encodeURIComponent(RET_ORDER)}`, {
+    headers: { cookie: `xlm_admin_session=${ADMIN_JWT}` },
+  })
+  expect(res.status(), '/api/admin/supplier-invoice 200 (test-JWT auth)').toBe(200)
+  const j = await res.json()
+  expect(j.ok, 'vastus ok').toBe(true)
+  expect(Array.isArray(j.suppliers), 'suppliers massiiv').toBe(true)
+  for (const s of j.suppliers) {
+    expect(typeof s.supplier_slug === 'string' && s.supplier_slug.length > 0, 'supplier_slug olemas').toBe(true)
+    expect(typeof s.reverse_charge === 'boolean', 'reverse_charge boolean (KM-profiil SSoT)').toBe(true)
+    expect(typeof s.line_count === 'number', 'line_count arv').toBe(true)
+  }
+})
+
+test('S66: LIVE — XL Admin tellimuse detail renderdab tarnija-arve sektsiooni (moodul 3)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT || !RET_ORDER, 'XL_ADMIN_SMOKE_JWT / XL_RETURN_SMOKE_ORDER puudub')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  await page.goto(`${BASE}/xl-admin/tellimused/${encodeURIComponent(RET_ORDER)}`, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-testid="supplier-invoice"]').first()).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText(/toodete neto/i).first()).toBeVisible()
+})
+
+test('S67: KOOD — moodul 3 SSoT: apportion üks transform, route transaktsioon, tarnija-agnostiline KM, snapshot-kaitse', () => {
+  const root = join(process.cwd(), '..')
+  // 1) Apportion = ÜKS SSoT transform (HARD #5), per-ühik salvestus, viimane rida neelab jäägi.
+  const ap = readFileSync(join(root, 'backend', 'src', 'lib', 'order-invoice-apportion.ts'), 'utf8')
+  expect(/export async function apportionSupplierInvoice/.test(ap), 'apportion SSoT funktsioon').toBe(true)
+  expect(/cost_source\s*=\s*'invoice'/.test(ap) && /estimated\s*=\s*false/.test(ap), 'arve → cost_source=invoice, estimated=false (✓ arvelt)').toBe(true)
+  expect(/invoice_cost_net_cents/.test(ap), 'apportion kirjutab invoice_cost_net_cents').toBe(true)
+  // 2) Route = transaktsioon (BEGIN/COMMIT/ROLLBACK), tarnija valideeritud, KM getSupplierTax SSoT-ist.
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-supplier-invoice', 'route.ts'), 'utf8')
+  expect(/export async function GET/.test(route) && /export async function POST/.test(route), 'route GET + POST').toBe(true)
+  expect(/BEGIN/.test(route) && /COMMIT/.test(route) && /ROLLBACK/.test(route), 'POST on transaktsioon (atomaarne)').toBe(true)
+  expect(/getSupplierTax/.test(route) && /listSuppliers/.test(route), 'KM-profiil + tarnija-valideerimine SSoT-ist').toBe(true)
+  expect(/apportionSupplierInvoice/.test(route), 'route kutsub apportion SSoT-i').toBe(true)
+  // 3) Tarnija-agnostiline: EI VEVOR-hardcode routes/apportion-is (KM tuleb yamlist).
+  expect(/EE100217007/.test(route) || /["']vevor["']/.test(route), 'route EI tohi VEVOR-i / KMKR-i hardcode\'ida').toBe(false)
+  expect(/EE100217007/.test(ap) || /["']vevor["']/.test(ap), 'apportion EI tohi VEVOR-i hardcode\'ida').toBe(false)
+  // 4) KM-profiil YAMLis (vat_id/reverse_charge) — uus tarnija = YAML, 0 koodi (HARD #14).
+  const yml = readFileSync(join(root, 'config', 'suppliers.yaml'), 'utf8')
+  expect(/reverse_charge/.test(yml) && /vat_id/.test(yml) && /EE100217007/.test(yml), 'suppliers.yaml peab sisaldama KM-profiili (vevor EE100217007)').toBe(true)
+  // 5) Snapshot-rerun EI tohi alandada arve-rida (✓ arvelt kaitse).
+  const snap = readFileSync(join(root, 'backend', 'src', 'lib', 'order-cost-snapshot.ts'), 'utf8')
+  expect(/invoice_cost_net_cents IS NOT NULL/.test(snap), 'snapshot peab kaitsma juba-arvega ridu (ei alanda ✓ arvelt)').toBe(true)
+})

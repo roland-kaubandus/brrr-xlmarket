@@ -26,6 +26,8 @@ interface SupplierRow {
   shipping_model?: string // per_order | per_batch | included
   default_location?: string | null
   return_url_template?: string | null
+  vat_id?: string | null // tarnija KMKR (nt VEVOR EE100217007)
+  reverse_charge?: boolean // ostuarve 0% pöördmaksustamine (intra-EU B2B)
 }
 
 export type FulfillmentModel = "dropship" | "stock" | "mixed"
@@ -159,6 +161,31 @@ export function getSupplierFulfillment(slug: string | null | undefined): Supplie
   const name = row.name || slug.toUpperCase()
   const return_url_template = (row.return_url_template ?? null) as string | null
   return { fulfillment_model, shipping_model, default_location, name, return_url_template }
+}
+
+export interface SupplierTax {
+  vat_id: string | null
+  reverse_charge: boolean
+}
+
+/**
+ * Tarnija KM-profiil (moodul 3 ostuarve kasutab: pöördmaksustamise märge + KMKR).
+ * Merge'ib `defaults` üle. Tundmatu tarnija → null. reverse_charge FAIL-SAFE false
+ * (konservatiivseim: EI oleta 0% pöördmaksustamist, kui tarnijal pole seda märgitud).
+ * Tarnija-agnostiline (HARD #5/#14): uus tarnija = YAML vat_id/reverse_charge, 0 koodimuudatust.
+ */
+export function getSupplierTax(slug: string | null | undefined): SupplierTax | null {
+  if (!slug) return null
+  const row = loadSuppliers()[slug]
+  if (!row) return null
+  const d = _defaults || {}
+  const vat_id = (typeof row.vat_id === "string" && row.vat_id.trim()
+    ? row.vat_id.trim()
+    : typeof d.vat_id === "string" && d.vat_id.trim()
+      ? d.vat_id.trim()
+      : null) as string | null
+  const reverse_charge = row.reverse_charge === true || (row.reverse_charge == null && d.reverse_charge === true)
+  return { vat_id, reverse_charge }
 }
 
 /** Kõik tarnijad (slug + profiil). Moodul 1 kasutab (grupeerimine tarnija kaupa). */

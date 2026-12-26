@@ -142,18 +142,23 @@ export async function snapshotOrderLineCost(
          variant_id = EXCLUDED.variant_id,
          supplier_slug = EXCLUDED.supplier_slug,
          supplier_sku = EXCLUDED.supplier_sku,
-         cost_net_cents = EXCLUDED.cost_net_cents,
+         -- HANKEVOO (✓ arvelt) KAITSE: kui rida on juba arvega (invoice_cost_net_cents IS NOT NULL),
+         -- snapshot-rerun EI alanda seda (cost_net/source/estimated jäävad arve-väärtuseks).
+         cost_net_cents = CASE WHEN xl_order_line_cost.invoice_cost_net_cents IS NOT NULL
+                               THEN xl_order_line_cost.cost_net_cents ELSE EXCLUDED.cost_net_cents END,
          sell_gross_cents = EXCLUDED.sell_gross_cents,
          quantity = EXCLUDED.quantity,
          margin = EXCLUDED.margin,
          margin_source = EXCLUDED.margin_source,
          pricing_rules_version = EXCLUDED.pricing_rules_version,
-         estimated = EXCLUDED.estimated,
+         estimated = CASE WHEN xl_order_line_cost.invoice_cost_net_cents IS NOT NULL
+                          THEN false ELSE EXCLUDED.estimated END,
          feed_price_eur_cents = EXCLUDED.feed_price_eur_cents,
          feed_cost_net_cents = EXCLUDED.feed_cost_net_cents,
          -- invoice_cost_net_cents: EI kirjuta üle hankevoo väärtust snapshot-reruniga (COALESCE säilitab olemasoleva ✓).
          invoice_cost_net_cents = COALESCE(xl_order_line_cost.invoice_cost_net_cents, EXCLUDED.invoice_cost_net_cents),
-         cost_source = EXCLUDED.cost_source,
+         cost_source = CASE WHEN xl_order_line_cost.invoice_cost_net_cents IS NOT NULL
+                            THEN 'invoice' ELSE EXCLUDED.cost_source END,
          updated_at = now()`,
       [
         l.line_item_id,

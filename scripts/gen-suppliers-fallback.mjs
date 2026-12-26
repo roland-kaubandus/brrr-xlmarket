@@ -41,6 +41,7 @@ function build() {
   const defDiscount = numOr(defaults.discount_value, 0)
   const defFulfillment = defaults.fulfillment_model != null ? String(defaults.fulfillment_model) : "dropship"
   const defShipping = defaults.shipping_model != null ? String(defaults.shipping_model) : "per_order"
+  const defReverseCharge = defaults.reverse_charge === true
   const strOrNull = (v) => (v == null || v === "" ? null : String(v))
   const suppliers = {}
   for (const [slug, cfg] of Object.entries(src)) {
@@ -55,6 +56,9 @@ function build() {
         shipping_model: cfg.shipping_model != null ? String(cfg.shipping_model) : defShipping,
         default_location: strOrNull(cfg.default_location != null ? cfg.default_location : defaults.default_location),
         return_url_template: strOrNull(cfg.return_url_template),
+        // Moodul 3: ostuarve KM-profiil (getSupplierTax loeb konteineris).
+        vat_id: strOrNull(cfg.vat_id != null ? cfg.vat_id : defaults.vat_id),
+        reverse_charge: cfg.reverse_charge != null ? cfg.reverse_charge === true : defReverseCharge,
       }
     }
   }
