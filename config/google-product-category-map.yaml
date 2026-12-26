@@ -1,0 +1,43 @@
+# Google Product Category kaardistus — ET L1-haru → Google taksonoomia (tekst-tee).
+# SSoT (HARD RULE #5/#6): generate-google-feed.mjs loeb SIIT, ei kõvakodeeri.
+# Uus L1-haru → üks rida juurde (0 koodimuudatust, HARD RULE #14 muster).
+#
+# KAARDISTUS-LOOGIKA: feed skaneerib toote KÕIKI kategooria-nimesid; esimene siin
+# leiduv vaste → see google_product_category. Mitte-vaste → väli JÄETAKSE VÄLJA
+# (Google klassifitseerib tootest ise — ohutu vaikimisi, HARD RULE #6).
+#
+# Google taksonoomia (tekst-tee): https://support.google.com/merchants/answer/6324436
+# Võtmed = puhtad ET L1-nimed (branches.ts SSoT + DB top-level variandid).
+
+# branches.ts 19 kanoonilist L1-nime:
+"Tööriistad ja tarvikud": "Hardware > Tools"
+"Garaažiseadmed": "Vehicles & Parts > Vehicle Repair & Specialty Tools"
+"Autovaruosad ja -tarvikud": "Vehicles & Parts > Vehicle Parts & Accessories"
+"Kodumasinad ja kodutehnika": "Home & Garden > Household Appliances"
+"Suurköögiseadmed": "Business & Industrial > Food Service"
+"Mööbel ja sisustus": "Furniture"
+"Aed ja aiatehnika": "Home & Garden > Lawn & Garden"
+"Varjualused, telgid ja kasvuhooned": "Home & Garden > Lawn & Garden > Outdoor Living"
+"Ehitus, remont ja värvid": "Hardware > Building Materials"
+"Santehnika, küte ja ventilatsioon": "Hardware > Plumbing"
+"Elektritarvikud ja valgustus": "Hardware > Electrical"
+"Sport ja vaba aeg": "Sporting Goods"
+"Muusika ja helitehnika": "Arts & Entertainment > Hobbies & Creative Arts > Musical Instruments"
+"Reklaami-, trüki- ja graveerimisseadmed": "Business & Industrial > Signage"
+"Lemmikloomatarbed": "Animals & Pet Supplies"
+"Põllumajandus ja loomakasvatus": "Business & Industrial > Agriculture"
+"Tervis, hooldus ja ilu": "Health & Beauty > Personal Care"
+"Meditsiin ja liikumisabi": "Health & Beauty > Health Care"
+"Tööriied ja isikukaitse": "Business & Industrial > Work Safety Protective Gear"
+
+# DB top-level variandid (sama tähendus, teine sõnastus — kataloogis esinevad):
+"Garaažiseadmed ja autoremont": "Vehicles & Parts > Vehicle Repair & Specialty Tools"
+"Telgid, varjualused ja kasvuhooned": "Home & Garden > Lawn & Garden > Outdoor Living"
+"Ehitus ja remont": "Hardware > Building Materials"
+"Elektroonika ja multimeedia": "Electronics"
+"Hobi ja käsitöö": "Arts & Entertainment > Hobbies & Creative Arts"
+"Ladu, hoiustamine ja pakendamine": "Business & Industrial > Material Handling"
+"Lastekaubad ja mänguasjad": "Toys & Games"
+"Büroo ja kontoritarvikud": "Office Supplies"
+"Peoinventar ja dekoratsioonid": "Home & Garden > Decor"
+"Meditsiin, labor ja teadus": "Business & Industrial > Science & Laboratory"

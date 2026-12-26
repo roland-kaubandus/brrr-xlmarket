@@ -131,3 +131,83 @@ Google Shopping nõuab miinimumi + soovitab lisasid. Tabel: mis väljale mis mei
 - **JsonLd hind:** kas structured-data hind = retail_gross (price-match jaoks)? **(kontrollimata — kontrollin enne GO-d)**
 - **Coolify feed-serveerimine:** kuidas uus stack `/feeds/*` serveerib (vana nginx.conf on VPS-spetsiifiline). **(kontrollimata)**
 - **Tasuta loendid vs Ads:** kas alustame tasuta Shopping-loenditest (0€) või kohe Ads? → äriotsus, sinu.
+
+---
+
+## 10. TEOSTUS 2026-12-26 — GO plaani järgi + Tarmo 5 lisa (EHITATUD)
+
+> Staatus: kood ehitatud, typecheck roheline (backend+storefront exit 0), generaator testitud live staging-API vastu (11891 toodet, XML korrektne). Commit + deploy + smoke eraldi all.
+
+### Lisa 1 — Feed AINULT eestikeelsed tooted (title_et + description_et), EI EN-fallback
+- **TEHTUD:** generaator `scripts/generate-google-feed.mjs` filter: `if (!title_et || !description_et) { notEt++; continue }`. Tõlkimata toode **jäetakse feedist välja**, kuni tõlgitud — **mitte** EN-fallback. (Erineb §1/§3 varasemast "fallback EN masterile" plaanist — Tarmo otsus 2026-12-26 muudab selle rangeks ET-only.)
+- **Tõendatud (DB):** `published_total=20254`; `title_et`+`description_et` MÕLEMAD olemas = **20213**; välja jääb **41** tõlkimata toodet. Testjooksus `notEt=41` (kattub DB-ga täpselt).
+
+### Lisa 2 — Feed URL-id/lingid = prod xlmarket.ee (env-põhine); GMC lisamine PÄRAST launch'i
+- **TEHTUD:** `scripts/lib/site-config.mjs` → `STORE_URL = process.env.STORE_URL || 'https://xlmarket.ee'` (env-põhine, vaikimisi **prod**). Tootelingid feedis = `https://xlmarket.ee/toode/{handle}`.
+- **Cutover-checklist samm lisatud:** vt §11 → "GMC feed aktiveerimine". GMC-sse feedi EI lisata enne launch'i.
+
+### Lisa 3 — Vana VPS feed-sync.sh: mis feede saadab + kuhu (tõendatud)
+- **Tõendatud** (`scripts/feed-sync.sh` rida 207–214, cron `0 */4 * * *` vanal VPS-il): samm **[6/6]** genereerib **3 väljuvat feedi**:
+  1. **osta.ee** — `generate-osta-feed.mjs` (Osta.ee XML turg)
+  2. **Facebook** — `generate-facebook-feed.mjs` (Facebook/Meta Commerce katalog)
+  3. **sitemap** — `generate-sitemap.mjs` (Google otsing, mitte Shopping)
+- Serveeritakse vana VPS nginx `/feeds/` alias alt (`data/feeds/`).
+- **Cutover-checklist samm lisatud:** vt §11 → "vana feed-sync.sh VÄLJA", et pärast cutover'it EI jookseks 2 feed-generaatorit paralleelselt (vana VPS + uus Coolify pipeline) → topelt/vananev feed.
+
+### Lisa 4 — Tarnehinnad (samad mis kassas) — TABEL
+> **Tõendatud (staging DB `shipping_option`, 2026-12-26):**
+
+| Tarneviis | Hind (kassas) | Tüüp | Märkus |
+|---|---|---|---|
+| **Tavaline tarne** | **€4.99** (499c) | flat (ühtne) | **PÄRIS tarneviis** — läheb GMC-sse |
+| Test tarne A | €7.99 | flat | TEST-fixtuur, EI lähe GMC-sse |
+| Test tarne B | €11.99 | flat | TEST-fixtuur, EI lähe GMC-sse |
+
+- **Kaalu-lisatasu EI OLE** (tõendatud: `app/api/cart/shipping/route.ts` ainult proksib Medusat, ühtne flat). Tasuta-tarne läve EI OLE praegu seatud.
+- **GMC konto-tarne seaded:** üks tsoon (Eesti), üks hind **€4.99**, hinnad KM-ga (24% sees).
+- **⚠️ kontrollimata:** PROD (uo28) tegelik tarne-konfiguratsioon — staging'us ainult üks päris + 2 testi. Enne GMC-aktiveerimist kinnita PROD tarneviisid.
+
+### Lisa 5 — §7 klõps-klõpsult juhis + vana GMC konto
+- **Vana GMC konto:** **ei tea** — mul puudub ligipääs sinu Google-kontole. Palun ütle: oli varem xlmarket GMC konto või mitte? (kui oli → taaskasuta, kui ei → loo uus).
+- **Klõps-klõpsult juhis** = §12 all (iga samm märgitud tõendatud/kontrollimata).
+
+---
+
+## 11. CUTOVER-CHECKLIST LISAD (Tarmo lisa 2 + 3)
+
+> Lisandub olemasolevasse cutover-runbooki (strateegia A, k33g domeeni-swap). **Alles PÄRAST launch'i.**
+
+1. **☐ GMC feed aktiveerimine** — pärast seda, kui `xlmarket.ee` on live Coolify stacki peal: lisa GMC-sse scheduled fetch URL `https://xlmarket.ee/feeds/google-feed.xml` (keel et, riik EE). ENNE launchi feed-URL vastab prod-domeenile, aga domeen pole veel live → ära lisa enne.
+2. **☐ Vana VPS feed-sync.sh VÄLJA** — keela vana VPS cron `0 */4 * * *` (osta/fb/sitemap), et uus Coolify `import-pipeline.sh` oleks AINUS feed-generaator. Muidu 2 paralleelset feedi (vana VPS + uus) → vananev/topelt andmestik Osta.ee + Facebook jaoks. **NB:** uus pipeline peab enne cutover'it ka osta+fb+sitemap genereerima (praegu ainult google-feed lisatud; osta/fb/sitemap migratsioon = eraldi samm).
+
+---
+
+## 12. §7 KLÕPS-KLÕPSULT (Tarmo juhis — tõendatud/kontrollimata)
+
+> **kontrollimata** = ma ei ole Google Merchant Center UI-d ise selle kontoga läbi klõpsanud; sammud põhinevad Google'i avalikul dokumentatsioonil + üldteadmisel. Palun ütle, kui UI erineb, siis täpsustan.
+
+1. **Konto** *(kontrollimata — Google UI)*: ava `merchants.google.com` → logi sisse oma Google-kontoga → "Create account" → ärinimi **XLmarket**, riik **Eesti**, ajavöönd Europe/Tallinn.
+2. **Domeen** *(tõendatud, et MINA saan lisada)*: GMC → Business info → Website → sisesta `https://xlmarket.ee` → vali kinnitusviis. **HTML-tag/fail → saada mulle, lisan storefronti**; **DNS-kirje → lisad DNS-i** (või saada mulle, kui Tarmo DNS-ligipääs).
+3. **Ettevõte** *(kontrollimata)*: Business info → ärinimi, aadress, klienditeenindus (e-post/telefon). *(Mina ei tea juriidilist ärinime/aadressi — sina sisestad.)*
+4. **Tarne** *(hind tõendatud = €4.99)*: Shipping & returns → Shipping → uus teenus: tsoon **Eesti**, hind **€4.99 flat**, "hinnad sisaldavad KM" (24%). *(§10 lisa 4 tabel.)*
+5. **Tagastus** *(kontrollimata — poliitika tekst)*: Shipping & returns → Returns → taganemis-aken **14 päeva**, tagasimakse aeg (nt 14 päeva), kes maksab tagastus-saatmise. **Mina annan valmis poliitika-teksti meie RMA-voo järgi, kui vajad.**
+6. **Feed** *(URL tõendatud)*: Products → Feeds → Scheduled fetch → URL `https://xlmarket.ee/feeds/google-feed.xml`, keel **et**, riik **EE**, 1×/päevas. **AINULT pärast launch'i (§11 samm 1).**
+
+---
+
+## 13. SERVEERIMIS-ARHITEKTUUR (ehitatud — tõendatud)
+
+Lahendab §8 samm 4 (lahtine "kuidas Coolify feede serveerib"):
+
+```
+import-pipeline.sh [7.8] (HOST)  →  node generate-google-feed.mjs  →  /tmp/google-feed.xml
+   →  docker cp  →  medusa:/data/google-feed.xml   (volume, püsib recreate üle)
+   →  backend route GET /store/google-feed  (loeb /data/google-feed.xml, 503 kui puudub)
+   →  storefront route GET /feeds/google-feed.xml  (proksib medusa + lisab publishable key)
+   →  AVALIK: staging.xlmarket.ee/feeds/google-feed.xml  →  prod xlmarket.ee/feeds/google-feed.xml
+```
+
+- Feed-gen jookseb HOST-il (nagu [4][5][6]), EI vaja Dockerfile-muudatust (generaator+lib repos, backend route = kompileeritud TS jõuab runnerisse ise).
+- `/data` on medusa volume → fail püsib konteineri recreate üle.
+- Vastab vana-VPS `/feeds/` konventsioonile → GMC URL muster sama.
+- **HARD RULE #5 hook:** [7.8] EXECUTE-only, DRY jätab vahele (docker cp = write), fail-loud WARN (DB-töö juba tehtud → ei abordi pipeline'i, aga Telegram + slack).
