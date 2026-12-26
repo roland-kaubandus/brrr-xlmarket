@@ -1443,3 +1443,44 @@ test('S46: GUARD — käsitsi-refund-lahenduse ahel (backend-route + proxy + kom
   expect(/FailedRefundRow/.test(comp), 'komponent peab eksportima FailedRefundRow').toBe(true)
   expect(/Lahenda/.test(comp), 'komponent peab näitama "Lahenda" nuppu').toBe(true)
 })
+
+// S47 (TASK 4) — GUARD: Google Merchant feed-ahel terve (generaator + kaart + backend-route + proxy + pipeline-hook).
+// Staatiline → deterministlik ka ilma /data failita. Tõestab KÕIK lülid + võtmeloogika (ET-only, fail-loud).
+test('S47: GUARD — Google-feed ahel (generaator + kaart + route + proxy + pipeline) olemas', () => {
+  const fs = require('fs') as typeof import('fs')
+  const root = join(process.cwd(), '..')
+  // (1) Generaator: ET-only filter (title_et+description_et), fail-loud, gtin/mpn, env-URL.
+  const gen = fs.readFileSync(join(root, 'scripts', 'generate-google-feed.mjs'), 'utf8')
+  expect(/title_et/.test(gen) && /description_et/.test(gen), 'generaator peab nõudma title_et JA description_et (ET-only)').toBe(true)
+  expect(/stats\.emitted < 1000/.test(gen), 'generaator peab olema fail-loud (emitted<1000 → exit!=0)').toBe(true)
+  expect(/g:gtin/.test(gen) && /g:mpn/.test(gen), 'generaator peab väljastama gtin + mpn').toBe(true)
+  expect(/STORE_URL/.test(gen), 'URL-id peavad tulema STORE_URL-ist (env-põhine, vaikimisi prod)').toBe(true)
+  // (2) Kategooria-kaart (ET L1 → Google tee) olemas.
+  const map = fs.readFileSync(join(root, 'config', 'google-product-category-map.yaml'), 'utf8')
+  expect(/:\s*"[^"]+>/.test(map) || /:\s*"[A-Z]/.test(map), 'kaart peab mappima ET-nime → Google-tee').toBe(true)
+  // (3) Backend-route serveerib /data failist (volume) + 503 kui pole.
+  const route = fs.readFileSync(join(root, 'backend', 'src', 'api', 'store', 'google-feed', 'route.ts'), 'utf8')
+  expect(/export (async function|const) GET/.test(route), 'backend-route peab eksportima GET').toBe(true)
+  expect(/google-feed\.xml/.test(route), 'route peab lugema /data/google-feed.xml').toBe(true)
+  expect(/503/.test(route), 'route peab tagastama 503 kui feed pole veel genereeritud').toBe(true)
+  // (4) Storefront-proxy avalik URL + publishable-key.
+  const proxy = fs.readFileSync(join(process.cwd(), 'app', 'feeds', 'google-feed.xml', 'route.ts'), 'utf8')
+  expect(/store\/google-feed/.test(proxy), 'proxy peab kutsuma backend /store/google-feed').toBe(true)
+  expect(/x-publishable-api-key/.test(proxy), 'proxy peab lisama publishable-key server-side').toBe(true)
+  // (5) Pipeline-hook [7.8] (HARD RULE #5 — feed-gen on öine samm, fail-loud).
+  const pipe = fs.readFileSync(join(root, 'scripts', 'import-pipeline.sh'), 'utf8')
+  expect(/\[7\.8\/7\]/.test(pipe), 'pipeline peab sisaldama [7.8] feed-gen sammu').toBe(true)
+  expect(/generate-google-feed\.mjs/.test(pipe), 'pipeline-samm peab kutsuma generaatorit').toBe(true)
+})
+
+// S48 (TASK 4) — LIVE: serveeritav Google-feed URL tagastab kehtiva Google RSS-i (xmlns:g + item-id).
+// Sõltub /data/google-feed.xml olemasolust (öine pipeline [7.8] või käsitsi gen+cp). 503 = pole veel genereeritud.
+test('S48: LIVE — /feeds/google-feed.xml serveerib kehtiva Google RSS-feedi', async ({ page }) => {
+  const resp = await page.request.get(`${BASE}/feeds/google-feed.xml`, { timeout: 60000 })
+  expect(resp.status(), 'feed peab vastama 200 (503 = /data fail puudub — jooksuta pipeline [7.8])').toBe(200)
+  expect(resp.headers()['content-type'] || '', 'content-type peab olema XML').toContain('xml')
+  const body = await resp.text()
+  expect(body.startsWith('<?xml'), 'peab algama XML-deklaratsiooniga').toBe(true)
+  expect(body.includes('xmlns:g="http://base.google.com/ns/1.0"'), 'peab olema Google RSS namespace').toBe(true)
+  expect(/<g:id>/.test(body) && /<g:gtin>/.test(body), 'peab sisaldama tooteid gtin-iga').toBe(true)
+})
