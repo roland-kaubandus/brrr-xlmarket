@@ -263,7 +263,7 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   }
   // Per-rida nimekiri "Lahenda" nupu jaoks (käsitsi-hüvitis, pangaülekanne).
   const failedRows = await pg.query<{ id: string; display_id: number | null; amount_cents: string; created_at: string }>(
-    `SELECT mr.id, o.display_id, mr.amount_cents, mr.created_at
+    `SELECT mr.idempotency_key AS id, o.display_id, mr.amount_cents, mr.created_at
        FROM montonio_refund mr
        LEFT JOIN "order" o ON o.id = mr.order_id
       WHERE mr.status = 'failed' AND mr.created_at >= $1 AND mr.created_at < $2
