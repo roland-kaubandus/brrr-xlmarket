@@ -19,6 +19,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { sendPackageTracking, type OrderData } from "../../../lib/email.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
+import { getOrderLineSummary, isSingleLineQty1, isMultiItem } from "../../../lib/order-status.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -103,21 +104,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       ? Number(body.package_no)
       : (existing.rows[0]?.maxpkg ?? 0) + 1
 
-    // Erand 1 tingimus: kas tellimus = 1 rida × kogus 1? (toore SQL order_item'ist jooksval
-    // versioonil — query.graph `items.quantity` tagastab undefined ja `items.detail.quantity`
-    // kukub "Item version is required to load adjustments"; vt dispatch-reminder.ts päist.)
+    // Rea-kokkuvõte SSoT-helperist (order-status.ts — dekoreeritud väljade toore-SQL SSoT).
+    // Erand 1: 1 rida × kogus 1 → auto-väljastus. Mitu toodet → paki-kirja "eraldi pakis" lause.
     let singleLineQty1 = false
+    let multiItem = false
     try {
-      const ql = await client.query<{ lines: number; qty: number }>(
-        `SELECT COUNT(*)::int AS lines, COALESCE(SUM(oi.quantity),0)::int AS qty
-           FROM order_item oi
-           JOIN "order" o ON o.id = oi.order_id AND o.version = oi.version
-          WHERE oi.order_id = $1 AND oi.deleted_at IS NULL`,
-        [orderId]
-      )
-      singleLineQty1 = (ql.rows[0]?.lines ?? 0) === 1 && (ql.rows[0]?.qty ?? 0) === 1
+      const summary = await getOrderLineSummary(client, orderId)
+      singleLineQty1 = isSingleLineQty1(summary)
+      multiItem = isMultiItem(summary)
     } catch {
-      /* ebakindel → ohutu vaikimisi: ära auto-väljasta (jääb käsitsi-nupule) */
+      /* ebakindel → ohutu vaikimisi: ära auto-väljasta; kiri ilma "eraldi pakis" lauseta */
     }
 
     // (2) INSERT rida (idempotentne UNIQUE(order_id, tracking_code) → duplikaat = 409).
@@ -171,6 +167,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
             trackingCode,
             trackingUrl: trackingUrl || undefined,
             carrier: carrier || undefined,
+            multiItem,
           })
           emailSent = true
           await client.query(`UPDATE xl_order_tracking SET email_sent_at = now() WHERE id = $1`, [id])

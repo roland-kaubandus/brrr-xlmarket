@@ -916,7 +916,14 @@ export async function sendShippingConfirmation(order: OrderData, trackingNumber?
 //   carrier      = kulleri nimi (valikuline; nt "Venipak", "DPD").
 export async function sendPackageTracking(
   order: OrderData,
-  pkg: { packageNo: number; trackingCode: string; trackingUrl?: string; carrier?: string }
+  pkg: {
+    packageNo: number
+    trackingCode: string
+    trackingUrl?: string
+    carrier?: string
+    /** Tellimuses >1 toode/ühik → lisa "ülejäänud tooted võivad tulla eraldi pakis". */
+    multiItem?: boolean
+  }
 ) {
   const locale = resolveLocale(order)
   const et = locale === "et"
@@ -927,6 +934,7 @@ export async function sendPackageTracking(
         subject: `Pakk ${pkg.packageNo} on teel — tellimus #${orderNum}`,
         h: "Sinu pakk on teel",
         body: `Tere, ${escapeHtml(name)}! Tellimuse #${orderNum} pakk ${pkg.packageNo} on teele pandud.`,
+        multi: "Tellimuse ülejäänud tooted võivad tulla eraldi pakis — saadame iga paki kohta omaette teate.",
         carrier: "Kuller",
         tracking: "Jälgimisnumber",
         btn: "Jälgi pakki",
@@ -936,6 +944,7 @@ export async function sendPackageTracking(
         subject: `Package ${pkg.packageNo} is on its way — order #${orderNum}`,
         h: "Your package is on its way",
         body: `Hello, ${escapeHtml(name)}! Package ${pkg.packageNo} of order #${orderNum} has been dispatched.`,
+        multi: "The remaining items of your order may arrive in a separate package — we send a notice for each package.",
         carrier: "Carrier",
         tracking: "Tracking number",
         btn: "Track package",
@@ -949,9 +958,14 @@ export async function sendPackageTracking(
     ? `<p style="margin: 14px 0 0;"><a href="${escapeHtml(pkg.trackingUrl)}" style="display:inline-block;background:#d97706;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px;">${T.btn}</a></p>`
     : ""
 
+  const multiRow = pkg.multiItem
+    ? `<p style="color: #6b7280; font-size: 13px; margin: 0 0 20px;">${T.multi}</p>`
+    : ""
+
   const html = emailWrapper(`
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.h}</h1>
-    <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
+    <p style="color: #4b5563; margin: 0 0 ${pkg.multiItem ? "10px" : "20px"};">${T.body}</p>
+    ${multiRow}
     <div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;">
       ${carrierRow}
       <p style="margin: 0;">${T.tracking}: <strong>${escapeHtml(pkg.trackingCode)}</strong></p>

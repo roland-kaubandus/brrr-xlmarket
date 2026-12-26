@@ -1770,26 +1770,42 @@ test('S63: LIVE — XL Admin tellimuse detail renderdab paki-sektsiooni (moodul 
   ).toBeVisible({ timeout: 15000 })
 })
 
-test('S64: KOOD — moodul 2 SSoT: paki-kiri BACKENDis, subscriber-topeltkaitse, job toore-SQL, fail-loud', () => {
+test('S64: KOOD — moodul 2 SSoT: paki-kiri BACKENDis, subscriber-topeltkaitse, toore-SQL ÜKS helper, fail-loud', () => {
   const root = join(process.cwd(), '..')
-  // (1) Paki-kiri elab backend email.ts-s (HARD #5 — e-post backend-only).
+  // (1) Paki-kiri elab backend email.ts-s (HARD #5 — e-post backend-only) + mitme-toote lause.
   const email = readFileSync(join(root, 'backend', 'src', 'lib', 'email.ts'), 'utf8')
   expect(/export async function sendPackageTracking/.test(email), 'email.ts peab eksportima sendPackageTracking').toBe(true)
+  expect(/multiItem/.test(email) && /eraldi pakis/.test(email),
+    'paki-kiri peab mitme-toote korral ütlema, et ülejäänud tooted võivad tulla eraldi pakis').toBe(true)
   // (2) order-shipped subscriber ei saada topeltkirja, kui paki-kirjad juba läinud.
   const sub = readFileSync(join(root, 'backend', 'src', 'subscribers', 'order-shipped.ts'), 'utf8')
   expect(/perPackageEmailsSent|email_sent_at/.test(sub), 'order-shipped peab kontrollima, kas paki-kirjad juba saadetud (ei topelda)').toBe(true)
   expect(/xl_order_tracking/.test(sub), 'order-shipped peab vaatama xl_order_tracking tabelit').toBe(true)
-  // (3) Backend route: GET/POST/DELETE + saadab paki-kirja + fail-loud + erand 1 toore-SQL.
+  // (3) DEKOREERITUD väljade toore-SQL = ÜKS jagatud SSoT (order-status.ts). Tõendatud `medusa exec`:
+  //     query.graph ei anna payment_status/fulfillment_status ega items.quantity (versioonitud → undefined/adjustment-viga).
+  const ostatus = readFileSync(join(root, 'backend', 'src', 'lib', 'order-status.ts'), 'utf8')
+  expect(/order_item/.test(ostatus) && /payment_collection/.test(ostatus),
+    'order-status.ts on AINUS koht dekoreeritud-väljade toore-SQL-iga (order_item + payment_collection)').toBe(true)
+  expect(/getOrderLineSummary/.test(ostatus) && /isSingleLineQty1/.test(ostatus) && /isMultiItem/.test(ostatus)
+    && /isFullyDispatched/.test(ostatus) && /isOrderPaid/.test(ostatus) && /listOverdueDispatchOrders/.test(ostatus),
+    'order-status.ts peab eksportima kõik dekoreeritud-väljade helperid (SSoT)').toBe(true)
+  // (4) Backend route: GET/POST/DELETE + paki-kiri + fail-loud + erand 1 helperist (MITTE oma SQL).
   const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-order-tracking', 'route.ts'), 'utf8')
   expect(/export async function GET/.test(route) && /export async function POST/.test(route) && /export async function DELETE/.test(route),
     'route peab eksportima GET+POST+DELETE').toBe(true)
   expect(/sendPackageTracking/.test(route), 'route peab saatma paki-kirja (kiri IGA paki kohta)').toBe(true)
   expect(/notifyTelegram/.test(route), 'route peab olema fail-loud (Telegram, kui kiri kukub)').toBe(true)
-  expect(/order_item/.test(route) && /fulfilled_quantity|SUM\(oi\.quantity\)/.test(route),
-    'erand 1 (1 toode×1) peab arvutama toore-SQL order_item-ist, MITTE query.graph items.quantity').toBe(true)
-  // (4) dispatch-reminder job (erand 2): toore-SQL makstud+väljastus, anti-spämm, Telegram, fail-loud.
+  expect(/from "\.\.\/\.\.\/\.\.\/lib\/order-status\.js"/.test(route) && /getOrderLineSummary/.test(route),
+    'route peab lugema koguse SSoT-helperist (order-status.ts), MITTE oma SQL-ist').toBe(true)
+  // VALVE: route EI arvuta ise dekoreeritud-väljade SQL-i (ainult xl_order_tracking SQL lubatud).
+  expect(/\border_item\b/.test(route) || /payment_collection/.test(route),
+    'route EI tohi sisaldada oma order_item/payment_collection SQL-i — kasuta order-status.ts helperit').toBe(false)
+  // (5) dispatch-reminder job (erand 2): kutsub helperit, anti-spämm, Telegram, fail-loud, lävi seadest.
   const job = readFileSync(join(root, 'backend', 'src', 'jobs', 'dispatch-reminder.ts'), 'utf8')
-  expect(/payment_collection/.test(job) && /order_item/.test(job), 'job peab arvutama makstud+väljastus toore-SQL-ist (mitte query.graph staatus-väljad)').toBe(true)
+  expect(/listOverdueDispatchOrders/.test(job) && /from "\.\.\/lib\/order-status\.js"/.test(job),
+    'job peab kutsuma order-status.ts helperit (ületähtaeg), MITTE oma toore-SQL-i').toBe(true)
+  expect(/\border_item\b/.test(job) || /payment_collection/.test(job),
+    'job EI tohi sisaldada oma order_item/payment_collection SQL-i — kasuta order-status.ts helperit').toBe(false)
   expect(/xl_dispatch_reminder/.test(job) && /ON CONFLICT/.test(job), 'job peab olema anti-spämm (hoiata üks kord)').toBe(true)
   expect(/notifyTelegram/.test(job), 'job peab hoiatama Telegramis').toBe(true)
   expect(/dispatch_reminder_days/.test(job), 'job peab lugema läve seadest (xl_setting)').toBe(true)

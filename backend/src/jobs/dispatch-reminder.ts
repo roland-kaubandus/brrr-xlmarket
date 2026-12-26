@@ -4,15 +4,13 @@
  * HOIATAB Telegramis, kui tellimus on MAKSTUD AGA X päeva (xl_setting.dispatch_reminder_days,
  * vaikimisi 5) pole TÄIELIKULT väljastatud → "et ükski tellimus ei ununeks poolikuna".
  *
- * MIKS TOORE SQL (mitte query.graph): Medusa v2-s payment_status / fulfillment_status on
- * DEKOREERITUD väljad — neid EI tagasta query.graph ("order" entity annab ainult
- * id/display_id/created_at…) EGA order-mooduli listOrders({select:[...]}) (tõendatud
- * `medusa exec` testiga 2026-12-26). Toorainete arvutus query.graph kaudu kukub samuti:
- * `items.detail.quantity` / `*items` → "Item version is required to load adjustments"
- * (versioonitud order_item tabel, sama pere kui rogue-index intsident), ja `items.quantity`
- * tagastab undefined. Seega loeme OTSE DB-st (job jookseb worker-konteineris, makePgClient):
- *   MAKSTUD           = Σ payment_collection.captured_amount ≥ Σ amount  (ja amount > 0)
- *   TÄIELIKULT VÄLJAST = Σ order_item.fulfilled_quantity ≥ Σ quantity  (jooksev order.version)
+ * MIKS TOORE SQL (mitte query.graph): Medusa v2-s makstud/väljastatud staatus on
+ * DEKOREERITUD — query.graph ega order-mooduli listOrders ei anna neid, ja kogus tuleb
+ * undefined (versioonitud tabel, sama pere kui rogue-index intsident). Tõendatud
+ * `medusa exec`-iga 2026-12-26. SQL (ületähtaegsete lugemine: makstud AGA väljastamata)
+ * elab ÜHES jagatud SSoT-moodulis `lib/order-status.ts` — see job ainult KUTSUB
+ * `listOverdueDispatchOrders`, ei kirjuta oma SQL-i. Job jookseb worker-konteineris
+ * (makePgClient), lühike txn, EI võta host stack-lukku.
  *
  * ANTI-SPÄMM (HARD #6 nähtavus, mitte spämm; nagu warehouse-queue-alert.alerted_at):
  *   hoiata tellimuse kohta ÜKS kord — xl_dispatch_reminder marker (order_id PK, ON CONFLICT
@@ -24,14 +22,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { makePgClient } from "../modules/cms/db.js"
 import { notifyTelegram } from "../lib/telegram.js"
-
-type OverdueRow = {
-  id: string
-  display_id: number | null
-  age_days: number
-  qty: number
-  fq: number
-}
+import {
+  listOverdueDispatchOrders,
+  type OverdueDispatchRow as OverdueRow,
+} from "../lib/order-status.js"
 
 export default async function dispatchReminder(container: MedusaContainer) {
   const logger = container.resolve("logger")
@@ -52,43 +46,9 @@ export default async function dispatchReminder(container: MedusaContainer) {
     }
     const cutoffIso = new Date(Date.now() - days * 86400000).toISOString()
 
-    // (2) Makstud + vanemad kui lävi + mitte täielikult väljastatud (toore SQL, vt faili-päis).
-    const { rows: overdue } = await pg.query<OverdueRow>(
-      `WITH paid AS (
-         SELECT opc.order_id,
-                SUM(pc.amount)          AS amount,
-                SUM(pc.captured_amount) AS captured
-         FROM order_payment_collection opc
-         JOIN payment_collection pc
-           ON pc.id = opc.payment_collection_id AND pc.deleted_at IS NULL
-         WHERE opc.deleted_at IS NULL
-         GROUP BY opc.order_id
-       ),
-       disp AS (
-         SELECT oi.order_id,
-                SUM(oi.quantity)          AS qty,
-                SUM(oi.fulfilled_quantity) AS fq
-         FROM order_item oi
-         JOIN "order" o ON o.id = oi.order_id AND o.version = oi.version
-         WHERE oi.deleted_at IS NULL
-         GROUP BY oi.order_id
-       )
-       SELECT o.id,
-              o.display_id,
-              EXTRACT(DAY FROM (now() - o.created_at))::int AS age_days,
-              d.qty::int AS qty,
-              d.fq::int  AS fq
-       FROM "order" o
-       JOIN paid p ON p.order_id = o.id
-       JOIN disp d ON d.order_id = o.id
-       WHERE o.deleted_at IS NULL
-         AND o.created_at < $1
-         AND p.amount > 0 AND p.captured >= p.amount
-         AND d.qty > 0 AND d.fq < d.qty
-       ORDER BY o.created_at ASC
-       LIMIT 1000`,
-      [cutoffIso]
-    )
+    // (2) Makstud + vanemad kui lävi + mitte täielikult väljastatud.
+    //     SQL SSoT = order-status.ts (dekoreeritud väljade toore-SQL; vt faili-päist).
+    const overdue = await listOverdueDispatchOrders(pg, cutoffIso)
 
     if (!overdue.length) {
       logger.info(`[DISPATCH-REMINDER] 0 ületähtaegset (lävi ${days} p)`)
