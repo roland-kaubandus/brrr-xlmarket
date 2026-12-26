@@ -1,25 +1,29 @@
 # CUTOVER-INVENTUUR — vana süsteemi KÕIK väljuvad/sissetulevad ühendused
 
-> Koostatud 2026-12-26. Read-only uuring, **midagi ei muudetud**. Eesmärk: enne cutover'it (vana VPS `xlmarket.store` → uus Coolify `xlmarket.ee`) ei tohi ükski väljuv ega sissetulev ühendus katkeda.
-> **tõendatud** = koodist/DB-st/DNS-ist nähtud siin · **kontrollimata** = vana VPS live-olek (Tailscale `100.93.186.17` **ssh timeout — pole praegu tailnetis**, ei saanud vana masina crontab/env/nginx otse lugeda; kõik allpool = repo-kood, mis vanal VPS-il jookseb).
+> Koostatud 2026-12-26, täiendatud sama päev (Tarmo täpsustus). Eesmärk: enne launch'i/cutover'it on uues süsteemis olemas kõik väljuvad ühendused, mida vaja.
+>
+> **⚠️ RAAMISTUS (Tarmo 2026-12-26):** Vana VPS **EI EKSISTEERI enam** (kolisime Hetznerisse). osta.ee, Facebook/Meta ja Google — **HETKEL KUSKIL MIDAGI POLE** (ei tooteid ega aktiivset feedi). Kõik kanalid seadistame **pärast launch'i puhtalt**. Seega see pole "migreeri elavaid ühendusi", vaid: **(a)** mida vana kood tegi → kas uues olemas; **(b)** ehita puuduvad feedid ENNE launch'i; **(c)** klõps-klõpsult juhis iga kanali konto loomiseks pärast launch'i.
+>
+> **tõendatud** = koodist/DB-st/DNS-ist/testist nähtud siin · **kontrollimata** = väline samm (platvormi UI, konto loomine), mida pole saanud ise läbi testida.
 
 ---
 
 ## 0. TL;DR — mis on puudu uues süsteemis (ENNE cutover'it ehitada)
 
-| Kanal | Vana VPS | Uus Coolify | Tegevus enne cutover |
+| Kanal | Vana kood tegi | Uus Coolify | Tegevus enne launch'i |
 |---|---|---|---|
-| **osta.ee feed** | ✓ feed-sync [6] 4h | ✗ **PUUDUB** | **ehita** import-pipeline'i (nagu google-feed [7.8]) |
-| **Facebook/Meta katalog feed** | ✓ feed-sync [6] 4h | ✗ **PUUDUB** | **ehita** import-pipeline'i |
-| **Google Shopping feed** | ✗ (polnud) | ✓ **[7.8] tehtud täna** | — (GMC-sse pärast launchi) |
-| **sitemap.xml** | ✓ generate-sitemap.mjs | ✓ live (44482 loc) | ✓ olemas |
-| **Meta Pixel** | kontrollimata (env old VPS) | ✗ env tühi (staging+uo28) | **kinnita vana pixel-ID → sea `NEXT_PUBLIC_META_PIXEL_ID`** |
-| **Google Search Console** | ✓ verification baked | ✓ sama token baked | ✓ olemas (vt §3) |
+| **osta.ee feed** | feed-sync [6] 4h | ✅ **EHITATUD 2026-12-26** — `/feeds/osta-ee.xml` live | — (osta.ee kontosse pärast launchi, §13) |
+| **Facebook/Meta katalog feed** | feed-sync [6] 4h | ✅ **EHITATUD 2026-12-26** — `/feeds/facebook-feed.xml` live | — (Meta Commerce'i pärast launchi, §13) |
+| **Google Shopping feed** | — (polnud) | ✅ **EHITATUD 2026-12-26** — `/feeds/google-feed.xml` live | — (GMC-sse pärast launchi, §13) |
+| **sitemap.xml** | generate-sitemap.mjs | ✓ live (44482 loc) | ✓ olemas |
+| **Meta Pixel** | kontrollimata (polnud aktiivne) | ✗ env tühi (staging+uo28) | **sea `NEXT_PUBLIC_META_PIXEL_ID`** kui uus Pixel loodud (§13 Meta) |
+| **Google Search Console** | verification baked | ✓ sama token baked | ✓ olemas (vt §2) |
+| **Google Analytics / GA4 / GTM** | ✗ (polnud koodis) | ✗ puudub | **otsus:** kas soovid GA4? (praegu kummaski pole) |
 | **Montonio makse + webhook** | ✓ | ✓ moodul olemas | **registreeri UUS notification-URL Montonios** (sissetulev) |
-| **SMTP/kirjad** | ✓ (old SMTP) | ✓ mailcow mail.xlrent.eu | ✓ MX juba cutover'itud (§6) |
-| **Slack-alertid** | ✓ `~/bin/slack-send.py` | → Telegram | ✓ asendatud Telegramiga |
+| **SMTP/kirjad** | (old SMTP) | ✓ mailcow mail.xlrent.eu | ✓ MX juba cutover'itud (§6) |
+| **Slack-alertid** | `~/bin/slack-send.py` | → Telegram | ✓ asendatud Telegramiga |
 
-**Puudu = 2 feedi (osta.ee + Facebook) + Meta Pixel env + Montonio webhook-URL.** Kõik muu olemas või ei vaja.
+**Seis 2026-12-26:** kõik **3 feedi EHITATUD + LIVE + testitud** (smoke 61/61, igaühes 11891 toodet, sama SSoT, ET, õiged hinnad/laoseis). **Jääb enne launch'i:** Meta Pixel env (kui soovid Pixelit), Montonio webhook-URL registreerimine, GA4-otsus. Kõik muu olemas. Konto-ühendused = **pärast launch'i** (§13 klõps-klõpsult juhised).
 
 ---
 
@@ -27,12 +31,16 @@
 
 | Feed | Allikas (vana) | Sihtkoht | Sagedus | Uues? | Tegevus |
 |---|---|---|---|---|---|
-| **osta.ee XML** | `generate-osta-feed.mjs` → `data/feeds/osta-ee.xml` | Osta.ee **tõmbab** URL-ilt (`/feeds/osta-ee.xml`) | 4h (feed-sync [6]) | ✗ **puudu** | ehita pipeline'i + Osta.ee-s URL vaheta |
-| **Facebook/Meta katalog** | `generate-facebook-feed.mjs` → `data/feeds/facebook-feed.xml` | Meta Commerce **tõmbab** scheduled feed URL-ilt | 4h | ✗ **puudu** | ehita pipeline'i + Meta-s URL vaheta |
-| **Google Shopping** | — (polnud vanal) | GMC tõmbab `/feeds/google-feed.xml` | öine [7.8] | ✓ **tehtud 2026-12-26** | GMC-sse pärast launchi |
-| **sitemap.xml** | `generate-sitemap.mjs` | Google otsing (robots viitab) | 4h | ✓ live | — |
+| **osta.ee XML** | `generate-osta-feed.mjs` | Osta.ee **tõmbab** `/feeds/osta-ee.xml` | öine [7.8] | ✅ **ehitatud 2026-12-26** (ET, 11891) | osta.ee kontosse pärast launchi (§13) |
+| **Facebook/Meta katalog** | `generate-facebook-feed.mjs` | Meta Commerce **tõmbab** `/feeds/facebook-feed.xml` | öine [7.8] | ✅ **ehitatud 2026-12-26** (ET, 11891) | Meta Commerce'i pärast launchi (§13) |
+| **Google Shopping** | — (polnud vanal) | GMC tõmbab `/feeds/google-feed.xml` | öine [7.8] | ✅ **ehitatud 2026-12-26** (ET, 11891) | GMC-sse pärast launchi (§13) |
+| **sitemap.xml** | `generate-sitemap.mjs` | Google otsing (robots viitab) | 4h | ✓ live (44482 loc) | — |
 
-- **Mehhanism:** kõik 4 = **pull** (platvorm tõmbab meie URL-i), mitte push. → cutover = URL vahetus platvormi-poolel + uus feed peab samal pathil (`/feeds/*`) elama.
+- **Mehhanism:** kõik 4 = **pull** (platvorm tõmbab meie URL-i), mitte push. → launch = feed-URL registreerimine platvormi-poolel; feedid elavad juba samal pathil (`/feeds/*`), avalikud.
+- **✅ EHITUS 2026-12-26 (TASK 5.2):** 3 feedi (osta.ee + Facebook/Meta + Google) **jagatud SSoT-ga** (`scripts/lib/feed-common.mjs` — üks kõlblikkus-värav: laos → hind>0 → ET → pilt; HARD RULE #5). Öine pipeline [7.8] genereerib kõik 3 (fail-loud per feed). Igaüks **11891 toodet** (identne kõlblikkus, tõendatud), ET-pealkirjad+kirjeldused, õiged hinnad (mitmeastmeline valem + KM) + laoseis. **Smoke S47 (GUARD, 3 ahelat) + S48/S49/S50 (LIVE) rohelised.** Testlingid staging'us:
+  - osta.ee: `https://staging.xlmarket.ee/feeds/osta-ee.xml`
+  - Meta/Facebook: `https://staging.xlmarket.ee/feeds/facebook-feed.xml`
+  - Google: `https://staging.xlmarket.ee/feeds/google-feed.xml`
 - **Hinnavõrdlused (hinnavaatlus.ee / kaup24 / pricerunner):** ✗ **EI leidu koodis** — ei kasutata. *(tõendatud: grep 0 vastet.)*
 - **Teised turuplatsid:** ✗ ei leidu. Ainult osta.ee + Facebook + Google.
 
@@ -146,6 +154,8 @@ ET-toodetest feedi EI lähe:
 
 ## 10. VANA GMC KONTO — juhis MÕLEMAKS juhuks
 
+> **Täpsustus 2026-12-26 (Tarmo):** kuna kanalites **hetkel midagi aktiivset pole** ja kõik seadistatakse puhtalt pärast launch'i → praktikas kehtib **juhtum B (puhas start)**. Täielik klõps-klõpsult uue konto juhis = **§13.1**. Allolev A-juhtum jääb juhuks, kui mõni vana Google-konto siiski eksisteerib.
+
 ### A) Kui vana GMC konto OLI olemas
 1. Logi sisse **samale Google-kontole**, millega vana konto loodi → `merchants.google.com`.
 2. **⚠️ Domeeni-lõks:** kui vana konto oli seotud **xlmarket.store** või **.eu** domeeniga → tootelingid viitavad vanale domeenile. Pärast cutover'it (301 → .ee) Google näeb ümbersuunamist → võib tekitada disapproval'eid. **Lisa + kinnita uus domeen `xlmarket.ee`** ja suuna feed sellele.
@@ -160,32 +170,87 @@ ET-toodetest feedi EI lähe:
 
 ---
 
-## 11. CUTOVER-CHECKLIST (järjekord: uus live + URL vahetatud ENNE vana väljalülitamist)
+## 11. LAUNCH-CHECKLIST (vana VPS kadunud → kanalid seadistame puhtalt pärast launch'i)
 
-**ENNE cutover'it (ehita):**
-1. ☐ **osta.ee feed** import-pipeline'i (SSoT, ET, õiged hinnad/laoseis, fail-loud — nagu [7.8])
-2. ☐ **Facebook feed** import-pipeline'i (sama muster)
-3. ☐ **Meta Pixel ID** → `NEXT_PUBLIC_META_PIXEL_ID` (kinnita vana pixel-ID)
-4. ☐ Kontrolli prod `NEXT_PUBLIC_BASE_URL=https://xlmarket.ee` (robots lubab indekseerimise)
+**ENNE launch'i (tehnika — suurelt osalt tehtud):**
+1. ✅ **osta.ee feed** ehitatud + LIVE (`/feeds/osta-ee.xml`, SSoT, ET, õiged hinnad/laoseis, fail-loud [7.8])
+2. ✅ **Facebook/Meta feed** ehitatud + LIVE (`/feeds/facebook-feed.xml`, sama SSoT)
+3. ✅ **Google feed** ehitatud + LIVE (`/feeds/google-feed.xml`, sama SSoT)
+4. ☐ **Meta Pixel ID** → `NEXT_PUBLIC_META_PIXEL_ID` (loo uus Pixel §13 Meta, kui soovid konversioonijälgimist)
+5. ☐ **GA4-otsus** — kas soovid Google Analytics 4? (praegu kummaski pole; kui jah, lisa `NEXT_PUBLIC_GA_ID` + GA-script)
+6. ☐ Kontrolli prod `NEXT_PUBLIC_BASE_URL=https://xlmarket.ee` (robots lubab indekseerimise)
 
-**CUTOVER (URL vaheta ENNE vana kinni):**
-5. ☐ Uus stack live `xlmarket.ee` (strateegia A domeeni-swap)
-6. ☐ **Montonio**: registreeri uus notification/webhook-URL (xlmarket.ee backend)
-7. ☐ **Osta.ee**: vaheta feed-URL → `xlmarket.ee/feeds/osta-ee.xml`
-8. ☐ **Meta Commerce**: vaheta feed-URL → `xlmarket.ee/feeds/facebook-feed.xml`
-9. ☐ **GMC**: lisa feed-URL `xlmarket.ee/feeds/google-feed.xml` (konto A või B, §10)
-10. ☐ **301**: `xlmarket.eu` + `xlmarket.store` → `xlmarket.ee` (SEO säilib)
+**LAUNCH (uus stack live + 301):**
+7. ☐ Uus stack live `xlmarket.ee` (strateegia A domeeni-swap)
+8. ☐ **Montonio**: registreeri notification/webhook-URL (xlmarket.ee backend)
+9. ☐ **301**: `xlmarket.eu` + `xlmarket.store` → `xlmarket.ee` (SEO säilib, kui vana domeenidel indeks oli)
 
-**PÄRAST (vana välja):**
-11. ☐ Kontrolli: uued feedid platvormidel tõmmatud OK (osta/fb/google), maksed laekuvad
-12. ☐ **Vana VPS feed-sync.sh cron VÄLJA** (`0 */4 * * *`) — et ei jookseks 2 feed-generaatorit paralleelselt
-13. ☐ Vana VPS 30p backupina (CLAUDE.md strateegia A), siis välja
+**PÄRAST launch'i (kanalite ühendamine — §13 klõps-klõpsult):**
+10. ☐ **Google Merchant Center**: loo konto + lisa feed-URL `xlmarket.ee/feeds/google-feed.xml` (§13.1)
+11. ☐ **osta.ee**: loo müüja-konto + registreeri feed-URL `xlmarket.ee/feeds/osta-ee.xml` (§13.2)
+12. ☐ **Meta Commerce**: loo katalog + data-feed `xlmarket.ee/feeds/facebook-feed.xml` + Pixel (§13.3)
+13. ☐ Kontrolli: iga platvorm tõmbas feedi OK (tooted ilmuvad), maksed laekuvad
 
 ---
 
-## 12. LAHTISED (vajavad Tarmo/vana-VPS kontrolli)
-- **Meta Pixel ID** — mis ID vanal VPS-il? (ssh timeout, ei saanud lugeda)
-- **Vana GMC konto** — oli/ei olnud? (§10)
-- **Vana VPS crontab** — kas AINULT feed-sync.sh 4h, või veel cron'e? (ei saanud lugeda — repo järgi ainult feed-sync)
-- **GA/GTM väliselt** — kas vanal VPS-il Google Analytics GTM-konteineri kaudu (koodis pole)?
-- **Väljuva SMTP relay** prodis (D1) — vt mälu `mail-mx-cutover-mailcow`
+## 12. LAHTISED / OTSUSED (Tarmo)
+- **Meta Pixel** — kas soovid Pixelit (konversioonijälgimine)? Vana polnud aktiivne. Kui jah → §13.3 loob uue ID → `NEXT_PUBLIC_META_PIXEL_ID`.
+- **GA4 / Google Analytics** — kas soovid? Praegu **kummaski süsteemis pole** (ei vanas koodis, ei uues). Search Console ≠ Analytics.
+- **Väljuva SMTP relay** prodis (D1) — vt mälu `mail-mx-cutover-mailcow`.
+- **Osta.ee kategooria-mäpping** — osta.ee võib nõuda oma kategooria-puud; feedis saadame oma L1-nime (vajadusel täpsustame pärast konto loomist, §13.2).
+
+---
+
+## 13. KANALITE ÜHENDAMINE PÄRAST LAUNCH'I — klõps-klõpsult (Tarmole)
+
+> **Märgistus:** **tõendatud** = meiepoolne samm, mida olen ise kontrollinud (feed-URL töötab, smoke-testitud). **kontrollimata** = väline platvormi-UI samm — platvormide menüüd muutuvad, nii et täpne nupu-nimi võib erineda; loogika/järjekord on õige, konkreetset klõpsu pole saanud ise teha. Kõik 3 feedi on **avalikud** (ei vaja autentimist) → platvorm saab neid otse tõmmata.
+>
+> **Feed-URL-id pärast launch'i (prod):**
+> - Google: `https://xlmarket.ee/feeds/google-feed.xml`
+> - osta.ee: `https://xlmarket.ee/feeds/osta-ee.xml`
+> - Meta: `https://xlmarket.ee/feeds/facebook-feed.xml`
+>
+> *(Staging'us testimiseks sama path `staging.xlmarket.ee` all — **tõendatud** töötab, smoke 61/61.)*
+
+### 13.1 Google Merchant Center *(feed: Google Shopping)*
+
+**kontrollimata** (väline Google-UI; järgi loogikat, nupu-nimed võivad erineda):
+1. Mine `merchants.google.com`, logi sisse oma Google-kontoga. Kui küsib — loo uus Merchant Center konto (ärinimi: XLmarket, riik: Eesti, valuuta: EUR).
+2. **Business information** → sisesta ärinimi, aadress, klienditeeninduse e-post/telefon.
+3. **Verify your website** → sisesta `https://xlmarket.ee`. Kinnitus: Google pakub HTML-tag või Search Console meetodi. **Meil on juba Search Console verification-token kood-sisse küpsetatud** (*tõendatud §2*) → vali **"Search Console"** meetod, see peaks kohe rohelise linnukese andma.
+4. **Shipping** → lisa tarneklass: Eesti, **€4.99** (*tõendatud prod-seadetest §9*), tasuta piir kui soovid.
+5. **Taxes** → Eesti: hinnad sisaldavad KM-i (24%) → "prices include tax" (meie feedis hinnad on KM-ga, *tõendatud*).
+6. **Products → Feeds → (+)** → **Scheduled fetch** (mitte üleslaadimine). Sisesta:
+   - Feed name: `XLmarket ET`
+   - Country: Eesti · Language: eesti
+   - Fetch URL: `https://xlmarket.ee/feeds/google-feed.xml`
+   - Fetch sagedus: päevas (öine; meie pipeline uuendab öösel).
+7. Salvesta → Google teeb esimese fetch'i. **Diagnostics** näitab kinnitatud/tagasilükatud tooteid. Feed sisaldab juba `g:gtin` + `g:mpn` + `g:google_product_category` (*tõendatud* — nõutud väljad olemas).
+
+### 13.2 osta.ee *(müügiplatform)*
+
+**kontrollimata** (osta.ee müüja-UI; osta.ee feed-liidese täpne asukoht vajab nende müügitoe kinnitust):
+1. Loo/ava **osta.ee müüja (äri) konto** (osta.ee → "Müü" / ärikliendi registreerimine; vajab ettevõtte andmeid + lepingut).
+2. Võta ühendust osta.ee müügitoega (või iseteeninduses, kui on) ja ütle, et soovid **XML-feed importi** (automaatne tootekataloog), mitte käsitsi-sisestust.
+3. Anna neile feed-URL: `https://xlmarket.ee/feeds/osta-ee.xml`.
+   - Feed vorming: `<offers>/<offer>` iga tootega (id, name, description, url, price, image, category) — *tõendatud struktuur, smoke S49*.
+4. Kui osta.ee nõuab **oma kategooria-puud** → täpsusta nendega mäpping; meie saadame oma L1-kategooria nime (vajadusel lisame feedi osta-kategooria-koodi, kui nad koodide loendi annavad — **lahtine §12**).
+5. Lase neil teha testimport → kontrolli, et hinnad (KM-ga) + laoseis + pildid tulevad õigesti.
+
+> **NB:** osta.ee-l pole alati avalikku self-service feed-liidest — tihti käib see müügitoe kaudu. Täpne klõps-rada **kontrollimata** kuni konto loodud + nende liides näha.
+
+### 13.3 Meta Commerce (Facebook/Instagram pood) *(feed + Pixel)*
+
+**kontrollimata** (Meta Business UI muutub sageli):
+1. Mine `business.facebook.com` → **Business Manager** (loo, kui pole: ärinimi XLmarket, seo Facebook-leht + Instagram).
+2. **Commerce Manager** (`business.facebook.com/commerce`) → **+ Add catalog** → tüüp **E-commerce** → loo käsitsi (mitte platvormi-plugin).
+3. Katalogis **Data sources → Add items → Use a data feed → Scheduled feed**:
+   - Feed URL: `https://xlmarket.ee/feeds/facebook-feed.xml`
+   - Sagedus: Daily · ajavöönd Europe/Tallinn.
+   - Valuuta: EUR.
+4. Meta loeb RSS-i (`xmlns:g`, `g:id`, `g:availability`, `g:price`, `g:gtin`) — *tõendatud struktuur, smoke S50; Google RSS = sama vorming mis Meta ootab*.
+5. **Pixel (valikuline, konversioonijälgimine):** Events Manager → **Connect data → Web → Create Pixel** → kopeeri **Pixel ID** → anna mulle, ma sean `NEXT_PUBLIC_META_PIXEL_ID` (prod env, HARD RULE #12 — logi + Telegram) → deploy. *(Praegu env tühi — tõendatud §2; ilma Pixelita feed-pood töötab, aga konversioone ei jälgi.)*
+6. **Domeeni-kinnitus:** Business Settings → Brand Safety → **Domains** → lisa `xlmarket.ee` → kinnita (meta-tag või DNS-TXT). Vajalik enne reklaami/Shop'i avaldamist.
+7. Kontrolli Commerce Manageris, et tooted kinnitatud (gtin olemas → 100% identifitseeritav, *tõendatud* — feed gtin 11891/11891).
+
+> **Ühine muster kõigile 3-le:** **Scheduled/pull feed** (platvorm tõmbab meie URL-i öösel), feed-URL = `xlmarket.ee/feeds/<x>.xml`, sisu uueneb automaatselt öise pipeline'iga. Ükski ei vaja käsitsi-üleslaadimist ega push'i meie poolt.
