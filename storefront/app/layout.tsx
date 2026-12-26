@@ -1,4 +1,4 @@
-import { DM_Sans, Playfair_Display } from "next/font/google"
+import localFont from "next/font/local"
 import JsonLdOrganization from "@/components/JsonLdOrganization"
 import JsonLdWebsite from "@/components/JsonLdWebsite"
 import PostHogProvider from "@/components/PostHogProvider"
@@ -7,18 +7,27 @@ import { AdminProvider } from "@/components/admin/AdminProvider"
 import AdminBar from "@/components/admin/AdminBar"
 import "./globals.css"
 
-const dmSans = DM_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+// Vendoritud fondid (next/font/local) — build EI tõmba Google'i fondiserverist (launch-päeva
+// sõltuvus eemaldatud, 2026-12-26). Variable-woff2, latin + latin-ext (ET vajab š/ž latin-ext'ist).
+// Failid: app/fonts/*.woff2 (git-tracked). Uuendamine: tõmba css2-st uus woff2, asenda fail.
+const dmSans = localFont({
+  src: [
+    { path: "./fonts/dm-sans-latin.woff2", weight: "300 800", style: "normal" },
+    { path: "./fonts/dm-sans-latin-ext.woff2", weight: "300 800", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-dm-sans",
+  fallback: ["system-ui", "sans-serif"],
 })
 
-const playfair = Playfair_Display({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
+const playfair = localFont({
+  src: [
+    { path: "./fonts/playfair-latin.woff2", weight: "400 800", style: "normal" },
+    { path: "./fonts/playfair-latin-ext.woff2", weight: "400 800", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-playfair",
+  fallback: ["Georgia", "serif"],
 })
 
 export const metadata = {
