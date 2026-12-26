@@ -1444,37 +1444,53 @@ test('S46: GUARD — käsitsi-refund-lahenduse ahel (backend-route + proxy + kom
   expect(/Lahenda/.test(comp), 'komponent peab näitama "Lahenda" nuppu').toBe(true)
 })
 
-// S47 (TASK 4) — GUARD: Google Merchant feed-ahel terve (generaator + kaart + backend-route + proxy + pipeline-hook).
-// Staatiline → deterministlik ka ilma /data failita. Tõestab KÕIK lülid + võtmeloogika (ET-only, fail-loud).
-test('S47: GUARD — Google-feed ahel (generaator + kaart + route + proxy + pipeline) olemas', () => {
+// S47 (TASK 4/5) — GUARD: väljuvate feedide SSoT + kõik 3 ahelat (Google + osta.ee + Meta) terved.
+// Staatiline → deterministlik ka ilma /data failita. Tõestab KÕIK lülid + jagatud võtmeloogika (ET-only, fail-loud).
+test('S47: GUARD — feed-SSoT + 3 ahelat (Google+osta+Meta: generaator+kaart+route+proxy+pipeline)', () => {
   const fs = require('fs') as typeof import('fs')
   const root = join(process.cwd(), '..')
-  // (1) Generaator: ET-only filter (title_et+description_et), fail-loud, gtin/mpn, env-URL.
-  const gen = fs.readFileSync(join(root, 'scripts', 'generate-google-feed.mjs'), 'utf8')
-  expect(/title_et/.test(gen) && /description_et/.test(gen), 'generaator peab nõudma title_et JA description_et (ET-only)').toBe(true)
-  expect(/stats\.emitted < 1000/.test(gen), 'generaator peab olema fail-loud (emitted<1000 → exit!=0)').toBe(true)
-  expect(/g:gtin/.test(gen) && /g:mpn/.test(gen), 'generaator peab väljastama gtin + mpn').toBe(true)
-  expect(/STORE_URL/.test(gen), 'URL-id peavad tulema STORE_URL-ist (env-põhine, vaikimisi prod)').toBe(true)
+  // (0) JAGATUD SSoT (HARD RULE #5): ET-only filter + fail-loud elavad feed-common.mjs-is — üks transform.
+  const common = fs.readFileSync(join(root, 'scripts', 'lib', 'feed-common.mjs'), 'utf8')
+  expect(/title_et/.test(common) && /description_et/.test(common), 'SSoT peab nõudma title_et JA description_et (ET-only)').toBe(true)
+  expect(/emitted < min/.test(common) && /process\.exit\(1\)/.test(common), 'SSoT peab olema fail-loud (failIfTooSmall)').toBe(true)
+  expect(/collectEligible/.test(common), 'SSoT peab eksportima collectEligible (jagatud kõlblikkus)').toBe(true)
+  // (1) Kõik 3 generaatorit kasutavad SAMA SSoT-d + fail-loud + STORE_URL.
+  for (const g of ['generate-google-feed.mjs', 'generate-osta-feed.mjs', 'generate-facebook-feed.mjs']) {
+    const gen = fs.readFileSync(join(root, 'scripts', g), 'utf8')
+    expect(/collectEligible/.test(gen), `${g} peab kasutama jagatud collectEligible (SSoT)`).toBe(true)
+    expect(/failIfTooSmall/.test(gen), `${g} peab olema fail-loud (failIfTooSmall)`).toBe(true)
+    expect(/STORE_URL/.test(gen), `${g} URL-id peavad tulema STORE_URL-ist (env-põhine)`).toBe(true)
+  }
+  // Google + Meta väljastavad gtin + mpn + google_product_category (L1-kaart).
+  for (const g of ['generate-google-feed.mjs', 'generate-facebook-feed.mjs']) {
+    const gen = fs.readFileSync(join(root, 'scripts', g), 'utf8')
+    expect(/g:gtin/.test(gen) && /g:mpn/.test(gen), `${g} peab väljastama gtin + mpn`).toBe(true)
+    expect(/googleCategoryForProduct/.test(gen), `${g} peab mappima google_product_category (jagatud L1-kaart)`).toBe(true)
+  }
   // (2) Kategooria-kaart (ET L1 → Google tee) olemas.
   const map = fs.readFileSync(join(root, 'config', 'google-product-category-map.yaml'), 'utf8')
   expect(/:\s*"[^"]+>/.test(map) || /:\s*"[A-Z]/.test(map), 'kaart peab mappima ET-nime → Google-tee').toBe(true)
-  // (3) Backend-route serveerib /data failist (volume) + 503 kui pole.
-  const route = fs.readFileSync(join(root, 'backend', 'src', 'api', 'store', 'google-feed', 'route.ts'), 'utf8')
-  expect(/export (async function|const) GET/.test(route), 'backend-route peab eksportima GET').toBe(true)
-  expect(/google-feed\.xml/.test(route), 'route peab lugema /data/google-feed.xml').toBe(true)
-  expect(/503/.test(route), 'route peab tagastama 503 kui feed pole veel genereeritud').toBe(true)
-  // (4) Storefront-proxy avalik URL + publishable-key.
-  const proxy = fs.readFileSync(join(process.cwd(), 'app', 'feeds', 'google-feed.xml', 'route.ts'), 'utf8')
-  expect(/store\/google-feed/.test(proxy), 'proxy peab kutsuma backend /store/google-feed').toBe(true)
-  expect(/x-publishable-api-key/.test(proxy), 'proxy peab lisama publishable-key server-side').toBe(true)
-  // (5) Pipeline-hook [7.8] (HARD RULE #5 — feed-gen on öine samm, fail-loud).
+  // (3) Backend-route'id serveerivad /data failist (volume) + 503 kui pole — kõik 3.
+  for (const [dir, file] of [['google-feed', 'google-feed.xml'], ['osta-feed', 'osta-ee.xml'], ['facebook-feed', 'facebook-feed.xml']]) {
+    const route = fs.readFileSync(join(root, 'backend', 'src', 'api', 'store', dir, 'route.ts'), 'utf8')
+    expect(/export (async function|const) GET/.test(route), `${dir} route peab eksportima GET`).toBe(true)
+    expect(route.includes(file), `${dir} route peab lugema /data/${file}`).toBe(true)
+    expect(/503/.test(route), `${dir} route peab tagastama 503 kui feed pole genereeritud`).toBe(true)
+  }
+  // (4) Storefront-proxy'd avalik URL + publishable-key — kõik 3.
+  for (const [dir, backend] of [['google-feed.xml', 'store/google-feed'], ['osta-ee.xml', 'store/osta-feed'], ['facebook-feed.xml', 'store/facebook-feed']]) {
+    const proxy = fs.readFileSync(join(process.cwd(), 'app', 'feeds', dir, 'route.ts'), 'utf8')
+    expect(proxy.includes(backend), `${dir} proxy peab kutsuma backend /${backend}`).toBe(true)
+    expect(/x-publishable-api-key/.test(proxy), `${dir} proxy peab lisama publishable-key`).toBe(true)
+  }
+  // (5) Pipeline-hook [7.8] kutsub KÕIK 3 generaatorit (HARD RULE #5 — öine samm, fail-loud).
   const pipe = fs.readFileSync(join(root, 'scripts', 'import-pipeline.sh'), 'utf8')
   expect(/\[7\.8\/7\]/.test(pipe), 'pipeline peab sisaldama [7.8] feed-gen sammu').toBe(true)
-  expect(/generate-google-feed\.mjs/.test(pipe), 'pipeline-samm peab kutsuma generaatorit').toBe(true)
+  expect(/generate-google-feed\.mjs/.test(pipe) && /generate-osta-feed\.mjs/.test(pipe) && /generate-facebook-feed\.mjs/.test(pipe),
+    'pipeline-samm peab kutsuma KÕIK 3 generaatorit').toBe(true)
 })
 
 // S48 (TASK 4) — LIVE: serveeritav Google-feed URL tagastab kehtiva Google RSS-i (xmlns:g + item-id).
-// Sõltub /data/google-feed.xml olemasolust (öine pipeline [7.8] või käsitsi gen+cp). 503 = pole veel genereeritud.
 test('S48: LIVE — /feeds/google-feed.xml serveerib kehtiva Google RSS-feedi', async ({ page }) => {
   const resp = await page.request.get(`${BASE}/feeds/google-feed.xml`, { timeout: 60000 })
   expect(resp.status(), 'feed peab vastama 200 (503 = /data fail puudub — jooksuta pipeline [7.8])').toBe(200)
@@ -1483,4 +1499,26 @@ test('S48: LIVE — /feeds/google-feed.xml serveerib kehtiva Google RSS-feedi', 
   expect(body.startsWith('<?xml'), 'peab algama XML-deklaratsiooniga').toBe(true)
   expect(body.includes('xmlns:g="http://base.google.com/ns/1.0"'), 'peab olema Google RSS namespace').toBe(true)
   expect(/<g:id>/.test(body) && /<g:gtin>/.test(body), 'peab sisaldama tooteid gtin-iga').toBe(true)
+})
+
+// S49 (TASK 5) — LIVE: serveeritav osta.ee feed-URL tagastab kehtiva osta.ee XML-i (<offers>/<offer>).
+test('S49: LIVE — /feeds/osta-ee.xml serveerib kehtiva osta.ee feedi', async ({ page }) => {
+  const resp = await page.request.get(`${BASE}/feeds/osta-ee.xml`, { timeout: 60000 })
+  expect(resp.status(), 'feed peab vastama 200 (503 = /data fail puudub — jooksuta pipeline [7.8])').toBe(200)
+  expect(resp.headers()['content-type'] || '', 'content-type peab olema XML').toContain('xml')
+  const body = await resp.text()
+  expect(body.startsWith('<?xml'), 'peab algama XML-deklaratsiooniga').toBe(true)
+  expect(/<offers>/.test(body) && /<offer>/.test(body), 'peab olema osta.ee <offers>/<offer> struktuur').toBe(true)
+  expect(/<name>/.test(body) && /<price>/.test(body) && /xlmarket\.ee\/toode\//.test(body), 'offer peab sisaldama name+price+prod-URL').toBe(true)
+})
+
+// S50 (TASK 5) — LIVE: serveeritav Meta/Facebook feed-URL tagastab kehtiva Commerce RSS-i (xmlns:g).
+test('S50: LIVE — /feeds/facebook-feed.xml serveerib kehtiva Meta Commerce feedi', async ({ page }) => {
+  const resp = await page.request.get(`${BASE}/feeds/facebook-feed.xml`, { timeout: 60000 })
+  expect(resp.status(), 'feed peab vastama 200 (503 = /data fail puudub — jooksuta pipeline [7.8])').toBe(200)
+  expect(resp.headers()['content-type'] || '', 'content-type peab olema XML').toContain('xml')
+  const body = await resp.text()
+  expect(body.startsWith('<?xml'), 'peab algama XML-deklaratsiooniga').toBe(true)
+  expect(body.includes('xmlns:g="http://base.google.com/ns/1.0"'), 'peab olema Commerce RSS namespace').toBe(true)
+  expect(/<g:id>/.test(body) && /<g:availability>/.test(body), 'peab sisaldama tooteid availability-ga').toBe(true)
 })

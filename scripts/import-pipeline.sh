@@ -632,28 +632,36 @@ else
   node "$ROOT/scripts/check-handle-drift.mjs" --db "$DB_NAME" 2>&1 | sed 's/^/  /' || echo "  ⚠️ [DRY] handle-drift kontroll rc!=0 (mitte-fataalne)"
 fi
 
-# ── [7.8/7] väljaminevad feedid: Google Merchant (ET-only) ───────────────────
+# ── [7.8/7] väljaminevad feedid: Google Merchant + osta.ee + Meta/Facebook (kõik ET-only) ─────
 # Feed-gen = EKSPORT (kogu ostetav ET-korpus, MITTE delta — feed peab iga kord loetlema KÕIK
 # sobivad tooted). Jookseb peale [7] reindeks (feed-instock loeb Meili in_stock tõe). HOST-run
 # (nagu [4][5][6]) → OUTPUT /tmp → docker cp medusa:/data (volume püsib recreate'il) → backend
-# route /store/google-feed serveerib, storefront proxy /feeds/google-feed.xml annab avaliku URL-i.
+# route /store/<x>-feed serveerib, storefront proxy /feeds/<x>.xml annab avaliku URL-i.
+# KÕIK KOLM = SAMA SSoT (scripts/lib/feed-common.mjs: sama kõlblikkus + hind + laoseis + kategooria).
 # FAIL-LOUD WARN (nagu [7.7]): generaator ise fail-loud (emitted<1000 → exit!=0); import ei abordi
-# (DB-töö juba tehtud) — Telegram HOIATUS, feed jääb vana kuni järgmine jooks. GMC lisamine = cutover.
-echo "[7.8/7] väljaminevad feedid (Google Merchant, ET-only)"
+# (DB-töö juba tehtud) — Telegram HOIATUS, feed jääb vana kuni järgmine jooks. Kanalite ühendamine = cutover.
+echo "[7.8/7] väljaminevad feedid (Google Merchant + osta.ee + Meta, kõik ET-only)"
 if [ "$EXECUTE" = "1" ]; then
-  GF_TMP=/tmp/google-feed.xml
-  if MEDUSA_URL="${FEED_MEDUSA_URL:-}" MEDUSA_API_KEY="${FEED_MEDUSA_PUBLISHABLE_KEY:-}" \
-     MEDUSA_REGION_ID="${FEED_MEDUSA_REGION_ID:-}" MEILISEARCH_HOST="${FEED_MEILI_HOST:-}" \
-     MEILISEARCH_KEY="${FEED_MEILI_KEY:-}" OUTPUT_PATH="$GF_TMP" \
-     node "$ROOT/scripts/generate-google-feed.mjs" 2>&1 | sed 's/^/  /'; then
-    if docker cp "$GF_TMP" "$MEDUSA_NAME":/data/google-feed.xml 2>&1 | sed 's/^/  /'; then
-      echo "  ✅ google-feed.xml → /data (serveeritav /feeds/google-feed.xml)"
+  # script|tmp-fail|/data-failinimi — üks tsükkel, kolm vormingut (DRY, HARD RULE #5)
+  for FEED_SPEC in \
+    "generate-google-feed.mjs|/tmp/google-feed.xml|google-feed.xml" \
+    "generate-osta-feed.mjs|/tmp/osta-ee.xml|osta-ee.xml" \
+    "generate-facebook-feed.mjs|/tmp/facebook-feed.xml|facebook-feed.xml"; do
+    FEED_SCRIPT="${FEED_SPEC%%|*}"; FEED_REST="${FEED_SPEC#*|}"
+    FEED_TMP="${FEED_REST%%|*}"; FEED_DATA="${FEED_REST#*|}"
+    if MEDUSA_URL="${FEED_MEDUSA_URL:-}" MEDUSA_API_KEY="${FEED_MEDUSA_PUBLISHABLE_KEY:-}" \
+       MEDUSA_REGION_ID="${FEED_MEDUSA_REGION_ID:-}" MEILISEARCH_HOST="${FEED_MEILI_HOST:-}" \
+       MEILISEARCH_KEY="${FEED_MEILI_KEY:-}" OUTPUT_PATH="$FEED_TMP" \
+       node "$ROOT/scripts/$FEED_SCRIPT" 2>&1 | sed 's/^/  /'; then
+      if docker cp "$FEED_TMP" "$MEDUSA_NAME":/data/"$FEED_DATA" 2>&1 | sed 's/^/  /'; then
+        echo "  ✅ $FEED_DATA → /data (serveeritav /feeds/$FEED_DATA)"
+      else
+        slack "⚠️ XLM feeds [7.8] docker cp nurjus: $FEED_DATA ei jõudnud /data-sse. Feed jääb vana. Käsitsi: docker cp $FEED_TMP <medusa>:/data/$FEED_DATA"
+      fi
     else
-      slack "⚠️ XLM feeds [7.8] docker cp nurjus: google-feed.xml ei jõudnud /data-sse. Feed jääb vana. Käsitsi: docker cp $GF_TMP <medusa>:/data/google-feed.xml"
+      slack "⚠️ XLM feeds [7.8] rc!=0 (HOIATUS, mitte FAIL): $FEED_SCRIPT kukkus (Meili maas / ET-korpus katki / API?). Import OK, feed jääb vana. Käsitsi: FEED_* env + node scripts/$FEED_SCRIPT"
     fi
-  else
-    slack "⚠️ XLM feeds [7.8] rc!=0 (HOIATUS, mitte FAIL): Google-feedi genereerimine kukkus (Meili maas / ET-korpus katki / API?). Import OK, feed jääb vana. Käsitsi: FEED_* env + node scripts/generate-google-feed.mjs"
-  fi
+  done
 else
   echo "  [DRY] feed-gen vahele (EXECUTE-only — docker cp /data on write)"
 fi
