@@ -1647,3 +1647,49 @@ test('S57: suppliers + fulfillment generated YAML sünkroonis + tarneviisi lõig
   const unit = check('node backend/scripts/lib/fulfillment-config.test.mjs')
   expect(unit.rc, `fulfillment-config lõike-loogika test KUKKUS (dropship→kuller / segakorv / ohutu vaikimisi). ${unit.out}`).toBe(0)
 })
+
+test('S58: LIVE — kassa tarneviisid FILTREERITUD korvi allika järgi (moodul 6: VEVOR dropship → ainult kuller)', async ({ page, request }) => {
+  // Moodul 6: /api/cart/shipping suunab xl-shipping-options route'ile, mis filtreerib
+  // tarneviisid korvi toodete tarnija fulfillment_model'i järgi. Kõik tooted = VEVOR dropship →
+  // modes={dropship} → AINULT kuller ("Tavaline tarne"); "Test tarne A/B" EI tohi jõuda kliendini.
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn).toBeVisible({ timeout: 15000 })
+  const [addResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  expect(addResp.status(), 'toode korvi (200)').toBe(200)
+  const cartId = await page.evaluate(() => localStorage.getItem('xlmarket_cart_id'))
+  expect(cartId, 'korvil peab olema id').toBeTruthy()
+
+  const soRes = await request.get(`${BASE}/api/cart/shipping?cart_id=${encodeURIComponent(cartId as string)}`)
+  expect(soRes.status(), '/api/cart/shipping 200').toBe(200)
+  const body = await soRes.json()
+  expect(Array.isArray(body.shipping_options), 'shipping_options on massiiv').toBe(true)
+  expect(body.shipping_options.length, 'vähemalt üks tarneviis (kuller) peab jääma').toBeGreaterThan(0)
+  // modes peab sisaldama dropship'i (kõik praegused tooted = VEVOR)
+  expect(Array.isArray(body.modes) && body.modes.includes('dropship'), `modes peab sisaldama dropship — sain ${JSON.stringify(body.modes)}`).toBe(true)
+  expect(body.mixed, 'üks-allikas korv EI ole segakorv').toBe(false)
+  // "Test tarne A/B" EI tohi jõuda filtreeritud nimekirja (nad ei map'i kullerile)
+  const names = (body.shipping_options as Array<{ name?: string }>).map((o) => o.name || '')
+  for (const n of names) {
+    expect(/test tarne/i.test(n), `filtreeritud nimekiri EI tohi sisaldada test-viisi: "${n}"`).toBe(false)
+  }
+})
+
+test('S59: LIVE — kassa vorm sisaldab mooduli 6 välju (korter + märkus kullerile)', async ({ page, request }) => {
+  // Vorm renderdub AINULT mittetühja korviga (tühi korv → "ostukorv on tühi").
+  const handle = await liveHandle(request)
+  await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+  const addBtn = page.getByRole('button', { name: /Lisa ostukorvi/i }).first()
+  await expect(addBtn).toBeVisible({ timeout: 15000 })
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/cart/items') && r.request().method() === 'POST', { timeout: 15000 }),
+    addBtn.click(),
+  ])
+  await page.goto(`${BASE}/et/tellimus`, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#address_2'), 'korter/korruse väli olemas').toBeVisible({ timeout: 15000 })
+  await expect(page.locator('#delivery_note'), 'märkus-kullerile väli olemas').toBeVisible()
+})

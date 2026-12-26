@@ -7,6 +7,7 @@ methods:
     fulfillment_models:
       - stock
     label_et: Tule ise järele
+    medusa_option_names: []
     mode: pickup
     needs_parcel_terminal: false
     option_key: jarele_tulek
@@ -21,6 +22,9 @@ methods:
       - stock
       - mixed
     label_et: Kulleriga ukseni
+    medusa_option_names:
+      - Kulleriga ukseni
+      - Tavaline tarne
     mode: courier
     needs_parcel_terminal: false
     option_key: kuller
@@ -33,6 +37,7 @@ methods:
     fulfillment_models:
       - stock
     label_et: DPD pakiautomaat
+    medusa_option_names: []
     mode: parcel_machine
     needs_parcel_terminal: true
     option_key: pakiautomaat_dpd
@@ -45,6 +50,7 @@ methods:
     fulfillment_models:
       - stock
     label_et: Omniva pakiautomaat
+    medusa_option_names: []
     mode: parcel_machine
     needs_parcel_terminal: true
     option_key: pakiautomaat_omniva
@@ -57,6 +63,7 @@ methods:
     fulfillment_models:
       - stock
     label_et: Itella SmartPOST pakiautomaat
+    medusa_option_names: []
     mode: parcel_machine
     needs_parcel_terminal: true
     option_key: pakiautomaat_smartpost

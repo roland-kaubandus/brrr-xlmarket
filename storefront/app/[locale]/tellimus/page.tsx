@@ -54,9 +54,11 @@ type FormData = {
   email: string
   phone: string
   address_1: string
+  address_2: string // korter / korruse nr (valikuline, moodul 6)
   city: string
   postal_code: string
   country_code: string
+  delivery_note: string // märkus kullerile (valikuline, moodul 6)
   // D1 "Ostan ettevõttena" — ettevõtte-ostja (nimi + reg-kood + KMKR). Jõuab arvele
   // order.metadata.company_* + billing_address.company kaudu (vt invoice-view.ts resolveBuyer).
   is_company: boolean
@@ -74,9 +76,11 @@ const initialForm: FormData = {
   email: "",
   phone: "",
   address_1: "",
+  address_2: "",
   city: "",
   postal_code: "",
   country_code: "ee",
+  delivery_note: "",
   is_company: false,
   company_name: "",
   company_reg: "",
@@ -97,6 +101,8 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState<Cart | null>(null)
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([])
   const [selectedShipping, setSelectedShipping] = useState<string>("")
+  // Moodul 6: segakorv (tooteid eri ladudest) → teade "osa eraldi pakis kulleriga".
+  const [mixedMessage, setMixedMessage] = useState<string | null>(null)
   const [form, setForm] = useState<FormData>(initialForm)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -133,6 +139,7 @@ export default function CheckoutPage() {
         const shipData = await shipRes.json()
         const options = shipData.shipping_options || []
         setShippingOptions(options)
+        setMixedMessage(shipData.mixed ? (shipData.mixed_message || null) : null)
         if (options.length > 0) setSelectedShipping(options[0].id)
       } else {
         setError(locale === "et" ? "Tarneviiside laadimine ebaõnnestus. Palun proovi lehte värskendada." : "Failed to load shipping options. Please try refreshing the page.")
@@ -375,6 +382,7 @@ export default function CheckoutPage() {
         last_name: form.last_name,
         phone: form.phone,
         address_1: form.address_1,
+        address_2: form.address_2 || undefined,
         city: form.city,
         postal_code: form.postal_code,
         country_code: form.country_code,
@@ -387,6 +395,8 @@ export default function CheckoutPage() {
       const isCompany = form.is_company && form.company_name.trim()
       const vatNorm = form.company_vat.trim().toUpperCase().replace(/[\s.\-]/g, "")
       const metadata: Record<string, string> = { locale }
+      // Moodul 6: märkus kullerile (Medusa aadressil pole standardvälja) → order.metadata.delivery_note.
+      if (form.delivery_note.trim()) metadata.delivery_note = form.delivery_note.trim()
       if (isCompany) {
         metadata.company_name = form.company_name.trim()
         if (form.company_reg.trim()) metadata.company_reg = form.company_reg.trim()
@@ -843,6 +853,19 @@ export default function CheckoutPage() {
                       className={inputClass}
                     />
                   </div>
+                  <div>
+                    <label htmlFor="address_2" className={labelClass}>
+                      {locale === "et" ? "Korter / korruse nr" : "Apartment / floor"}
+                    </label>
+                    <input
+                      id="address_2"
+                      type="text"
+                      placeholder={locale === "et" ? "Valikuline" : "Optional"}
+                      value={form.address_2}
+                      onChange={(e) => updateField("address_2", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
                       <label htmlFor="city" className={labelClass}>
@@ -884,12 +907,30 @@ export default function CheckoutPage() {
                       <option value="ee">{locale === "et" ? "Eesti" : "Estonia"}</option>
                     </select>
                   </div>
+                  <div>
+                    <label htmlFor="delivery_note" className={labelClass}>
+                      {locale === "et" ? "Märkus kullerile" : "Note for the courier"}
+                    </label>
+                    <textarea
+                      id="delivery_note"
+                      rows={2}
+                      placeholder={locale === "et" ? "Valikuline — nt ukse kood, kuidas leida" : "Optional — e.g. door code, how to find"}
+                      value={form.delivery_note}
+                      onChange={(e) => updateField("delivery_note", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Shipping */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
                 <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tarneviis" : "Shipping Method"}</h2>
+                {mixedMessage && (
+                  <div data-testid="mixed-shipping-note" className="mb-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[12px] text-[#92400E]">
+                    {mixedMessage}
+                  </div>
+                )}
                 {shippingOptions.length === 0 ? (
                   <p className="text-[12px] text-[#64748B]">{locale === "et" ? "Laen tarneviise..." : "Loading shipping options..."}</p>
                 ) : (
