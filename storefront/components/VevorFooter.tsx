@@ -1,5 +1,6 @@
 import Link from "@/components/SafeLink"
 import CategoryTreeMenu from "@/components/CategoryTreeMenu"
+import CookieSettingsLink from "@/components/CookieSettingsLink"
 import { getGlobalCms, type GlobalContent } from "@/lib/cms"
 import globalFallback from "@/lib/cms-fallback/global.json"
 
@@ -79,6 +80,7 @@ export default async function VevorFooter({ locale = "en" }: { locale?: string }
             <Link href={`/${locale}/privaatsus`} className="text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Privaatsus" : "Privacy"}</Link>
             <Link href={`/${locale}/tingimused`} className="text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Tingimused" : "Terms"}</Link>
             <Link href={`/${locale}/kupsised`} className="text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Küpsised" : "Cookies"}</Link>
+            <CookieSettingsLink label={locale === "et" ? "Küpsiste seaded" : "Cookie settings"} />
           </div>
         </div>
       </div>

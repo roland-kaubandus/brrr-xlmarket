@@ -4,6 +4,9 @@ import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { addToCart } from "@/lib/add-to-cart"
 import posthog from "posthog-js"
+import { trackAddToCart } from "@/lib/track"
+
+type TrackProduct = { id: string; name?: string; price?: number; currency?: string }
 
 /**
  * "Osta kohe" = add-to-cart SSoT (sama `lib/add-to-cart.ts`, sama kogus/variant kui
@@ -12,7 +15,7 @@ import posthog from "posthog-js"
  *
  * Varem oli see pelk <Link href="/ostukorv"> — toodet EI lisatud → tühi korv. (2026-12-12)
  */
-export default function BuyNowButton({ variantId, qty, locale }: { variantId: string; qty: number; locale: string }) {
+export default function BuyNowButton({ variantId, qty, locale, product }: { variantId: string; qty: number; locale: string; product?: TrackProduct }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,6 +40,9 @@ export default function BuyNowButton({ variantId, qty, locale }: { variantId: st
       }
 
       posthog.capture("buy_now", { variant_id: variantId, quantity: qty })
+      // GA4 + Meta Pixel: korvi lisamine (consent-gated, no-op ilma ID-ta). begin_checkout
+      // käivitub kassalehel. Osta kohe = lisamine + suunamine.
+      trackAddToCart({ id: product?.id ?? variantId, name: product?.name, price: product?.price, quantity: qty }, product?.currency || "EUR")
       // Õnnestus → OTSE kassasse (mitte korvi). cart_id on localStorage'is → checkout loeb selle.
       router.push(`/${locale}/tellimus`)
     } catch {

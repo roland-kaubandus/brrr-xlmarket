@@ -147,10 +147,20 @@
     "paymentMethods": "Payment methods:"
   },
   "cookie": {
-    "message": "We use cookies for the webstore to function and to improve user experience.",
+    "message": "We use cookies for the webstore to function and — with your consent — for statistics and marketing.",
     "readMore": "Read more",
     "necessary": "Necessary only",
-    "acceptAll": "Accept all"
+    "acceptAll": "Accept all",
+    "reject": "Reject",
+    "settings": "Settings",
+    "save": "Save choices",
+    "settingsTitle": "Cookie settings",
+    "necessaryLabel": "Necessary (always on)",
+    "necessaryDesc": "Essential for the webstore to work (cart, login, security). Cannot be disabled.",
+    "analyticsLabel": "Statistics",
+    "analyticsDesc": "Helps us understand how the store is used (Google Analytics, PostHog). Anonymous.",
+    "marketingLabel": "Marketing",
+    "marketingDesc": "More relevant ads and conversion measurement (Meta Pixel)."
   },
   "cart": {
     "title": "Cart",

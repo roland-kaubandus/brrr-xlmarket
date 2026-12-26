@@ -9,6 +9,7 @@ import { getProductTitle } from "@/lib/meilisearch"
 import { parseVatNumber, EU_COUNTRY_CODES, companyNamesMatch } from "@/lib/b2b-validate"
 import { b2bMessage } from "@/lib/b2b-messages"
 import posthog from "posthog-js"
+import { trackBeginCheckout, trackPurchase, type TrackItem } from "@/lib/track"
 
 type CartItem = {
   id: string
@@ -363,6 +364,9 @@ export default function CheckoutPage() {
       total: cart.total,
       currency: cart.currency_code,
     })
+    // GA4 + Meta Pixel (consent-gated, no-op ilma ID-ta). Hinnad sentides → /100.
+    const checkoutItems: TrackItem[] = cart.items.map((i) => ({ id: i.variant_id || i.id, name: i.title, price: i.unit_price / 100, quantity: i.quantity }))
+    trackBeginCheckout(cart.total / 100, cart.currency_code, checkoutItems)
 
     try {
       // Step 1: Set customer info + address
@@ -566,6 +570,13 @@ export default function CheckoutPage() {
         currency: cart.currency_code,
         item_count: cart.items.length,
         email: form.email,
+      })
+      // GA4 purchase + Meta Purchase koos summaga (consent-gated, no-op ilma ID-ta). Sendid → /100.
+      trackPurchase({
+        transactionId: resolvedOrderId,
+        value: cart.total / 100,
+        currency: cart.currency_code,
+        items: cart.items.map((i) => ({ id: i.variant_id || i.id, name: i.title, price: i.unit_price / 100, quantity: i.quantity })),
       })
       localStorage.removeItem("xlmarket_cart_id")
       setStep("done")

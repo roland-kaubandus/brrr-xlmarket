@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import AddToCartButton from "./AddToCartButton"
 import BuyNowButton from "./BuyNowButton"
 import StickyBuyBar from "@/components/StickyBuyBar"
 import { formatPrice, type ProductOption, type ProductVariant } from "@/lib/medusa"
 import { useAdmin } from "@/components/admin/AdminProvider"
 import posthog from "posthog-js"
+import { trackViewItem } from "@/lib/track"
 
 type Props = {
   locale: string
@@ -90,6 +91,20 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
   const adminQty = isAdmin && selectedVariant && typeof selectedVariant.inventory_quantity === "number"
     ? selectedVariant.inventory_quantity
     : null
+
+  // view_item → GA4 + Meta Pixel (consent-gated, no-op ilma ID-ta). Hinnad sentides → /100.
+  const variantId = selectedVariant?.id
+  useEffect(() => {
+    if (!variantId || !price) return
+    trackViewItem(
+      { id: variantId, name: title, price: price.calculated_amount / 100, quantity: 1 },
+      price.currency_code || "EUR"
+    )
+  }, [variantId, price?.calculated_amount, price?.currency_code, title])
+
+  const trackProduct = selectedVariant && price
+    ? { id: selectedVariant.id, name: title, price: price.calculated_amount / 100, currency: price.currency_code || "EUR" }
+    : undefined
 
   return (
     <>
@@ -189,8 +204,8 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
 
       {selectedVariant && inStock ? (
         <div className="flex flex-col gap-3">
-          <AddToCartButton variantId={selectedVariant.id} qty={qty} setQty={setQty} />
-          <BuyNowButton variantId={selectedVariant.id} qty={qty} locale={locale} />
+          <AddToCartButton variantId={selectedVariant.id} qty={qty} setQty={setQty} product={trackProduct} />
+          <BuyNowButton variantId={selectedVariant.id} qty={qty} locale={locale} product={trackProduct} />
         </div>
       ) : (
         <p className="text-sm text-[#64748B]">
