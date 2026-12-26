@@ -72,10 +72,15 @@ function summarize(r: MonthlyReport, label: string): string {
     `OUTLET: ${r.outlet.placements} tk (algne ostuhind ${L(r.outlet.originalCost)})`,
     `NETO: ${L(r.net.total)}  (marginaal − raha-tagastus − praak)`,
   ]
-  if (!r.control.ok) {
-    lines.push(``, `🔴 KONTROLL (${r.control.issues.length}):`)
-    for (const i of r.control.issues) lines.push(`  • ${i}`)
-  } else {
+  if (r.control.problems.length > 0) {
+    lines.push(``, `🔴 KONTROLL (${r.control.problems.length} probleemi):`)
+    for (const i of r.control.problems) lines.push(`  • ${i}`)
+  }
+  if (r.control.warnings.length > 0) {
+    lines.push(``, `🟡 Hoiatused (${r.control.warnings.length}, info):`)
+    for (const i of r.control.warnings) lines.push(`  • ${i}`)
+  }
+  if (r.control.status === "green") {
     lines.push(``, `✅ KONTROLL roheline`)
   }
   return lines.join("\n")

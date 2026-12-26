@@ -1414,3 +1414,32 @@ test('S45: GUARD — xl-report.ts taaskasutab computeInvoiceTotals + ei kõvakod
   const vatLiterals = src.match(/\b0\.(2[0-5]|1\d)\b/g) || []
   expect(vatLiterals, `xl-report EI tohi kõvakodeerida KM-määra kümnendkohana (leitud: ${vatLiterals.join(', ')})`).toEqual([])
 })
+
+// S46 (TASK 3b) — GUARD: käsitsi-refund-lahenduse ("Lahenda") ahel on terve.
+// Staatiline (võrguta, andmesõltumatu) — tõestab, et KÕIK lülid olemas:
+// backend-route (GET+POST, resolve+undo, append-only), storefront-proxy, jagatud komponent.
+// Dünaamiline renderdus sõltub live failed-refund andmetest → guard on deterministlik.
+test('S46: GUARD — käsitsi-refund-lahenduse ahel (backend-route + proxy + komponent) olemas', () => {
+  const fs = require('fs') as typeof import('fs')
+  // (1) Backend admin-route: GET (nimekiri) + POST (resolve + undo), append-only ajalugu.
+  const routeP = join(process.cwd(), '..', 'backend', 'src', 'api', 'admin', 'xl-refund-resolve', 'route.ts')
+  const route = fs.readFileSync(routeP, 'utf8')
+  expect(/export (async function|const) GET/.test(route), 'backend-route peab eksportima GET').toBe(true)
+  expect(/export (async function|const) POST/.test(route), 'backend-route peab eksportima POST').toBe(true)
+  expect(/refund\.manual_resolve/.test(route), 'resolve peab logima refund.manual_resolve xl_admin_action_log-i').toBe(true)
+  expect(/bank_transfer/.test(route), 'resolve peab märkima method=bank_transfer (käsitsi pangaülekanne)').toBe(true)
+  expect(/manual_resolution/.test(route), 'resolve peab lisama manual_resolution jsonb (append-only, ajalugu säilib)').toBe(true)
+  expect(/undo/.test(route), 'route peab toetama undo (HARD RULE #6)').toBe(true)
+  // Mitte kustutamine (Tarmo: "Mitte kustutamine") — ei tohi olla DELETE montonio_refund peal.
+  expect(/DELETE\s+FROM\s+montonio_refund/i.test(route), 'EI tohi KUSTUTADA refund-rida (append-only)').toBe(false)
+  // (2) Storefront-proxy edastab session-actor (HARD RULE #8).
+  const proxyP = join(process.cwd(), 'app', 'xl-admin', 'aruanne', 'resolve-refund', 'route.ts')
+  const proxy = fs.readFileSync(proxyP, 'utf8')
+  expect(/readAdminSession/.test(proxy), 'proxy peab lugema admin-sessiooni (actor)').toBe(true)
+  expect(/xl-refund-resolve/.test(proxy), 'proxy peab edastama backend /admin/xl-refund-resolve').toBe(true)
+  // (3) Jagatud komponent (aruandes + tellimusel — üks SSoT, ei dubleeri).
+  const compP = join(process.cwd(), 'components', 'admin', 'FailedRefundResolve.tsx')
+  const comp = fs.readFileSync(compP, 'utf8')
+  expect(/FailedRefundRow/.test(comp), 'komponent peab eksportima FailedRefundRow').toBe(true)
+  expect(/Lahenda/.test(comp), 'komponent peab näitama "Lahenda" nuppu').toBe(true)
+})

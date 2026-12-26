@@ -75,6 +75,17 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     /* tagastused teadmata */
   }
 
+  let failedRefunds: { id: string; displayId: number | null; amountCents: number; createdAt: string }[] = []
+  try {
+    const fr = await medusaAdminFetch<{ failed: typeof failedRefunds }>(
+      `/admin/xl-refund-resolve?order_id=${encodeURIComponent(id)}`,
+      { method: "GET" }
+    )
+    failedRefunds = fr.failed || []
+  } catch {
+    /* refund-seis teadmata */
+  }
+
   let reviews: Record<string, any> = {}
   let reasons: Record<string, any> = {}
   let photoCount = 0
@@ -105,6 +116,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         reviews={reviews}
         reasons={reasons}
         photoCount={photoCount}
+        failedRefunds={failedRefunds}
         role={role}
         locale={locale}
       />

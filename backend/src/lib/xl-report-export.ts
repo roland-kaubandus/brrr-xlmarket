@@ -116,8 +116,15 @@ export function reportToCsv(r: MonthlyReport): string {
   push("= NETO", eurStr(r.net.total))
   push()
 
-  push("KONTROLL", r.control.ok ? "roheline" : `${r.control.issues.length} probleemi`)
-  for (const i of r.control.issues) push("", i)
+  const ctrlLabel =
+    r.control.status === "green"
+      ? "roheline"
+      : r.control.status === "yellow"
+        ? `kollane — ${r.control.warnings.length} hoiatust`
+        : `punane — ${r.control.problems.length} probleemi`
+  push("KONTROLL", ctrlLabel)
+  for (const i of r.control.problems) push("probleem", i)
+  for (const i of r.control.warnings) push("hoiatus", i)
 
   // Escape: väljad jutumärkidesse kui sisaldavad ';' või '"' või reavahetust.
   const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
@@ -203,8 +210,15 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
 
   // Kontroll
   const s6 = wb.addWorksheet("Kontroll")
-  s6.addRow(["Seis", r.control.ok ? "roheline" : `${r.control.issues.length} probleemi`])
-  for (const i of r.control.issues) s6.addRow(["", i])
+  const s6Label =
+    r.control.status === "green"
+      ? "roheline"
+      : r.control.status === "yellow"
+        ? `kollane — ${r.control.warnings.length} hoiatust`
+        : `punane — ${r.control.problems.length} probleemi`
+  s6.addRow(["Seis", s6Label])
+  for (const i of r.control.problems) s6.addRow(["probleem", i])
+  for (const i of r.control.warnings) s6.addRow(["hoiatus", i])
   s6.getColumn(1).width = 16
   s6.getColumn(2).width = 80
 

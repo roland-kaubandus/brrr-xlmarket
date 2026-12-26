@@ -10,6 +10,7 @@
  *   - "saabus" = Medusa native received_at, LUGEMINE (vastuvõtt toimub Medusa /app-is).
  */
 import { useState } from "react"
+import { FailedRefundRow, type FailedRefund } from "@/components/admin/FailedRefundResolve"
 import {
   StatusPill,
   paymentLabel,
@@ -86,6 +87,7 @@ export default function OrderDetailClient({
   reviews,
   reasons,
   photoCount = 0,
+  failedRefunds = [],
   role,
   locale,
 }: {
@@ -95,6 +97,7 @@ export default function OrderDetailClient({
   reviews: Record<string, any>
   reasons?: Record<string, any>
   photoCount?: number
+  failedRefunds?: FailedRefund[]
   role: Role
   locale: Locale
 }) {
@@ -106,6 +109,8 @@ export default function OrderDetailClient({
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [reviewState, setReviewState] = useState<Record<string, any>>(reviews || {})
+  // Ebaõnnestunud tagastusmaksed (Lahenda) — lokaalne, et pärast lahendust rida kaoks ilma reload'ita.
+  const [failedRefundsState, setFailedRefundsState] = useState<FailedRefund[]>(failedRefunds || [])
   // Tagastused on LOKAALSES olekus, et "Märgi saabunuks" värskendaks näidiku + avaks otsused
   // KOHE ilma lehe-reload'ita (Tarmo 2026-12-23: received_at jäi vananenud proppi → näidik lukus).
   const [returnsState, setReturnsState] = useState<any[]>(returns || [])
@@ -328,6 +333,30 @@ export default function OrderDetailClient({
           }`}
         >
           {msg.text}
+        </div>
+      )}
+
+      {failedRefundsState.length > 0 && (
+        <div className="rounded border border-red-300 bg-red-50 p-4">
+          <h2 className="mb-1 font-semibold text-red-800">
+            Ebaõnnestunud tagastusmaksed — lahenda käsitsi
+          </h2>
+          <p className="mb-3 text-sm text-red-700">
+            Automaatne tagastusmakse ebaõnnestus. Kui raha on kliendile käsitsi
+            tagastatud (pangaülekanne), märgi see siin lahendatuks.
+          </p>
+          <div className="space-y-2">
+            {failedRefundsState.map((rf) => (
+              <FailedRefundRow
+                key={rf.id}
+                refund={rf}
+                currency={order.currency_code || "EUR"}
+                onResolved={() =>
+                  setFailedRefundsState((prev) => prev.filter((x) => x.id !== rf.id))
+                }
+              />
+            ))}
+          </div>
         </div>
       )}
 
