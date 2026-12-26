@@ -46,7 +46,15 @@ export default async function TellimusedPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-xl font-bold mb-1">Tellimused</h1>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold">Tellimused</h1>
+        <Link
+          href="/xl-admin/tellimused/telli-tarnijalt"
+          className="rounded bg-[#0b7d79] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#096360]"
+        >
+          🛒 Telli tarnijalt
+        </Link>
+      </div>
       <p className="text-sm text-slate-500 mb-4">
         {count} tellimust · uusimad eespool. Ava tellimus tarnija/SKU/kulu/marginaali, väljastuse ja tagastuse jaoks.
       </p>
