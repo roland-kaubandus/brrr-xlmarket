@@ -55,7 +55,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
   try {
     await pg.connect()
     const rows = await pg.query<{ id: string; display_id: number | null; amount_cents: string; created_at: string }>(
-      `SELECT mr.id, o.display_id, mr.amount_cents, mr.created_at
+      `SELECT mr.idempotency_key AS id, o.display_id, mr.amount_cents, mr.created_at
          FROM montonio_refund mr
          LEFT JOIN "order" o ON o.id = mr.order_id
         WHERE mr.order_id = $1 AND mr.status = 'failed'
@@ -132,7 +132,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
                        COALESCE(montonio_response->'manual_resolution','{}'::jsonb)
                          || jsonb_build_object('reverted', true, 'reverted_at', now()::text, 'reverted_by', $2::text)),
                 updated_at = now()
-          WHERE id = $1`,
+          WHERE idempotency_key = $1`,
         [lr.entity_id, actorEmail]
       )
       await pg.query(
@@ -162,7 +162,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
 
     await pg.query("BEGIN")
     const cur = await pg.query<{ status: string; amount_cents: string; order_id: string | null }>(
-      `SELECT status, amount_cents, order_id FROM montonio_refund WHERE id = $1 FOR UPDATE`,
+      `SELECT status, amount_cents, order_id FROM montonio_refund WHERE idempotency_key = $1 FOR UPDATE`,
       [refundId]
     )
     const c = cur.rows[0]
@@ -189,7 +189,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
                      'resolved_by', $4::text, 'resolved_at', now()::text,
                      'prev_status', 'failed')),
               updated_at = now()
-        WHERE id = $1`,
+        WHERE idempotency_key = $1`,
       [refundId, transferDate, note, actorEmail]
     )
     const logIns = await pg.query<{ id: string }>(
