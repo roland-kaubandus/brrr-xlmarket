@@ -52,6 +52,8 @@ export interface MonthlyReport {
     refunded: number
     refundPending: number
     refundFailed: number
+    /** Ebaõnnestunud tagastusmaksed — per-rida "Lahenda" nupu jaoks (käsitsi-hüvitis). */
+    refundFailedList: { id: string; displayId: number | null; amountCents: number; createdAt: string }[]
   }
   dispositions: {
     rows: { code: string; returns: number; tk: number; costNet: number }[]
@@ -68,8 +70,14 @@ export interface MonthlyReport {
     total: number
   }
   control: {
+    /** ok = ükski PÄRIS probleem (punane) puudub; kollased hoiatused ei murra ok-i. */
     ok: boolean
-    issues: string[]
+    /** 3-astmeline: roheline (puhas) · kollane (ainult info-hoiatused) · punane (päris probleem). */
+    status: "green" | "yellow" | "red"
+    /** PUNANE — raha (ebaõnnestunud refund) + arve-summade lahknevus. */
+    problems: string[]
+    /** KOLLANE — info-hoiatused (hinnangulised kulud, katvus puudulik). Ei ole päris probleem. */
+    warnings: string[]
   }
 }
 
@@ -89,7 +97,9 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   const { from, to, query, pg } = opts
   const fromIso = from.toISOString()
   const toIso = to.toISOString()
-  const issues: string[] = []
+  // KONTROLL: PUNANE = päris probleem (raha, arve-lahknevus) · KOLLANE = info-hoiatus.
+  const problems: string[] = []
+  const warnings: string[] = []
 
   // ── MÜÜK (Medusa dekoreeritud order-totals) ─────────────────────────────
   const { data: orders } = await query.graph({
@@ -136,7 +146,8 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   // aga agregaadi ümardus võib tekitada 1-2-sendilise hälbe → väike tolerants).
   const reconDiff = Math.abs(sItemsGross + sShippingGross - sGrandTotal)
   if (reconDiff > Math.max(orderCount, 2)) {
-    issues.push(
+    // PUNANE — arve-summade lahknevus (päris probleem).
+    problems.push(
       `Müügi liitumine ei klapi: kaubad+tarne=${sItemsGross + sShippingGross} ≠ kokku=${sGrandTotal} (hälve ${reconDiff} senti)`
     )
   }
@@ -183,13 +194,15 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     const covDiff = sItemsGross - costGoodsGross
     const covPct = (covDiff / sItemsGross) * 100
     if (covPct > 2) {
-      issues.push(
+      // KOLLANE — info-hoiatus (marginaal võib olla üle hinnatud, ei ole raha-viga).
+      warnings.push(
         `Ostuhinna katvus puudulik: ${covPct.toFixed(1)}% müügist ilma kulureata (kaubad ${sItemsGross} vs kulu-müük ${costGoodsGross} senti) — marginaal üle hinnatud`
       )
     }
   }
   if (costSource.estimated > 0) {
-    issues.push(`${costSource.estimated} kulurida hinnangulist (≈) — ostuhind pole tellimuse-hetke päris`)
+    // KOLLANE — hinnangulised kulud on info-hoiatus, mitte päris probleem.
+    warnings.push(`${costSource.estimated} kulurida hinnangulist (≈) — ostuhind pole tellimuse-hetke päris`)
   }
 
   // ── TAGASTUSED ──────────────────────────────────────────────────────────
@@ -248,8 +261,24 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     else if (r.status === "pending") refundPending += amt
     else if (r.status === "failed") refundFailed += amt
   }
+  // Per-rida nimekiri "Lahenda" nupu jaoks (käsitsi-hüvitis, pangaülekanne).
+  const failedRows = await pg.query<{ id: string; display_id: number | null; amount_cents: string; created_at: string }>(
+    `SELECT mr.id, o.display_id, mr.amount_cents, mr.created_at
+       FROM montonio_refund mr
+       LEFT JOIN "order" o ON o.id = mr.order_id
+      WHERE mr.status = 'failed' AND mr.created_at >= $1 AND mr.created_at < $2
+      ORDER BY mr.created_at`,
+    [fromIso, toIso]
+  )
+  const refundFailedList = failedRows.rows.map((r) => ({
+    id: String(r.id),
+    displayId: r.display_id != null ? Number(r.display_id) : null,
+    amountCents: cents(r.amount_cents),
+    createdAt: new Date(r.created_at).toISOString(),
+  }))
   if (refundFailed > 0) {
-    issues.push(`${formatCentsPlain(refundFailed)} tagastusmakset EBAÕNNESTUS (status=failed) — vajab käsitlust`)
+    // PUNANE — raha (ebaõnnestunud tagastusmakse). Laheneb "Lahenda"-ga (käsitsi-hüvitis).
+    problems.push(`${formatCentsPlain(refundFailed)} tagastusmakset EBAÕNNESTUS (status=failed) — vajab käsitlust`)
   }
 
   const pctOfSales = sGrandTotal > 0 ? Math.round((returnsValueGross / sGrandTotal) * 1000) / 10 : 0
@@ -315,6 +344,7 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       refunded,
       refundPending,
       refundFailed,
+      refundFailedList,
     },
     dispositions: { rows: dispositionRows },
     outlet: {
@@ -329,8 +359,11 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       total: netTotal,
     },
     control: {
-      ok: issues.length === 0,
-      issues,
+      // ok = ükski PUNANE probleem puudub (kollased hoiatused ei murra ok-i).
+      ok: problems.length === 0,
+      status: problems.length > 0 ? "red" : warnings.length > 0 ? "yellow" : "green",
+      problems,
+      warnings,
     },
   }
 }
