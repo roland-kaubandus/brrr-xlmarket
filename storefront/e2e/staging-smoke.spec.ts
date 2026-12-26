@@ -1693,3 +1693,44 @@ test('S59: LIVE — kassa vorm sisaldab mooduli 6 välju (korter + märkus kulle
   await expect(page.locator('#address_2'), 'korter/korruse väli olemas').toBeVisible({ timeout: 15000 })
   await expect(page.locator('#delivery_note'), 'märkus-kullerile väli olemas').toBeVisible()
 })
+
+// ──────────────────────────────────────────────────────────────────────────
+// MOODUL 1 — "Telli tarnijalt" (XL Admin tarnija-tellimuste järjekord).
+// Makstud, veel-tellimata tellimuse-read grupeeritud tarnija järgi; kopeeritav
+// aadress + supplier_sku + kogus; "Märgi tellituks". Vajab XL_ADMIN_SMOKE_JWT.
+// ──────────────────────────────────────────────────────────────────────────
+test('S60: LIVE — /api/admin/supplier-queue tagastab grupeeritud järjekorra (moodul 1)', async ({ request }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  const res = await request.get(`${BASE}/api/admin/supplier-queue`, {
+    headers: { cookie: `xlm_admin_session=${ADMIN_JWT}` },
+  })
+  expect(res.status(), '/api/admin/supplier-queue 200 (test-JWT auth)').toBe(200)
+  const body = await res.json()
+  expect(body.ok, 'vastus ok:true').toBe(true)
+  expect(Array.isArray(body.suppliers), 'suppliers on massiiv').toBe(true)
+  expect(typeof body.generated_at, 'generated_at olemas').toBe('string')
+  // Struktuur-kontroll: KUI järjekord pole tühi, iga tarnija-grupp peab olema terviklik.
+  for (const sup of body.suppliers as Array<any>) {
+    expect(typeof sup.slug, 'tarnija slug').toBe('string')
+    expect(typeof sup.name, 'tarnija nimi').toBe('string')
+    expect(Array.isArray(sup.orders), 'tarnija orders massiiv').toBe(true)
+    for (const o of sup.orders) {
+      expect(typeof o.order_id, 'order_id').toBe('string')
+      expect(Array.isArray(o.lines), 'read massiiv').toBe(true)
+    }
+  }
+})
+
+test('S61: LIVE — XL Admin "Telli tarnijalt" leht renderdub (moodul 1)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/et/xl-admin/tellimused/telli-tarnijalt`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await expect(page.getByRole('heading', { name: /Telli tarnijalt/i }).first()).toBeVisible({ timeout: 10000 })
+  // Kas tarnija-kaart VÕI tühja-järjekorra teade renderdub (üks neist peab olema).
+  const hasSupplier = await page.locator('[data-testid^="supplier-"]').first().isVisible().catch(() => false)
+  const hasEmpty = await page.getByTestId('queue-empty').isVisible().catch(() => false)
+  expect(hasSupplier || hasEmpty, 'kas tarnija-kaart või tühja-järjekorra teade peab renderduma').toBe(true)
+})
