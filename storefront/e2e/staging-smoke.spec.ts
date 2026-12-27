@@ -1964,3 +1964,46 @@ test('S71: KOOD — jälgimislink: universaalne varulink (17TRACK) + kinnitamata
   expect(/fallbackUrl\?:\s*string/.test(email), 'sendPackageTracking peab võtma fallbackUrl').toBe(true)
   expect(/17TRACK/.test(email), 'paki-kiri peab pakkuma universaalset varulinki (17TRACK)').toBe(true)
 })
+
+test('S72: KOOD — raamatupidaja-eksport (moodul 8): üks SSoT-ledger (müügiraamat+osturaamat+KM+tagastused) + ZIP (arved+kreeditarved); NETO/KM A2-valem; pöördmaks SSoT (Tarmo 2026-12-27)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) SSoT-ledger: üks ehitaja (HARD #5) — 4 raamatut ühest allikast.
+  const ledger = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-accountant-ledger.ts'), 'utf8')
+  expect(/export (async )?function buildAccountantLedger/.test(ledger), 'ledger peab eksportima buildAccountantLedger').toBe(true)
+  expect(/sales/.test(ledger) && /purchases/.test(ledger) && /vatSummary/.test(ledger) && /refunds/.test(ledger),
+    'ledger peab tagastama 4 raamatut (sales + purchases + vatSummary + refunds)').toBe(true)
+  // KM/NETO = A2 SSoT (computeInvoiceTotals), MITTE oma arvutus.
+  expect(/computeInvoiceTotals/.test(ledger), 'müügiraamat peab kasutama computeInvoiceTotals (A2 NETO/KM SSoT)').toBe(true)
+  // Osturaamat: pöördmaks 0% SSoT supplier-info'st (getSupplierTax), MITTE VEVOR-hardcode (HARD #5 bränd-agnostiline).
+  expect(/getSupplierTax/.test(ledger), 'osturaamat peab lugema KM-profiili getSupplierTax SSoT-ist (pöördmaks)').toBe(true)
+  expect(/listSuppliers/.test(ledger), 'ledger peab lugema tarnijad listSuppliers SSoT-ist (bränd-agnostiline, EI VEVOR-hardcode)').toBe(true)
+  // Kreeditarved negatiivsena (müügiraamat), pöördmaks-rida KM-kokkuvõttes.
+  expect(/creditNoteReturnIds/.test(ledger) && /invoiceOrderIds/.test(ledger),
+    'ledger peab tagastama dokumentide id-d (invoiceOrderIds + creditNoteReturnIds) PDF-ZIP jaoks').toBe(true)
+  // (B) Eksport-formaater: XLSX 4 lehte + ZIP (jszip).
+  const exp = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-accountant-export.ts'), 'utf8')
+  expect(/ledgerToXlsx/.test(exp) && /buildAccountantZip/.test(exp), 'eksport peab eksportima ledgerToXlsx + buildAccountantZip').toBe(true)
+  expect(/Müügiraamat/.test(exp) && /Osturaamat/.test(exp) && /KM-kokkuvõte/.test(exp) && /Tagastused/.test(exp),
+    'XLSX peab sisaldama 4 lehte (Müügiraamat + Osturaamat + KM-kokkuvõte + Tagastused)').toBe(true)
+  expect(/jszip/.test(exp), 'ZIP peab kasutama jszip').toBe(true)
+  expect(/arved/.test(exp) && /kreeditarved/.test(exp), 'ZIP peab sisaldama arved/ + kreeditarved/ kaustu').toBe(true)
+  // jszip deklareeritud sõltuvustes (konteiner-build vajab).
+  const pkg = JSON.parse(readFileSync(join(root, 'backend', 'package.json'), 'utf8'))
+  expect(!!(pkg.dependencies && pkg.dependencies.jszip), 'backend/package.json peab deklareerima jszip (konteiner-build)').toBe(true)
+  // (C) Kreeditarve-PDF ZIP-i jaoks = loadCreditNoteParts SSoT (read-only, EI mint uut numbrit / EI saada kirja uuesti).
+  const cni = readFileSync(join(root, 'backend', 'src', 'lib', 'credit-note-issue.ts'), 'utf8')
+  expect(/export (async )?function loadCreditNoteParts/.test(cni),
+    'credit-note-issue peab eksportima loadCreditNoteParts (jagatud send-tee + eksport, HARD #5)').toBe(true)
+  // (D) Backend-route: accountant-haru → ZIP + loadCreditNoteParts; buildAccountantLedger.
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-report', 'route.ts'), 'utf8')
+  expect(/format === "accountant"/.test(route), 'route peab käsitlema format=accountant').toBe(true)
+  expect(/buildAccountantLedger/.test(route) && /buildAccountantZip/.test(route) && /loadCreditNoteParts/.test(route),
+    'route peab ehitama ledger + ZIP + kasutama loadCreditNoteParts SSoT').toBe(true)
+  expect(/application\/zip/.test(route), 'route peab saatma application/zip').toBe(true)
+  // (E) Storefront proxy lubab accountant + UI nupp "Raamatupidajale".
+  const proxy = readFileSync(join(root, 'storefront', 'app', 'xl-admin', 'aruanne', 'export', 'route.ts'), 'utf8')
+  expect(/"accountant"/.test(proxy), 'proxy peab lubama format=accountant').toBe(true)
+  const page = readFileSync(join(root, 'storefront', 'components', 'admin', 'AruanneClient.tsx'), 'utf8')
+  expect(/format=accountant/.test(page) && /Raamatupidajale/.test(page),
+    'aruande leht peab sisaldama "Raamatupidajale" nuppu (format=accountant)').toBe(true)
+})

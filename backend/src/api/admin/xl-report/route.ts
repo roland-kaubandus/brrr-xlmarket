@@ -94,6 +94,85 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
   const pg = makeClient()
   try {
     await pg.connect()
+
+    // ── RAAMATUPIDAJA eksport (müügiraamat + osturaamat + KM + tagastused + PDF-ZIP) ──
+    if (format === "accountant") {
+      const { buildAccountantLedger } = await import("../../../lib/xl-accountant-ledger.js")
+      const { buildAccountantZip, accountantFilename } = await import("../../../lib/xl-accountant-export.js")
+      const ledger = await buildAccountantLedger({ from, to, query, pg })
+
+      // PDF-id (best-effort per dokument — üks kukkumine EI nurja kogu eksporti; logi + jätka).
+      const { renderInvoicePdf } = await import("../../../lib/invoice-pdf.js")
+      const { renderCreditNotePdf } = await import("../../../lib/credit-note-pdf.js")
+      const { loadCreditNoteParts } = await import("../../../lib/credit-note-issue.js")
+      const { resolveInvoiceNumber } = await import("../../../lib/invoice-view.js")
+
+      const invoicePdfs: { name: string; buf: Buffer }[] = []
+      const creditPdfs: { name: string; buf: Buffer }[] = []
+
+      // Arved — too tellimus-objektid (ORDER_FIELDS) uuesti id järgi, mappi ET-tootenimi liinile.
+      if (ledger.invoiceOrderIds.length) {
+        const { data: invOrders } = await query.graph({
+          entity: "order",
+          fields: [
+            "id", "display_id", "created_at", "email", "total", "subtotal",
+            "shipping_total", "tax_total", "currency_code", "metadata",
+            "items.*", "items.product.metadata", "billing_address.*", "shipping_address.*",
+          ],
+          filters: { id: ledger.invoiceOrderIds },
+        })
+        for (const o of invOrders || []) {
+          try {
+            for (const it of (o as any).items || []) {
+              const et = it?.product?.metadata?.title_et
+              if (!it.title_et && typeof et === "string" && et.trim()) it.title_et = et.trim()
+            }
+            const orderNum = (o as any).display_id ?? (o as any).id
+            const docNo = resolveInvoiceNumber(o as any, orderNum)
+            const buf = await renderInvoicePdf(o as any, orderNum)
+            const slug = docNo.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || String(orderNum)
+            invoicePdfs.push({ name: `arve-${slug}.pdf`, buf })
+          } catch (e) {
+            console.error(`[ACCOUNTANT] arve-PDF kukkus order=${(o as any).id}:`, (e as Error)?.message)
+          }
+        }
+      }
+
+      // Kreeditarved — loadCreditNoteParts (SSoT) → renderCreditNotePdf olemasoleva numbriga.
+      for (const cn of ledger.creditNoteReturnIds) {
+        try {
+          const parts = await loadCreditNoteParts(query, { orderId: cn.orderId, returnId: cn.returnId })
+          if (!parts.ok) {
+            console.error(`[ACCOUNTANT] kreeditarve-osad puuduvad return=${cn.returnId}: ${parts.reason}`)
+            continue
+          }
+          const { ret, order: o, items, vatRate } = parts
+          const cnData = {
+            id: ret.id,
+            credit_note_number: cn.number,
+            ...(ret.display_id != null ? { return_display_id: ret.display_id } : {}),
+            created_at: ret.received_at || ret.created_at || new Date().toISOString(),
+            currency_code: o.currency_code,
+            items,
+            ...(typeof ret.refund_amount === "number" ? { refund_amount: ret.refund_amount } : {}),
+            vat_rate: vatRate,
+            order: o,
+          }
+          const buf = await renderCreditNotePdf(cnData as any)
+          const slug = cn.number.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || cn.returnId
+          creditPdfs.push({ name: `kreeditarve-${slug}.pdf`, buf })
+        } catch (e) {
+          console.error(`[ACCOUNTANT] kreeditarve-PDF kukkus return=${cn.returnId}:`, (e as Error)?.message)
+        }
+      }
+
+      const zip = await buildAccountantZip(ledger, { invoices: invoicePdfs, creditNotes: creditPdfs })
+      res.setHeader("content-type", "application/zip")
+      res.setHeader("content-disposition", `attachment; filename="${accountantFilename(ledger, "zip")}"`)
+      res.send(zip)
+      return
+    }
+
     const report = await buildMonthlyReport({ from, to, query, pg })
     if (format === "csv" || format === "xlsx") {
       const { reportToCsv, reportToXlsx, reportFilename } = await import("../../../lib/xl-report-export.js")
