@@ -220,6 +220,15 @@ export function pricingRulesVersion(): string {
   return loadRules()?.version ?? "unknown"
 }
 
+/**
+ * Müügi-KM määr config/pricing-rules.yaml:sell_vat_rate SSoT-ist (nt 0.24).
+ * yaml/generated puudub → null (fail-loud loadRules-is). EI hardcode'ita (HARD RULE #5/#14).
+ * Kasutus: ühendusesisese soetamise "arvestatud KM" raamatupidaja-ekspordis.
+ */
+export function sellVatRate(): number | null {
+  return loadRules()?.sell_vat_rate ?? null
+}
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100
 }

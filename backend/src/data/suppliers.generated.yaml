@@ -22,5 +22,5 @@ suppliers:
     reverse_charge: true
     shipping_model: per_order
     source_vat_rate: 0.22
-    vat_id: EE100217007
+    vat_id: null
 version: '1'

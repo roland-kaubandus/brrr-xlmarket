@@ -2007,3 +2007,43 @@ test('S72: KOOD — raamatupidaja-eksport (moodul 8): üks SSoT-ledger (müügir
   expect(/format=accountant/.test(page) && /Raamatupidajale/.test(page),
     'aruande leht peab sisaldama "Raamatupidajale" nuppu (format=accountant)').toBe(true)
 })
+
+test('S73: KOOD — tarnija-KMKR vs ostja-KMKR eristus (moodul 3+8 parandus): tarnija vat_id EI OLE meie number; ostja KMKR tuleb ettevõtte-seadetest (getCompanyInfo SSoT); ühendusesisese soetamise KM määr = sellVatRate (Tarmo 2026-12-27)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) suppliers.yaml + generated: VEVOR vat_id EI tohi olla MEIE number EE100217007.
+  const sup = readFileSync(join(root, 'config', 'suppliers.yaml'), 'utf8')
+  const supGen = readFileSync(join(root, 'backend', 'src', 'data', 'suppliers.generated.yaml'), 'utf8')
+  const vevorBlock = sup.slice(sup.indexOf('vevor:'))
+  expect(/vat_id:\s*null/.test(vevorBlock.split('\n').slice(0, 40).join('\n')),
+    'suppliers.yaml vevor.vat_id peab olema null (VEVORi päris-KMKR teadmata, täidetakse arvelt)').toBe(true)
+  expect(/EE100217007/.test(supGen) === false,
+    'suppliers.generated.yaml EI tohi sisaldada meie KMKR-i EE100217007 (see on OSTJA, mitte tarnija number)').toBe(true)
+  // (B) Ettevõtte SSoT (getCompanyInfo) — üks allikas müüja/ostja rekvisiitidele (HARD #5).
+  const company = readFileSync(join(root, 'backend', 'src', 'lib', 'company-info.ts'), 'utf8')
+  expect(/export (async )?function getCompanyInfo/.test(company),
+    'company-info.ts peab eksportima getCompanyInfo SSoT-i').toBe(true)
+  // invoice-pdf + credit-note-pdf delegeerivad SSoT-ile (EI dubleeri COMPANY_FALLBACK-i).
+  const invPdf = readFileSync(join(root, 'backend', 'src', 'lib', 'invoice-pdf.ts'), 'utf8')
+  const cnPdf = readFileSync(join(root, 'backend', 'src', 'lib', 'credit-note-pdf.ts'), 'utf8')
+  expect(/getCompanyInfo/.test(invPdf) && /COMPANY_FALLBACK/.test(invPdf) === false,
+    'invoice-pdf peab kasutama getCompanyInfo SSoT-i (mitte oma COMPANY_FALLBACK dubleeringut)').toBe(true)
+  expect(/getCompanyInfo/.test(cnPdf) && /COMPANY_FALLBACK/.test(cnPdf) === false,
+    'credit-note-pdf peab kasutama getCompanyInfo SSoT-i (mitte oma COMPANY_FALLBACK dubleeringut)').toBe(true)
+  // (C) Ledger: ostja KMKR getCompanyInfo-st + ühendusesisese soetamise KM määr sellVatRate SSoT-ist.
+  const ledger = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-accountant-ledger.ts'), 'utf8')
+  expect(/getCompanyInfo/.test(ledger) && /buyerVatId/.test(ledger),
+    'ledger peab lugema ostja KMKR-i getCompanyInfo-st (buyerVatId), MITTE tarnija-konstandist').toBe(true)
+  expect(/sellVatRate/.test(ledger),
+    'ühendusesisese soetamise arvestatud KM määr peab tulema sellVatRate SSoT-ist (pricing-rules.yaml), EI hardcode').toBe(true)
+  // Osturaamat-märge: ostja KMKR (buyerVatId), mitte tarnija vat_id.
+  const exp = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-accountant-export.ts'), 'utf8')
+  expect(/ostja KMKR/.test(exp) && /buyerVatId/.test(exp),
+    'osturaamat pöördmaks-märge peab kuvama "ostja KMKR {buyerVatId}"').toBe(true)
+  // (D) Moodul-3 route tagastab buyer_vat_id getCompanyInfo-st; UI kuvab ostja + tarnija KMKR eraldi.
+  const m3route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-supplier-invoice', 'route.ts'), 'utf8')
+  expect(/getCompanyInfo/.test(m3route) && /buyer_vat_id/.test(m3route),
+    'moodul-3 route peab tagastama buyer_vat_id getCompanyInfo-st').toBe(true)
+  const m3ui = readFileSync(join(root, 'storefront', 'components', 'admin', 'OrderDetailClient.tsx'), 'utf8')
+  expect(/ostja KMKR/.test(m3ui) && /buyerVatId/.test(m3ui) && /Tarnija KMKR/.test(m3ui),
+    'moodul-3 UI peab kuvama "ostja KMKR {buyerVatId}" + eraldi "Tarnija KMKR"').toBe(true)
+})

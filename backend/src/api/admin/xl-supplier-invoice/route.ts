@@ -2,10 +2,12 @@
  * /admin/xl-supplier-invoice — Moodul 3 "Tarnija arve": salvesta ostuarve summa + jaota ridadele.
  *
  * GET  ?order_id=...
- *   → { ok, suppliers: [{ supplier_slug, name, vat_id, reverse_charge,
+ *   → { ok, buyer_vat_id, suppliers: [{ supplier_slug, name, vat_id, reverse_charge,
  *        invoice_no, invoice_net_cents, invoice_shipping_cents, invoice_received_at, invoice_by,
  *        line_count, invoiced_line_count }] }
  *   Loetleb tellimuses esinevad tarnijad (xl_order_line_cost järgi) + nende arve-olek + KM-profiil.
+ *   vat_id = TARNIJA ENDA KMKR (null kui teadmata). buyer_vat_id = MEIE (ostja) KMKR ettevõtte-seadetest
+ *   (getCompanyInfo) — pöördmaksustamise märkel kuvatakse OSTJA KMKR, MITTE tarnija-konstant.
  *
  * POST { order_id, supplier_slug, invoice_net_cents, invoice_shipping_cents?, invoice_no?, invoice_by? }
  *   → TRANSAKTSIOON: apportionSupplierInvoice (jaota toodete neto ridadele, cost_source='invoice')
@@ -20,6 +22,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { listSuppliers, getSupplierTax } from "../../../lib/supplier-info.js"
 import { apportionSupplierInvoice } from "../../../lib/order-invoice-apportion.js"
+import { getCompanyInfo } from "../../../lib/company-info.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -82,7 +85,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
       return {
         supplier_slug: slug,
         name: supplierName(slug),
-        vat_id: tax.vat_id,
+        vat_id: tax.vat_id, // TARNIJA ENDA KMKR (null kui teadmata) — MITTE meie oma
         reverse_charge: tax.reverse_charge,
         line_count: Number(r.line_count || 0),
         invoiced_line_count: Number(r.invoiced_line_count || 0),
@@ -93,7 +96,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         invoice_by: inv.invoice_by ?? null,
       }
     })
-    res.json({ ok: true, suppliers })
+    // MEIE (ostja) KMKR = ettevõtte-seaded (getCompanyInfo SSoT), pöördmaks-märkel; MITTE tarnija-konstant.
+    let buyer_vat_id: string | null = null
+    try {
+      buyer_vat_id = (await getCompanyInfo(`order=${orderId}`)).vat || null
+    } catch {
+      buyer_vat_id = null
+    }
+    res.json({ ok: true, suppliers, buyer_vat_id })
   } catch (e) {
     // Tabel puudub (migration 029/023 jooksmata) → tühi (fail-safe, UI jääb kasutatavaks).
     res.json({ ok: true, suppliers: [], degraded: e instanceof Error ? e.message : "no table" })

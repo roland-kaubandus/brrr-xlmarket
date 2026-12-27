@@ -141,7 +141,9 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
       eur(r.netCents),
       eur(r.shippingCents),
       eur(r.totalCents),
-      r.reverseCharge ? "0% pöördmaks (ühendusesisene soetamine)" : "",
+      r.reverseCharge
+        ? `0% pöördmaks (ühendusesisene soetamine) — ostja KMKR ${ledger.buyerVatId || "—"}`
+        : "",
     ])
     ;[7, 8, 9].forEach((c) => (row.getCell(c).numFmt = money))
   }
@@ -167,7 +169,7 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
   s2.getColumn(5).width = 12
   s2.getColumn(6).width = 14
   ;[7, 8, 9].forEach((c) => (s2.getColumn(c).width = 15))
-  s2.getColumn(10).width = 40
+  s2.getColumn(10).width = 58
 
   // ── KM-kokkuvõte ──
   const s3 = wb.addWorksheet("KM-kokkuvõte")
@@ -180,7 +182,7 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
     row.getCell(2).numFmt = "0%"
     ;[3, 4, 5].forEach((c) => (row.getCell(c).numFmt = money))
   }
-  s3.getColumn(1).width = 42
+  s3.getColumn(1).width = 54
   s3.getColumn(2).width = 8
   ;[3, 4, 5].forEach((c) => (s3.getColumn(c).width = 16))
 

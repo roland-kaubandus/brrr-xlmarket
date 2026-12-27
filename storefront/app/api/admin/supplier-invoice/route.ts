@@ -1,7 +1,7 @@
 /**
  * /api/admin/supplier-invoice — Moodul 3 "Tarnija arve".
  *
- * GET  ?order_id=... → { ok, suppliers: [{ supplier_slug, name, vat_id, reverse_charge,
+ * GET  ?order_id=... → { ok, buyer_vat_id, suppliers: [{ supplier_slug, name, vat_id, reverse_charge,
  *        invoice_no, invoice_net_cents, invoice_shipping_cents, invoice_received_at, invoice_by,
  *        line_count, invoiced_line_count }] }
  *   Tellimuses esinevad tarnijad + arve-olek + KM-profiil (0% pöördmaksustamine, KMKR).
@@ -39,12 +39,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!orderId) return NextResponse.json({ ok: false, error: "order_id nõutav" }, { status: 400 })
 
   try {
-    const r = await medusaAdminFetch<{ ok: boolean; suppliers?: any[]; error?: string }>(
+    const r = await medusaAdminFetch<{ ok: boolean; suppliers?: any[]; buyer_vat_id?: string | null; error?: string }>(
       `/admin/xl-supplier-invoice?order_id=${encodeURIComponent(orderId)}`,
       { method: "GET" }
     )
     if (!r.ok) return NextResponse.json({ ok: false, error: r.error || "Laadimine ebaõnnestus" }, { status: 502 })
-    return NextResponse.json({ ok: true, suppliers: r.suppliers || [] })
+    return NextResponse.json({ ok: true, suppliers: r.suppliers || [], buyer_vat_id: r.buyer_vat_id ?? null })
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "load failed" }, { status: 502 })
   }

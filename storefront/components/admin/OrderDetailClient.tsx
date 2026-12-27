@@ -1156,6 +1156,7 @@ function inputToCents(s: string): number | null {
 
 function SupplierInvoiceSection({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
   const [suppliers, setSuppliers] = useState<InvoiceSupplier[]>([])
+  const [buyerVatId, setBuyerVatId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
@@ -1170,6 +1171,7 @@ function SupplierInvoiceSection({ orderId, canEdit }: { orderId: string; canEdit
       if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
       const list: InvoiceSupplier[] = j.suppliers || []
       setSuppliers(list)
+      setBuyerVatId(j.buyer_vat_id ?? null)
       // Täida vorm salvestatud väärtustega (muutmiseks)
       const f: Record<string, { no: string; net: string; ship: string }> = {}
       for (const s of list) {
@@ -1285,7 +1287,8 @@ function SupplierInvoiceSection({ orderId, canEdit }: { orderId: string; canEdit
 
                 {s.reverse_charge && (
                   <div className="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" data-testid="invoice-reverse-charge">
-                    Pöördmaksustamine 0% — KMKR {s.vat_id || "—"}. Sisesta arve netosumma (KM-ta).
+                    Pöördmaksustamine 0% (ühendusesisene soetamine) — ostja KMKR {buyerVatId || "—"}.
+                    {" "}Tarnija KMKR: {s.vat_id || "—"}. Sisesta arve netosumma (KM-ta).
                   </div>
                 )}
 
