@@ -1864,3 +1864,39 @@ test('S67: KOOD — moodul 3 SSoT: apportion üks transform, route transaktsioon
   const snap = readFileSync(join(root, 'backend', 'src', 'lib', 'order-cost-snapshot.ts'), 'utf8')
   expect(/invoice_cost_net_cents IS NOT NULL/.test(snap), 'snapshot peab kaitsma juba-arvega ridu (ei alanda ✓ arvelt)').toBe(true)
 })
+
+// ── BUG-PARANDUSED 2026-12-27 (marginaal + aruande NETO-valem + põhjused) ──
+test('S68: KOOD — marginaal arvutatakse ALATI kuvatava kulu järgi (üks arvutus); arve salvestamisel ümber', () => {
+  const root = join(process.cwd(), '..')
+  // Enrich (kuva): marginaal arvutatakse marginFromCostNet(sell_gross, cost_net) järgi — EI loeta
+  // vananenud salvestatud veergu (BUG 1: #70 kuvas 13% salvestatud marginaali asemel 33,6% kulu-põhist).
+  const enrich = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-order-enrich', 'route.ts'), 'utf8')
+  expect(/marginFromCostNet/.test(enrich), 'enrich peab arvutama marginaali kulust (marginFromCostNet)').toBe(true)
+  expect(/sell_gross_cents/.test(enrich), 'enrich snapshot peab lugema sell_gross_cents (bruto) marginaali arvutuseks').toBe(true)
+  // Apportion (salvestus): arve salvestamisel UUENDATAKSE margin-veerg uue kulu järgi (sama SSoT).
+  const ap = readFileSync(join(root, 'backend', 'src', 'lib', 'order-invoice-apportion.ts'), 'utf8')
+  expect(/marginFromCostNet/.test(ap), 'apportion peab arvutama marginaali uue kulu järgi (marginFromCostNet)').toBe(true)
+  expect(/margin\s*=\s*\$/.test(ap), 'apportion UPDATE peab kirjutama margin-veeru (arve salvestamisel ümber)').toBe(true)
+  // Sama SSoT mõlemas (üks arvutus — HARD #5).
+  expect(/from ["']\.\.\/\.\.\/\.\.\/lib\/pricing-invert\.js["']/.test(enrich), 'enrich marginaal pricing-invert SSoT-ist').toBe(true)
+  expect(/from ["']\.\/pricing-invert\.js["']/.test(ap), 'apportion marginaal pricing-invert SSoT-ist').toBe(true)
+})
+
+test('S69: KOOD — aruande NETO = neto müük − neto ostuhind − praak (tagastatud kaup EI ole täiskahjum); põhjused klapivad', () => {
+  const root = join(process.cwd(), '..')
+  const rep = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-report.ts'), 'utf8')
+  // BUG 2: NETO-valem — kreeditarved (müügist) + tagasitulnud kauba ostuhind (COGS-ist) eraldi, mitte raha=täiskahjum.
+  expect(/creditNet/.test(rep) && /returnedGoodsCost/.test(rep) && /netCogs/.test(rep) && /netSales/.test(rep),
+    'xl-report peab arvutama creditNet + returnedGoodsCost + netSales + netCogs').toBe(true)
+  expect(/netSales\s*-\s*netCogs\s*-\s*writeOff/.test(rep), 'NETO = netSales − netCogs − writeOff (praak eraldi nähtav rida)').toBe(true)
+  // BUG 3: "Põhjus puudub: N" → Σ(põhjused) klapib tagastuste arvuga.
+  expect(/noReasonCount/.test(rep) && /["']puudub["']/.test(rep), 'xl-report peab lisama "puudub" rea (Σ põhjused == tagastuste arv)').toBe(true)
+  // Valem NÄHTAV lehel (Tarmo: "näita valem lehel lahti").
+  const page = readFileSync(join(root, 'storefront', 'components', 'admin', 'AruanneClient.tsx'), 'utf8')
+  expect(/Kreeditarved/.test(page) && /Tagasitulnud kauba ostuhind/.test(page) && /Neto ostuhind/.test(page),
+    'aruande leht peab NETO-valemi lahti näitama (kreeditarved + tagasitulnud ostuhind + neto ostuhind)').toBe(true)
+  expect(/Põhjus puudub/.test(page), 'aruande leht peab kuvama "Põhjus puudub" rea').toBe(true)
+  // Eksport (CSV+XLSX raamatupidajale) sama valemiga.
+  const exp = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-report-export.ts'), 'utf8')
+  expect(/Kreeditarved/.test(exp) && /Tagasitulnud kauba ostuhind/.test(exp), 'eksport peab kasutama sama NETO-valemit').toBe(true)
+})

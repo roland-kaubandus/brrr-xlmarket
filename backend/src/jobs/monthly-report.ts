@@ -70,7 +70,7 @@ function summarize(r: MonthlyReport, label: string): string {
         .map((d) => `${d.code} ${d.tk}tk/${L(d.costNet)}`)
         .join(" · ") || "KAUBA SAATUS: —",
     `OUTLET: ${r.outlet.placements} tk (algne ostuhind ${L(r.outlet.originalCost)})`,
-    `NETO: ${L(r.net.total)}  (marginaal − raha-tagastus − praak)`,
+    `NETO: ${L(r.net.total)}  (neto müük ${L(r.net.netSales)} − neto ostuhind ${L(r.net.netCogs)} − praak ${L(r.net.writeOff)})`,
   ]
   if (r.control.problems.length > 0) {
     lines.push(``, `🔴 KONTROLL (${r.control.problems.length} probleemi):`)

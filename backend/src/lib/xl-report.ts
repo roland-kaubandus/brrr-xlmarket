@@ -64,10 +64,19 @@ export interface MonthlyReport {
     resaleRevenue: number | null // null = jälgimatu (poleks aus arvutada)
   }
   net: {
+    // Valem lahti (Tarmo 2026-12-27): neto müük − neto ostuhind − praak − tagastuse tarnekulu.
+    goodsNet: number // kaupade neto müük (marginaali alus)
+    creditNet: number // kreeditarvete neto (tagastatud kauba müügiväärtus KM-ta)
+    netSales: number // = goodsNet − creditNet
+    cogs: number // ostuhind (COGS)
+    returnedGoodsCost: number // tagasitulnud kauba ostuhind (kõik dispositsioonid, sh praak)
+    netCogs: number // = cogs − returnedGoodsCost
+    writeOff: number // praak (mahakanne)
+    returnShipping: number // tagastuse tarnekulu (0 = pole teada)
+    total: number // = netSales − netCogs − writeOff − returnShipping
+    // Säilitatud (info/ühilduvus): bruto marginaal + päris raha tagastatud.
     salesMargin: number
     refunded: number
-    writeOff: number
-    total: number
   }
   control: {
     /** ok = ükski PÄRIS probleem (punane) puudub; kollased hoiatused ei murra ok-i. */
@@ -238,6 +247,11 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   for (const [code, count] of reasonMap) {
     if (!RETURN_REASON_CODES.includes(code as any)) reasons.push({ code, count })
   }
+  // BUG 3 (Tarmo 2026-12-27): põhjusega-ridade summa võib olla < tagastuste arv (tagastus ilma
+  // xl_return_reason-kirjeta). Lisa "Põhjus puudub: N" rida → Σ(põhjused) == tagastuste arv (klapib).
+  const reasonsSum = reasons.reduce((s, r) => s + r.count, 0)
+  const noReasonCount = Math.max(0, returnsCount - reasonsSum)
+  if (noReasonCount > 0) reasons.push({ code: "puudub", count: noReasonCount })
 
   const cnRows = await pg.query<{ c: string }>(
     `SELECT count(*) AS c FROM credit_note_number WHERE issued_at >= $1 AND issued_at < $2`,
@@ -313,8 +327,27 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   const outlet = dispositionRows.find((d) => d.code === "outlet")
   const writeOff = dispositionRows.find((d) => d.code === "praak")?.costNet || 0
 
-  // ── NETO ──────────────────────────────────────────────────────────────────
-  const netTotal = marginEur - refunded - writeOff
+  // ── NETO (Tarmo 2026-12-27, BUG 2 — valem parandatud) ──────────────────────
+  // VANA (vale): netTotal = marginaal − raha-tagastatud − praak → luges tagastatud raha TÄIS-kahjumiks,
+  //   kuigi kaup tuleb tagasi (laovaru ei kao). Üle-arvestas kahju.
+  // ÕIGE (Tarmo):
+  //   neto müük     = kaupade neto müük − kreeditarved (KM-ta)         [tagastus vähendab müüki]
+  //   neto ostuhind = ostuhind − tagasitulnud kauba ostuhind           [tagasitulnud kaup lahkub COGS-ist]
+  //   TULEMUS       = neto müük − neto ostuhind − praak (− tagastuse tarnekulu, kui teada)
+  //
+  // Kreeditarvete neto = tagastatud kauba MÜÜGIväärtus (sell_gross) neto'ks (ÜKS allikas returnsValueGross).
+  // Tagasitulnud kauba ostuhind = KÕIK dispositsiooniga tagastused (restock+outlet+remont+praak+tarnijale);
+  //   praak sisaldub siin (kaup tuli füüsiliselt tagasi), AGA lahutatakse TULEMUSEST eraldi "− praak" reaga →
+  //   kontrollitud: praak-toode = −kulu (müük tühjus, kaup hävib), restock-toode = 0 (müük tühjus, kaup laos).
+  //   "määramata" (veel hindamata) EI arvestata tagasituleku sisse (konservatiivne — alles hindamisel).
+  const creditNet = Math.round(returnsValueGross / (1 + vatRate / 100))
+  const returnedGoodsCost = dispositionRows
+    .filter((d) => d.code !== "määramata")
+    .reduce((s, d) => s + d.costNet, 0)
+  const returnShipping = 0 // tagastuse tarnekulu — pole veel jälgitav (tulevikus xl_return_review väli)
+  const netSales = goodsNet - creditNet
+  const netCogs = cogs - returnedGoodsCost
+  const netTotal = netSales - netCogs - writeOff - returnShipping
 
   return {
     period: { from: fromIso, to: toIso },
@@ -353,10 +386,17 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       resaleRevenue: null, // dispositsioon=outlet on logitud, AGA edasimüügi-tellimust ei seota tagasi → jälgimatu
     },
     net: {
+      goodsNet,
+      creditNet,
+      netSales,
+      cogs,
+      returnedGoodsCost,
+      netCogs,
+      writeOff,
+      returnShipping,
+      total: netTotal,
       salesMargin: marginEur,
       refunded,
-      writeOff,
-      total: netTotal,
     },
     control: {
       // ok = ükski PUNANE probleem puudub (kollased hoiatused ei murra ok-i).

@@ -25,6 +25,7 @@ const REASON_ET: Record<string, string> = {
   vale_toode: "Vale toode",
   ei_sobinud: "Ei sobinud",
   muu: "Muu",
+  puudub: "Põhjus puudub",
 }
 
 function eur(cents: number): number {
@@ -109,10 +110,15 @@ export function reportToCsv(r: MonthlyReport): string {
   push("Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (ei seostata)" : eurStr(r.outlet.resaleRevenue))
   push()
 
-  push("NETO")
-  push("Müügi marginaal", eurStr(r.net.salesMargin))
-  push("− Raha tagastatud", eurStr(r.net.refunded))
+  push("NETO (neto müük − neto ostuhind − praak − tagastuse tarnekulu)")
+  push("Kaupade neto müük", eurStr(r.net.goodsNet))
+  push("− Kreeditarved (KM-ta)", eurStr(r.net.creditNet))
+  push("= Neto müük", eurStr(r.net.netSales))
+  push("Ostuhind (COGS)", eurStr(r.net.cogs))
+  push("− Tagasitulnud kauba ostuhind", eurStr(r.net.returnedGoodsCost))
+  push("= Neto ostuhind", eurStr(r.net.netCogs))
   push("− Praak (mahakanne)", eurStr(r.net.writeOff))
+  push("− Tagastuse tarnekulu", eurStr(r.net.returnShipping))
   push("= NETO", eurStr(r.net.total))
   push()
 
@@ -197,15 +203,20 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
   s4.getColumn(1).width = 22
   s4.getColumn(2).width = 18
 
-  // Neto
+  // Neto — valem lahti (neto müük − neto ostuhind − praak − tagastuse tarnekulu)
   const s5 = wb.addWorksheet("Neto")
-  money2(s5, [], "Müügi marginaal", r.net.salesMargin)
-  money2(s5, [], "− Raha tagastatud", r.net.refunded)
+  money2(s5, [], "Kaupade neto müük", r.net.goodsNet)
+  money2(s5, [], "− Kreeditarved (KM-ta)", r.net.creditNet)
+  money2(s5, [], "= Neto müük", r.net.netSales)
+  money2(s5, [], "Ostuhind (COGS)", r.net.cogs)
+  money2(s5, [], "− Tagasitulnud kauba ostuhind", r.net.returnedGoodsCost)
+  money2(s5, [], "= Neto ostuhind", r.net.netCogs)
   money2(s5, [], "− Praak (mahakanne)", r.net.writeOff)
+  money2(s5, [], "− Tagastuse tarnekulu", r.net.returnShipping)
   const tot = s5.addRow(["= NETO", eur(r.net.total)])
   tot.font = { bold: true }
   tot.getCell(2).numFmt = money
-  s5.getColumn(1).width = 24
+  s5.getColumn(1).width = 30
   s5.getColumn(2).width = 18
 
   // Kontroll
