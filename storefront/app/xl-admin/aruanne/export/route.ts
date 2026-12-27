@@ -1,7 +1,8 @@
 /**
- * GET /xl-admin/aruanne/export?month=YYYY-MM&format=csv|xlsx
+ * GET /xl-admin/aruanne/export?month=YYYY-MM&format=csv|xlsx|accountant
  *
- * Laadib kuu aruande CSV/Excel failina. Gate: admin-sessioon (küpsis). Proxy backend
+ * Laadib kuu aruande CSV/Excel failina (accountant = raamatupidaja ZIP: Excel + PDF-id).
+ * Gate: admin-sessioon (küpsis). Proxy backend
  * `/admin/xl-report?...&format=...` teenuskonto-tokeniga (medusaAdminFetchRaw) → striimib
  * baidid + content-disposition. Brauseri <a download> kutsub seda samast originist (küpsis).
  */
@@ -18,8 +19,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const sp = req.nextUrl.searchParams
   const format = (sp.get("format") || "xlsx").toLowerCase()
   const month = sp.get("month") || ""
-  if (format !== "csv" && format !== "xlsx") {
-    return NextResponse.json({ error: "format peab olema csv või xlsx" }, { status: 400 })
+  if (format !== "csv" && format !== "xlsx" && format !== "accountant") {
+    return NextResponse.json({ error: "format peab olema csv, xlsx või accountant" }, { status: 400 })
   }
   const qs = new URLSearchParams()
   if (month) qs.set("month", month)

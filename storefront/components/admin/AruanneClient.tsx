@@ -145,6 +145,13 @@ export default function AruanneClient({
           >
             CSV
           </a>
+          <a
+            href={`/xl-admin/aruanne/export?month=${month}&format=accountant`}
+            className="rounded bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-900"
+            title="Müügiraamat + osturaamat + KM-kokkuvõte + tagastused (Excel) + kõik arve- ja kreeditarve-PDF-id (ZIP)"
+          >
+            Raamatupidajale
+          </a>
         </div>
       </div>
 
