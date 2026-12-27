@@ -20,7 +20,7 @@ import { Client } from "pg"
 import { sendPackageTracking, type OrderData } from "../../../lib/email.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 import { getOrderLineSummary, isSingleLineQty1, isMultiItem } from "../../../lib/order-status.js"
-import { listCouriers, findCourier, trackingUrlFor } from "../../../lib/couriers.js"
+import { listCouriers, findCourier, trackingUrlFor, isCourierConfirmed, fallbackTrackingUrl } from "../../../lib/couriers.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -92,17 +92,22 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   const carrierInput = body.carrier ? String(body.carrier).slice(0, 120).trim() : null
   const courier = carrierInput ? findCourier(carrierInput) : null
   const carrier = courier ? courier.name : carrierInput
-  // Jälgimislink: selge admin-link VÕIDAB (override); muidu genereeri mallist (trackingUrlFor).
-  let trackingUrl = body.tracking_url ? String(body.tracking_url).slice(0, 2000).trim() : null
-  if (!trackingUrl && courier) trackingUrl = trackingUrlFor(courier.slug, trackingCode)
-  // "muu" (või malliga kuller ilma lingita) → link KOHUSTUSLIK (Tarmo 2026-12-27).
-  if (!trackingUrl && courier && !courier.url_template) {
+  const manualUrl = body.tracking_url ? String(body.tracking_url).slice(0, 2000).trim() : null
+  // "muu" (malli-ta kuller) ilma käsitsi-lingita → link KOHUSTUSLIK (Tarmo 2026-12-27).
+  if (!manualUrl && courier && !courier.url_template) {
     res.status(400).json({
       ok: false,
       error: "Selle kulleri ('muu') puhul on jälgimis-link kohustuslik — sisesta link käsitsi.",
     })
     return
   }
+  // Jälgimislink (Tarmo 2026-12-27): käsitsi-link VÕIDAB (usaldatav override); muidu AINULT
+  // KINNITATUD kuller-mall → primaarne link. Kinnitamata ("kahtlane") mall EI lähe kliendi-nupuks —
+  // kiri kasutab universaalset varulinki (17TRACK). courierUrl eraldi = esimese-paki kontrolliks.
+  const confirmed = courier ? isCourierConfirmed(courier.slug) : false
+  const courierUrl = courier ? trackingUrlFor(courier.slug, trackingCode) : null
+  const fallbackUrl = fallbackTrackingUrl(trackingCode)
+  const trackingUrl = manualUrl || (confirmed ? courierUrl : null)
   const actorDetail = body.actor_detail ? String(body.actor_detail).slice(0, 320) : null
 
   const client = makeClient()
@@ -115,6 +120,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       [orderId]
     )
     const existingCount = existing.rows[0]?.n ?? 0
+
+    // "Esimene pakk selle kulleriga?" — kui kuller-mall on KINNITAMATA, saadame hiljem Telegrami
+    // "kontrolli linki" (Tarmo 2026-12-27: mall kinnitatakse esimeste päris VEVOR-pakkide peal).
+    let firstForCourier = false
+    if (courier && courier.url_template && !confirmed && !manualUrl && carrier) {
+      try {
+        const cc = await client.query(
+          `SELECT COUNT(*)::int AS n FROM xl_order_tracking WHERE carrier = $1`,
+          [carrier]
+        )
+        firstForCourier = (cc.rows[0]?.n ?? 0) === 0
+      } catch {
+        /* ebakindel → ära blokeeri; ei saada ka Telegrami */
+      }
+    }
     const packageNo = Number.isFinite(body.package_no) && Number(body.package_no) > 0
       ? Number(body.package_no)
       : (existing.rows[0]?.maxpkg ?? 0) + 1
@@ -181,6 +201,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
             packageNo,
             trackingCode,
             trackingUrl: trackingUrl || undefined,
+            fallbackUrl: fallbackUrl || undefined,
             carrier: carrier || undefined,
             multiItem,
           })
@@ -204,6 +225,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
 
     // Erand 1: 1 toode × kogus 1 JA esimene kood → auto-väljastus (klient kutsub dispatch'i).
     const autoDispatch = singleLineQty1 && existingCount === 0
+
+    // Esimene pakk KINNITAMATA kulleri-malliga → Telegram "kontrolli linki" (HARD RULE #6 nähtavus).
+    // Klient sai universaalse varulingi (17TRACK) — ohutu vaikimisi. Kui kuller-mall töötab päris
+    // paki peal, sea config/couriers.yaml → confirmed: true (siis hakkab kiri kuller-malli kasutama).
+    if (firstForCourier && courierUrl) {
+      await notifyTelegram(
+        `🔎 KONTROLLI JÄLGIMISLINKI — esimene pakk kulleriga "${carrier}" (kinnitamata mall).\n` +
+          `Kood: ${trackingCode}\nKuller-link (test): ${courierUrl}\n` +
+          `Klient sai varulingi (17TRACK). Kui kuller-link töötab → config/couriers.yaml "${courier?.slug}" confirmed: true.`
+      ).catch(() => {})
+    }
 
     res.json({
       ok: true,
