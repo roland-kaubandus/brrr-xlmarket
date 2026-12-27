@@ -26,7 +26,7 @@ interface SupplierRow {
   shipping_model?: string // per_order | per_batch | included
   default_location?: string | null
   return_url_template?: string | null
-  vat_id?: string | null // tarnija KMKR (nt VEVOR EE100217007)
+  vat_id?: string | null // TARNIJA ENDA KMKR (mitte meie oma; meie KMKR = getCompanyInfo)
   reverse_charge?: boolean // ostuarve 0% pöördmaksustamine (intra-EU B2B)
 }
 

@@ -3,7 +3,7 @@ import type { CreditNoteData } from "./email.js"
 import { computeCreditNoteTotals } from "./credit-note-totals.js"
 import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } from "./invoice-view.js"
 import { CREDIT_LABELS, resolveCreditNoteNumber } from "./credit-note-view.js"
-import { getPage } from "../modules/cms/db.js"
+import { getCompanyInfo } from "./company-info.js"
 import { decimalMark } from "./locale-profile.js"
 
 // KREEDITARVE PDF-manus (Tarmo A3 #4). Peegeldab arve-PDF-i (invoice-pdf.ts) — SAMA bränd/kujundus/
@@ -72,52 +72,12 @@ function fmtDate(iso?: string): string {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
-interface CompanyInfo {
-  name: string
-  reg: string
-  vat: string
-  address: string
-  email: string
-}
-
-const COMPANY_FALLBACK: CompanyInfo = {
-  name: "Roland Kaubandus OÜ",
-  reg: "10327682",
-  vat: "EE100217007",
-  address: "Pärnu mnt 211, 11624 Tallinn",
-  email: "info@xlmarket.ee",
-}
-
-async function loadCompany(ref: string): Promise<CompanyInfo> {
-  try {
-    const page = await getPage("global", "et")
-    const c = (page?.content || {}) as Record<string, unknown>
-    const s = (k: string) => (typeof c[k] === "string" ? (c[k] as string).trim() : "")
-    const info: CompanyInfo = {
-      name: s("company_name") || COMPANY_FALLBACK.name,
-      reg: s("reg_number") || COMPANY_FALLBACK.reg,
-      vat: s("vat_number") || COMPANY_FALLBACK.vat,
-      address: s("address") || COMPANY_FALLBACK.address,
-      email: s("email_info") || COMPANY_FALLBACK.email,
-    }
-    if (!page) {
-      console.error(`[CREDIT-NOTE] HOIATUS: CMS global puudub DB-s — kasutan vaikeväärtusi (${ref})`)
-    }
-    return info
-  } catch (e) {
-    // SILENT-OK: CMS-lugemis-viga → vaikimisi müüja-rekvisiidid (COMPANY_FALLBACK), kreeditarve
-    // VALMIB ikka õigete default-andmetega → EI ole andmekadu, ainult fallback-allikas.
-    console.error(
-      `[CREDIT-NOTE] HOIATUS: CMS global lugemine kukkus — kasutan vaikeväärtusi (${ref}): ${(e as Error)?.message || e}`
-    )
-    return COMPANY_FALLBACK
-  }
-}
+// Müüja rekvisiidid = getCompanyInfo SSoT (backend/src/lib/company-info.ts).
 
 export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
   const order = cn.order
   const orderNum = order.display_id || order.id.slice(-8)
-  const company = await loadCompany(`return=${cn.id}`)
+  const company = await getCompanyInfo(`return=${cn.id}`)
   const t = computeCreditNoteTotals(cn)
   const cur = cn.currency_code
   const locale = resolveLocale(order)

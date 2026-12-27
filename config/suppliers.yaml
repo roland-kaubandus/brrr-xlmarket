@@ -65,7 +65,10 @@ suppliers:
     default_location: null
     markup_override: null         # → astmeline markup pricing-rules.yaml (Tarmo ärotsus, praegused astmed kehtivad)
     # OSTUARVE KM (moodul 3): 0% pöördmaksustamine (reverse charge, intra-EU B2B). KINNITATUD Tarmo.
-    vat_id: "EE100217007"         # VEVOR KMKR (kuvatakse ostuarve-märkel)
+    # vat_id = TARNIJA ENDA KMKR (mitte meie oma!). VEVORi päris-KMKR tuleb täita VEVORi reaalselt arvelt.
+    # Kuni teadmata → null (ostuarve-märkel kuvatakse tühi/"—"). MEIE (ostja) KMKR tuleb ettevõtte-seadetest
+    # (getCompanyInfo → EE100217007), MITTE tarnija-konstandist. Vt backend/src/lib/company-info.ts.
+    vat_id: null                  # ⚠️ TÄIDA VEVORi päris-KMKR arvelt (praegu teadmata)
     reverse_charge: true          # arve neto = KM-ta; ostja arvestab KM ise (pöördmaksustamine)
 
   # ── POWERMAT (ŠABLOON — täida kui koostöö algab; migratsiooni-tõestus #5) ──

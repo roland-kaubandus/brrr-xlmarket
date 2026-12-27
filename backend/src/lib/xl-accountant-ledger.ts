@@ -23,6 +23,8 @@ import type { OrderData } from "./email.js"
 import { computeInvoiceTotals } from "./invoice-totals.js"
 import { resolveInvoiceNumber } from "./invoice-view.js"
 import { getSupplierTax, listSuppliers } from "./supplier-info.js"
+import { getCompanyInfo } from "./company-info.js"
+import { sellVatRate } from "./pricing-invert.js"
 
 function cents(v: number | string | null | undefined): number {
   const n = typeof v === "string" ? Number(v) : v || 0
@@ -82,6 +84,7 @@ export interface AccountantLedger {
   from: string // ISO
   to: string // ISO (eksklusiivne)
   currency: string
+  buyerVatId: string | null // MEIE (ostja) KMKR ettevõtte-seadetest (getCompanyInfo) — ostuarve pöördmaks-märkel
   sales: SalesRow[]
   purchases: PurchaseRow[]
   vatSummary: VatSummaryRow[]
@@ -152,6 +155,11 @@ export async function buildAccountantLedger(opts: {
   const fromIso = from.toISOString()
   const toIso = to.toISOString()
   let currency = "EUR"
+
+  // MEIE (ostja/müüja) KMKR = ettevõtte-seaded (getCompanyInfo SSoT), MITTE tarnija-konstant.
+  // Ostuarve pöördmaksustamise märkel kuvatakse OSTJA KMKR (meie), tarnija ENDA KMKR on eraldi (null kui teadmata).
+  const company = await getCompanyInfo("raamatupidaja-eksport")
+  const buyerVatId = company.vat || null
 
   // ── MÜÜGIRAAMAT: arved (tellimused perioodis) ───────────────────────────
   const { data: orders } = await query.graph({
@@ -338,14 +346,38 @@ export async function buildAccountantLedger(opts: {
     })
   }
   if (reverseChargeNet > 0) {
-    // Ühendusesisene soetamine — raamatupidaja deklareerib KMD-s nii arvestatud kui mahaarvatava
-    // KM (0% netosaldo). Siin näitame soetuse neto; KM 0 (pöördmaks).
+    // ÜHENDUSESISENE SOETAMINE (pöördmaksustamine) — raamatupidaja deklareerib KMD-s MÕLEMAD:
+    //   (1) ARVESTATUD KM soetuselt (KMD lahter 1/4) ja
+    //   (2) SAMA summa SISENDKÄIBEMAKSUNA mahaarvatav (KMD lahter 5) → netosaldo KM = 0.
+    // Tarmo 2026-12-27: näita eraldi (soetusväärtus + arvestatud KM + sama sisendkäibemaksuna).
+    // KM määr = config/pricing-rules.yaml:sell_vat_rate SSoT (sellVatRate), MITTE hardcode (HARD #14).
+    // Lõpliku kuju kinnitab raamatupidaja → määr on seadistatav (yaml), struktuur siin.
+    const rate = sellVatRate() // 0.24 praegu; null kui yaml puudub
+    const ratePct = rate != null ? Math.round(rate * 100) : 24
+    const calcVat = rate != null ? Math.round(reverseChargeNet * rate) : 0
+    // (0) soetusväärtus (maksustatav soetus, KM-ta)
     vatSummary.push({
-      label: "Ühendusesisene soetamine (0% pöördmaks)",
+      label: "Ühendusesisene soetamine — soetusväärtus",
       rate: 0,
       netCents: reverseChargeNet,
       vatCents: 0,
       grossCents: reverseChargeNet,
+    })
+    // (1) arvestatud KM soetuselt (tasumisele)
+    vatSummary.push({
+      label: `Ühendusesisene soetamine — arvestatud KM (${ratePct}%)`,
+      rate: ratePct,
+      netCents: reverseChargeNet,
+      vatCents: calcVat,
+      grossCents: calcVat,
+    })
+    // (2) sama summa sisendkäibemaksuna (mahaarvatav) → netosaldo KM 0
+    vatSummary.push({
+      label: "Ühendusesisene soetamine — sisendkäibemaks (mahaarvatav)",
+      rate: ratePct,
+      netCents: 0,
+      vatCents: -calcVat,
+      grossCents: -calcVat,
     })
   }
 
@@ -386,6 +418,7 @@ export async function buildAccountantLedger(opts: {
     from: fromIso,
     to: toIso,
     currency,
+    buyerVatId,
     sales,
     purchases,
     vatSummary,

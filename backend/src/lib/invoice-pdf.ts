@@ -9,7 +9,7 @@ import {
   LABELS,
   type InvoiceLocale,
 } from "./invoice-view.js"
-import { getPage } from "../modules/cms/db.js"
+import { getCompanyInfo } from "./company-info.js"
 import { decimalMark } from "./locale-profile.js"
 
 // Arve PDF-manus (Tarmo 2026-10-14). Kujundus uuendatud 2026-10-18 (Tarmo #4/#5): päris logo-kuju
@@ -81,50 +81,7 @@ function fmtDate(iso?: string): string {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
-// Müüja rekvisiidid (Eesti arve seadusnõue) = CMS global SSoT (Tarmo: "üks allikas", MITTE env).
-interface CompanyInfo {
-  name: string
-  reg: string
-  vat: string
-  address: string
-  email: string
-}
-
-const COMPANY_FALLBACK: CompanyInfo = {
-  name: "Roland Kaubandus OÜ",
-  reg: "10327682",
-  vat: "EE100217007",
-  address: "Pärnu mnt 211, 11624 Tallinn",
-  email: "info@xlmarket.ee",
-}
-
-async function loadCompany(orderNum: string | number): Promise<CompanyInfo> {
-  try {
-    const page = await getPage("global", "et")
-    const c = (page?.content || {}) as Record<string, unknown>
-    const s = (k: string) => (typeof c[k] === "string" ? (c[k] as string).trim() : "")
-    const info: CompanyInfo = {
-      name: s("company_name") || COMPANY_FALLBACK.name,
-      reg: s("reg_number") || COMPANY_FALLBACK.reg,
-      vat: s("vat_number") || COMPANY_FALLBACK.vat,
-      address: s("address") || COMPANY_FALLBACK.address,
-      email: s("email_info") || COMPANY_FALLBACK.email,
-    }
-    if (!page) {
-      console.error(
-        `[INVOICE] HOIATUS: CMS global puudub DB-s — kasutan müüja-rekvisiitide vaikeväärtusi (order=${orderNum})`
-      )
-    }
-    return info
-  } catch (e) {
-    // SILENT-OK: CMS-lugemis-viga → vaikimisi müüja-rekvisiidid (COMPANY_FALLBACK), arve VALMIB
-    // ikka õigete default-andmetega → EI ole andmekadu, ainult fallback-allikas.
-    console.error(
-      `[INVOICE] HOIATUS: CMS global lugemine kukkus — kasutan müüja-rekvisiitide vaikeväärtusi (order=${orderNum}): ${(e as Error)?.message || e}`
-    )
-    return COMPANY_FALLBACK
-  }
-}
+// Müüja rekvisiidid = getCompanyInfo SSoT (backend/src/lib/company-info.ts).
 
 export interface InvoicePdfOptions {
   locale?: InvoiceLocale // sunni keel (näidis-genereerimiseks); muidu resolveLocale(order)
@@ -136,7 +93,7 @@ export async function renderInvoicePdf(
   orderNum: string | number,
   opts: InvoicePdfOptions = {}
 ): Promise<Buffer> {
-  const company = await loadCompany(orderNum)
+  const company = await getCompanyInfo(orderNum)
   const t = computeInvoiceTotals(order)
   const cur = order.currency_code
   const locale = opts.locale || resolveLocale(order)
