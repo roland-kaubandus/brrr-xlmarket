@@ -16,11 +16,16 @@ export type Courier = {
   slug: string
   name: string
   url_template: string | null
+  /** Kas kuller-mall on päris-pakil kinnitatud? Kinnitamata → kiri kasutab varulinki (17TRACK). */
+  confirmed: boolean
 }
 
-let cache: Courier[] | null = null
+type FallbackTracking = { name: string; url_template: string } | null
 
-function loadRaw(): Courier[] {
+let cache: Courier[] | null = null
+let fallbackCache: FallbackTracking | undefined // undefined = pole veel loetud; null = puudub
+
+function loadDoc(): Record<string, any> | null {
   const candidates = [
     resolve(process.cwd(), "config/couriers.yaml"),
     resolve(process.cwd(), "../config/couriers.yaml"),
@@ -32,34 +37,59 @@ function loadRaw(): Courier[] {
   for (const p of candidates) {
     try {
       const doc = (yaml.load(readFileSync(p, "utf8")) || {}) as Record<string, any>
-      const src = Array.isArray(doc.couriers) ? doc.couriers : []
-      const out: Courier[] = []
-      for (const c of src) {
-        if (!c || typeof c !== "object" || !c.slug) continue
-        out.push({
-          slug: String(c.slug),
-          name: String(c.name || c.slug),
-          url_template: c.url_template != null ? String(c.url_template) : null,
-        })
-      }
-      if (out.length) return out
+      if (Array.isArray(doc.couriers) && doc.couriers.length) return doc
     } catch {
       /* proovi järgmist kandidaati */
     }
   }
+  return null
+}
+
+function loadRaw(): { couriers: Courier[]; fallback: FallbackTracking } {
+  const doc = loadDoc()
+  if (doc) {
+    const out: Courier[] = []
+    for (const c of doc.couriers as any[]) {
+      if (!c || typeof c !== "object" || !c.slug) continue
+      out.push({
+        slug: String(c.slug),
+        name: String(c.name || c.slug),
+        url_template: c.url_template != null ? String(c.url_template) : null,
+        confirmed: c.confirmed === true,
+      })
+    }
+    const ft = doc.fallback_tracking && typeof doc.fallback_tracking === "object" ? doc.fallback_tracking : null
+    const fallback: FallbackTracking = ft && ft.url_template
+      ? { name: String(ft.name || "fallback"), url_template: String(ft.url_template) }
+      : null
+    if (out.length) return { couriers: out, fallback }
+  }
   // Fail-safe: ainult "muu" (link kohustuslik) → UI ei kuku, kui yaml puudub.
-  return [{ slug: "muu", name: "Muu", url_template: null }]
+  return { couriers: [{ slug: "muu", name: "Muu", url_template: null, confirmed: false }], fallback: null }
+}
+
+function ensureLoaded(): void {
+  if (cache && fallbackCache !== undefined) return
+  const { couriers, fallback } = loadRaw()
+  cache = couriers
+  fallbackCache = fallback
 }
 
 export function listCouriers(): Courier[] {
-  if (!cache) cache = loadRaw()
-  return cache
+  ensureLoaded()
+  return cache!
 }
 
 export function findCourier(slug: string | null | undefined): Courier | null {
   if (!slug) return null
   const s = String(slug).trim().toLowerCase()
   return listCouriers().find((c) => c.slug.toLowerCase() === s) || null
+}
+
+/** Kas kulleri mall on kinnitatud (päris-pakil üle kontrollitud)? Tundmatu/malli-ta → false. */
+export function isCourierConfirmed(slug: string | null | undefined): boolean {
+  const c = findCourier(slug)
+  return Boolean(c && c.url_template && c.confirmed)
 }
 
 /**
@@ -74,7 +104,20 @@ export function trackingUrlFor(slug: string | null | undefined, code: string): s
   return c.url_template.replace(/\{code\}/g, encodeURIComponent(trimmed))
 }
 
+/**
+ * Universaalne varu-jälgimislink (17TRACK): auto-tuvastab kulleri koodi järgi. Kasutatakse kui
+ * kuller-mall puudub VÕI on kinnitamata → kliendil on ALATI toimiv link. null kui varulinki pole.
+ */
+export function fallbackTrackingUrl(code: string): string | null {
+  ensureLoaded()
+  if (!fallbackCache) return null
+  const trimmed = String(code || "").trim()
+  if (!trimmed) return null
+  return fallbackCache.url_template.replace(/\{code\}/g, encodeURIComponent(trimmed))
+}
+
 /** Testiks: lähtesta cache. */
 export function _resetCourierCache(): void {
   cache = null
+  fallbackCache = undefined
 }

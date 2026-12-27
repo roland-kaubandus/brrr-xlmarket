@@ -1931,3 +1931,36 @@ test('S70: KOOD — kuller = SSoT-dropdown (config/couriers.yaml) → jälgimisl
   expect(/allFulfilled\s*\?\s*"Väljastatud"\s*:\s*"Pakitud"/.test(ui),
     'täielikult väljastatud → silt "Väljastatud" (mitte "Pakitud")').toBe(true)
 })
+
+test('S71: KOOD — jälgimislink: universaalne varulink (17TRACK) + kinnitamata mall → varulink + esimene pakk Telegram (Tarmo 2026-12-27)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) SSoT: config + generated sisaldavad universaalset varulinki (17TRACK) + confirmed-lippu.
+  const cfg = readFileSync(join(root, 'config', 'couriers.yaml'), 'utf8')
+  const gen = readFileSync(join(root, 'backend', 'src', 'data', 'couriers.generated.yaml'), 'utf8')
+  for (const f of [cfg, gen]) {
+    expect(/fallback_tracking:/.test(f), 'couriers.yaml peab sisaldama fallback_tracking (17TRACK varulink)').toBe(true)
+    expect(/17track\.net/.test(f), 'varulink peab olema 17TRACK (t.17track.net)').toBe(true)
+    expect(/confirmed:/.test(f), 'iga kuller peab kandma confirmed-lippu (kinnitus-voog)').toBe(true)
+  }
+  // Seemne-mallid algavad KINNITAMATA (ohutu vaikimisi — kiri kasutab varulinki kuni kinnituseni).
+  expect(/^\s+confirmed:\s*true/m.test(cfg) === false,
+    'seemne-mallid peavad algama confirmed: false (kinnitus esimeste päris-pakkide peal)').toBe(true)
+  // (B) couriers.ts ekspordib isCourierConfirmed + fallbackTrackingUrl.
+  const lib = readFileSync(join(root, 'backend', 'src', 'lib', 'couriers.ts'), 'utf8')
+  expect(/export function isCourierConfirmed/.test(lib), 'couriers.ts peab eksportima isCourierConfirmed').toBe(true)
+  expect(/export function fallbackTrackingUrl/.test(lib), 'couriers.ts peab eksportima fallbackTrackingUrl').toBe(true)
+  // (C) route: kinnitamata mall EI lähe kliendi-nupuks (trackingUrl = manual || confirmed? courierUrl : null),
+  //     varulink alati edasi, esimene pakk kinnitamata kulleriga → Telegram "kontrolli linki".
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-order-tracking', 'route.ts'), 'utf8')
+  expect(/isCourierConfirmed/.test(route) && /fallbackTrackingUrl/.test(route),
+    'route peab importima isCourierConfirmed + fallbackTrackingUrl').toBe(true)
+  expect(/confirmed\s*\?\s*courierUrl\s*:\s*null/.test(route),
+    'kinnitamata mall EI tohi minna kliendi-nupuks (confirmed ? courierUrl : null)').toBe(true)
+  expect(/fallbackUrl:\s*fallbackUrl/.test(route), 'route peab edastama varulingi (fallbackUrl) kirja').toBe(true)
+  expect(/firstForCourier/.test(route) && /KONTROLLI JÄLGIMISLINKI/.test(route),
+    'esimene pakk kinnitamata kulleriga → Telegram "kontrolli linki"').toBe(true)
+  // (D) email: paki-kiri võtab fallbackUrl + kulleri nimi/kood ALATI eraldi.
+  const email = readFileSync(join(root, 'backend', 'src', 'lib', 'email.ts'), 'utf8')
+  expect(/fallbackUrl\?:\s*string/.test(email), 'sendPackageTracking peab võtma fallbackUrl').toBe(true)
+  expect(/17TRACK/.test(email), 'paki-kiri peab pakkuma universaalset varulinki (17TRACK)').toBe(true)
+})

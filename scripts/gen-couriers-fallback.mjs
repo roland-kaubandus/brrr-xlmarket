@@ -29,9 +29,15 @@ function build() {
       slug: String(c.slug),
       name: String(c.name || c.slug),
       url_template: c.url_template != null ? String(c.url_template) : null,
+      confirmed: c.confirmed === true,
     })
   }
-  return { version, couriers }
+  // Universaalne varulink (fallback_tracking) kantakse samuti üle — konteiner loeb generated-ist.
+  const ft = doc.fallback_tracking && typeof doc.fallback_tracking === "object" ? doc.fallback_tracking : null
+  const fallback_tracking = ft && ft.url_template
+    ? { name: String(ft.name || "fallback"), url_template: String(ft.url_template) }
+    : null
+  return { version, fallback_tracking, couriers }
 }
 
 const out = build()

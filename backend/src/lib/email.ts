@@ -911,15 +911,18 @@ export async function sendShippingConfirmation(order: OrderData, trackingNumber?
 // EI saada topeltkirja — see on ainult staatus (order-shipped.ts hoiab generic-kirja tagasi,
 // kui paki-kirjad juba saadetud). emailGate (sendEmail sees) jõustab staging-allowlist'i.
 //   packageNo    = mitmes pakk (1,2,3…) — info kliendile, kui tuleb mitu pakki.
-//   trackingCode = jälgimisnumber (kohustuslik).
-//   trackingUrl  = kuller-lingi URL (valikuline; olemas → nupp, muidu ainult kood).
-//   carrier      = kulleri nimi (valikuline; nt "Venipak", "DPD").
+//   trackingCode = jälgimisnumber (kohustuslik — kirjas ALATI eraldi, et klient saaks ise jälgida).
+//   trackingUrl  = kuller-lingi URL (valikuline; olemas → PRIMAARNE "Jälgi pakki" nupp).
+//   fallbackUrl  = universaalne varulink (17TRACK, valikuline; olemas → ALATI varu-nupp/-link,
+//                  ka siis kui kuller-mall puudub/kinnitamata — klient pääseb koodist alati jälile).
+//   carrier      = kulleri nimi (valikuline; nt "Venipak", "DPD") — kirjas ALATI, kui teada.
 export async function sendPackageTracking(
   order: OrderData,
   pkg: {
     packageNo: number
     trackingCode: string
     trackingUrl?: string
+    fallbackUrl?: string
     carrier?: string
     /** Tellimuses >1 toode/ühik → lisa "ülejäänud tooted võivad tulla eraldi pakis". */
     multiItem?: boolean
@@ -938,6 +941,8 @@ export async function sendPackageTracking(
         carrier: "Kuller",
         tracking: "Jälgimisnumber",
         btn: "Jälgi pakki",
+        fbtn: "Jälgi universaalselt (17TRACK)",
+        fhint: "Kui kulleri link ei tööta, jälgi koodi järgi siit:",
         help: "Küsimuste korral kirjuta",
       }
     : {
@@ -948,15 +953,26 @@ export async function sendPackageTracking(
         carrier: "Carrier",
         tracking: "Tracking number",
         btn: "Track package",
+        fbtn: "Universal tracking (17TRACK)",
+        fhint: "If the courier link does not work, track by code here:",
         help: "Questions? Write to",
       }
 
   const carrierRow = pkg.carrier
     ? `<p style="margin: 0 0 6px;">${T.carrier}: <strong>${escapeHtml(pkg.carrier)}</strong></p>`
     : ""
-  const btn = pkg.trackingUrl
-    ? `<p style="margin: 14px 0 0;"><a href="${escapeHtml(pkg.trackingUrl)}" style="display:inline-block;background:#d97706;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px;">${T.btn}</a></p>`
-    : ""
+
+  // Nupud: kuller-link olemas → PRIMAARNE nupp + varu-link väikselt all. Kuller-linki pole →
+  // varulink (17TRACK) ongi primaarne nupp. Kummalgi juhul: kulleri nimi + kood on ALATI üleval.
+  let btn = ""
+  if (pkg.trackingUrl) {
+    btn += `<p style="margin: 14px 0 0;"><a href="${escapeHtml(pkg.trackingUrl)}" style="display:inline-block;background:#d97706;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px;">${T.btn}</a></p>`
+    if (pkg.fallbackUrl) {
+      btn += `<p style="margin: 10px 0 0; font-size: 13px; color: #6b7280;">${T.fhint} <a href="${escapeHtml(pkg.fallbackUrl)}" style="color: #d97706;">17TRACK</a></p>`
+    }
+  } else if (pkg.fallbackUrl) {
+    btn += `<p style="margin: 14px 0 0;"><a href="${escapeHtml(pkg.fallbackUrl)}" style="display:inline-block;background:#d97706;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px;">${T.fbtn}</a></p>`
+  }
 
   const multiRow = pkg.multiItem
     ? `<p style="color: #6b7280; font-size: 13px; margin: 0 0 20px;">${T.multi}</p>`
