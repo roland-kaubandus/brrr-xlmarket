@@ -1,0 +1,28 @@
+# AUTO-GENEREERITUD config/couriers.yaml-ist (gen-couriers-fallback.mjs). ÄRA muuda käsitsi.
+# Allikas = config/couriers.yaml (SSoT). Deploy regenereerib.
+version: '1'
+couriers:
+  - slug: dpd
+    name: DPD
+    url_template: https://www.dpdgroup.com/ee/mydpd/track-a-parcel?parcelNumber={code}
+  - slug: dhl
+    name: DHL
+    url_template: https://www.dhl.com/ee-en/home/tracking/tracking-parcel.html?submit=1&tracking-id={code}
+  - slug: gls
+    name: GLS
+    url_template: https://gls-group.com/EE/en/parcel-tracking?match={code}
+  - slug: ups
+    name: UPS
+    url_template: https://www.ups.com/track?loc=et_EE&tracknum={code}
+  - slug: omniva
+    name: Omniva
+    url_template: https://www.omniva.ee/era/jalgimine?barcode={code}
+  - slug: venipak
+    name: Venipak
+    url_template: https://venipak.com/en/tracking?code={code}
+  - slug: itella
+    name: Itella / Smartpost
+    url_template: https://itella.ee/era/jalgimine?trackingCode={code}
+  - slug: muu
+    name: Muu
+    url_template: null

@@ -1,0 +1,42 @@
+# config/couriers.yaml — KULLERITE SSoT (Moodul 2 jälgimislink, Tarmo 2026-12-27).
+#
+# Admin valib tellimuse detailis kulleri nimekirjast → jälgimislink genereeritakse
+# AUTOMAATSELT siinsest mallist (`{code}` → jälgimiskood). "muu" puhul malli pole →
+# admin PEAB lingi käsitsi sisestama (kohustuslik).
+#
+# Uue kulleri lisamine = UUS PLOKK siia, 0 koodimuudatust (HARD RULE #14).
+# Loeb: backend/src/lib/couriers.ts (loadCouriers / trackingUrlFor).
+#
+# ⚠️ KONTROLLIMATA SEEMNE-MALLID: allolevad url_template'id on parim-pingutus (ei ole
+# ametlikust dokumentatsioonist kinnitatud). Palun kontrolli/paranda iga mall enne,
+# kui kliendi-kirjad prodis sisse lülituvad. Vale malli saab alati per-pakk üle kirjutada
+# (admin-vormi "Jälgimis-link" väli). `{code}` asendub jälgimiskoodiga (URL-kodeeritud).
+
+version: 1
+
+couriers:
+  - slug: dpd
+    name: "DPD"
+    url_template: "https://www.dpdgroup.com/ee/mydpd/track-a-parcel?parcelNumber={code}"
+  - slug: dhl
+    name: "DHL"
+    url_template: "https://www.dhl.com/ee-en/home/tracking/tracking-parcel.html?submit=1&tracking-id={code}"
+  - slug: gls
+    name: "GLS"
+    url_template: "https://gls-group.com/EE/en/parcel-tracking?match={code}"
+  - slug: ups
+    name: "UPS"
+    url_template: "https://www.ups.com/track?loc=et_EE&tracknum={code}"
+  - slug: omniva
+    name: "Omniva"
+    url_template: "https://www.omniva.ee/era/jalgimine?barcode={code}"
+  - slug: venipak
+    name: "Venipak"
+    url_template: "https://venipak.com/en/tracking?code={code}"
+  - slug: itella
+    name: "Itella / Smartpost"
+    url_template: "https://itella.ee/era/jalgimine?trackingCode={code}"
+  # "muu" = malli EI OLE → admin sisestab lingi käsitsi (kohustuslik). ÄRA lisa url_template't.
+  - slug: muu
+    name: "Muu"
+    url_template: null

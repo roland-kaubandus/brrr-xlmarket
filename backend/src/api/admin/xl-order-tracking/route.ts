@@ -20,6 +20,7 @@ import { Client } from "pg"
 import { sendPackageTracking, type OrderData } from "../../../lib/email.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 import { getOrderLineSummary, isSingleLineQty1, isMultiItem } from "../../../lib/order-status.js"
+import { listCouriers, findCourier, trackingUrlFor } from "../../../lib/couriers.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -54,11 +55,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
          FROM xl_order_tracking WHERE order_id = $1 ORDER BY package_no ASC, created_at ASC`,
       [orderId]
     )
-    res.json({ ok: true, rows })
+    // Kullerite nimekiri dropdown'i jaoks (SSoT config/couriers.yaml) — sama kutse, mitte eraldi.
+    res.json({ ok: true, rows, couriers: listCouriers() })
   } catch (e: any) {
     // Tabel puudu (migratsioon rakendamata) → fail-safe tühi, EI 500 (admin-leht ei kuku).
     if (e?.code === "42P01") {
-      res.json({ ok: true, rows: [], degraded: "table_missing" })
+      res.json({ ok: true, rows: [], couriers: listCouriers(), degraded: "table_missing" })
       return
     }
     res.status(502).json({ ok: false, error: e instanceof Error ? e.message : "read failed" })
@@ -86,8 +88,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(400).json({ ok: false, error: "order_id + tracking_code required" })
     return
   }
-  const carrier = body.carrier ? String(body.carrier).slice(0, 120).trim() : null
-  const trackingUrl = body.tracking_url ? String(body.tracking_url).slice(0, 2000).trim() : null
+  // Kuller = dropdown-slug (config/couriers.yaml). Säilita KUVATAV nimi (vana vaba-tekst jääb nii).
+  const carrierInput = body.carrier ? String(body.carrier).slice(0, 120).trim() : null
+  const courier = carrierInput ? findCourier(carrierInput) : null
+  const carrier = courier ? courier.name : carrierInput
+  // Jälgimislink: selge admin-link VÕIDAB (override); muidu genereeri mallist (trackingUrlFor).
+  let trackingUrl = body.tracking_url ? String(body.tracking_url).slice(0, 2000).trim() : null
+  if (!trackingUrl && courier) trackingUrl = trackingUrlFor(courier.slug, trackingCode)
+  // "muu" (või malliga kuller ilma lingita) → link KOHUSTUSLIK (Tarmo 2026-12-27).
+  if (!trackingUrl && courier && !courier.url_template) {
+    res.status(400).json({
+      ok: false,
+      error: "Selle kulleri ('muu') puhul on jälgimis-link kohustuslik — sisesta link käsitsi.",
+    })
+    return
+  }
   const actorDetail = body.actor_detail ? String(body.actor_detail).slice(0, 320) : null
 
   const client = makeClient()

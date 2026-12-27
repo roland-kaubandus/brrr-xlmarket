@@ -224,6 +224,20 @@ regen_fulfillment_fallback() {
 }
 regen_fulfillment_fallback
 
+# ── REGEN couriers.generated.yaml (HARD RULE #5: ÜKS allikas = config/couriers.yaml).
+# Sama muster kui fulfillment: root-yaml pole build-konteksti sees → generated yaml konteinerisse.
+# Ilma selleta listCouriers() = ainult fail-safe "muu" → admin-dropdown tühi + jälgimislink-mall
+# puudu (moodul 2). ──
+regen_couriers_fallback() {
+  echo "→ Regen couriers.generated.yaml…"
+  if ! node "$ROOT/scripts/gen-couriers-fallback.mjs"; then
+    echo "❌ couriers-fallback regen kukkus"; tg "❌ deploy: couriers-fallback regen KUKKUS (gen-couriers-fallback.mjs)"; return 0
+  fi
+  commit_generated_dual_branch "backend/src/data/couriers.generated.yaml" \
+    "chore(deploy): regen couriers.generated.yaml (auto, deploy-time)" "couriers-fallback"
+}
+regen_couriers_fallback
+
 # ── REGEN taxonomy-health.json snapshot (deploy-snapshot muster, nagu slug-redirects).
 # JUURPÕHJUS: standalone storefront-konteinerist EI saa live-spawn'ida check-taxonomy-invariants.mjs
 # (skript + node pole image'is) → taxonomy-health leht crashis "Cannot find module". Lahendus: host
