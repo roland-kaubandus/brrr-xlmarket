@@ -14,7 +14,7 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
-import { deriveCostMargin } from "../../../lib/pricing-invert.js"
+import { deriveCostMargin, marginFromCostNet } from "../../../lib/pricing-invert.js"
 import { getSupplierInfo } from "../../../lib/supplier-info.js"
 
 function makeClient(): Client {
@@ -99,7 +99,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     if (orderId) {
       try {
         const { rows: snap } = await c.query(
-          `SELECT variant_id, cost_net_cents, margin, estimated,
+          `SELECT variant_id, cost_net_cents, sell_gross_cents, margin, estimated,
                   feed_price_eur_cents, feed_cost_net_cents, invoice_cost_net_cents, cost_source
            FROM xl_order_line_cost
            WHERE order_id = $1 AND variant_id IS NOT NULL`,
@@ -109,10 +109,24 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
           const vid = String(s.variant_id)
           const base = (enrich[vid] as Record<string, unknown>) || {}
           const costSource = (s.cost_source as string) || (s.estimated ? "derived" : "stored")
+          const costNet = s.cost_net_cents != null ? Number(s.cost_net_cents) / 100 : null
+          // ÜKS ARVUTUS (Tarmo 2026-12-27, BUG 1): marginaal tuletatakse ALATI sama kulu järgi,
+          // mis ekraanil (costNet). Arve-apportion uuendab cost_net_cents + cost_source='invoice',
+          // AGA jättis salvestatud `margin`-veeru vana feed-väärtuse peale → kuvas vana marginaali.
+          // Fix: arvuta marginFromCostNet(sell_gross, costNet) → marginaal klapib kuvatava kuluga.
+          // Fallback: kui gross/cost puudu (ei saa arvutada), jää salvestatud marginaali juurde.
+          const grossCents =
+            s.sell_gross_cents != null
+              ? Number(s.sell_gross_cents)
+              : base.sell_gross != null
+                ? Math.round(Number(base.sell_gross) * 100)
+                : null
+          const recomputed = marginFromCostNet(grossCents, costNet)
+          const margin = recomputed ? recomputed.margin : s.margin != null ? Number(s.margin) : null
           enrich[vid] = {
             ...base,
-            cost_net: s.cost_net_cents != null ? Number(s.cost_net_cents) / 100 : null,
-            margin: s.margin != null ? Number(s.margin) : null,
+            cost_net: costNet,
+            margin,
             margin_source: s.estimated ? "snapshot≈" : "snapshot",
             estimated: s.estimated === true,
             snapshot: true,

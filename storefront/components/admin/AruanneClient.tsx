@@ -40,7 +40,19 @@ export interface MonthlyReport {
   }
   dispositions: { rows: { code: string; returns: number; tk: number; costNet: number }[] }
   outlet: { placements: number; originalCost: number; resaleRevenue: number | null }
-  net: { salesMargin: number; refunded: number; writeOff: number; total: number }
+  net: {
+    goodsNet: number
+    creditNet: number
+    netSales: number
+    cogs: number
+    returnedGoodsCost: number
+    netCogs: number
+    writeOff: number
+    returnShipping: number
+    total: number
+    salesMargin: number
+    refunded: number
+  }
   control: { ok: boolean; status: "green" | "yellow" | "red"; problems: string[]; warnings: string[] }
 }
 
@@ -59,6 +71,7 @@ const REASON_ET: Record<string, string> = {
   vale_toode: "Vale toode",
   ei_sobinud: "Ei sobinud",
   muu: "Muu",
+  puudub: "Põhjus puudub",
 }
 const ET_MONTHS = [
   "jaanuar", "veebruar", "märts", "aprill", "mai", "juuni",
@@ -275,15 +288,36 @@ export default function AruanneClient({
               )}
             </Card>
 
-            {/* NETO */}
+            {/* NETO — valem lahti (Tarmo 2026-12-27) */}
             <Card title="Neto">
-              <Row label="Müügi marginaal" value={eur(report.net.salesMargin, C)} />
-              <Row label="− Raha tagastatud" value={eur(report.net.refunded, C)} muted />
+              <div className="text-xs font-semibold uppercase text-slate-400 mb-1">Neto müük</div>
+              <Row label="Kaupade neto müük" value={eur(report.net.goodsNet, C)} />
+              <Row label="− Kreeditarved (KM-ta)" value={eur(report.net.creditNet, C)} muted />
+              <Row label="= Neto müük" value={eur(report.net.netSales, C)} strong />
+
+              <div className="mt-3 text-xs font-semibold uppercase text-slate-400 mb-1">Neto ostuhind</div>
+              <Row label="Ostuhind (COGS)" value={eur(report.net.cogs, C)} />
+              <Row label="− Tagasitulnud kauba ostuhind" value={eur(report.net.returnedGoodsCost, C)} muted />
+              <Row label="= Neto ostuhind" value={eur(report.net.netCogs, C)} strong />
+
+              <div className="mt-3 flex justify-between gap-4 py-1.5 border-b border-slate-100">
+                <span>Neto müük − neto ostuhind</span>
+                <span className="tabular-nums">{eur(report.net.netSales - report.net.netCogs, C)}</span>
+              </div>
               <Row label="− Praak (mahakanne)" value={eur(report.net.writeOff, C)} muted />
+              {report.net.returnShipping > 0 && (
+                <Row label="− Tagastuse tarnekulu" value={eur(report.net.returnShipping, C)} muted />
+              )}
               <div className="mt-2 flex justify-between gap-4 border-t-2 border-slate-300 pt-2 text-base font-bold">
                 <span>= NETO</span>
                 <span className="tabular-nums">{eur(report.net.total, C)}</span>
               </div>
+              <p className="mt-3 text-xs text-slate-400 leading-relaxed">
+                Valem: <strong>neto müük − neto ostuhind − praak − tagastuse tarnekulu</strong>. Tagastatud raha ei
+                ole täis-kahjum — kaup tuleb tagasi (müüki tagasi / Outlet / remont) ja selle ostuhind lahutatakse
+                COGS-ist. Ainult praak (mahakanne) on tegelik kaubakahju.
+                {report.net.returnShipping === 0 && " Tagastuse tarnekulu pole veel jälgitav (0)."}
+              </p>
             </Card>
           </div>
 

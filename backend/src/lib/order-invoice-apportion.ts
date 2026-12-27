@@ -14,7 +14,14 @@
  *
  * TARNE (invoice_shipping_cents) EI jaotata toote-cost_net-i (VEVOR tarne on eraldi — vt suppliers.yaml);
  * salvestatakse xl_supplier_order-i tasandil (moodul 8 raamatupidamine).
+ *
+ * MARGINAAL (Tarmo 2026-12-27, BUG 1): "arve salvestamisel ümber" — iga rea `margin` arvutatakse
+ * UUE cost_net-i järgi (marginFromCostNet SSoT), et DB-s salvestatud marginaal klapiks kuvatava
+ * kuluga. Enrich-route arvutab samuti kuvamisel (kaksikkaitse), aga ümber-arvutus siin hoiab
+ * DB-tõe õigena ka teistele lugejatele (aruanne recompute'ib kulust → sõltumatu).
  */
+
+import { marginFromCostNet } from "./pricing-invert.js"
 
 /** Minimaalne pg-klienti liides (pg.Client sobib). Kutsuja haldab transaktsiooni. */
 export interface PgLike {
@@ -52,7 +59,8 @@ export async function apportionSupplierInvoice(
   const { rows } = await pg.query(
     `SELECT line_item_id,
             COALESCE(quantity, 1)                                  AS quantity,
-            COALESCE(feed_cost_net_cents, cost_net_cents, 0)       AS weight_unit
+            COALESCE(feed_cost_net_cents, cost_net_cents, 0)       AS weight_unit,
+            sell_gross_cents                                       AS sell_gross_cents
        FROM xl_order_line_cost
       WHERE order_id = $1 AND supplier_slug = $2
       ORDER BY line_item_id`,
@@ -65,7 +73,12 @@ export async function apportionSupplierInvoice(
   const items = rows.map((r) => {
     const quantity = Math.max(1, Number(r.quantity) || 1)
     const weightUnit = Math.max(0, Number(r.weight_unit) || 0)
-    return { line_item_id: String(r.line_item_id), quantity, weight: weightUnit * quantity }
+    return {
+      line_item_id: String(r.line_item_id),
+      quantity,
+      weight: weightUnit * quantity,
+      sell_gross_cents: r.sell_gross_cents != null ? Number(r.sell_gross_cents) : null,
+    }
   })
 
   // Kaalu-summa; kui kõik 0 (feed/cost puudu) → jaota koguse järgi (vähemalt kogus=kaal).
@@ -93,16 +106,34 @@ export async function apportionSupplierInvoice(
     const it = items[i]
     const lineTotal = lineTotals[i]
     const unitCost = Math.round(lineTotal / it.quantity)
-    await pg.query(
-      `UPDATE xl_order_line_cost
-          SET invoice_cost_net_cents = $3,
-              cost_net_cents         = $3,
-              cost_source            = 'invoice',
-              estimated              = false,
-              updated_at             = now()
-        WHERE line_item_id = $1 AND order_id = $2`,
-      [it.line_item_id, orderId, unitCost]
-    )
+    // Marginaal ümber UUE kulu järgi (BUG 1 — "arve salvestamisel ümber"). marginFromCostNet
+    // tagastab null kui gross/cost puudu → jäta margin muutmata (COALESCE EXCLUDED/old pole vaja:
+    // kirjutame ainult kui arvutatav). sell_gross_cents on bruto (KM sees), unitCost per-ühik neto.
+    const rec = marginFromCostNet(it.sell_gross_cents, unitCost / 100)
+    if (rec) {
+      await pg.query(
+        `UPDATE xl_order_line_cost
+            SET invoice_cost_net_cents = $3,
+                cost_net_cents         = $3,
+                margin                 = $4,
+                cost_source            = 'invoice',
+                estimated              = false,
+                updated_at             = now()
+          WHERE line_item_id = $1 AND order_id = $2`,
+        [it.line_item_id, orderId, unitCost, rec.margin]
+      )
+    } else {
+      await pg.query(
+        `UPDATE xl_order_line_cost
+            SET invoice_cost_net_cents = $3,
+                cost_net_cents         = $3,
+                cost_source            = 'invoice',
+                estimated              = false,
+                updated_at             = now()
+          WHERE line_item_id = $1 AND order_id = $2`,
+        [it.line_item_id, orderId, unitCost]
+      )
+    }
     outLines.push({
       line_item_id: it.line_item_id,
       quantity: it.quantity,
