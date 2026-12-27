@@ -439,7 +439,7 @@ export default function OrderDetailClient({
                   {f.shipped_at
                     ? `Saadetud ${new Date(f.shipped_at).toLocaleDateString("et-EE")}`
                     : f.packed_at
-                      ? `Pakitud ${new Date(f.packed_at).toLocaleDateString("et-EE")}`
+                      ? `${allFulfilled ? "Väljastatud" : "Pakitud"} ${new Date(f.packed_at).toLocaleDateString("et-EE")}`
                       : "Loodud"}
                 </li>
               ))}
@@ -911,14 +911,21 @@ type TrackingRow = {
   created_at?: string
 }
 
+type CourierOpt = { slug: string; name: string; url_template?: string | null }
+
 function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
   const [rows, setRows] = useState<TrackingRow[]>([])
+  const [couriers, setCouriers] = useState<CourierOpt[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
   const [code, setCode] = useState("")
   const [carrier, setCarrier] = useState("")
   const [url, setUrl] = useState("")
+
+  // Kuller ilma jälgimis-malli ("muu" vms) → link kohustuslik.
+  const selectedCourier = couriers.find((c) => c.slug === carrier)
+  const needsManualUrl = !!selectedCourier && !selectedCourier.url_template
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -927,6 +934,7 @@ function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: 
       const j = await res.json()
       if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
       setRows(j.rows || [])
+      if (Array.isArray(j.couriers)) setCouriers(j.couriers)
     } catch (e) {
       setMsg({ tone: "err", text: e instanceof Error ? e.message : "Laadimine ebaõnnestus" })
     } finally {
@@ -943,6 +951,10 @@ function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: 
     const c = code.trim()
     if (!c) {
       setMsg({ tone: "err", text: "Sisesta jälgimiskood." })
+      return
+    }
+    if (needsManualUrl && !url.trim()) {
+      setMsg({ tone: "err", text: "Selle kulleri puhul on jälgimis-link kohustuslik." })
       return
     }
     setBusy(true)
@@ -1074,26 +1086,36 @@ function OrderTrackingSection({ orderId, canEdit }: { orderId: string; canEdit: 
             />
           </label>
           <label className="flex flex-col text-xs text-slate-600">
-            Kuller (valikuline)
-            <input
+            Kuller
+            <select
               value={carrier}
               onChange={(e) => setCarrier(e.target.value)}
-              placeholder="nt Venipak"
-              className="mt-1 w-32 rounded border border-slate-300 px-2 py-1 text-sm"
-            />
+              data-testid="tracking-carrier"
+              className="mt-1 w-36 rounded border border-slate-300 px-2 py-1 text-sm"
+            >
+              <option value="">— vali —</option>
+              {couriers.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="flex flex-col text-xs text-slate-600">
-            Jälgimis-link (valikuline)
+            {needsManualUrl ? "Jälgimis-link (kohustuslik)" : "Jälgimis-link (valikuline)"}
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1 w-56 rounded border border-slate-300 px-2 py-1 text-sm"
+              data-testid="tracking-url"
+              className={`mt-1 w-56 rounded border px-2 py-1 text-sm ${
+                needsManualUrl && !url.trim() ? "border-red-400" : "border-slate-300"
+              }`}
             />
           </label>
           <button
             onClick={addTracking}
-            disabled={busy}
+            disabled={busy || (needsManualUrl && !url.trim())}
             data-testid="tracking-add"
             className="rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
           >

@@ -37,11 +37,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!orderId) return NextResponse.json({ ok: false, error: "order_id required" }, { status: 400 })
 
   try {
-    const r = await medusaAdminFetch<{ ok: boolean; rows?: any[]; error?: string }>(
+    const r = await medusaAdminFetch<{ ok: boolean; rows?: any[]; couriers?: any[]; error?: string }>(
       `/admin/xl-order-tracking?order_id=${encodeURIComponent(orderId)}`,
       { method: "GET" }
     )
-    return NextResponse.json({ ok: true, rows: r.rows || [] })
+    return NextResponse.json({ ok: true, rows: r.rows || [], couriers: r.couriers || [] })
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "read failed" }, { status: 502 })
   }

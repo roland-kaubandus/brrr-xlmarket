@@ -1900,3 +1900,34 @@ test('S69: KOOD — aruande NETO = neto müük − neto ostuhind − praak (taga
   const exp = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-report-export.ts'), 'utf8')
   expect(/Kreeditarved/.test(exp) && /Tagasitulnud kauba ostuhind/.test(exp), 'eksport peab kasutama sama NETO-valemit').toBe(true)
 })
+
+test('S70: KOOD — kuller = SSoT-dropdown (config/couriers.yaml) → jälgimislink mallist; "muu" link kohustuslik; täisväljastus = "Väljastatud"', () => {
+  const root = join(process.cwd(), '..')
+  // SSoT sünkroonis: config/couriers.yaml ↔ generated yaml (HARD #5/#14, deploy regen).
+  const cfg = readFileSync(join(root, 'config', 'couriers.yaml'), 'utf8')
+  const gen = readFileSync(join(root, 'backend', 'src', 'data', 'couriers.generated.yaml'), 'utf8')
+  for (const slug of ['dpd', 'omniva', 'venipak', 'itella', 'muu']) {
+    expect(cfg.includes(`slug: ${slug}`), `config/couriers.yaml peab sisaldama ${slug}`).toBe(true)
+    expect(gen.includes(`slug: ${slug}`), `couriers.generated.yaml peab sisaldama ${slug} (regen sünkroonis)`).toBe(true)
+  }
+  // Backend SSoT: list + find + link-mall; "muu" = null mall → trackingUrlFor tagastab null.
+  const lib = readFileSync(join(root, 'backend', 'src', 'lib', 'couriers.ts'), 'utf8')
+  expect(/listCouriers/.test(lib) && /findCourier/.test(lib) && /trackingUrlFor/.test(lib),
+    'couriers.ts peab eksportima listCouriers + findCourier + trackingUrlFor').toBe(true)
+  expect(/encodeURIComponent/.test(lib), 'trackingUrlFor peab koodi URL-kodeerima (ohutus)').toBe(true)
+  // Route: GET tagastab kullerite nimekirja (dropdown); POST genereerib lingi + "muu" → 400 ilma lingita.
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-order-tracking', 'route.ts'), 'utf8')
+  expect(/couriers:\s*listCouriers\(\)/.test(route), 'GET peab tagastama couriers: listCouriers()').toBe(true)
+  expect(/trackingUrlFor\(/.test(route), 'POST peab genereerima jälgimislingi mallist').toBe(true)
+  expect(/!courier\.url_template/.test(route) && /kohustuslik/.test(route),
+    'POST peab nõudma linki kui kulleril pole malli ("muu") — 400').toBe(true)
+  // Proxy forwardib couriers.
+  const proxy = readFileSync(join(root, 'storefront', 'app', 'api', 'admin', 'order-tracking', 'route.ts'), 'utf8')
+  expect(/couriers:\s*r\.couriers/.test(proxy), 'proxy GET peab couriers edasi andma').toBe(true)
+  // Frontend: dropdown + "muu" link-nõue + täisväljastus silt "Väljastatud".
+  const ui = readFileSync(join(root, 'storefront', 'components', 'admin', 'OrderDetailClient.tsx'), 'utf8')
+  expect(/data-testid="tracking-carrier"/.test(ui) && /<select/.test(ui), 'UI-s peab olema kulleri dropdown').toBe(true)
+  expect(/needsManualUrl/.test(ui), 'UI peab nõudma linki kui kulleril pole malli (needsManualUrl)').toBe(true)
+  expect(/allFulfilled\s*\?\s*"Väljastatud"\s*:\s*"Pakitud"/.test(ui),
+    'täielikult väljastatud → silt "Väljastatud" (mitte "Pakitud")').toBe(true)
+})
