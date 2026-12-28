@@ -25,6 +25,7 @@ import {
   type DispositionCode,
   type OutletConditionCode,
 } from "@/lib/return-taxonomy"
+import { SUPPLIER_RETURN_STATUSES } from "@/lib/supplier-return-taxonomy"
 import { getProductTitle } from "@/lib/meilisearch"
 import type { Locale } from "@/lib/i18n"
 
@@ -874,6 +875,11 @@ export default function OrderDetailClient({
                     </div>
                   )}
 
+                  {/* Moodul 5: kauba saatus "tarnijale" → tarnija-poolse tagastuse jälgimine. */}
+                  {rev.disposition === "tarnijale" && (
+                    <SupplierReturnPanel returnId={r.id} orderId={order.id} canEdit={canReview && !isCanceled} />
+                  )}
+
                   {canReview && !isCanceled && (
                     <div className="mt-3">
                       <textarea
@@ -893,6 +899,247 @@ export default function OrderDetailClient({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// ── Moodul 5: Tarnijale tagasi (tarnija-poolne tagastus) ────────────────────
+// Kuvatakse kui tagastuse kauba-saatus = "tarnijale". Juhendab, kus tarnija kontos
+// tagastus/garantii esitada (link suppliers.yaml return_url_template'ist, tarnija-agnostiline),
+// ja hoiab tarnija tagastuse nr + staatust + kuupäevi. >30 p lahendamata → öine Telegram.
+type SupplierReturnRow = {
+  return_id: string
+  supplier_slug: string
+  supplier_return_no: string | null
+  status: string
+  submitted_at: string | null
+  resolved_at: string | null
+  note: string | null
+  updated_by: string | null
+  updated_at: string | null
+}
+
+function toDateInput(v: string | null | undefined): string {
+  if (!v) return ""
+  const d = new Date(v)
+  return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10)
+}
+
+function SupplierReturnPanel({
+  returnId,
+  orderId,
+  canEdit,
+}: {
+  returnId: string
+  orderId: string
+  canEdit: boolean
+}) {
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  const [returnUrls, setReturnUrls] = useState<Record<string, string | null>>({})
+  const [row, setRow] = useState<SupplierReturnRow | null>(null)
+  // Vorm
+  const [supplierSlug, setSupplierSlug] = useState("")
+  const [returnNo, setReturnNo] = useState("")
+  const [status, setStatus] = useState("esitatud")
+  const [submittedAt, setSubmittedAt] = useState("")
+  const [resolvedAt, setResolvedAt] = useState("")
+  const [note, setNote] = useState("")
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/admin/supplier-return?return_ids=${encodeURIComponent(returnId)}`)
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      const urls: Record<string, string | null> = j.return_urls || {}
+      setReturnUrls(urls)
+      const r: SupplierReturnRow | undefined = j.rows?.[returnId]
+      const slugs = Object.keys(urls)
+      if (r) {
+        setRow(r)
+        setSupplierSlug(r.supplier_slug)
+        setReturnNo(r.supplier_return_no || "")
+        setStatus(r.status || "esitatud")
+        setSubmittedAt(toDateInput(r.submitted_at))
+        setResolvedAt(toDateInput(r.resolved_at))
+        setNote(r.note || "")
+      } else {
+        // Vaikimisi: ainus aktiivne tarnija, kui neid on täpselt üks.
+        setSupplierSlug(slugs.length === 1 ? slugs[0] : "")
+      }
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Laadimine ebaõnnestus" })
+    } finally {
+      setLoading(false)
+    }
+  }, [returnId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function save() {
+    if (busy) return
+    if (!supplierSlug) {
+      setMsg({ tone: "err", text: "Vali tarnija." })
+      return
+    }
+    setBusy(true)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/admin/supplier-return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          return_id: returnId,
+          order_id: orderId,
+          supplier_slug: supplierSlug,
+          supplier_return_no: returnNo.trim() || undefined,
+          status,
+          submitted_at: submittedAt || undefined,
+          resolved_at: resolvedAt || undefined,
+          note: note.trim() || undefined,
+        }),
+      })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || `HTTP ${res.status}`)
+      setMsg({ tone: "ok", text: "Tarnija-tagastus salvestatud." })
+      await load()
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Salvestus ebaõnnestus" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const returnUrl = supplierSlug ? returnUrls[supplierSlug] : null
+
+  return (
+    <div className="mt-3 rounded border border-sky-200 bg-sky-50 p-3" data-testid="supplier-return-panel">
+      <div className="mb-2 flex items-center gap-2">
+        <span aria-hidden>↩️</span>
+        <h4 className="font-semibold text-slate-800">Tarnijale tagasi</h4>
+      </div>
+
+      {msg && (
+        <div className={`mb-2 rounded px-3 py-2 text-xs ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+          {msg.text}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-slate-500 text-sm">Laadin…</div>
+      ) : (
+        <>
+          {/* JUHIS: kus tarnija kontos tagastus esitada. */}
+          <div className="mb-3 rounded bg-white border border-sky-100 px-3 py-2 text-xs text-slate-600">
+            Esita tagastus/garantii <strong>tarnija kontos</strong> (nt tellimuse all). Seejärel sisesta siia
+            tarnija tagastuse number ja staatus, et saaksime järge pidada.
+            {returnUrl ? (
+              <>
+                {" "}
+                <a href={returnUrl} target="_blank" rel="noopener noreferrer" className="text-[#0b7d79] font-medium hover:underline">
+                  Ava tarnija konto →
+                </a>
+              </>
+            ) : supplierSlug ? (
+              <span className="ml-1 text-slate-400">(konto-link puudub — vt tarnija konto käsitsi)</span>
+            ) : null}
+          </div>
+
+          {canEdit ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col text-xs text-slate-600">
+                Tarnija
+                <select
+                  value={supplierSlug}
+                  onChange={(e) => setSupplierSlug(e.target.value)}
+                  disabled={busy}
+                  data-testid="supplier-return-slug"
+                  className="mt-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                >
+                  <option value="">— vali tarnija —</option>
+                  {Object.keys(returnUrls).map((slug) => (
+                    <option key={slug} value={slug}>
+                      {slug}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col text-xs text-slate-600">
+                Tarnija tagastuse nr
+                <input
+                  value={returnNo}
+                  onChange={(e) => setReturnNo(e.target.value)}
+                  disabled={busy}
+                  data-testid="supplier-return-no"
+                  className="mt-1 w-40 rounded border border-slate-300 px-2 py-1 text-sm"
+                />
+              </label>
+              <label className="flex flex-col text-xs text-slate-600">
+                Staatus
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  disabled={busy}
+                  data-testid="supplier-return-status"
+                  className="mt-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                >
+                  {SUPPLIER_RETURN_STATUSES.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.et}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col text-xs text-slate-600">
+                Esitatud
+                <input
+                  type="date"
+                  value={submittedAt}
+                  onChange={(e) => setSubmittedAt(e.target.value)}
+                  disabled={busy}
+                  className="mt-1 rounded border border-slate-300 px-2 py-1 text-sm"
+                />
+              </label>
+              <label className="flex flex-col text-xs text-slate-600">
+                Lahendatud
+                <input
+                  type="date"
+                  value={resolvedAt}
+                  onChange={(e) => setResolvedAt(e.target.value)}
+                  disabled={busy}
+                  className="mt-1 rounded border border-slate-300 px-2 py-1 text-sm"
+                />
+              </label>
+              <button
+                onClick={save}
+                disabled={busy}
+                data-testid="supplier-return-save"
+                className="rounded bg-[#0b7d79] px-3 py-1.5 text-white text-sm font-medium hover:bg-[#09645f] disabled:opacity-50"
+              >
+                {busy ? "Salvestan…" : row ? "Uuenda" : "Salvesta"}
+              </button>
+            </div>
+          ) : (
+            <div className="text-xs text-slate-600">
+              {row
+                ? `${row.supplier_slug} · ${SUPPLIER_RETURN_STATUSES.find((s) => s.code === row.status)?.et || row.status}` +
+                  (row.supplier_return_no ? ` · nr ${row.supplier_return_no}` : "")
+                : "Tarnija-tagastust pole veel sisestatud."}
+            </div>
+          )}
+
+          {row?.updated_at && (
+            <p className="mt-2 text-xs text-slate-400">
+              Viimati: {new Date(row.updated_at).toLocaleString("et-EE")}
+              {row.updated_by ? ` · ${row.updated_by}` : ""}
+            </p>
+          )}
+        </>
+      )}
     </div>
   )
 }

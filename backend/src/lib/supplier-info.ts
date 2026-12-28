@@ -188,6 +188,30 @@ export function getSupplierTax(slug: string | null | undefined): SupplierTax | n
   return { vat_id, reverse_charge }
 }
 
+/**
+ * Tarnija-tagastuse link (Moodul 5): kuhu admin läheb tarnija-kontos tagastust/garantiid esitama.
+ * Loeb `return_url_template` (SSoT suppliers.yaml, tarnija-agnostiline — HARD #5). Tundmatu tarnija
+ * või puuduv/tühi template → null (XL Admin kuvab juhise ilma lingita; ei oleta URL-i).
+ * Valikuline `{supplier_order_no}` asendus (nt VEVOR: tagastus käib tellimuse alt kontos).
+ */
+export function getSupplierReturnUrl(
+  slug: string | null | undefined,
+  supplierOrderNo?: string | null
+): string | null {
+  if (!slug) return null
+  const row = loadSuppliers()[slug]
+  if (!row) return null
+  const d = _defaults || {}
+  const tmpl = (typeof row.return_url_template === "string" && row.return_url_template.trim()
+    ? row.return_url_template.trim()
+    : typeof d.return_url_template === "string" && d.return_url_template.trim()
+      ? d.return_url_template.trim()
+      : null) as string | null
+  if (!tmpl) return null
+  const ordNo = (supplierOrderNo || "").trim()
+  return tmpl.replace(/\{supplier_order_no\}/g, encodeURIComponent(ordNo))
+}
+
 /** Kõik tarnijad (slug + profiil). Moodul 1 kasutab (grupeerimine tarnija kaupa). */
 export function listSuppliers(): Array<{ slug: string; name: string; active: boolean; fulfillment: SupplierFulfillment }> {
   const all = loadSuppliers()

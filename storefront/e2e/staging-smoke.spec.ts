@@ -2173,3 +2173,65 @@ test('S76: KOOD — Moodul 10 "Teata, kui saabub": ajutiselt-otsas (¬archived) 
   expect(/!archived && productId/.test(panel) && /StockNotifyForm/.test(panel),
     'ProductPurchasePanel peab näitama vormi AINULT ajutiselt-otsas (¬archived) harus').toBe(true)
 })
+
+// ── MOODUL 5 — "Tarnijale tagasi" (S77) + Moodul 4 arve-PRO%-kontroll ─────────
+test('S77: KOOD — Moodul 5 tarnija-tagastus: migratsioon (idempotentne UNIQUE return_id) + taksonoomia SSoT (backend+storefront) + tarnija-agnostiline return_url (suppliers.yaml) + route UPSERT/valideerimine + >30p Telegram-job + proxy roll (admin/müük/ladu) + OrderDetailClient paneel (¬"tarnijale" peidetud); Moodul 4 arve-PRO%-kontroll (oodatav neto snapshotist, |vahe|>lävi → Telegram, hindu EI muuda) (Tarmo 2026-12-28)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) Migratsioon: tabel + idempotentne UNIQUE (return_id) + lahtiste-ridade indeks alarmi jaoks.
+  const mig = readFileSync(join(root, 'scripts', 'migrations', '031-xl-supplier-return.sql'), 'utf8')
+  expect(/CREATE TABLE IF NOT EXISTS xl_supplier_return/.test(mig), 'migratsioon peab looma xl_supplier_return').toBe(true)
+  expect(/UNIQUE INDEX[\s\S]{0,120}\(return_id\)/.test(mig),
+    'UNIQUE (return_id) peab tagama ÜHE tarnija-tagastuse rea tagastuse kohta (idempotentne UPSERT)').toBe(true)
+  // (B) Taksonoomia SSoT — SAMAD koodid backend + storefront (HARD #5).
+  const beTax = readFileSync(join(root, 'backend', 'src', 'lib', 'supplier-return-taxonomy.ts'), 'utf8')
+  const feTax = readFileSync(join(root, 'storefront', 'lib', 'supplier-return-taxonomy.ts'), 'utf8')
+  for (const code of ['esitatud', 'kinnitatud', 'lahendatud_raha', 'lahendatud_asendus', 'tagasi_lykatud']) {
+    expect(beTax.includes(`"${code}"`), `backend taksonoomia peab sisaldama "${code}"`).toBe(true)
+    expect(feTax.includes(`"${code}"`), `storefront taksonoomia peab sisaldama "${code}"`).toBe(true)
+  }
+  expect(/OPEN_SUPPLIER_RETURN_STATUSES[\s\S]{0,80}esitatud[\s\S]{0,40}kinnitatud/.test(beTax),
+    'lahtised staatused (esitatud/kinnitatud) peavad olema SSoT-is (job-alarm kasutab)').toBe(true)
+  expect(/export function supplierReturnStatusLabel/.test(beTax) && /export function supplierReturnStatusLabel/.test(feTax),
+    'mõlemad taksonoomiad peavad eksportima supplierReturnStatusLabel').toBe(true)
+  // (C) Tarnija-agnostiline return_url — mallist, MITTE hardcode (HARD #5); null-ohutu vaikimisi.
+  const info = readFileSync(join(root, 'backend', 'src', 'lib', 'supplier-info.ts'), 'utf8')
+  expect(/export function getSupplierReturnUrl/.test(info), 'supplier-info peab eksportima getSupplierReturnUrl').toBe(true)
+  expect(/return_url_template/.test(info) && !/https?:\/\/[^\s'"]*vevor/i.test(info),
+    'return_url peab tulema profiili mallist (return_url_template), MITTE VEVOR-hardcode').toBe(true)
+  const yaml = readFileSync(join(root, 'config', 'suppliers.yaml'), 'utf8')
+  expect(/return_url_template:/.test(yaml), 'suppliers.yaml peab sisaldama return_url_template välja').toBe(true)
+  // (D) Backend route: UPSERT ON CONFLICT (return_id) + staatuse/tarnija valideerimine + actor nõutud.
+  const beRoute = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-supplier-return', 'route.ts'), 'utf8')
+  expect(/ON CONFLICT \(return_id\)/.test(beRoute), 'route peab tegema UPSERT ON CONFLICT (return_id)').toBe(true)
+  expect(/isSupplierReturnStatus/.test(beRoute) && /validSupplierSlugs|listSuppliers/.test(beRoute),
+    'route peab valideerima staatust + tarnija-slugi').toBe(true)
+  expect(/return_urls/.test(beRoute), 'GET peab tagastama return_urls (tarnija-konto lingid)').toBe(true)
+  // (E) >30p lahtise tagastuse Telegram-job: alerted_at ENNE saatmist (anti-spam) + tabel-puudu vaikne.
+  const job = readFileSync(join(root, 'backend', 'src', 'jobs', 'supplier-return-alert.ts'), 'utf8')
+  expect(/SUPPLIER_RETURN_ALERT_DAYS/.test(job) && /notifyTelegram/.test(job),
+    'job peab kasutama konfigureeritavat läve (vaikimisi 30p) + saatma Telegram').toBe(true)
+  expect(/UPDATE xl_supplier_return SET alerted_at = now\(\)[\s\S]{0,1500}notifyTelegram/.test(job),
+    'alerted_at peab märgitama ENNE Telegram-teadet (anti-spam)').toBe(true)
+  expect(/does not exist/i.test(job), 'tabel-puudu → vaikne no-op (mitte fail-loud)').toBe(true)
+  expect(/schedule:/.test(job), 'job peab olema ajastatud').toBe(true)
+  // (F) Storefront proxy: roll admin/müük/ladu + logAction + Telegram.
+  const feRoute = readFileSync(join(root, 'storefront', 'app', 'api', 'admin', 'supplier-return', 'route.ts'), 'utf8')
+  expect(/sessionHasRole\(session, \[["']admin["'], ["']müük["'], ["']ladu["']\]\)/.test(feRoute),
+    'proxy peab lubama rollid admin/müük/ladu').toBe(true)
+  expect(/logAction/.test(feRoute) && /\/admin\/xl-supplier-return/.test(feRoute),
+    'proxy peab logima tegevuse + edastama /admin/xl-supplier-return').toBe(true)
+  // (G) OrderDetailClient paneel: AINULT disposition === "tarnijale" harus + data-testid'd.
+  const od = readFileSync(join(root, 'storefront', 'components', 'admin', 'OrderDetailClient.tsx'), 'utf8')
+  expect(/rev\.disposition === "tarnijale"[\s\S]{0,160}SupplierReturnPanel/.test(od),
+    'paneel peab renderduma AINULT kui kauba-saatus === "tarnijale"').toBe(true)
+  for (const tid of ['supplier-return-panel', 'supplier-return-slug', 'supplier-return-status', 'supplier-return-save']) {
+    expect(od.includes(`data-testid="${tid}"`), `OrderDetailClient peab sisaldama data-testid="${tid}"`).toBe(true)
+  }
+  // (H) Moodul 4 arve-PRO%-kontroll: oodatav neto snapshotist, |vahe|>lävi → Telegram, hindu EI reprice.
+  const inv = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-supplier-invoice', 'route.ts'), 'utf8')
+  expect(/feed_cost_net_cents, cost_net_cents/.test(inv),
+    'PRO%-kontroll peab arvutama oodatava neto snapshot-kulust (feed_cost_net_cents → cost_net_cents)').toBe(true)
+  expect(/INVOICE_PRO_CHECK_PCT/.test(inv) && /notifyTelegram/.test(inv),
+    'PRO%-kontroll peab kasutama konfigureeritavat läve + saatma Telegram kui vahe ületab').toBe(true)
+  expect(!/UPDATE[\s\S]{0,40}price|reprice/i.test(inv), 'arve sisestus EI tohi hindu ümber arvutada (Tarmo: ÄRA reprice)').toBe(true)
+})
