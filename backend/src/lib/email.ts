@@ -394,6 +394,9 @@ export async function sendOrderConfirmation(order: OrderData) {
     const returnUrl = buildReturnUrl({ orderId: order.id, locale })
     returnButton = `<a href="${returnUrl}" style="display: inline-block; margin-top: 14px; background: #d97706; color: #ffffff; padding: 10px 18px; text-decoration: none; font-weight: 600; font-size: 14px;">${C.returnsButton}</a>`
   } catch (e) {
+    // SILENT-OK: tagastuslingi (nupu) genereerimine kukkus (nt JWT_SECRET puudub) → NUPP jäetakse
+    // kirjast VÄLJA (katkine link oleks hullem kui lingita); tekst-plokk + tüüpvorm jäävad → väike
+    // degradatsioon, EI andmekadu, kiri läheb ikka välja.
     console.error(`[EMAIL] tagastuslink jäeti välja (order=${orderNum}): ${(e as Error).message}`)
   }
 
