@@ -20,9 +20,10 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
-import { listSuppliers, getSupplierTax } from "../../../lib/supplier-info.js"
+import { listSuppliers, getSupplierTax, getSupplierPricing } from "../../../lib/supplier-info.js"
 import { apportionSupplierInvoice } from "../../../lib/order-invoice-apportion.js"
 import { getCompanyInfo } from "../../../lib/company-info.js"
+import { notifyTelegram } from "../../../lib/telegram.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -152,6 +153,15 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     await c.query("BEGIN")
     // 1) Jaota toodete neto ridadele (cost_source='invoice'). 0 rida → viskab → ROLLBACK + 400.
     const apportion = await apportionSupplierInvoice(c, orderId, supplierSlug, netRaw)
+    // Moodul 4: OODATAV neto valemist (MAP ÷ (1+source_vat) × (1−discount)) = snapshot feed_cost_net.
+    //   Σ(per-ühik × kogus) selle (order, supplier) ridadel. Võrdlus allpool (pärast COMMIT'i).
+    const expR = await c.query(
+      `SELECT COALESCE(SUM(COALESCE(feed_cost_net_cents, cost_net_cents, 0) * COALESCE(quantity, 1)), 0)::bigint AS expected
+         FROM xl_order_line_cost
+        WHERE order_id = $1 AND supplier_slug = $2`,
+      [orderId, supplierSlug]
+    )
+    const expectedNetCents = Number(expR.rows[0]?.expected || 0)
     // 2) UPSERT xl_supplier_order arve-väljad (arve-dokumendi SSoT). Row võib puududa (Telli-tarnijalt
     //    vahele jäetud) → INSERT. id sama skeem kui moodul 1.
     const id = `xlso_${orderId}_${supplierSlug}`.slice(0, 120)
@@ -170,9 +180,54 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       [id, orderId, supplierSlug, invoiceNo, netRaw, shipRaw, invoiceBy]
     )
     await c.query("COMMIT")
+
+    // Moodul 4 (Tarmo 2026-12-28): PRO-% kontroll. Tegelik ostuhind (arve neto) vs valem
+    //   (MAP÷(1+source_vat)×(1−discount)). Hälve > läve (vaikimisi 1%) → Telegram "PRO % ei klapi".
+    //   Tuletab TEGELIKU allahindluse (eeldusel source_vat on õige), et PRO-taseme triivi näha.
+    //   Tarnija-agnostiline: assumed discount getSupplierPricing SSoT-ist, EI kõvakodeeri 0.05.
+    //   Mitte-blokeeriv (arve on juba salvestatud); Telegram-viga ei kukuta vastust.
+    const diffPctMax = Number(process.env.INVOICE_PRO_CHECK_PCT) || 1
+    let proCheck: { expected_net_cents: number; diff_pct: number; implied_discount_pct: number | null } | null = null
+    try {
+      if (expectedNetCents > 0) {
+        const diffPct = ((netRaw - expectedNetCents) / expectedNetCents) * 100
+        const pricing = getSupplierPricing(supplierSlug)
+        const assumedDisc = pricing?.discount_value ?? null
+        // actual = expected × (1−d_actual)/(1−d_assumed) → d_actual = 1 − (actual/expected)(1−d_assumed)
+        const impliedDisc =
+          assumedDisc != null && assumedDisc < 1
+            ? 1 - (netRaw / expectedNetCents) * (1 - assumedDisc)
+            : null
+        proCheck = {
+          expected_net_cents: expectedNetCents,
+          diff_pct: Math.round(diffPct * 100) / 100,
+          implied_discount_pct: impliedDisc != null ? Math.round(impliedDisc * 1000) / 10 : null,
+        }
+        if (Math.abs(diffPct) > diffPctMax) {
+          const sign = diffPct > 0 ? "+" : ""
+          await notifyTelegram(
+            `💸⚠️ PRO % ei klapi — ${supplierName(supplierSlug)} arve${invoiceNo ? ` ${invoiceNo}` : ""}:\n` +
+              `• Tellimus: ${orderId}\n` +
+              `• Valemi neto (eeldus): ${(expectedNetCents / 100).toFixed(2)} €\n` +
+              `• Arve neto (tegelik): ${(netRaw / 100).toFixed(2)} €\n` +
+              `• Hälve: ${sign}${proCheck.diff_pct.toFixed(2)} % (lävi ±${diffPctMax} %)` +
+              `${
+                proCheck.implied_discount_pct != null
+                  ? `\n• Tuletatud allahindlus ≈ ${proCheck.implied_discount_pct.toFixed(1)} %` +
+                    `${assumedDisc != null ? ` (eeldus ${(assumedDisc * 100).toFixed(1)} %)` : ""}`
+                  : ""
+              }\n→ Kontrolli PRO-taset ja source_vat eeldust.`
+          ).catch(() => {})
+        }
+      }
+    } catch {
+      /* PRO-kontroll parim-pingutus — ei mõjuta arve salvestust */
+    }
+
     res.json({
       ok: true,
       apportion,
+      pro_check: proCheck,
       supplier: {
         supplier_slug: supplierSlug,
         invoice_no: invoiceNo,
