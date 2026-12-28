@@ -169,6 +169,8 @@ export default function ProductContent(props: ProductContentProps) {
           <ProductPurchasePanel
             locale={locale}
             title={localizedTitle}
+            productId={product.id}
+            handle={product.handle}
             variants={product.variants || []}
             options={product.options}
             feedInStock={product.in_stock}

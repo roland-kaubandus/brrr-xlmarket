@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import AddToCartButton from "./AddToCartButton"
 import BuyNowButton from "./BuyNowButton"
 import StickyBuyBar from "@/components/StickyBuyBar"
+import StockNotifyForm from "@/components/StockNotifyForm"
 import { formatPrice, type ProductOption, type ProductVariant } from "@/lib/medusa"
 import { useAdmin } from "@/components/admin/AdminProvider"
 import posthog from "posthog-js"
@@ -12,6 +13,9 @@ import { trackViewItem } from "@/lib/track"
 type Props = {
   locale: string
   title: string
+  // Moodul 10 "Teata, kui saabub" — vaja ajutiselt-otsas toote lehel vormi jaoks. Meili doc.id === product.id.
+  productId: string
+  handle?: string | null
   variants: ProductVariant[]
   options?: ProductOption[]
   // Feed-juhitud saadavus Meili `in_stock`-ist (sama tõde mis kategooria-kaart). false =
@@ -52,7 +56,7 @@ function hasInventory(variant: ProductVariant): boolean {
   return true
 }
 
-export default function ProductPurchasePanel({ locale, title, variants, options = [], feedInStock, archived, lowStockQty }: Props) {
+export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty }: Props) {
   const usableOptions = useMemo(
     () => options.filter((option) => optionValues(option).length > 1 || normalizeValue(option.title) !== "default"),
     [options]
@@ -208,9 +212,16 @@ export default function ProductPurchasePanel({ locale, title, variants, options 
           <BuyNowButton variantId={selectedVariant.id} qty={qty} locale={locale} product={trackProduct} />
         </div>
       ) : (
-        <p className="text-sm text-[#64748B]">
-          {locale === "et" ? "See toode pole hetkel saadaval." : "This product is currently unavailable."}
-        </p>
+        <>
+          <p className="text-sm text-[#64748B]">
+            {locale === "et" ? "See toode pole hetkel saadaval." : "This product is currently unavailable."}
+          </p>
+          {/* Moodul 10: "Teata, kui saabub" AINULT ajutiselt-otsas (¬archived) — arhiveeritud toode
+              EI tule tagasi, seega teadet pole mõtet pakkuda. Backend STOCK_NOTIFY_ENABLED väravdab. */}
+          {!archived && productId && (
+            <StockNotifyForm productId={productId} handle={handle} locale={locale} />
+          )}
+        </>
       )}
 
       {selectedVariant && price && (

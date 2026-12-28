@@ -1161,6 +1161,49 @@ export async function sendAbandonedCartReminder(
   })
 }
 
+// "TEATA, KUI SAABUB" — toode tuli laost tagasi (Moodul 10). Saadetakse ÜHE korra dispatch-job'ist,
+// kui klient oli jätnud teavitus-soovi (xl_stock_notify) ja Meili in_stock=true. See on klient enda
+// SELGESÕNALISELT küsitud ÜHEKORDNE tehingukiri (mitte korduv turundus) → EI vaja List-Unsubscribe
+// päist; anti-spämm on notified_at (ÜKS teade soovi kohta). emailGate (sendEmail sees) jõustab
+// staging-allowlist'i. Tagastab SendEmailResult → job märgib notified_at AINULT kui sent=true.
+export async function sendBackInStock(
+  email: string,
+  locale: string,
+  productTitle: string,
+  productUrl: string
+): Promise<SendEmailResult> {
+  const et = (locale || "et").toLowerCase().startsWith("et")
+  const T = et
+    ? {
+        subject: `Taas laos: ${productTitle} — XLmarket.ee`,
+        h: "Toode on taas laos!",
+        p: "Hea uudis — toode, mille saabumisest soovisid teadet, on nüüd taas saadaval:",
+        btn: "Vaata toodet",
+        note: "Kogus võib olla piiratud — soovitame kiirustada. Said selle kirja, sest jätsid selle toote lehel teavitus-soovi; see on ühekordne teade.",
+      }
+    : {
+        subject: `Back in stock: ${productTitle} — XLmarket.ee`,
+        h: "Back in stock!",
+        p: "Good news — the product you asked to be notified about is now available again:",
+        btn: "View product",
+        note: "Stock may be limited — we recommend acting quickly. You received this because you requested a notification on the product page; this is a one-time message.",
+      }
+
+  const safeUrl = escapeHtml(productUrl)
+  const safeTitle = escapeHtml(productTitle)
+  const html = emailWrapper(`
+    <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
+    <p style="color: #4b5563; margin: 0 0 12px; line-height: 1.6;">${T.p}</p>
+    <p style="color: #111827; font-size: 17px; font-weight: 700; margin: 0 0 24px;">${safeTitle}</p>
+    <p style="margin: 0 0 28px;">
+      <a href="${safeUrl}" style="display: inline-block; background: #f59e0b; color: #ffffff; padding: 13px 28px; text-decoration: none; font-weight: 700; border-radius: 6px;">${T.btn}</a>
+    </p>
+    <p style="color: #9ca3af; font-size: 12px; margin: 0; line-height: 1.5;">${T.note}</p>
+  `)
+
+  return sendEmail({ to: email, subject: T.subject, html })
+}
+
 // PAROOLI TAASTAMISE KIRI (LEID 2, 2026-12-14). Saadetakse auth.password_reset subscriber'ist,
 // kui klient küsib parooli taastamist. Kiri = taastamise-link (nupp) + aegumise-märge.
 // emailGate (sendEmail sees) jõustab staging-allowlist'i — staging'us (EMAIL_DISABLED=true)
