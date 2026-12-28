@@ -2125,3 +2125,51 @@ test('S75: KOOD — Moodul 4 PRO-allahindlus: admin-muudetav tarnija-allahindlus
   const ui = readFileSync(join(root, 'storefront', 'app', 'xl-admin', 'pro-allahindlus', 'page.tsx'), 'utf8')
   expect(/järgmisel reprice/.test(ui), 'UI peab ütlema, et hinnad muutuvad alles järgmisel reprice-il (HINDU EI MUUDETA siit)').toBe(true)
 })
+
+test('S76: KOOD — Moodul 10 "Teata, kui saabub": ajutiselt-otsas (¬archived) toote lehel e-post → laost tagasi (Meili in_stock SSoT) → ÜKS teade; HARD #6 kaitsed (flag-OFF/honeypot/rate-limit) + HARD #5 SSoT-taaskasutus + fail-loud + notified_at AINULT saatmisel (Tarmo 2026-12-28)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) Migratsioon: tabel + OOTEL-osaline unikaalindeks (idempotentne subscribe) + product-indeks.
+  const mig = readFileSync(join(root, 'scripts', 'migrations', '030-xl-stock-notify.sql'), 'utf8')
+  expect(/CREATE TABLE IF NOT EXISTS xl_stock_notify/.test(mig), 'migratsioon peab looma xl_stock_notify').toBe(true)
+  expect(/UNIQUE INDEX[\s\S]{0,120}\(product_id,\s*lower\(email\)\)[\s\S]{0,40}WHERE notified_at IS NULL/.test(mig),
+    'osaline unikaalindeks peab hoidma ÜHE ootel-rea (product_id, lower(email)) WHERE notified_at IS NULL').toBe(true)
+  // (B) DB-kiht: HARD #5 — PUHTAD abifunktsioonid uudiskirja-moodulist (SSoT, mitte dubleeritud).
+  const db = readFileSync(join(root, 'backend', 'src', 'modules', 'stock-notify', 'db.ts'), 'utf8')
+  expect(/from ["']\.\.\/newsletter\/logic["']/.test(db) && /from ["']\.\.\/newsletter\/db["']/.test(db),
+    'db.ts peab taaskasutama newsletter/logic + newsletter/db (HARD #5 SSoT)').toBe(true)
+  for (const fn of ['recordStockNotify', 'findPending', 'markNotified', 'getProductTitles', 'cleanupNotified']) {
+    expect(new RegExp(`export async function ${fn}`).test(db), `db.ts peab eksportima ${fn}`).toBe(true)
+  }
+  expect(/ON CONFLICT \(product_id, lower\(email\)\) WHERE notified_at IS NULL DO NOTHING/.test(db),
+    'recordStockNotify peab olema idempotentne (ON CONFLICT ... DO NOTHING)').toBe(true)
+  // (C) Meili in_stock SSoT + FAIL-LOUD (tühi/HTTP-viga → throw).
+  const stock = readFileSync(join(root, 'backend', 'src', 'modules', 'stock-notify', 'stock.ts'), 'utf8')
+  expect(/in_stock = true/.test(stock), 'stock.ts peab filtreerima Meili in_stock = true (sama SSoT mis kaart)').toBe(true)
+  expect(/throw new Error[\s\S]{0,400}0 in_stock/.test(stock) && /throw new Error[\s\S]{0,60}HTTP/.test(stock),
+    'fetchInStockIds peab olema fail-loud (0 tulemust / HTTP-viga → throw)').toBe(true)
+  // (D) Store route: HARD #6 kaitsed — flag-OFF 403, honeypot vaikne 200, per-IP rate-limit 429.
+  const route = readFileSync(join(root, 'backend', 'src', 'api', 'store', 'stock-notify', 'route.ts'), 'utf8')
+  expect(/STOCK_NOTIFY_ENABLED === ["']true["']/.test(route), 'route peab olema vaikimisi OFF (STOCK_NOTIFY_ENABLED)').toBe(true)
+  expect(/status\(403\)/.test(route) && /isHoneypotFilled\(body\.website\)/.test(route) && /status\(429\)/.test(route),
+    'route peab jõustama 403 (flag) + honeypot + 429 (rate-limit)').toBe(true)
+  // (E) Dispatch-job: flag no-op + Meili fail-loud + notified_at AINULT saatmisel + per-rida skip + Telegram.
+  const job = readFileSync(join(root, 'backend', 'src', 'jobs', 'stock-notify-dispatch.ts'), 'utf8')
+  expect(/STOCK_NOTIFY_ENABLED !== ["']true["'][\s\S]{0,20}return/.test(job), 'job peab olema no-op kui lipp maas').toBe(true)
+  expect(/if \(result\.sent\)[\s\S]{0,80}markNotified/.test(job),
+    'notified_at (markNotified) peab täituma AINULT kui kiri päriselt saadeti (sent=true)').toBe(true)
+  expect(/fetchInStockIds\(\)/.test(job) && /notifyTelegram/.test(job),
+    'job peab kasutama Meili SSoT-i + saatma Telegram (nähtavus HARD #6)').toBe(true)
+  expect(/schedule:/.test(job), 'job peab olema ajastatud (config.schedule)').toBe(true)
+  // (F) Kiri: sendBackInStock bilingual (et/en) + List-Unsubscribe EI lisata (ühekordne transaktsiooniline).
+  const email = readFileSync(join(root, 'backend', 'src', 'lib', 'email.ts'), 'utf8')
+  expect(/export async function sendBackInStock/.test(email), 'email.ts peab eksportima sendBackInStock').toBe(true)
+  // (G) Storefront proxy + vorm + ProductPurchasePanel juhtmestus (AINULT ¬archived haru).
+  const proxy = readFileSync(join(root, 'storefront', 'app', 'api', 'stock-notify', 'route.ts'), 'utf8')
+  expect(/medusaProxy\(["']\/store\/stock-notify["']/.test(proxy), 'proxy peab edastama /store/stock-notify').toBe(true)
+  const form = readFileSync(join(root, 'storefront', 'components', 'StockNotifyForm.tsx'), 'utf8')
+  expect(/name="website"/.test(form) && /\/api\/stock-notify/.test(form),
+    'vorm peab sisaldama honeypot (website) + POST-ima /api/stock-notify').toBe(true)
+  const panel = readFileSync(join(root, 'storefront', 'app', '[locale]', 'toode', '[handle]', 'ProductPurchasePanel.tsx'), 'utf8')
+  expect(/!archived && productId/.test(panel) && /StockNotifyForm/.test(panel),
+    'ProductPurchasePanel peab näitama vormi AINULT ajutiselt-otsas (¬archived) harus').toBe(true)
+})
