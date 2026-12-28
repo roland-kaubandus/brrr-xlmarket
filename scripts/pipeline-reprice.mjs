@@ -59,6 +59,20 @@ const q = (sql, tuplesOnly = true) => execSync(
   { input: sql, encoding: "utf8", maxBuffer: 1 << 30 });
 const marginOf = (markup) => markup ? (1 - 1 / markup) : 0;      // 1.15 → 0.130
 
+// --- Moodul 4: efektiivne PRO-allahindlus (xl_setting > yaml) -----------------
+// xl_setting key='pro_discount:vevor' VÕIDAB suppliers.yaml discount_value (admin-muudetav,
+// ajalooga). Puudub/vigane (väljaspool 0..<1) → null → computeCost langeb yaml-ile tagasi.
+// SSoT valideerimine (0..<1 + fallback) elab computeCost'is — siin ainult lugemine.
+let PRO_DISCOUNT_OVERRIDE = null;
+try {
+  const v = q(`SELECT value_text FROM xl_setting WHERE key='pro_discount:vevor'`).trim();
+  const n = Number(v);
+  if (v && Number.isFinite(n) && n >= 0 && n < 1) PRO_DISCOUNT_OVERRIDE = n;
+  console.log(`PRO-allahindlus (VEVOR): ${PRO_DISCOUNT_OVERRIDE != null ? (PRO_DISCOUNT_OVERRIDE * 100).toFixed(2) + "% (xl_setting)" : "yaml-default"}`);
+} catch (e) {
+  console.log(`PRO-allahindlus (VEVOR): yaml-default (xl_setting lugemata: ${String(e.message).split("\n")[0]})`);
+}
+
 // --- FEED → uus sent + markup per SKU ----------------------------------------
 console.log(`=== REPRICE (${DRY ? "DRY-RUN" : "EXECUTE"}) — feed ${FEED.split("/").pop()} (allikas=${_feedRes.source}, ${_feedRes.ageDays.toFixed(1)}p vana) | alarm-läve ${DROP_PP}pp${SKU_FILTER ? ` | --skus ${SKU_FILTER.length}` : ""} | status: published+draft ===`);
 const wb = XLSX.readFile(FEED);
@@ -68,7 +82,7 @@ for (const r of raw) {
   const sku = String(r["SKU"] || "").trim(); if (!sku) continue;
   const price = parsePrice(r["MAP (Minimum Advertised Price)"] || r["after coupon price"]); if (!price) continue;
   const weight = parseFloat(r["Product weight(KG)"]) || 0;
-  const res = computeRetail({ priceRaw: price, supplierId: "vevor", weight });
+  const res = computeRetail({ priceRaw: price, supplierId: "vevor", weight, discountOverride: PRO_DISCOUNT_OVERRIDE });
   if (res) feedNew.set(sku, { cents: res.amount_cents, markup: res.markup, margin: marginOf(res.markup) });
 }
 console.log(`Feed SKU (hinnaga): ${feedNew.size}`);

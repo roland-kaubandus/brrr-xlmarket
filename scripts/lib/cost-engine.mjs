@@ -91,7 +91,7 @@ export function convertToEur(amount, currency, purpose = "pricing", fxPath) {
  * @param {string}       [p.purpose]  "pricing" (vaikimisi) | "actual"
  * @param {number}       [p.batchShippingPerUnit]  per_batch veokulu ühiku kohta (own, acquisition'i)
  */
-export function computeCost({ priceRaw, supplier, purpose = "pricing", batchShippingPerUnit = 0, fxPath } = {}) {
+export function computeCost({ priceRaw, supplier, purpose = "pricing", batchShippingPerUnit = 0, fxPath, discountOverride = null } = {}) {
   const s = supplier;
   const priceParsed = typeof priceRaw === "number" ? priceRaw : parsePrice(priceRaw);
   if (priceParsed == null || priceParsed <= 0) return null;
@@ -100,8 +100,12 @@ export function computeCost({ priceRaw, supplier, purpose = "pricing", batchShip
   const vatRate = s.price_includes_vat ? (Number(s.source_vat_rate) || 0) : 0;
   const netPurchase = priceParsed / (1 + vatRate);
 
-  // 2) edasimüüja-allahindlus (kulu-vähendus)
-  const discount = Number(s.discount_value) || 0;
+  // 2) edasimüüja-allahindlus (kulu-vähendus). Moodul 4: discountOverride (xl_setting
+  //    pro_discount:<tarnija>) VÕIDAB suppliers.yaml discount_value üle — nii jõuab
+  //    admini muudetud PRO-tase järgmisse repriceisse ilma yaml-i puutumata. 0..1, muidu yaml.
+  const ovr = Number(discountOverride);
+  const discount = (discountOverride != null && Number.isFinite(ovr) && ovr >= 0 && ovr < 1)
+    ? ovr : (Number(s.discount_value) || 0);
   let costNet = netPurchase * (1 - discount);
 
   // 3) valuuta → EUR

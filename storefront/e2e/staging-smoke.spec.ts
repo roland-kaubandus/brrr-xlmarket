@@ -2082,3 +2082,46 @@ test('S74: KOOD — tellimuse-kinnituskiri eristab taganemisõiguse ostja-tüüb
   expect(/getCompanyInfo/.test(wf), 'tüüpvormi müüja-plokk peab tulema getCompanyInfo SSoT-ist').toBe(true)
   expect(/TAGANEMISAVALDUSE TÜÜPVORM/.test(wf), 'tüüpvorm peab kandma pealkirja "TAGANEMISAVALDUSE TÜÜPVORM" (VÕS § 56)').toBe(true)
 })
+
+test('S75: KOOD — Moodul 4 PRO-allahindlus: admin-muudetav tarnija-allahindlus xl_setting SSoT + ajalooga; hinnamootor loeb override (xl_setting > yaml); hindu EI muudeta UI-st (Tarmo 2026-12-28)', () => {
+  const root = join(process.cwd(), '..')
+  // (A) cost-engine: discountOverride VÕIDAB suppliers.yaml, valideeritud 0..<1 (SSoT validation).
+  const costEng = readFileSync(join(root, 'scripts', 'lib', 'cost-engine.mjs'), 'utf8')
+  expect(/discountOverride/.test(costEng), 'computeCost peab aktsepteerima discountOverride').toBe(true)
+  expect(/discountOverride\s*!=\s*null[\s\S]{0,80}>=\s*0[\s\S]{0,20}<\s*1/.test(costEng),
+    'computeCost peab valideerima discountOverride 0 ≤ v < 1 ja muidu langema yaml discount_value-le').toBe(true)
+  // (B) pricing-engine: computeRetail viib discountOverride edasi computeCost-i.
+  const priceEng = readFileSync(join(root, 'scripts', 'lib', 'pricing-engine.mjs'), 'utf8')
+  expect(/discountOverride/.test(priceEng) && /computeCost\(\{[\s\S]{0,120}discountOverride/.test(priceEng),
+    'computeRetail peab edastama discountOverride computeCost-i').toBe(true)
+  // (C) pipeline-reprice loeb xl_setting pro_discount:vevor ja annab discountOverride-ina.
+  const reprice = readFileSync(join(root, 'scripts', 'pipeline-reprice.mjs'), 'utf8')
+  expect(/pro_discount:vevor/.test(reprice), 'reprice peab lugema xl_setting key pro_discount:vevor').toBe(true)
+  expect(/computeRetail\(\{[\s\S]{0,140}discountOverride:\s*PRO_DISCOUNT_OVERRIDE/.test(reprice),
+    'reprice peab andma discountOverride: PRO_DISCOUNT_OVERRIDE computeRetail-i').toBe(true)
+  // (D) backend SSoT lib/xl-setting.ts: get/set/listHistory + setSetting ATOMAARNE (BEGIN + history insert).
+  const setLib = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-setting.ts'), 'utf8')
+  for (const fn of ['getSetting', 'setSetting', 'listHistory']) {
+    expect(new RegExp(`export (async )?function ${fn}`).test(setLib), `xl-setting peab eksportima ${fn}`).toBe(true)
+  }
+  expect(/BEGIN/.test(setLib) && /INSERT INTO xl_setting_history/.test(setLib) && /ROLLBACK/.test(setLib),
+    'setSetting peab olema atomaarne (BEGIN/ROLLBACK + xl_setting_history insert ühes txn-is)').toBe(true)
+  // (E) backend admin route: GET + POST, valideerib 0..<1, logib actoriga.
+  const apiRoute = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-pro-discount', 'route.ts'), 'utf8')
+  expect(/export const GET/.test(apiRoute) && /export const POST/.test(apiRoute),
+    'xl-pro-discount route peab eksportima GET + POST').toBe(true)
+  expect(/value\s*<\s*0\s*\|\|\s*value\s*>=\s*1/.test(apiRoute),
+    'POST peab valideerima value 0 ≤ v < 1').toBe(true)
+  expect(/setSetting\(/.test(apiRoute) && /changedBy:\s*actor/.test(apiRoute),
+    'POST peab salvestama setSetting kaudu changedBy=actor-iga (HARD #8 — mitte inimese-identiteet)').toBe(true)
+  // (F) dispatch-reminder kasutab SAMA SSoT-i (HARD #5 — üks moodul, mitu kutsujat).
+  const dispatch = readFileSync(join(root, 'backend', 'src', 'jobs', 'dispatch-reminder.ts'), 'utf8')
+  expect(/getSetting\(pg,\s*"dispatch_reminder_days"\)/.test(dispatch),
+    'dispatch-reminder peab lugema sama xl-setting SSoT getSetting kaudu').toBe(true)
+  // (G) storefront proxy + UI leht olemas; UI ütleb, et hinnad muutuvad alles järgmisel reprice-il.
+  const proxy = readFileSync(join(root, 'storefront', 'app', 'api', 'admin', 'pro-allahindlus', 'route.ts'), 'utf8')
+  expect(/readAdminSession/.test(proxy) && /xl-pro-discount/.test(proxy),
+    'proxy peab gate-ima readAdminSession + edastama backend /admin/xl-pro-discount').toBe(true)
+  const ui = readFileSync(join(root, 'storefront', 'app', 'xl-admin', 'pro-allahindlus', 'page.tsx'), 'utf8')
+  expect(/järgmisel reprice/.test(ui), 'UI peab ütlema, et hinnad muutuvad alles järgmisel reprice-il (HINDU EI MUUDETA siit)').toBe(true)
+})

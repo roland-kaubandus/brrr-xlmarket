@@ -66,6 +66,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link href="/xl-admin/logi" className={linkCls}>
                 {t(dict, "admin.nav.logi")}
               </Link>
+              <Link href="/xl-admin/pro-allahindlus" className={linkCls}>
+                PRO-allahindlus
+              </Link>
             </>
           ) : null}
           {/* Tehniline — kokkuklapitav alammenüü (CSS-only details, server-safe) */}
