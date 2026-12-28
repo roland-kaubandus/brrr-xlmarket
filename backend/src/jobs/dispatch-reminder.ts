@@ -22,6 +22,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { makePgClient } from "../modules/cms/db.js"
 import { notifyTelegram } from "../lib/telegram.js"
+import { getSetting } from "../lib/xl-setting.js"
 import {
   listOverdueDispatchOrders,
   type OverdueDispatchRow as OverdueRow,
@@ -33,13 +34,10 @@ export default async function dispatchReminder(container: MedusaContainer) {
   try {
     await pg.connect()
 
-    // (1) Päevade läve seadest (SSoT xl_setting; puudub → 5).
+    // (1) Päevade läve seadest (SSoT lib/xl-setting.ts; puudub → 5).
     let days = 5
     try {
-      const { rows } = await pg.query<{ value_text: string }>(
-        `SELECT value_text FROM xl_setting WHERE key = 'dispatch_reminder_days'`
-      )
-      const n = Number(rows[0]?.value_text)
+      const n = Number(await getSetting(pg, "dispatch_reminder_days"))
       if (Number.isFinite(n) && n > 0) days = Math.floor(n)
     } catch {
       /* xl_setting puudu → vaikimisi 5 */

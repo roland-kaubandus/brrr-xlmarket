@@ -120,9 +120,9 @@ export function computePrice({ cost_net, map, weight = 0, supplier, stock_source
  * @param {string[]}     [p.categories]
  * @returns {{ amount_cents, retail_gross, cost_net, markup, rule_id } | null}
  */
-export function computeRetail({ priceRaw, supplierId, weight = 0, stockSource = "dropship", categories = [], batchShippingPerUnit = 0 } = {}) {
+export function computeRetail({ priceRaw, supplierId, weight = 0, stockSource = "dropship", categories = [], batchShippingPerUnit = 0, discountOverride = null } = {}) {
   const supplier = getSupplier(supplierId);
-  const cost = computeCost({ priceRaw, supplier, batchShippingPerUnit });
+  const cost = computeCost({ priceRaw, supplier, batchShippingPerUnit, discountOverride });
   if (!cost) return null;
   const price = computePrice({
     cost_net: cost.cost_net,
