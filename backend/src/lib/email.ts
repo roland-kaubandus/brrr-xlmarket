@@ -264,10 +264,16 @@ interface ConfirmLabels {
   shipped: string
   shippedBody: (name: string, orderNum: string) => string
   tracking: string
-  // tagastusvorm (TASK 2) — link kinnituskirjas, 14 p taganemisõigus
-  returnsTitle: string
-  returnsBody: string
+  // tagastusvorm (TASK 2) — nupp kinnituskirjas (signeeritud tagastuslink)
   returnsButton: string
+  // GRUPP D — taganemisõigus ERISTATUD ostja-tüübi järgi (Buyer.isCompany):
+  //  - ERAISIK = seadusjärgne 14 p taganemisõigus (VÕS § 56): kättesaamisest, raha 14 p, tüüpvorm manusena.
+  //  - ÄRIKLIENT (B2B) = kesktee heast tahtest (EI seadusjärgne): kasutamata originaalpakend, tagasisaatmise kulu ostjal.
+  returnsTitlePrivate: string
+  returnsBodyPrivate: string // HTML (võib sisaldada <ul>/<li>)
+  returnsFormNote: string // "Lisatud taganemisavalduse tüüpvorm (PDF)."
+  returnsTitleBusiness: string
+  returnsBodyBusiness: string // HTML
 }
 
 const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
@@ -288,10 +294,25 @@ const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
     shipped: "Teie tellimus on teel",
     shippedBody: (n, o) => `Tere, ${n}! Teie tellimus #${o} on teele pandud.`,
     tracking: "Jälgimisnumber",
-    returnsTitle: "Soovite toodet tagastada?",
-    returnsBody:
-      "Teil on õigus tellimusest taganeda 14 päeva jooksul. Täitke tagastusvorm — valige toode, kogus ja põhjus. Soovi korral lisage fotod.",
     returnsButton: "Alusta tagastust",
+    returnsTitlePrivate: "14-päevane taganemisõigus",
+    returnsBodyPrivate:
+      "Eraisikuna on teil õigus tellimusest taganeda <strong>14 päeva jooksul kauba kättesaamisest</strong>, põhjust avaldamata." +
+      "<ul style=\"margin:10px 0 0;padding-left:18px;\">" +
+      "<li style=\"margin-bottom:4px;\">Täitke allolev tagastusvorm — valige toode, kogus ja põhjus (soovi korral lisage fotod).</li>" +
+      "<li style=\"margin-bottom:4px;\">Saadke kaup tagasi hiljemalt 14 päeva jooksul taganemisteate esitamisest.</li>" +
+      "<li style=\"margin-bottom:4px;\">Tagastame kogu makstud summa (sh tarne) <strong>hiljemalt 14 päeva jooksul</strong> taganemisteate saamisest, samale maksevahendile.</li>" +
+      "</ul>",
+    returnsFormNote: "Lisatud taganemisavalduse tüüpvorm (PDF) — soovi korral võite kasutada ka seda.",
+    returnsTitleBusiness: "Tagastus ärikliendile",
+    returnsBodyBusiness:
+      "Ettevõttele ei kehti tarbija 14-päevane taganemisõigus. Hea tahte korras võtame kauba tagasi järgmistel tingimustel:" +
+      "<ul style=\"margin:10px 0 0;padding-left:18px;\">" +
+      "<li style=\"margin-bottom:4px;\">Teade <strong>14 päeva jooksul</strong> kauba kättesaamisest.</li>" +
+      "<li style=\"margin-bottom:4px;\">Kaup on <strong>kasutamata ja originaalpakendis</strong>, müügikõlblik.</li>" +
+      "<li style=\"margin-bottom:4px;\">Tagasisaatmise kulu kannab ostja.</li>" +
+      "<li style=\"margin-bottom:4px;\">Kasutatud või paigaldatud kaubale kehtib ainult pretensiooni- ja garantiiõigus.</li>" +
+      "</ul>",
   },
   en: {
     thankYou: "Thank you for your order",
@@ -310,10 +331,25 @@ const CONFIRM_LABELS: Record<InvoiceLocale, ConfirmLabels> = {
     shipped: "Your order is on its way",
     shippedBody: (n, o) => `Hello, ${n}! Your order #${o} has been shipped.`,
     tracking: "Tracking number",
-    returnsTitle: "Need to return an item?",
-    returnsBody:
-      "You have the right to withdraw from the order within 14 days. Fill in the return form — choose the product, quantity and reason. Add photos if you like.",
     returnsButton: "Start a return",
+    returnsTitlePrivate: "14-day right of withdrawal",
+    returnsBodyPrivate:
+      "As a private customer you have the right to withdraw from the order within <strong>14 days of receiving the goods</strong>, without giving a reason." +
+      "<ul style=\"margin:10px 0 0;padding-left:18px;\">" +
+      "<li style=\"margin-bottom:4px;\">Fill in the return form below — choose the product, quantity and reason (add photos if you like).</li>" +
+      "<li style=\"margin-bottom:4px;\">Send the goods back within 14 days of giving notice of withdrawal.</li>" +
+      "<li style=\"margin-bottom:4px;\">We refund the full amount paid (incl. shipping) <strong>within 14 days</strong> of receiving your withdrawal notice, to the same payment method.</li>" +
+      "</ul>",
+    returnsFormNote: "A model withdrawal form (PDF) is attached — you may use it if you wish.",
+    returnsTitleBusiness: "Returns for business customers",
+    returnsBodyBusiness:
+      "The consumer 14-day right of withdrawal does not apply to companies. As a goodwill gesture we accept returns on the following terms:" +
+      "<ul style=\"margin:10px 0 0;padding-left:18px;\">" +
+      "<li style=\"margin-bottom:4px;\">Notice <strong>within 14 days</strong> of receiving the goods.</li>" +
+      "<li style=\"margin-bottom:4px;\">Goods <strong>unused and in original packaging</strong>, in resalable condition.</li>" +
+      "<li style=\"margin-bottom:4px;\">Return shipping cost is borne by the buyer.</li>" +
+      "<li style=\"margin-bottom:4px;\">Used or installed goods are covered by warranty / claims rights only.</li>" +
+      "</ul>",
   },
 }
 
@@ -326,22 +362,48 @@ export async function sendOrderConfirmation(order: OrderData) {
   const orderNum = order.display_id || order.id.slice(-8)
   const itemsHtml = renderOrderItems(order, locale)
 
-  // TASK 2: signeeritud tagastuslink (14 p taganemisõigus). Fail-safe — kui JWT_SECRET
-  // puudub, jäetakse plokk kirjast VÄLJA (katkine link oleks hullem kui lingita).
-  let returnsBlock = ""
+  // GRUPP D: taganemis-/tagastusplokk ERISTATUD ostja-tüübi järgi (SSoT Buyer.isCompany, sama
+  // signaal mis arve-ostjaplokk). Eraisik = seadusjärgne 14 p taganemisõigus + tüüpvorm manusena;
+  // äriklient = B2B kesktee heast tahtest (seadusjärgset taganemisõigust EI ole).
+  const buyer = resolveBuyer(order, locale)
+  const isBusiness = buyer.isCompany
+  const returnsTitle = isBusiness ? C.returnsTitleBusiness : C.returnsTitlePrivate
+  const returnsBody = isBusiness ? C.returnsBodyBusiness : C.returnsBodyPrivate
+
+  // Taganemisavalduse tüüpvorm (PDF) — AINULT eraisikule (B2B-l pole seadusjärgset taganemisõigust).
+  // BEST-EFFORT: kukub → kiri läheb ilma manuseta (link + tekst on niikuinii kirjas), fail-loud Telegram.
+  const attachments: EmailAttachment[] = []
+  let formNote = ""
+  if (!isBusiness) {
+    try {
+      const { renderWithdrawalFormPdf } = await import("./withdrawal-form-pdf.js")
+      const pdf = await renderWithdrawalFormPdf(order, orderNum, { locale })
+      attachments.push({ filename: `taganemisavaldus-${orderNum}.pdf`, content: pdf, contentType: "application/pdf" })
+      formNote = `<p style="color:#78350f;margin:12px 0 0;font-size:12px;">${C.returnsFormNote}</p>`
+    } catch (e) {
+      const msg = (e as Error).message
+      console.error(`[EMAIL] taganemisavalduse tüüpvorm jäeti välja (order=${orderNum}): ${msg}`)
+      await notifyTelegram(`📄❌ Taganemisavalduse tüüpvorm KUKKUS tellimusel #${orderNum}: ${msg}`).catch(() => {})
+    }
+  }
+
+  // TASK 2: signeeritud tagastuslink. Fail-safe — kui JWT_SECRET puudub, jäetakse NUPP välja
+  // (katkine link oleks hullem kui lingita), aga tekst-plokk ise jääb alati.
+  let returnButton = ""
   try {
     const returnUrl = buildReturnUrl({ orderId: order.id, locale })
-    returnsBlock = `
-    <div style="margin-top: 25px; padding: 18px; background: #fffbeb; border: 1px solid #fde68a;">
-      <h2 style="font-size: 15px; color: #92400e; margin: 0 0 8px;">${C.returnsTitle}</h2>
-      <p style="color: #78350f; margin: 0 0 14px; font-size: 13px; line-height: 1.5;">${C.returnsBody}</p>
-      <a href="${returnUrl}" style="display: inline-block; background: #d97706; color: #ffffff; padding: 10px 18px; text-decoration: none; font-weight: 600; font-size: 14px;">${C.returnsButton}</a>
-    </div>`
+    returnButton = `<a href="${returnUrl}" style="display: inline-block; margin-top: 14px; background: #d97706; color: #ffffff; padding: 10px 18px; text-decoration: none; font-weight: 600; font-size: 14px;">${C.returnsButton}</a>`
   } catch (e) {
-    // SILENT-OK: tagastuslingi genereerimine kukkus → plokk jäetakse kirjast VÄLJA (katkine link
-    // oleks hullem), kinnituskiri ise saadetakse → väike degradatsioon, EI ole andmekadu.
     console.error(`[EMAIL] tagastuslink jäeti välja (order=${orderNum}): ${(e as Error).message}`)
   }
+
+  const returnsBlock = `
+    <div style="margin-top: 25px; padding: 18px; background: #fffbeb; border: 1px solid #fde68a;">
+      <h2 style="font-size: 15px; color: #92400e; margin: 0 0 8px;">${returnsTitle}</h2>
+      <div style="color: #78350f; margin: 0; font-size: 13px; line-height: 1.5;">${returnsBody}</div>
+      ${returnButton}
+      ${formNote}
+    </div>`
 
   const html = emailWrapper(`
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${C.thankYou}</h1>
@@ -384,6 +446,7 @@ export async function sendOrderConfirmation(order: OrderData) {
     to: order.email,
     subject: `${C.subject} #${orderNum} — ${EMAIL_FROM_NAME}`,
     html,
+    ...(attachments.length ? { attachments } : {}),
   })
 }
 
