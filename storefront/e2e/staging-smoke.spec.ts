@@ -2047,3 +2047,38 @@ test('S73: KOOD — tarnija-KMKR vs ostja-KMKR eristus (moodul 3+8 parandus): ta
   expect(/ostja KMKR/.test(m3ui) && /buyerVatId/.test(m3ui) && /Tarnija KMKR/.test(m3ui),
     'moodul-3 UI peab kuvama "ostja KMKR {buyerVatId}" + eraldi "Tarnija KMKR"').toBe(true)
 })
+
+test('S74: KOOD — tellimuse-kinnituskiri eristab taganemisõiguse ostja-tüübi järgi (eraisik = seadusjärgne 14 p kättesaamisest + tüüpvorm PDF-manusena; äriklient = B2B kesktee, vormita); tekst keeleprofiilist (HARD #14) (Grupp D, Tarmo 2026-12-28)', () => {
+  const root = join(process.cwd(), '..')
+  const email = readFileSync(join(root, 'backend', 'src', 'lib', 'email.ts'), 'utf8')
+  // (A) Kinnituskiri haruneb ostja-tüübi järgi (Buyer.isCompany SSoT, sama signaal mis arve-ostjaplokk).
+  expect(/resolveBuyer\(order, locale\)/.test(email) && /isBusiness\s*=\s*buyer\.isCompany/.test(email),
+    'sendOrderConfirmation peab lugema ostja-tüübi resolveBuyer-ist (isBusiness = buyer.isCompany)').toBe(true)
+  expect(/isBusiness\s*\?\s*C\.returnsTitleBusiness\s*:\s*C\.returnsTitlePrivate/.test(email) &&
+    /isBusiness\s*\?\s*C\.returnsBodyBusiness\s*:\s*C\.returnsBodyPrivate/.test(email),
+    'kinnituskiri peab valima Private/Business taganemisploki ostja-tüübi järgi').toBe(true)
+  // (B) Tekst keeleprofiilist (HARD #14) — per-locale sõnastik, et + en, 0 ternaari keele peal.
+  for (const k of ['returnsTitlePrivate', 'returnsBodyPrivate', 'returnsFormNote', 'returnsTitleBusiness', 'returnsBodyBusiness']) {
+    expect(new RegExp(`${k}:`).test(email), `ConfirmLabels peab sisaldama ${k} (keeleprofiil)`).toBe(true)
+  }
+  // Eraisik: 14 p KÄTTESAAMISEST + raha 14 p. Äriklient: originaalpakend + tagasisaatmise kulu ostjal + kasutatud→garantii.
+  expect(/kättesaamisest/.test(email) && /14 päeva jooksul/.test(email),
+    'eraisiku tekst peab mainima 14 p kättesaamisest').toBe(true)
+  expect(/originaalpakendis/.test(email) && /Tagasisaatmise kulu kannab ostja/.test(email) && /ainult pretensiooni- ja garantiiõigus/.test(email),
+    'B2B kesktee: kasutamata originaalpakendis + tagasisaatmise kulu ostjal + kasutatud/paigaldatud → garantii').toBe(true)
+  // (C) Tüüpvorm PDF manusena AINULT eraisikule (B2B-l pole seadusjärgset taganemisõigust → vormita).
+  expect(/if\s*\(!isBusiness\)/.test(email) && /renderWithdrawalFormPdf/.test(email),
+    'tüüpvorm manustatakse AINULT eraisikule (if (!isBusiness) → renderWithdrawalFormPdf)').toBe(true)
+  expect(/taganemisavaldus-\$\{orderNum\}\.pdf/.test(email) && /application\/pdf/.test(email),
+    'manus peab olema taganemisavaldus-{orderNum}.pdf (application/pdf)').toBe(true)
+  expect(/attachments\.length\s*\?\s*\{\s*attachments\s*\}/.test(email),
+    'sendEmail peab saama manused ainult kui neid on (eraisik)').toBe(true)
+  // (D) withdrawal-form-pdf.ts: per-locale tüüpvorm + müüja rekvisiidid getCompanyInfo SSoT-ist.
+  const wf = readFileSync(join(root, 'backend', 'src', 'lib', 'withdrawal-form-pdf.ts'), 'utf8')
+  expect(/export (async )?function renderWithdrawalFormPdf/.test(wf),
+    'withdrawal-form-pdf peab eksportima renderWithdrawalFormPdf').toBe(true)
+  expect(/WITHDRAWAL_LABELS:\s*Record<InvoiceLocale/.test(wf) && /\bet:\s*\{/.test(wf) && /\ben:\s*\{/.test(wf),
+    'tüüpvormi tekst peab tulema per-locale sõnastikust (WITHDRAWAL_LABELS et + en, HARD #14)').toBe(true)
+  expect(/getCompanyInfo/.test(wf), 'tüüpvormi müüja-plokk peab tulema getCompanyInfo SSoT-ist').toBe(true)
+  expect(/TAGANEMISAVALDUSE TÜÜPVORM/.test(wf), 'tüüpvorm peab kandma pealkirja "TAGANEMISAVALDUSE TÜÜPVORM" (VÕS § 56)').toBe(true)
+})
