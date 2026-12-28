@@ -33,6 +33,18 @@
 - [ ] **Öine pipeline rc=0** viimasel jooksul (Telegram STATUS). Backup 02:00 + offsite test-restore puhas.
 - [ ] **Mõlema haru SHA sünkroonis** (HARD RULE #4): `origin/main` + `origin/taxonomy-v4`.
 
+### FAAS 0 — vanade blokeerijate tõend (värske kontroll 2026-12-28, MITTE mälust)
+
+| # | Blokeerija | Seis | Tõend |
+|---|---|---|---|
+| 1 | storefront semaphore hang `getProduct` | ✅ **LAHENDATUD (püsiv koodifix)** | `storefront/lib/medusa.ts:16-43` — handoff-haru EI tee `activeFetches++` (kommentaar 27-30 dokumenteerib vana topelt-loenduse lekke → ratchet → hang); commit'itud, 0 lokaalset diffi (= deploy'tud) |
+| 2 | staging-DB PK/unique/index vs prod | ✅ **PUHAS** | 221 PK-constraint · rogue `uq_order_item_link`=**0** (DROPitud 2026-12-20) · `order_item` ainult `order_item_pkey(id)`, 0 duplikaat-unique · 31 PK-ta tabelit = Medusa link-tabelid (komposiit-unique, normaalne) **+ 4 vana backup-tabelit** (`kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722`) → Faas 2 DROP |
+| 3 | coherence-migrate idempotentsus | ✅ **IDEMPOTENTNE** | eraldi "coherence-migrate" migratsiooni/skripti POLE; coherence = värav `scripts/en-master-backfill.mjs`-is (rida 161: deficit-päring `title_en_clean IS NULL` → juba-puhastatud jäävad välja, resume-safe; fail→skip-not-block→self-heal järgmine öö) |
+| 4 | legacy EN kategooriapuu koristus | ⚠️ **VAJA ÄRA TEHA (kahjutu, ei blokeeri)** | product_category 1983 elus · EN-tõlkeid 2163 (1980 elus-node, **0 päris-orbu**) · **183 stale EN-rida** osutab soft-deleted node'ile · 3 elus-kat ilma EN-nimeta. App loeb ainult elus → kosmeetiline. Koristus → Faas 2 |
+| 5 | grab-bag lukud / L3 QA | ✅ **STRUKTUUR PUHAS** | 0 globaalset dup-handle · 0 orb (parent elus) · 1 lahtine `taxonomy_overlap_signal` (WARN — inimene otsustab, HARD RULE: grab-bag=WARN mitte FAIL). Täis grab-bag-skänn viimati 2026-11-17 (cache eumotors-tasks/reports) → **soovitus: värske `grab-bag-judge.mjs` + `check-taxonomy-invariants.mjs` cutover-eelõhtul** |
+
+> **Järeldus:** kõik 5 algblokeerijat lahendatud; jääk (4 backup-tabelit + 183 stale EN + 3 puuduvat EN-nime) = Faas 2 koristus, MITTE CRITICAL.
+
 ---
 
 ## FAAS 1 — Tarmo-eeltöö (CRITICAL — cutover ei saa alata enne)
@@ -42,9 +54,10 @@
 - [ ] **A2 — Montonio PROD-võtmed** — praegu test/sandbox. Hangi Montonio kontost prod API key + secret. → annad Claude Code'ile, see seab k33g env (loal, Faas 3). **Ilma selleta maksed prodis EI TOIMI.**
 - [ ] **A3 — Raamatupidaja kinnitus** — arve-seeria (XL-AAAA-NNNNN) + kreeditarve (XL-KR-…) loogika OK. Üks **päris testtellimus** storefront Montonio-sandboxist läbi (admin osaline tagastus → kreeditarve). Loendur prefiksi-põhine → prod algab 00001, 0 duplikaati.
 - [ ] **A4 — Juriidilised lehed** — müügitingimused, privaatsus, tagastus (14p eraisik + B2B tingimustega, vt [[b2b-tagastus-otsus]]), kontakt. Loed + kinnitad sisu.
-- [ ] **GA4 otsus** — kas soovid Google Analytics 4? Praegu **kummaski süsteemis pole**. JAH → Claude Code lisab `NEXT_PUBLIC_GA_ID` + script.
-- [ ] **Meta Pixel otsus** — kas soovid konversioonijälgimist? JAH → loo Pixel (Faas 8.3) → annad ID → Claude Code seab `NEXT_PUBLIC_META_PIXEL_ID`.
-- [ ] **VEVOR KMKR + tarnija-tagastuse URL** (Moodul 5) — reaalne `return_url_template` + KMKR → `config/suppliers.yaml` (praegu null).
+- [x] **GA4: JAH** (otsustatud 26.12) — kood valmis. Tarmo loob konto → annab `NEXT_PUBLIC_GA_ID` → Claude Code seab env (Faas 8 järel). ID ootab kontot.
+- [x] **Meta Pixel: JAH** (otsustatud 26.12) — komponent valmis. Tarmo loob Pixeli (Faas 8.3) → annab ID → Claude Code seab `NEXT_PUBLIC_META_PIXEL_ID`.
+- [ ] **VEVOR KMKR** — Tarmo saadab arvelt → `config/suppliers.yaml`.
+- [ ] **VEVOR tarnija-tagastuse URL** — Tarmo kinnitus: kasuta VEVOR PRO-konto **"Minu tellimused"** lehte. Claude Code pakub URL-i (kontrollimata, eur.vevor.com) → Tarmo kinnitab täpse → `return_url_template`.
 
 ---
 
@@ -56,6 +69,9 @@
 - [ ] **Test-tellimused + test-arved kustutus** — eemalda kõik claude-code-test / sandbox-tellimused + nende arved. XL-TEST arve-seeria read-id'd eemalda (A3 runbook).
 - [ ] **Test-identiteet** — `claude-code-test@xlmarket.ee` jääb (ei ole prod-kasutaja); review_decision_log test-read'id OK jätta (ajalugu).
 - [ ] **Uudiskiri-subscribers** — kontrolli, et test-aadressid (naissaar.eu välja arvatud) koristatud.
+- [ ] **4 vana backup-tabelit DROP** (FAAS 0 leid #2): `kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722` (praht, app ei loe — stack-lock, loal).
+- [ ] **Legacy EN kategooriapuu koristus** (FAAS 0 leid #4): kustuta 183 stale `taxonomy_node_translation` locale='en' rida (deleted node) + lisa 3 elus-kategooriale puuduv EN-nimi.
+- [ ] **(soovitus) Värske L3 QA** — `grab-bag-judge.mjs` + `check-taxonomy-invariants.mjs` → 0 FAIL enne swap'i (FAAS 0 leid #5).
 - [ ] **Kinnitus:** `SELECT count(*)` prod-relevantsetel tabelitel = ainult päris-andmed.
 
 ---
@@ -126,7 +142,14 @@
 - [ ] **8.1 Google Merchant Center** — loo konto → verifitseeri `xlmarket.ee` (Search Console meetod, token juba baked) → Shipping €4.99 → Taxes "prices include tax" → Scheduled fetch `https://xlmarket.ee/feeds/google-feed.xml` (päevas). Feed sisaldab g:gtin+g:mpn+g:google_product_category.
 - [ ] **8.2 osta.ee** — müüja-konto → XML-feed import `https://xlmarket.ee/feeds/osta-ee.xml` (tihti müügitoe kaudu; kategooria-mäpping lahtine).
 - [ ] **8.3 Meta Commerce** — Business Manager → Commerce Manager → katalog → Scheduled feed `https://xlmarket.ee/feeds/facebook-feed.xml` (Daily, EUR) → domeeni-kinnitus xlmarket.ee → (valikuline) Pixel ID → Claude Code seab env.
+- [ ] **8.4 GA4 + Meta Pixel ID-d** (Faas 1 otsus = JAH) — Tarmo loob kontod → annab `NEXT_PUBLIC_GA_ID` + `NEXT_PUBLIC_META_PIXEL_ID` → Claude Code seab env (loal) + deploy.
 - [ ] **Kontroll:** iga platvorm tõmbas feedi OK (tooted ilmuvad).
+
+### Pärast launch'i — täiendavad tööd (Tarmo 2026-12-28, EI blokeeri launchi)
+
+- [ ] **Scaleway fotod** — toote-piltide liigutus/haldus Scaleway object-storage'is (praegu VEVOR CDN URL-id). Skoop + plaan eraldi.
+- [ ] **Outlet-kuulutuse looja** — tööriist Outlet-toodete kuulutuste genereerimiseks; **allika seos aruandesse** (iga Outlet-toode seotud päritolu/põhjusega raportis).
+- [ ] **Avalehe slaiderid** — avalehe banner/slider-haldus (kampaaniad, esiletõstud).
 
 ---
 
@@ -141,11 +164,11 @@
 
 ## AVATUD OTSUSED (Tarmo — vajan enne cutover'it)
 
-1. **xlmarket.store e-post kasutuses?** (määrab .store 301 variandi a/b) — Faas 6.
-2. **GA4 soovid?** (praegu pole kummaski) — Faas 1.
-3. **Meta Pixel soovid?** — Faas 1.
-4. **VEVOR KMKR + tarnija-tagastuse URL** — Faas 1 (Moodul 5 täiendus).
-5. **Cutover-kuupäev** — millal Faas 4 (DNS-swap) teeme?
+1. **xlmarket.store e-post kasutuses?** (määrab .store 301 variandi a/b) — Faas 6. **❓ OOTAB** (jäi nurksulgudesse täitmata).
+2. ✅ **GA4: JAH** (26.12) — ID pärast kontot (Faas 8.4).
+3. ✅ **Meta Pixel: JAH** (26.12) — ID pärast kontot (Faas 8.4).
+4. **VEVOR tarnija-tagastuse URL** — Claude Code pakub (eur.vevor.com "Minu tellimused"), Tarmo kinnitab täpse. KMKR Tarmo saadab arvelt.
+5. **Cutover-kuupäev** — sihtkuupäev tingimusel et Faas 1 valmis. **❓ OOTAB konkreetset kuupäeva** (sulgudes oli näide, mitte otsus).
 
 ---
 
