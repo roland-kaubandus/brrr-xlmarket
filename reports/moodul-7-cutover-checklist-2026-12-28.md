@@ -40,10 +40,10 @@
 | 1 | storefront semaphore hang `getProduct` | ✅ **LAHENDATUD (püsiv koodifix)** | `storefront/lib/medusa.ts:16-43` — handoff-haru EI tee `activeFetches++` (kommentaar 27-30 dokumenteerib vana topelt-loenduse lekke → ratchet → hang); commit'itud, 0 lokaalset diffi (= deploy'tud) |
 | 2 | staging-DB PK/unique/index vs prod | ✅ **PUHAS** | 221 PK-constraint · rogue `uq_order_item_link`=**0** (DROPitud 2026-12-20) · `order_item` ainult `order_item_pkey(id)`, 0 duplikaat-unique · 31 PK-ta tabelit = Medusa link-tabelid (komposiit-unique, normaalne) **+ 4 vana backup-tabelit** (`kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722`) → Faas 2 DROP |
 | 3 | coherence-migrate idempotentsus | ✅ **IDEMPOTENTNE** | eraldi "coherence-migrate" migratsiooni/skripti POLE; coherence = värav `scripts/en-master-backfill.mjs`-is (rida 161: deficit-päring `title_en_clean IS NULL` → juba-puhastatud jäävad välja, resume-safe; fail→skip-not-block→self-heal järgmine öö) |
-| 4 | legacy EN kategooriapuu koristus | ⚠️ **VAJA ÄRA TEHA (kahjutu, ei blokeeri)** | product_category 1983 elus · EN-tõlkeid 2163 (1980 elus-node, **0 päris-orbu**) · **183 stale EN-rida** osutab soft-deleted node'ile · 3 elus-kat ilma EN-nimeta. App loeb ainult elus → kosmeetiline. Koristus → Faas 2 |
+| 4 | legacy EN kategooriapuu koristus | ✅ **KORISTATUD 2026-12-28** | Oli: 183 stale EN-rida + 3 elus-kat ilma EN-nimeta. Nüüd: 183 DELETE (undo dump) + 2 EN-nime lisatud (3. = internal review-bucket, ei vaja). stale=0, elus-kat ilma EN (v.a internal)=0 |
 | 5 | grab-bag lukud / L3 QA | ✅ **STRUKTUUR PUHAS** | 0 globaalset dup-handle · 0 orb (parent elus) · 1 lahtine `taxonomy_overlap_signal` (WARN — inimene otsustab, HARD RULE: grab-bag=WARN mitte FAIL). Täis grab-bag-skänn viimati 2026-11-17 (cache eumotors-tasks/reports) → **soovitus: värske `grab-bag-judge.mjs` + `check-taxonomy-invariants.mjs` cutover-eelõhtul** |
 
-> **Järeldus:** kõik 5 algblokeerijat lahendatud; jääk (4 backup-tabelit + 183 stale EN + 3 puuduvat EN-nime) = Faas 2 koristus, MITTE CRITICAL.
+> **Järeldus:** kõik 5 algblokeerijat lahendatud. **Faas 2 DB-koristus tehtud ette 2026-12-28** (stack-luku all, dump+undo): 4 backup-tabelit DROP · 183 stale EN DELETE · 2 EN-nime lisatud · grab-bag/struktuur-skänn puhas. Jääki EI ole. (Grab-bag korratakse cutover-eelõhtul.)
 
 ---
 
@@ -69,9 +69,9 @@
 - [ ] **Test-tellimused + test-arved kustutus** — eemalda kõik claude-code-test / sandbox-tellimused + nende arved. XL-TEST arve-seeria read-id'd eemalda (A3 runbook).
 - [ ] **Test-identiteet** — `claude-code-test@xlmarket.ee` jääb (ei ole prod-kasutaja); review_decision_log test-read'id OK jätta (ajalugu).
 - [ ] **Uudiskiri-subscribers** — kontrolli, et test-aadressid (naissaar.eu välja arvatud) koristatud.
-- [ ] **4 vana backup-tabelit DROP** (FAAS 0 leid #2): `kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722` (praht, app ei loe — stack-lock, loal).
-- [ ] **Legacy EN kategooriapuu koristus** (FAAS 0 leid #4): kustuta 183 stale `taxonomy_node_translation` locale='en' rida (deleted node) + lisa 3 elus-kategooriale puuduv EN-nimi.
-- [ ] **(soovitus) Värske L3 QA** — `grab-bag-judge.mjs` + `check-taxonomy-invariants.mjs` → 0 FAIL enne swap'i (FAAS 0 leid #5).
+- [x] **4 vana backup-tabelit DROP** (FAAS 0 leid #2) — **TEHTUD 2026-12-28** stack-luku all, dump enne (`reports/backups/faas2-backup-tables-*.sql`, chmod 600). `kiht2_folk_backup`(4377) · `price_backup_reprice_20260722`(17106) · `product_synonym_null_purge_backup`(1) · `spec_backup_956_20260722`(956) → 0 alles.
+- [x] **Legacy EN kategooriapuu koristus** (FAAS 0 leid #4) — **TEHTUD 2026-12-28** stack-luku all. 183 stale EN-rida DELETE (undo `reports/backups/faas2-stale-en-undo-*.sql`) + 2 EN-nime lisatud (Golf Cart Speed Controllers, Battery Spot Welders). 3. kat "Needs Review (internal)" = `is_internal`, EI vaja EN-nime. Kontroll: stale=0, elus-kat ilma EN (v.a internal)=0.
+- [x] **Värske L3 QA** (FAAS 0 leid #5) — **TEHTUD 2026-12-28**: struktuur-skänn (0 dup-handle, 0 orb) + grab-bag-judge semantiline skänn (962 L3). **Korrata cutover-eelõhtul.**
 - [ ] **Kinnitus:** `SELECT count(*)` prod-relevantsetel tabelitel = ainult päris-andmed.
 
 ---
