@@ -7,8 +7,8 @@
  *
  * ANTI-SPÄMM (HARD RULE #6 nähtavus, mitte spämm): hoiata kirje kohta ÜKS kord — `alerted_at IS NULL`.
  *   Hoiatatud kirjed saavad alerted_at=now(). Staatuse muutus (route POST) nullib alerted_at →
- *   uus "avatud" periood saab vajadusel uue hoiatuse. Lahendatud (lahendatud_*/tagasi_lykatud)
- *   kaob hoiatus-arvestusest.
+ *   uus "avatud" periood saab vajadusel uue hoiatuse. Lahendatud (lahendatud_raha,
+ *   lahendatud_asendus, tagasi_lykatud) kaob hoiatus-arvestusest.
  *
  * TABEL PUUDUB (migr 031 jooksmata) → vaikne no-op (EI fail-loud — ootuspärane enne deploy'd).
  * Muu viga → FAIL-LOUD (HARD RULE #5): logger.error + Telegram.
