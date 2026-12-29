@@ -7,7 +7,13 @@ export type CompareItem = {
   handle: string
   title: string
   thumbnail: string | null
+  /** @deprecated Eel-vormindatud string (vaate-locale). Uus kood kasutab priceAmount+priceCurrency
+   *  ja vormindab renderil formatPrice(locale) kaudu (HARD RULE #14). Jäetud tagasiühilduvuseks. */
   price: string
+  /** Numbriline hind (tsentides) — locale-sõltumatu SSoT; vorming tekib renderil. */
+  priceAmount?: number
+  /** Valuuta-kood (nt "eur") — formatPrice sisend. */
+  priceCurrency?: string
   specs: Record<string, string>
 }
 

@@ -56,6 +56,8 @@ export type ProductContentProps = {
     title: string
     thumbnail: string | null
     price: string
+    priceAmount?: number
+    priceCurrency?: string
     specs: Record<string, string>
   }
   _categoryPathFn: string // unused, locale is used instead
@@ -79,7 +81,8 @@ export default function ProductContent(props: ProductContentProps) {
         handle={product.handle}
         title={localizedTitle}
         thumbnail={product.thumbnail}
-        price={priceFormatted}
+        priceAmount={priceAmount}
+        priceCurrency={priceCurrency}
       />
 
       {/* Breadcrumb — SSoT from category-tree.generated.json (spec §3.5.3 + INV-31).

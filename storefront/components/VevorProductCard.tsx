@@ -45,7 +45,7 @@ function extractCardSpecs(product: Product): Record<string, string> {
   return specs
 }
 
-type WishlistItem = { id: string; handle: string; title: string; thumbnail: string | null; price: string }
+type WishlistItem = { id: string; handle: string; title: string; thumbnail: string | null; price: string; priceAmount?: number; priceCurrency?: string }
 
 const WISHLIST_KEY = "xlmarket_wishlist"
 
@@ -71,6 +71,10 @@ export default function VevorProductCard({ product, locale }: { product: Product
       ? items.filter((i) => i.id !== product.id)
       : [...items, {
           id: product.id, handle: product.handle, title: product.title, thumbnail: product.thumbnail,
+          // Numbriline hind = locale-sõltumatu SSoT; vorming tekib renderil (HARD RULE #14).
+          // `price` string jääb legacy-fallbackina vanadele lugejatele.
+          priceAmount: price ? price.calculated_amount : undefined,
+          priceCurrency: price ? price.currency_code : undefined,
           price: price ? formatPrice(price.calculated_amount, price.currency_code, resolvedLocale) : ""
         }]
     safeWriteJSON(WISHLIST_KEY, next)
@@ -220,7 +224,7 @@ export default function VevorProductCard({ product, locale }: { product: Product
       {/* Tegevuste rida — VÄLJASPOOL <Link>'i (väldib pesastatud <a>, kui "Vali" on Link;
           klikk ei käivita kaardi-navigatsiooni, sest need on Link'i õed, mitte lapsed).
           Ostunupp vasakul (flex-1), Compare paremal. ostunupp null (läbi müüdud) → Compare üksi paremal. */}
-      <div className="px-3 sm:px-3.5 md:px-5 pb-3 sm:pb-3.5 md:pb-5 flex items-center gap-2">
+      <div className="@container/row px-3 sm:px-3.5 md:px-5 pb-3 sm:pb-3.5 md:pb-5 flex items-center gap-2">
         <CardBuyButton product={product} locale={resolvedLocale} className="flex-1" />
 
         {/* Compare — always visible */}
@@ -238,12 +242,15 @@ export default function VevorProductCard({ product, locale }: { product: Product
                 title: product.title,
                 thumbnail: product.thumbnail || null,
                 price: price ? formatPrice(price.calculated_amount, price.currency_code, resolvedLocale) : "",
+                priceAmount: price ? price.calculated_amount : undefined,
+                priceCurrency: price ? price.currency_code : undefined,
                 specs: extractCardSpecs(product),
               })
             }
           }}
-          aria-label={isCompared ? "Remove from compare" : "Add to compare"}
-          className={`ml-auto shrink-0 flex items-center gap-1.5 px-3 h-10 rounded-lg text-[12px] md:text-[13px] font-semibold transition-colors ${
+          aria-label={isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}
+          title={isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}
+          className={`ml-auto shrink-0 flex items-center gap-1.5 px-3 h-10 rounded-lg text-[12px] md:text-[13px] font-semibold transition-colors overflow-hidden ${
             isCompared
               ? "bg-[#0ea5a0] text-white hover:bg-[#0b7d79]"
               : "bg-white hover:bg-[#f0fdf9] text-[#475569] hover:text-[#0b7d79] border border-[#E2E8F0]"
@@ -252,7 +259,7 @@ export default function VevorProductCard({ product, locale }: { product: Product
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
           </svg>
-          <span className="hidden sm:inline">{isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}</span>
+          <span className="@max-[199px]/row:hidden whitespace-nowrap">{isCompared ? (resolvedLocale === "et" ? "Võrdluses" : "In Compare") : (resolvedLocale === "et" ? "Võrdle" : "Compare")}</span>
         </button>
       </div>
     </article>

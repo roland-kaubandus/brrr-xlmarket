@@ -542,6 +542,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         title: localizedTitle,
         thumbnail: product.thumbnail || null,
         price: priceFormatted,
+        priceAmount: price?.calculated_amount || 0,
+        priceCurrency: price?.currency_code || "eur",
         specs: compareSpecsMap,
       },
       breadcrumbItems: [

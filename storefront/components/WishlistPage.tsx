@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { Heart, Trash2 } from "lucide-react"
 import { categoryPath } from "@/lib/i18n"
+import { formatPrice } from "@/lib/medusa"
 
 type WishItem = {
   id: string
   handle: string
   title: string
   thumbnail: string | null
-  price: string
+  priceAmount?: number
+  priceCurrency?: string
+  // Legacy: eel-vormindatud string (enne locale-SSoT fixi). Fallback.
+  price?: string
 }
 
 export default function WishlistPage() {
@@ -83,7 +87,9 @@ export default function WishlistPage() {
                   </p>
                 </Link>
                 <p className="text-[15px] font-[700] font-[family-name:var(--font-dm-sans)] text-[#E8650A]">
-                  {item.price}
+                  {typeof item.priceAmount === "number" && item.priceAmount > 0
+                    ? formatPrice(item.priceAmount, item.priceCurrency || "eur", locale)
+                    : item.price || ""}
                 </p>
               </div>
               <button

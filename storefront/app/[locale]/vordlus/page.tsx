@@ -13,11 +13,15 @@ export default function ComparePage() {
   // snapshot'i (vana/tühi specs) — picker näitab alati jooksvaid compare_specs'e. Fallback =
   // salvestatud item.specs kui API kättesaamatu.
   const [freshSpecs, setFreshSpecs] = useState<Record<string, Record<string, string>>>({})
+  // Hind: tõmba VÄRSKE + PRAEGUSE locale vorminguga toote-API-st (SSoT). Väldib stale/vales-keeles
+  // localStorage-snapshot'i — picker näitab alati jooksvat hinda õiges vormingus. Fallback = salvestatud string.
+  const [freshPrices, setFreshPrices] = useState<Record<string, string>>({})
   const handleKey = items.map((i) => i.handle).join(",")
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       const out: Record<string, Record<string, string>> = {}
+      const priceOut: Record<string, string> = {}
       await Promise.all(
         items.map(async (it) => {
           try {
@@ -26,10 +30,12 @@ export default function ComparePage() {
             const j = await r.json()
             const s = j?.compareItem?.specs
             if (s && typeof s === "object" && Object.keys(s).length > 0) out[it.id] = s
-          } catch { /* jäta salvestatud specs alles */ }
+            const p = j?.compareItem?.price
+            if (typeof p === "string" && p) priceOut[it.id] = p
+          } catch { /* jäta salvestatud specs/hind alles */ }
         })
       )
-      if (!cancelled) setFreshSpecs(out)
+      if (!cancelled) { setFreshSpecs(out); setFreshPrices(priceOut) }
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,7 +124,7 @@ export default function ComparePage() {
               </th>
               {items.map(item => (
                 <td key={item.id} className="p-4 text-center">
-                  <span className="font-bold text-lg text-[#1a1a2e]">{item.price || "—"}</span>
+                  <span className="font-bold text-lg text-[#1a1a2e]">{freshPrices[item.id] || item.price || "—"}</span>
                 </td>
               ))}
             </tr>

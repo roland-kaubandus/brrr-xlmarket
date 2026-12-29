@@ -4,13 +4,17 @@ import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { safeReadJSON } from "@/lib/safe-storage"
+import { formatPrice } from "@/lib/medusa"
 
 type RecentItem = {
   id: string
   handle: string
   title: string
   thumbnail: string | null
-  price: string
+  priceAmount?: number
+  priceCurrency?: string
+  // Legacy: vana kirje eel-vormindatud stringiga (enne locale-SSoT fixi). Fallback.
+  price?: string
 }
 
 type Props = {
@@ -57,11 +61,17 @@ export default function RecentlyViewed({ currentId }: Props) {
                 <p className="text-[13px] font-medium text-[#334155] line-clamp-2 leading-snug mb-1.5 group-hover:text-[#1a1a2e] transition-colors">
                   {item.title}
                 </p>
-                {item.price && (
-                  <p className="text-[16px] font-bold text-[#1a1a2e]">
-                    {item.price}
-                  </p>
-                )}
+                {(() => {
+                  // Hinnavormingu SSoT: vorminda PRAEGUSE locale järgi numbrilisest väärtusest.
+                  // Legacy-kirjed (ainult `price` string) → fallback, kuni kirje aegub/uueneb.
+                  const display =
+                    typeof item.priceAmount === "number" && item.priceAmount > 0
+                      ? formatPrice(item.priceAmount, item.priceCurrency || "eur", locale)
+                      : item.price || ""
+                  return display ? (
+                    <p className="text-[16px] font-bold text-[#1a1a2e]">{display}</p>
+                  ) : null
+                })()}
               </div>
             </Link>
           ))}
