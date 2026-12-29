@@ -86,6 +86,7 @@
 - [ ] **NEXT_PUBLIC_BASE_URL** = `https://xlmarket.ee` (robots.txt lubab indekseerimise; kontrolli, et EI sisalda "staging").
 - [ ] **STOCK_NOTIFY_ENABLED / INVOICE_PRO_CHECK_PCT / SUPPLIER_RETURN_ALERT_DAYS** — jäävad (Moodul 10/4/5).
 - [ ] **GA4/Pixel env** — kui Faas 1 otsus JAH.
+- [ ] **🆕 6 SCW-muutujat ka PROD-rakendusele (uo28)** — samad bucketid (`xlmarket-outlet` public + `xlmarket-rma` private, pl-waw), **sama `set-scw-secrets.sh` prod-sihtmärgiga**: `sudo XL_PROD_SCW_CONFIRM=yes bash /opt/eumotors-tasks/scripts/set-scw-secrets.sh --target prod` (küsib 2 saladust; 4 mitte-salajast SCW-muutujat seatakse Coolify API-ga samamoodi). **HARD RULE #12: uo28-kirjutus nõuab Tarmo luba sama vestluse käigus** → EI tehta ette, ainult cutover-hetkel loal. *Põhjus: strateegia A = k33g saab prodiks (SCW juba olemas k33g-l 29.12); AGA uo28 (30p backup) peab samuti storage-konfiga olema, et fallback/rollback ei jääks ilma piltideta.* Staging k33g SCW = ✅ LIVE + tõestatud (püsivus + isolatsioon fr-par 403 + public/private URL, 29.12).
 - [ ] Redeploy + re-mint JWT + smoke roheline.
 
 ---
@@ -147,7 +148,7 @@
 
 ### Pärast launch'i — täiendavad tööd (Tarmo 2026-12-28, EI blokeeri launchi)
 
-- [ ] **Scaleway fotod** — toote-piltide liigutus/haldus Scaleway object-storage'is (praegu VEVOR CDN URL-id). Skoop + plaan eraldi.
+- [x] **Scaleway object-storage** — ✅ **LIVE staging'us (29.12)**: public (`xlmarket-outlet`) + private (`xlmarket-rma`) bucketid, 6 Coolify env-muutujat seatud + tõestatud (püsivus, isolatsioon fr-par 403, public URL avaneb / private ei avane). Toote-piltide liigutus VEVOR CDN-st → eraldi hilisem töö (ei blokeeri launchi). Prod-rakenduse SCW-muutujad → Faas 3 (cutover-hetkel, loal).
 - [ ] **Outlet-kuulutuse looja** — tööriist Outlet-toodete kuulutuste genereerimiseks; **allika seos aruandesse** (iga Outlet-toode seotud päritolu/põhjusega raportis).
 - [ ] **Avalehe slaiderid** — avalehe banner/slider-haldus (kampaaniad, esiletõstud).
 
