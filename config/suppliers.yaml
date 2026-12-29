@@ -76,6 +76,28 @@ suppliers:
     # (ohutu vaikimisi, HARD #6: pigem juhis-tekst kui vale link). TÄIDA kui URL teada.
     return_url_template: null
 
+  # ── OUTLET (oma ladu — tagastatud ühikud edasimüügiks) ──────────────────
+  # Outlet-toode = FÜÜSILISELT meie laos (tagastatud kaup). Dropship EI kehti.
+  # fulfillment_model: stock → kassas oma-lao tarneviisid (moodul 6), EI satu
+  # "Telli tarnijalt" järjekorda. Hind pannakse käsitsi (xl_outlet_listing.listing_price_cents),
+  # kulu tuleb algse ostu snapshot'ist (xl_order_line_cost) — feed-hinnastus EI puuduta.
+  # Toode seotakse siia metadata.supplier_slug="outlet" kaudu (deriveSupplierSlug).
+  outlet:
+    name: "XL Outlet"
+    active: true
+    price_includes_vat: true
+    source_vat_rate: 0.24         # EE (inertne — Outlet-hinda ei arvutata feedist)
+    currency: EUR
+    discount_model: flat
+    discount_value: 0.0
+    fulfillment_model: stock      # oma ladu (EE) — kassas oma-lao tarneviisid
+    shipping_model: per_order
+    default_location: EE
+    markup_override: null
+    vat_id: null
+    reverse_charge: false
+    return_url_template: null
+
   # ── POWERMAT (ŠABLOON — täida kui koostöö algab; migratsiooni-tõestus #5) ──
   # Kõik allolev = KONF. Kood ei muutu (v.a eksootiline transport → adapters/powermat.mjs).
   powermat:

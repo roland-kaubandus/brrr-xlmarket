@@ -1,6 +1,17 @@
 # GENEREERITUD — ÄRA MUUDA KÄSITSI. Allikas: config/suppliers.yaml
 # Regen: node scripts/gen-suppliers-fallback.mjs  ·  Guard: --check (smoke)
 suppliers:
+  outlet:
+    active: true
+    default_location: EE
+    discount_value: 0
+    fulfillment_model: stock
+    name: XL Outlet
+    return_url_template: null
+    reverse_charge: false
+    shipping_model: per_order
+    source_vat_rate: 0.24
+    vat_id: null
   powermat:
     active: false
     default_location: EE
