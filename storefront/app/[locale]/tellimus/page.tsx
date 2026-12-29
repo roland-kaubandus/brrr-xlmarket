@@ -347,8 +347,8 @@ export default function CheckoutPage() {
       if (newId) {
         await fetchCart()
         setError(locale === "et"
-          ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita tellimus»."
-          : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm order» again.")
+          ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita ja maksa»."
+          : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm and pay» again.")
       } else {
         setError(locale === "et"
           ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
@@ -523,8 +523,8 @@ export default function CheckoutPage() {
         if (newId) {
           await fetchCart()
           setError(locale === "et"
-            ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita tellimus»."
-            : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm order» again.")
+            ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita ja maksa»."
+            : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm and pay» again.")
         } else {
           setError(locale === "et"
             ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
