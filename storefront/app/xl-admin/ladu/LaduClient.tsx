@@ -186,6 +186,15 @@ export default function LaduClient({ data, locale }: { data: WarehouseQueueData;
                           <div className="text-xs text-slate-400 mt-0.5">{it.disposition_detail}</div>
                         )}
                       </div>
+                      {/* Outlet-saatus: loo Outlet-kuulutus (= käitlemine). Teised saatused: käideldud-märge. */}
+                      {code === "outlet" && !isDone && (
+                        <a
+                          href={`/xl-admin/outlet/${it.return_id}`}
+                          className="shrink-0 rounded-md bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-700"
+                        >
+                          🏷 Loo Outlet-kuulutus →
+                        </a>
+                      )}
                       {isDone ? (
                         <button
                           onClick={() => setDone(it.return_id, false)}

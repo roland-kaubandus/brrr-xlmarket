@@ -47,6 +47,8 @@ type SourceUnit = {
   product_id: string | null
   product_meta: Record<string, any>
   product_title: string | null
+  disposition_condition: string | null
+  disposition_detail: string | null
 }
 
 /** Lahenda tagastuse lähte-ühiku(d) DB-st: order_id, line_item, algne bruto + netokulu, allikas-toode. */
@@ -105,6 +107,8 @@ async function resolveSource(knex: any, returnId: string): Promise<SourceUnit | 
     product_id: productId,
     product_meta: productMeta,
     product_title: productTitle,
+    disposition_condition: rev?.disposition_condition ? String(rev.disposition_condition) : null,
+    disposition_detail: rev?.disposition_detail ? String(rev.disposition_detail) : null,
   }
 }
 
@@ -116,7 +120,17 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
   const knex = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   const returnId = String(req.query?.return_id ?? "").trim()
   const batchId = String(req.query?.batch_id ?? "").trim()
+  const all = String(req.query?.all ?? "").trim() === "1"
   try {
+    if (all) {
+      // kõik aktiivsed (tühistamata) kuulutused, uusimad ees — massihinna + ülevaate jaoks
+      const listings = await knex("xl_outlet_listing")
+        .whereNull("undone_at")
+        .orderBy("created_at", "desc")
+        .limit(500)
+      res.json({ ok: true, listings })
+      return
+    }
     if (batchId) {
       const listings = await knex("xl_outlet_listing").where({ batch_id: batchId }).whereNull("undone_at")
       res.json({ ok: true, listings })

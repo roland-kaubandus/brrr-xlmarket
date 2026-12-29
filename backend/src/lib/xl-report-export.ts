@@ -107,7 +107,11 @@ export function reportToCsv(r: MonthlyReport): string {
   push("OUTLET")
   push("Paigutatud (tk)", r.outlet.placements)
   push("Algne ostuhind", eurStr(r.outlet.originalCost))
-  push("Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (ei seostata)" : eurStr(r.outlet.resaleRevenue))
+  push("Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (tabel puudub)" : eurStr(r.outlet.resaleRevenue))
+  if (r.outlet.resaleRevenue != null) {
+    push("Müüdud Outlet-ühikuid (tk)", r.outlet.resaleCount)
+    push("Müüdud ühikute ostuhind", eurStr(r.outlet.resaleCogs))
+  }
   push()
 
   push("NETO (neto müük − neto ostuhind − praak − tagastuse tarnekulu)")
@@ -199,7 +203,11 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
   const s4 = wb.addWorksheet("Outlet")
   s4.addRow(["Paigutatud (tk)", r.outlet.placements])
   money2(s4, [], "Algne ostuhind", r.outlet.originalCost)
-  s4.addRow(["Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (ei seostata)" : eur(r.outlet.resaleRevenue)])
+  s4.addRow(["Edasimüügi tulu", r.outlet.resaleRevenue == null ? "— (tabel puudub)" : eur(r.outlet.resaleRevenue)])
+  if (r.outlet.resaleRevenue != null) {
+    s4.addRow(["Müüdud Outlet-ühikuid (tk)", r.outlet.resaleCount])
+    money2(s4, [], "Müüdud ühikute ostuhind", r.outlet.resaleCogs)
+  }
   s4.getColumn(1).width = 22
   s4.getColumn(2).width = 18
 

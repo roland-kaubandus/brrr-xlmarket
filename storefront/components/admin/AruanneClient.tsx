@@ -39,7 +39,7 @@ export interface MonthlyReport {
     refundFailedList: { id: string; displayId: number | null; amountCents: number; createdAt: string }[]
   }
   dispositions: { rows: { code: string; returns: number; tk: number; costNet: number }[] }
-  outlet: { placements: number; originalCost: number; resaleRevenue: number | null }
+  outlet: { placements: number; originalCost: number; resaleRevenue: number | null; resaleCount: number; resaleCogs: number }
   net: {
     goodsNet: number
     creditNet: number
@@ -285,12 +285,17 @@ export default function AruanneClient({
               <Row
                 label="Edasimüügi tulu"
                 value={report.outlet.resaleRevenue == null ? "—" : eur(report.outlet.resaleRevenue, C)}
-                muted
               />
+              {report.outlet.resaleRevenue != null && (
+                <>
+                  <Row label="Müüdud Outlet-ühikuid" value={`${report.outlet.resaleCount} tk`} muted />
+                  <Row label="Müüdud ühikute ostuhind (neto)" value={eur(report.outlet.resaleCogs, C)} muted />
+                </>
+              )}
               {report.outlet.resaleRevenue == null && (
                 <p className="mt-2 text-xs text-amber-600">
-                  Piirang: Outlet-kauba edasimüüki ei seostata praegu automaatselt tagastusega — edasimüügi tulu ei ole
-                  jälgitav. Näitab ausalt ainult paigutused + algse ostuhinna.
+                  Piirang: Outlet-tabel puudub veel andmebaasis (migration 033) — edasimüügi tulu ei ole veel jälgitav.
+                  Näitab ausalt ainult paigutused + algse ostuhinna.
                 </p>
               )}
             </Card>

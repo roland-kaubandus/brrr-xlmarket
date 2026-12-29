@@ -7,6 +7,7 @@ import { sanitizeHtml } from "@/lib/sanitize"
 import { categoryPath } from "@/lib/i18n"
 import { localeProfile } from "@/lib/locale-profile"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
+import { OUTLET_CONDITIONS } from "@/lib/return-taxonomy"
 
 function stringifyScalar(value: unknown): string | null {
   if (value === null || value === undefined) return null
@@ -520,6 +521,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       // PDP "Bränd: X" link kasutab slug'i → /{locale}/otsing?filters=brand:<slug>.
       brand: (meiliHit as { brand?: string } | null)?.brand || "",
       brandName: (meiliHit as { brand_name?: string } | null)?.brand_name || "",
+      // OUTLET (tagastatud ühik → uus Outlet-toode). metadata.outlet=true → seisund + puudus
+      // tootelehel; seadusjärgne taganemine/pretensioon kehtib, v.a kirjeldatud puudused.
+      outlet: metadata.outlet
+        ? (() => {
+            const code = String(metadata.outlet_condition || "")
+            const c = OUTLET_CONDITIONS.find((x) => x.code === code)
+            return {
+              condition: code,
+              conditionLabel: c ? (locale === "et" ? c.et : c.en) : code,
+              requiresDetail: c ? c.requires_defect_detail : false,
+              defect: String(metadata.outlet_defect || ""),
+            }
+          })()
+        : null,
       images,
       specs,
       sellingPoints,

@@ -1,5 +1,31 @@
 {
-  "generated_at": "2026-12-15T19:07:16.285Z",
-  "mains": {},
-  "labels": {}
+  "generated_at": "2026-12-29T18:32:03.461Z",
+  "mains": {
+    "v4-outlet": {
+      "et": "Outlet toode",
+      "en": "Outlet product"
+    }
+  },
+  "labels": {
+    "v4-outlet-avatud-pakend": {
+      "et": "Avatud pakend",
+      "en": "Opened package",
+      "main": "v4-outlet"
+    },
+    "v4-outlet-rikutud-pakend": {
+      "et": "Rikutud pakend",
+      "en": "Damaged package",
+      "main": "v4-outlet"
+    },
+    "v4-outlet-kasutatud": {
+      "et": "Kasutatud",
+      "en": "Used",
+      "main": "v4-outlet"
+    },
+    "v4-outlet-defektiga-toode": {
+      "et": "Defektiga toode",
+      "en": "Defective product",
+      "main": "v4-outlet"
+    }
+  }
 }
