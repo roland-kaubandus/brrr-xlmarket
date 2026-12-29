@@ -394,8 +394,8 @@ test('S14: TAASTATUD korv (pooleli-korvi meeldetuletus) → kassa → Kinnita �
 
   // 4) Kinnita tellimus → KRIITILINE: taastatud korv peab saama VÄRSKE sessiooni (mitte 400)
   //    ja brauser peab suunduma Montonio'sse.
-  const submit = page.getByRole('button', { name: /Kinnita tellimus/i })
-  await expect(submit, '"Kinnita tellimus" nupp nähtav').toBeVisible({ timeout: 10000 })
+  const submit = page.getByRole('button', { name: /Kinnita ja maksa/i })
+  await expect(submit, '"Kinnita ja maksa" nupp nähtav').toBeVisible({ timeout: 10000 })
   await submit.click()
 
   // 5) Brauser peab päriselt suunduma Montonio'sse (stub-URL) — "Montonio leht avaneb".
@@ -993,7 +993,7 @@ test('S32: B2B EKRAANIL — SUVALINE nimi ilma reg-koodita → tellimust EI SAA 
   await page.locator('#company_name').fill('Väljamõeldud Firma OÜ')
   // reg-kood TÜHI → EE-firmana tellimine blokeeritud.
   // NB: lehel on 3 submit-nuppu (2× uudiskiri "Telli" + kassa) → sihi KONKREETSELT kassa-nupp.
-  const submit = page.getByRole('button', { name: 'Kinnita tellimus' })
+  const submit = page.getByRole('button', { name: /Kinnita ja maksa/i })
   // Oota, kuni tarneviis laetud (nupp aktiveerub) — vajuta siis.
   await expect(submit).toBeEnabled({ timeout: 20000 })
   await submit.click()
