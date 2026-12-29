@@ -69,7 +69,7 @@ export default async function abandonedCartReminder(container: MedusaContainer) 
         const tok = encodeURIComponent(cart.unsubscribe_token)
         const unsubscribeUrl = `${base}/api/newsletter/unsubscribe?token=${tok}&locale=${encodeURIComponent(locale)}`
         const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${tok}`
-        const reminderNumber = cart.reminder_count + 1 // 1 = esimene (1h), 2 = teine (24h)
+        const reminderNumber = cart.reminder_count + 1 // 1 = esimene (30 min), 2 = teine (24h)
 
         const result = await sendAbandonedCartReminder(
           cart.email, locale, cartUrl, unsubscribeUrl, oneClickUrl, reminderNumber

@@ -322,6 +322,14 @@
     "backToAccount": "Back to account",
     "accountLink": "Return"
   },
+  "legalPage": {
+    "effectiveFrom": "Effective from",
+    "privacyDesc": "How XLmarket collects, uses, and protects your personal data.",
+    "cookiesDesc": "XLmarket cookie policy — which cookies we use and how to manage your preferences.",
+    "termsDesc": "XLmarket terms of sale — ordering, payment, delivery, and returns.",
+    "shippingDesc": "XLmarket delivery terms — delivery in 3–15 days, courier to your door.",
+    "returnsDesc": "XLmarket return policy — 14-day right of withdrawal."
+  },
   "admin": {
     "brand": "XL Admin",
     "viewShop": "View shop",

@@ -1,17 +1,21 @@
 import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import Link from "@/components/SafeLink"
 import { CmsMarkdown } from "@/components/CmsMarkdown"
 import { getLegalPage } from "@/lib/cms"
 import fallback from "@/lib/cms-fallback/legal-returns.json"
 
-export const metadata: Metadata = {
-  title: "Returns & Refunds — XLmarket",
-  description: "XLmarket return policy. 14-day right of withdrawal on all orders.",
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = (await params).locale
+  const page = (await getLegalPage("returns", locale)) ?? (fallback as unknown as typeof fallback)
+  const t = await getTranslations({ locale, namespace: "legalPage" })
+  return { title: `${page.title} — XLmarket`, description: t("returnsDesc") }
 }
 
 export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = (await params).locale
   const page = (await getLegalPage("returns", locale)) ?? (fallback as unknown as typeof fallback)
+  const t = await getTranslations({ locale, namespace: "legalPage" })
 
   return (
     <div className="max-w-[1280px] mx-auto px-[16px] sm:px-[24px] py-[32px] sm:py-[48px]">
@@ -25,7 +29,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
         {page.title}
       </h1>
       <p className="text-[13px] text-[#64748B] mb-[32px] font-[family-name:var(--font-dm-sans)]">
-        Effective from: {page.effective_date}
+        {t("effectiveFrom")}: {page.effective_date}
       </p>
 
       <CmsMarkdown body={page.body_md} />

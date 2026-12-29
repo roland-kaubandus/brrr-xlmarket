@@ -322,6 +322,14 @@
     "backToAccount": "Tagasi kontole",
     "accountLink": "Tagasta"
   },
+  "legalPage": {
+    "effectiveFrom": "Kehtiv alates",
+    "privacyDesc": "Kuidas XLmarket kogub, kasutab ja kaitseb sinu isikuandmeid.",
+    "cookiesDesc": "XLmarketi küpsiste poliitika — millised küpsised on kasutusel ja kuidas oma valikuid hallata.",
+    "termsDesc": "XLmarketi müügitingimused — tellimine, maksmine, tarne ja tagastamine.",
+    "shippingDesc": "XLmarketi tarnetingimused — tarneaeg 3–15 päeva, kuller ukseni.",
+    "returnsDesc": "XLmarketi tagastustingimused — 14-päevane taganemisõigus."
+  },
   "admin": {
     "brand": "XL Admin",
     "viewShop": "Vaata poodi",

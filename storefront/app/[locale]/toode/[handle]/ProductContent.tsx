@@ -211,9 +211,9 @@ export default function ProductContent(props: ProductContentProps) {
                 <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
               </svg>
               <span>
-                <span className="font-semibold text-[#334155]">{locale === "et" ? "Tarne Eestisse" : "Delivery to Estonia"}</span>
+                <span className="font-semibold text-[#334155]">{locale === "et" ? "Tarne" : "Delivery"}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {locale === "et" ? "5–10 tööpäeva" : "5–10 business days"}
+                {locale === "et" ? "3–15 päeva" : "3–15 days"}
               </span>
             </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
