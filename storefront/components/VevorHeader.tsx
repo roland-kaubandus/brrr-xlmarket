@@ -7,18 +7,22 @@ import HeaderNavLinks from "@/components/HeaderNavLinks"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { getMenuSlice } from "@/lib/menu-data"
 import { getTranslations, t } from "@/lib/i18n"
+import { dealsVisible } from "@/lib/deals"
 
 // Nav labels pulled from messages/{locale}.json nav.* — `matchPrefix` is used
 // client-side to highlight the active link.
-const getNavLinks = (locale: string, labels: ReturnType<typeof getTranslations>) => [
+// `showDeals` = "Pakkumised" nähtav AINULT kui ≥ DEALS_MIN_VISIBLE päris-allahindlust
+// (Tarmo 2026-12-29, lib/deals.ts SSoT) — muidu peidetud, ilmub ise tagasi.
+const getNavLinks = (locale: string, labels: ReturnType<typeof getTranslations>, showDeals: boolean) => [
   { label: t(labels, "nav.starterKits"), href: `/${locale}/alustajale`, highlight: true, matchPrefix: `/${locale}/alustajale` },
   { label: t(labels, "nav.b2b"), href: `/${locale}/arikliendile`, matchPrefix: `/${locale}/arikliendile` },
-  { label: t(labels, "nav.deals"), href: `/${locale}/otsing?sort=deals`, matchPrefix: "" },
+  ...(showDeals ? [{ label: t(labels, "nav.deals"), href: `/${locale}/otsing?sort=deals`, matchPrefix: "" }] : []),
 ]
 
 export default async function VevorHeader({ locale = "en" }: { locale?: string }) {
   const labels = getTranslations(locale as "et" | "en")
-  const NAV_LINKS = getNavLinks(locale, labels)
+  const showDeals = await dealsVisible()
+  const NAV_LINKS = getNavLinks(locale, labels, showDeals)
   // Compute menu slice server-side — only L1 + L2 (~30KB) goes to the client.
   // L3+ is fetched lazily by MegaMenu via /api/category-children.
   const menuData = getMenuSlice()

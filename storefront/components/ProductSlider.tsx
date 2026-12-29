@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import SafeLink from "@/components/SafeLink"
 import { intlLocale } from "@/lib/medusa"
+import { DEALS_MIN_VISIBLE } from "@/lib/deals"
 
 /**
  * ProductSlider — avalehe PÄRIS-kataloogi tooteslaider (asendab SeasonSpecial'i).
@@ -135,7 +136,9 @@ export default function ProductSlider({ locale, pins = [], excludes = [] }: Prod
         merged.push(h)
       }
       pinnedHits.forEach(push)
-      disc.hits.forEach(push)
+      // Allahindlused esile AINULT kui neid on vähemalt lävi (Tarmo 2026-12-29,
+      // lib/deals.ts SSoT) — alla selle ei too "-X%" esile, slaider = pins + värske.
+      if (disc.hits.length >= DEALS_MIN_VISIBLE) disc.hits.forEach(push)
       fresh.hits.forEach(push)
 
       const anyOk = pinOk && (disc.ok || fresh.ok)
