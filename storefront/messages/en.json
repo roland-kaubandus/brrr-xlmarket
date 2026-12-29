@@ -20,9 +20,8 @@
     "deals": "Deals"
   },
   "announcement": {
-    "freeShipping": "Free shipping from 99 EUR",
-    "warranty": "2-year warranty",
-    "delivery": "1–3 day delivery"
+    "warranty": "2-year legal right of claim",
+    "delivery": "Delivery €4.99 · 3–15 days"
   },
   "hero": {
     "eyebrow": "Professional equipment in Estonia",
@@ -105,12 +104,12 @@
   "trust": {
     "eyebrow": "Why us",
     "title": "Trusted partner",
-    "fastDelivery": "Fast delivery",
-    "fastDeliveryDesc": "Delivered in 1–3 business days. Free from 99 EUR.",
-    "warranty": "Warranty",
-    "warrantyDesc": "2-year manufacturer warranty on all products.",
-    "returns": "30-day returns",
-    "returnsDesc": "Not satisfied? Return within 30 days for free.",
+    "fastDelivery": "Delivery across Estonia",
+    "fastDeliveryDesc": "Delivered in 3–15 days, courier to your door.",
+    "warranty": "Legal right of claim",
+    "warrantyDesc": "2-year statutory right of claim on all products.",
+    "returns": "14-day right of withdrawal",
+    "returnsDesc": "Not satisfied? 14-day right of withdrawal (return cost borne by buyer).",
     "support": "Customer support",
     "supportDesc": "Mon–Fri 9–18. We respond quickly and professionally."
   },
@@ -183,8 +182,6 @@
     "increase": "Increase",
     "items": "items",
     "addMore": "Add more",
-    "freeShippingAdded": "Free shipping added!",
-    "forFreeShipping": "for free shipping",
     "viewProducts": "View products",
     "added": "Added!",
     "adding": "Adding...",

@@ -95,7 +95,6 @@ export default function VevorProductCard({ product, locale }: { product: Product
   // Hover-pildivahetus (VEVOR-stiil): teine pilt (gallery_images[0], Meili hover_image).
   // Tühi (5% ilma galeriita) → null → kaart ei vaheta, ainult thumbnail.
   const hoverImage = (product as unknown as { hover_image?: string | null }).hover_image || null
-  const freeShipping = price && price.calculated_amount >= 9900
 
   // VEVOR-look: valge-taustaga foto + mix-blend-multiply hallil → toode hõljub, valge taust sulandub.
   // Tuvastus (tarnija-agnostiline): metadata.image_bg lipp VÕIDAB (Phase-2 feed import-time sharp-tuvastus);

@@ -13,7 +13,6 @@ import { getTranslations, t } from "@/lib/i18n"
 const getNavLinks = (locale: string, labels: ReturnType<typeof getTranslations>) => [
   { label: t(labels, "nav.starterKits"), href: `/${locale}/alustajale`, highlight: true, matchPrefix: `/${locale}/alustajale` },
   { label: t(labels, "nav.b2b"), href: `/${locale}/arikliendile`, matchPrefix: `/${locale}/arikliendile` },
-  { label: t(labels, "nav.service"), href: `/${locale}/hooldus`, matchPrefix: `/${locale}/hooldus` },
   { label: t(labels, "nav.deals"), href: `/${locale}/otsing?sort=deals`, matchPrefix: "" },
 ]
 

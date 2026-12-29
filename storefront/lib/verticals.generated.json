@@ -167,7 +167,7 @@
       "faq": [
         {
           "q_et": "Kas Vevor espressomasinad on HoReCa-kõlblikud?",
-          "a_et": "Jah. Vevor 2- ja 3-grupi masinad on CE-sertifitseeritud äriks. Paigaldame 3-faasi 400V nõuetega, vajalik sobiv elektrikilp. Garantii 24 kuud.",
+          "a_et": "Jah. Vevor 2- ja 3-grupi masinad on CE-sertifitseeritud äriks. Vajalik sobiv 3-faasiline 400V elektriühendus (elektrik tellid eraldi). Seadusjärgne 2-aastane pretensiooniõigus.",
           "q_en": null,
           "a_en": null
         },
@@ -184,8 +184,8 @@
           "a_en": null
         },
         {
-          "q_et": "Kas tarnite + paigaldate?",
-          "a_et": "Tarne kogu Eesti mandril 3-7 tööpäeva. Paigaldame ise ainult Tallinna linnas. Mujal: toome kohale, juhendi + telefonitoe; elektriku + santehnika vajad eraldi tellida.",
+          "q_et": "Kuidas tarne käib?",
+          "a_et": "Tarne kogu Eesti mandril 3–15 päeva, kulleriga ukseni. Suured seadmed võivad saabuda kaubaveoga — kuller võtab enne ühendust. Paigaldust ise ei tee; elektriku ja santehniku tellid eraldi.",
           "q_en": null,
           "a_en": null
         },
@@ -202,15 +202,15 @@
           "a_en": null
         },
         {
-          "q_et": "Kas saan kasutada KredEx-i või MAK-i toetust?",
-          "a_et": "KredEx stardilaen ja MAK Leader-meetmed on enamus algajate kohvikute puhul rakendatavad. Arve ja toote-specifikatsioon sobivad mõlemale. Vajadusel saadame lisaandmeid.",
+          "q_et": "Kuidas saan maksta?",
+          "a_et": "Kassas pangalink või kaart (Montonio). Ärikliendile väljastame korrektse KMKR-arve raamatupidamisele.",
           "q_en": null,
           "a_en": null
         }
       ],
-      "delivery_note_et": "Tavaline tarne Eestis: 4.99€ (vajab lisaks eriveerit raskete seadmete puhul). Paigaldame Tallinnas, mujal juhendame. Tagastamine 14 päeva, ainult avamata.",
+      "delivery_note_et": "Tavaline tarne kogu Eestis 4,99 €, 3–15 päeva, kulleriga ukseni. Suured seadmed võivad saabuda kaubaveoga — kuller võtab enne ühendust. 14-päevane taganemisõigus (tagastuskulu ostjal).",
       "delivery_note_en": null,
-      "financing_note_et": "Kõik hinnad sisaldavad käibemaksu 24%. Ärikliendile net-30 pärast kinnitamist (vaata /arikliendile). KredEx + MAK dokumendid saadame e-mailiga, kui vaja.",
+      "financing_note_et": "Kõik hinnad sisaldavad käibemaksu 24%. Ärikliendile väljastame KMKR-arve. Mahuhindade ja kohandatud pakkumise jaoks vaata /arikliendile.",
       "financing_note_en": null
     },
     {
@@ -389,7 +389,7 @@
         },
         {
           "q_et": "Garantii profi-tööriistadele?",
-          "a_et": "Meie müüdud Vevor seadmete garantii 24 kuud. Ühendust võtmisel: saadame diagnostika + varuosa 48h jooksul. Kallimad masinad (rider-niiduk, oksapurusti) lisab 12 kuu pikendatud garantii võimalus.",
+          "a_et": "Kõigile toodetele kehtib seadusjärgne 2-aastane pretensiooniõigus. Probleemi korral võta ühendust — aitame diagnoosida ja korraldame vajaliku varuosa või paranduse.",
           "q_en": null,
           "a_en": null
         },
@@ -401,7 +401,7 @@
         },
         {
           "q_et": "EMTAK kood 81300?",
-          "a_et": "Jah — 'Maastikuhoolduse ja haljastuse teenused'. See kood registreeritakse ettevõtte asutamisel. Meie arve + tootespec sobib MAK stardi-toetuse taotluseks.",
+          "a_et": "Jah — 'Maastikuhoolduse ja haljastuse teenused'. See kood registreeritakse ettevõtte asutamisel. Väljastame KMKR-arve koos tootespetsifikatsiooniga.",
           "q_en": null,
           "a_en": null
         },
@@ -412,9 +412,9 @@
           "a_en": null
         }
       ],
-      "delivery_note_et": "Tarne: väiksed seadmed 4.99€, rider-niidukid ja haagised eritarne (kokkuleppel). Eesti mandril 3-7 tööpäeva.",
+      "delivery_note_et": "Tavaline tarne kogu Eestis 4,99 €, 3–15 päeva, kulleriga ukseni. Suured seadmed (rider-niidukid, haagised) võivad saabuda kaubaveoga — kuller võtab enne ühendust.",
       "delivery_note_en": null,
-      "financing_note_et": "Hinnad sisaldavad käibemaksu 24%. MAK Leader stardi-toetus tihti rakendatav haljastusettevõttele — küsi detaile.",
+      "financing_note_et": "Hinnad sisaldavad käibemaksu 24%. Ärikliendile väljastame KMKR-arve. Mahuhindade ja kohandatud pakkumise jaoks vaata /arikliendile.",
       "financing_note_en": null
     },
     {
@@ -611,14 +611,14 @@
         },
         {
           "q_et": "Kui kaua masinad kestavad?",
-          "a_et": "Vevor profi-pesurid 3000-5000 tundi pideval kasutusel (st 3-5 aastat päevas 4-6h). Garantii 24 kuud, varuosad saadaval.",
+          "a_et": "Vevor profi-pesurid 3000-5000 tundi pideval kasutusel (st 3-5 aastat päevas 4-6h). Kehtib seadusjärgne 2-aastane pretensiooniõigus.",
           "q_en": null,
           "a_en": null
         }
       ],
-      "delivery_note_et": "Tarne 3-7 tööpäeva. Raskemad masinad (3-boksi süsteem) eritarne kuller-autoga. Paigaldust Tallinnas.",
+      "delivery_note_et": "Tavaline tarne kogu Eestis 4,99 €, 3–15 päeva, kulleriga ukseni. Suured seadmed võivad saabuda kaubaveoga — kuller võtab enne ühendust.",
       "delivery_note_en": null,
-      "financing_note_et": "Hinnad sisaldavad käibemaksu 24%. Ärikliendile net-30 pärast kinnitamist.",
+      "financing_note_et": "Hinnad sisaldavad käibemaksu 24%. Ärikliendile väljastame KMKR-arve. Mahuhindade ja kohandatud pakkumise jaoks vaata /arikliendile.",
       "financing_note_en": null
     }
   ]
