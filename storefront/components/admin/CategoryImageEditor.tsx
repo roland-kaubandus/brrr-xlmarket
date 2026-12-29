@@ -7,9 +7,15 @@ interface Props {
   handle: string
   /** Used only in the success message — optional. */
   displayName?: string
+  /**
+   * Kas püsisalvestus (Scaleway objekt-salvestus) on seadistatud? Server arvutab
+   * isObjectStorageConfigured()-ist ja annab edasi. false → üleslaadimine kaoks
+   * redeploy'ga → keelame nupu + hoiatame (server-route keeldub ka 503-ga).
+   */
+  storageDurable?: boolean
 }
 
-export default function CategoryImageEditor({ handle, displayName }: Props) {
+export default function CategoryImageEditor({ handle, displayName, storageDurable = false }: Props) {
   const { isAdmin } = useAdmin()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -107,6 +113,14 @@ export default function CategoryImageEditor({ handle, displayName }: Props) {
               {displayName && <> · {displayName}</>}
             </p>
 
+            {!storageDurable && (
+              <p className="text-[12px] text-[#92400e] bg-[#fef3c7] border border-[#f59e0b] rounded px-3 py-2 mb-4">
+                ⚠️ Pildi üleslaadimine on ajutiselt keelatud. Praegu salvestataks pilt
+                konteineri kettale ja see <strong>kaoks järgmise live-värskenduse (deploy) järel</strong>.
+                Üleslaadimine lubatakse automaatselt, kui püsisalvestus (Scaleway) on seadistatud.
+              </p>
+            )}
+
             <div className="rounded-lg border-2 border-dashed border-[#CBD5E1] p-4 mb-4 bg-[#F8FAFC] flex items-center gap-4">
               {previewUrl ? (
                 <img
@@ -132,8 +146,9 @@ export default function CategoryImageEditor({ handle, displayName }: Props) {
                 <button
                   type="button"
                   onClick={pick}
-                  disabled={busy}
-                  className="px-3 py-2 bg-[#1a1a2e] text-white text-sm font-semibold rounded hover:bg-[#12121f] disabled:opacity-40"
+                  disabled={busy || !storageDurable}
+                  title={!storageDurable ? "Keelatud kuni Scaleway püsisalvestus on seadistatud" : undefined}
+                  className="px-3 py-2 bg-[#1a1a2e] text-white text-sm font-semibold rounded hover:bg-[#12121f] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Vali fail
                 </button>

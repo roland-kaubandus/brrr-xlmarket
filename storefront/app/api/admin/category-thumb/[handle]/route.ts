@@ -6,6 +6,7 @@ import { spawn } from "node:child_process"
 import sharp from "sharp"
 import { readAdminSession } from "@/lib/admin-session"
 import { getNode } from "@/lib/category-tree"
+import { isObjectStorageConfigured } from "@/lib/object-storage"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -68,6 +69,26 @@ export async function POST(
   const session = await readAdminSession()
   if (!session) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 })
+  }
+
+  // DURABILITY-VÄRAV (HARD RULE #6 — jõustus SSoT-s, mitte ainult UI-s):
+  // kategooria-pilt kirjutatakse konteineri kettale (public/cat-thumbs/<handle>.webp),
+  // mis EI ole git'is ega Scaleway's → Coolify redeploy (docker recreate) KUSTUTAB faili.
+  // Kuni objekt-salvestus (Scaleway) on seadistatud, keeldume üleslaadimisest, et keegi
+  // ei laadiks pilti, mis järgmise deploy'ga vaikselt kaob. Avaneb ISE, kui SCW-võtmed
+  // lisatakse (isObjectStorageConfigured() → true), ilma koodimuudatuseta.
+  if (!isObjectStorageConfigured()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        durable: false,
+        error:
+          "Kategooria-pildi üleslaadimine on ajutiselt keelatud. Üleslaetud pilt kaoks " +
+          "järgmise deploy'ga (fail konteineri kettal, mitte püsisalvestuses). Lubatakse " +
+          "automaatselt kui Scaleway objekt-salvestus on seadistatud.",
+      },
+      { status: 503 }
+    )
   }
 
   const { handle } = await params
