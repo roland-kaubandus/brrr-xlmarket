@@ -169,6 +169,17 @@ export async function fetchAllProducts(apiKey) {
   return products
 }
 
+// ── Outlet-seisundi ET-sildid (HARD RULE #5: peegeldab SSoT-i
+//    storefront/lib/return-taxonomy.ts → OUTLET_CONDITIONS { code, et }).
+//    Feed-skriptid (.mjs) EI SAA importida storefront/-ist → kood siin inline'itud.
+//    Koodi muutes uuenda MÕLEMAT (koodid = ainus kattuv osa). Tarnija-agnostiline. ──
+const OUTLET_CONDITION_ET = {
+  avatud_pakend: "Avatud pakend",
+  rikutud_pakend: "Rikutud pakend",
+  kasutatud: "Kasutatud",
+  kahjustatud: "Defektiga toode",
+}
+
 /**
  * KÕLBLIKKUS-VÄRAV (SSoT) — iga feed kasutab SAMA filtrit, samas järjekorras:
  *   laos (Meili in_stock) → hind > 0 → ET-tõlge (title_et JA description_et) → pilt.
@@ -201,6 +212,12 @@ export function collectEligible(products, inStockIds) {
     const gtin = validGtin(meta.vevor_upc)
     if (!gtin) stats.noGtin++
 
+    // Outlet (tagastatud ühik) → "used"; muidu "new". Tarnija-agnostiline.
+    const isOutlet = !!meta.outlet || meta.condition_feed === "used"
+    const condition = isOutlet ? "used" : "new"
+    const conditionLabelEt = isOutlet ? (OUTLET_CONDITION_ET[meta.outlet_condition] || "") : ""
+    const defect = String(meta.outlet_defect || "")
+
     records.push({
       product,
       sku: variant.sku || meta.vevor_sku || product.id,
@@ -214,6 +231,9 @@ export function collectEligible(products, inStockIds) {
       mpn: (meta.vevor_sku || "").toString().trim(),
       weightKg: parseFloat(meta.weight_kg),
       categories: (product.categories || []).map((c) => c?.name).filter(Boolean),
+      condition,
+      conditionLabelEt,
+      defect,
     })
     stats.emitted++
   }

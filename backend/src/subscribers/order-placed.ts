@@ -187,6 +187,50 @@ export default async function orderPlacedHandler({
       logger.error(`[COST-SNAPSHOT] Kulu-snapshot KUKKUS #${num} (${orderId}): ${msg}`)
       await notifyTelegram(`💰❌ Kulu-snapshot KUKKUS tellimusel #${num}: ${msg}`).catch(() => {})
     }
+
+    // OUTLET edasimüügi-seos (Tarmo 2026-12-29, lisa #3). Kui tellimus sisaldab Outlet-toodet
+    // (product.metadata.outlet=true), märgi xl_outlet_listing-reale sold_at + sale_order_id +
+    // akumuleeri resale_gross_cents (partii müüakse ühik-haaval → summeeri). Aruanne (xl-report.ts)
+    // loeb need → resaleRevenue auto-täitub. Oma try/catch + fail-loud; tabel võib puududa (enne 033).
+    try {
+      const outletLines = (o.items || [])
+        .map((it) => it as unknown as { product_id?: string | null; product?: { metadata?: Record<string, unknown> | null } | null; unit_price?: number | string | null; quantity?: number | null })
+        .filter((it) => it.product_id && it.product?.metadata && (it.product.metadata as Record<string, unknown>).outlet)
+        .map((it) => ({
+          product_id: String(it.product_id),
+          delta_cents: Math.round(Number(it.unit_price ?? 0)) * (it.quantity != null ? Number(it.quantity) : 1),
+        }))
+        .filter((l) => l.delta_cents > 0)
+      if (outletLines.length && process.env.DATABASE_URL) {
+        const pg = new Client({ connectionString: process.env.DATABASE_URL })
+        await pg.connect()
+        try {
+          let stamped = 0
+          for (const l of outletLines) {
+            const res = await pg.query(
+              `UPDATE xl_outlet_listing
+                  SET sold_at = COALESCE(sold_at, now()),
+                      sale_order_id = COALESCE(sale_order_id, $2),
+                      resale_gross_cents = COALESCE(resale_gross_cents, 0) + $3,
+                      updated_at = now()
+                WHERE outlet_product_id = $1 AND undone_at IS NULL`,
+              [l.product_id, o.id, l.delta_cents]
+            )
+            stamped += res.rowCount || 0
+          }
+          if (stamped) {
+            logger.info(`[OUTLET-RESALE] Tellimus #${num}: ${stamped} Outlet-kuulutust märgitud müüduks`)
+            await notifyTelegram(`🏷 Outlet-toode müüdud (tellimus #${num}, ${stamped} kuulutust)`).catch(() => {})
+          }
+        } finally {
+          await pg.end()
+        }
+      }
+    } catch (err) {
+      const msg = (err as Error).message
+      logger.error(`[OUTLET-RESALE] Outlet edasimüügi-seos KUKKUS #${num} (${orderId}): ${msg}`)
+      await notifyTelegram(`🏷❌ Outlet edasimüügi-seos KUKKUS tellimusel #${num}: ${msg}`).catch(() => {})
+    }
   } catch (err) {
     // Väline catch = ootamatu viga ENNE kirja-samme (nt query/graph). Kirja-vead püütakse ülal.
     const msg = (err as Error).message

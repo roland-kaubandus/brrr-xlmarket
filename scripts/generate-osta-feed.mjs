@@ -33,7 +33,9 @@ function generateXml(records) {
 
   for (const r of records) {
     const title = truncate(r.titleEt, 60)
-    const description = truncate(r.descEt, 300)
+    // osta.ee skeemis pole seisukorra-elementi → Outlet (used) puhul lisa seisukord kirjeldusse.
+    const condSuffix = r.condition === "used" ? ` Seisukord: ${r.conditionLabelEt}.` : ""
+    const description = truncate(r.descEt + condSuffix, 300)
     const category = r.categories[0] || "Muud"
     const url = `${STORE_URL}/toode/${r.handle}`
 

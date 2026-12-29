@@ -38,7 +38,11 @@ function generateXml(records, catTree) {
   let gcatCount = 0
   for (const r of records) {
     const title = truncate(r.titleEt, 150)
-    const description = truncate(r.descEt, 5000)
+    // Outlet (used) → lisa seisukord + puudus kirjeldusse, et ostja seda feedis näeks.
+    const condSuffix = r.condition === "used"
+      ? ` Seisukord: ${r.conditionLabelEt}.${r.defect ? " " + r.defect : ""}`
+      : ""
+    const description = truncate(r.descEt + condSuffix, 5000)
     const url = `${STORE_URL}/toode/${r.handle}`
     const gcat = googleCategoryForProduct(r.product, catTree, CATEGORY_MAP)
     const productType = r.categories[0] || ""
@@ -53,7 +57,7 @@ function generateXml(records, catTree) {
     lines.push(`    <g:availability>in stock</g:availability>`)
     lines.push(`    <g:price>${formatPrice(r.price)}</g:price>`)
     lines.push(`    <g:brand>VEVOR</g:brand>`)
-    lines.push(`    <g:condition>new</g:condition>`)
+    lines.push(`    <g:condition>${escapeXml(r.condition)}</g:condition>`)
     if (r.gtin) lines.push(`    <g:gtin>${escapeXml(r.gtin)}</g:gtin>`)
     if (r.mpn) lines.push(`    <g:mpn>${escapeXml(r.mpn)}</g:mpn>`)
     if (productType) lines.push(`    <g:product_type>${escapeXml(productType)}</g:product_type>`)

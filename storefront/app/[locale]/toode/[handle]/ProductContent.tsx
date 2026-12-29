@@ -50,6 +50,12 @@ export type ProductContentProps = {
   priceAmount: number
   priceCurrency: string
   originalAmount: number
+  outlet?: {
+    condition: string
+    conditionLabel: string
+    requiresDetail: boolean
+    defect: string
+  } | null
   compareItem: {
     id: string
     handle: string
@@ -70,7 +76,7 @@ export default function ProductContent(props: ProductContentProps) {
     locale, product, localizedTitle, brand, brandName, images, specs, sellingPoints,
     mainDescriptionHtml, richDescription, manualLinks, breadcrumbItems,
     categoryId, categoryHandle, categoryHandles, categoryName, relatedSearchQuery,
-    priceFormatted, priceAmount, priceCurrency, originalAmount,
+    priceFormatted, priceAmount, priceCurrency, originalAmount, outlet,
     compareItem, _categoryPathFn,
   } = props
 
@@ -167,6 +173,32 @@ export default function ProductContent(props: ProductContentProps) {
                 {brandName}
               </Link>
             </p>
+          )}
+
+          {/* OUTLET seisund + puudus (Tarmo 2026-12-29 lisa #4). Seisund nähtav; puudus kohustuslik
+              kui "kasutatud"/"defektiga". Seadusjärgne taganemine/pretensioon kehtib, v.a kirjeldatud puudused. */}
+          {outlet && (
+            <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3.5">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-amber-500 px-2.5 py-0.5 text-[12px] font-bold text-white">
+                  {locale === "et" ? "Outlet" : "Outlet"}
+                </span>
+                <span className="text-[14px] font-semibold text-amber-900">
+                  {locale === "et" ? "Seisukord: " : "Condition: "}{outlet.conditionLabel}
+                </span>
+              </div>
+              {outlet.defect && (
+                <p className="mt-2 text-[13.5px] leading-snug text-amber-900">
+                  <span className="font-semibold">{locale === "et" ? "Puudus/kahjustus: " : "Defect/damage: "}</span>
+                  {outlet.defect}
+                </p>
+              )}
+              <p className="mt-2 text-[12.5px] leading-snug text-amber-800">
+                {locale === "et"
+                  ? "Seadusjärgne 14-päevane taganemisõigus ja pretensiooniõigus kehtivad tavapäraselt, välja arvatud eespool kirjeldatud puuduste osas."
+                  : "The statutory 14-day right of withdrawal and the right to lodge claims apply as usual, except for the defects described above."}
+              </p>
+            </div>
           )}
 
           <ProductPurchasePanel

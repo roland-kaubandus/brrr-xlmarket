@@ -61,7 +61,9 @@ export interface MonthlyReport {
   outlet: {
     placements: number
     originalCost: number
-    resaleRevenue: number | null // null = jälgimatu (poleks aus arvutada)
+    resaleRevenue: number | null // null = jälgimatu (tabel puudub); arv = edasimüügi-tulu (sentides, KM sees)
+    resaleCount: number // mitu Outlet-ühikut müüdi sel perioodil (sold_at vahemikus)
+    resaleCogs: number // müüdud Outlet-ühikute algne ostuhind (COGS, proportsionaalselt allika-ühikutele)
   }
   net: {
     // Valem lahti (Tarmo 2026-12-27): neto müük − neto ostuhind − praak − tagastuse tarnekulu.
@@ -327,6 +329,35 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   const outlet = dispositionRows.find((d) => d.code === "outlet")
   const writeOff = dispositionRows.find((d) => d.code === "praak")?.costNet || 0
 
+  // Edasimüügi-tulu: Outlet-kuulutused, mis MÜÜDI sel perioodil (sold_at vahemikus).
+  // order.placed hook märgib sold_at + resale_gross_cents, kui Outlet-toode müüakse.
+  // Tabel võib puududa (enne migration 033) → resaleRevenue jääb null (jälgimatu).
+  // COGS allika-ühikutele proportsionaalselt algse müügihinnaga (HARD RULE #5 — vt allocateProportional).
+  let resaleRevenue: number | null = null
+  let resaleCount = 0
+  let resaleCogs = 0
+  try {
+    const sold = await pg.query(
+      `SELECT l.outlet_product_id, l.resale_gross_cents,
+              COALESCE(SUM(s.original_cost_net_cents), 0) AS src_cost
+         FROM xl_outlet_listing l
+         LEFT JOIN xl_outlet_listing_source s ON s.listing_id = l.outlet_product_id
+        WHERE l.sold_at >= $1 AND l.sold_at < $2 AND l.undone_at IS NULL
+        GROUP BY l.outlet_product_id, l.resale_gross_cents`,
+      [fromIso, toIso]
+    )
+    resaleRevenue = 0
+    for (const r of sold.rows) {
+      resaleRevenue += cents(r.resale_gross_cents)
+      resaleCogs += cents(r.src_cost)
+      resaleCount += 1
+    }
+  } catch {
+    resaleRevenue = null // tabel puudub (vana DB) → jälgimatu, ära valeta arvu
+    resaleCount = 0
+    resaleCogs = 0
+  }
+
   // ── NETO (Tarmo 2026-12-27, BUG 2 — valem parandatud) ──────────────────────
   // VANA (vale): netTotal = marginaal − raha-tagastatud − praak → luges tagastatud raha TÄIS-kahjumiks,
   //   kuigi kaup tuleb tagasi (laovaru ei kao). Üle-arvestas kahju.
@@ -383,7 +414,9 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     outlet: {
       placements: outlet?.tk || 0,
       originalCost: outlet?.costNet || 0,
-      resaleRevenue: null, // dispositsioon=outlet on logitud, AGA edasimüügi-tellimust ei seota tagasi → jälgimatu
+      resaleRevenue, // arv = edasimüügi-tulu (müüdud Outlet-kuulutused sel perioodil); null = tabel puudub
+      resaleCount,
+      resaleCogs,
     },
     net: {
       goodsNet,
