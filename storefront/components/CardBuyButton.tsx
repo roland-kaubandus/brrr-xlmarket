@@ -110,14 +110,17 @@ export default function CardBuyButton({
     }
   }
 
+  // @container/buy: nupp ise on container → sildi peidame KAARDI/NUPU laiuse järgi (mitte vaateakna),
+  // nii et kitsas slaideri-kaart laial ekraanil käitub õigesti (HARD RULE #14 — laius, mitte breakpoint).
+  // whitespace-nowrap + overflow-hidden: tekst EI murdu KUNAGI 2 reale (kui mahtu napib → peidame sildi).
   const base =
-    "flex items-center justify-center gap-1.5 h-10 rounded-lg text-[13px] md:text-[14px] font-semibold transition-colors "
+    "@container/buy flex items-center justify-center gap-1.5 h-10 rounded-lg text-[13px] md:text-[14px] font-semibold transition-colors whitespace-nowrap overflow-hidden "
 
   if (state === "added") {
     return (
       <button type="button" disabled className={base + "bg-[#059669] text-white " + className}>
         <Check size={16} strokeWidth={2.5} />
-        {et ? "Lisatud korvi" : "Added"}
+        <span className="@max-[91px]/buy:hidden">{et ? "Lisatud korvi" : "Added"}</span>
       </button>
     )
   }
@@ -127,9 +130,12 @@ export default function CardBuyButton({
       <button
         type="button"
         onClick={handleAdd}
+        aria-label={et ? "Viga — proovi uuesti" : "Error — try again"}
+        title={et ? "Viga — proovi uuesti" : "Error — try again"}
         className={base + "bg-[#DC2626] text-white hover:bg-[#b91c1c] " + className}
       >
-        {et ? "Viga — proovi uuesti" : "Error — try again"}
+        <span className="@max-[91px]/buy:hidden">{et ? "Viga — proovi uuesti" : "Error — try again"}</span>
+        <span className="hidden @max-[91px]/buy:inline">!</span>
       </button>
     )
   }
@@ -143,7 +149,9 @@ export default function CardBuyButton({
       className={base + "bg-[#1a1a2e] text-white hover:bg-[#0b7d79] disabled:opacity-70 " + className}
     >
       <ShoppingCart size={16} strokeWidth={2} />
-      {state === "adding" ? (et ? "Lisan…" : "Adding…") : et ? "Lisa korvi" : "Add to Cart"}
+      <span className="@max-[91px]/buy:hidden">
+        {state === "adding" ? (et ? "Lisan…" : "Adding…") : et ? "Lisa korvi" : "Add to Cart"}
+      </span>
     </button>
   )
 }
