@@ -1109,7 +1109,7 @@ export async function sendNewsletterWelcome(
 }
 
 // POOLELI JÄETUD KORVI MEELDETULETUS (Pakett 2 osa B; õigustatud huvi, ESS §103¹).
-// Saadetakse job'ist (abandoned-cart-reminder) 1h ja 24h möödumisel, kui tellimus pole lõpule viidud.
+// Saadetakse job'ist (abandoned-cart-reminder) 30 min ja 24h möödumisel, kui tellimus pole lõpule viidud.
 // Kiri = korvi-link (jätka ostu) + ühe-kliki loobumise-link (+ List-Unsubscribe päis, RFC 8058).
 // emailGate (sendEmail sees) jõustab staging-allowlist'i. reminderNumber (1|2) muudab pealkirja tooni.
 export async function sendAbandonedCartReminder(

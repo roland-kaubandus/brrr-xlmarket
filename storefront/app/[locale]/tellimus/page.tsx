@@ -1077,10 +1077,22 @@ export default function CheckoutPage() {
                   className="w-full mt-5 py-3.5 bg-[#0ea5a0] text-white text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   style={{ boxShadow: "0 4px 16px rgba(255,106,0,0.25)" }}
                 >
-                  {submitting ? (locale === "et" ? "Töötlen..." : "Processing...") : (locale === "et" ? "Kinnita tellimus" : "Confirm Order")}
+                  {submitting ? (locale === "et" ? "Töötlen..." : "Processing...") : (locale === "et" ? "Kinnita ja maksa" : "Confirm and pay")}
                 </button>
 
-                <p className="text-[12px] text-[#64748B] text-center mt-2.5">
+                {/* Tingimuste-nõustumine = kaudne (nupu-all tekst, Tarmo otsus 28.12) — EI eraldi kasti. */}
+                <p className="text-[12px] text-[#64748B] text-center mt-2.5 leading-snug">
+                  {locale === "et" ? "Kinnitades nõustud " : "By confirming, you agree to our "}
+                  <Link href={`/${locale}/tingimused`} target="_blank" rel="noopener noreferrer" className="underline text-[#0ea5a0] hover:text-[#0c8a86]">
+                    {locale === "et" ? "müügitingimuste" : "Terms of Sale"}
+                  </Link>
+                  {locale === "et" ? " ja " : " and "}
+                  <Link href={`/${locale}/privaatsus`} target="_blank" rel="noopener noreferrer" className="underline text-[#0ea5a0] hover:text-[#0c8a86]">
+                    {locale === "et" ? "privaatsuspoliitikaga" : "Privacy Policy"}
+                  </Link>
+                  {locale === "et" ? "." : "."}
+                </p>
+                <p className="text-[12px] text-[#64748B] text-center mt-1.5">
                   {locale === "et" ? "Turvaline makse pangalingi või kaardiga (Montonio)" : "Secure payment by bank link or card (Montonio)"}
                 </p>
               </div>

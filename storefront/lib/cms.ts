@@ -112,11 +112,42 @@ export async function getStarterKitsCms(locale: string = "en"): Promise<StarterK
   return getPage<StarterKitsContent>("starter-kits", locale)
 }
 
+// Ettevõtte-andmete SSoT fallback (kui ei live CMS ega global.*.json ei vasta).
+// Kattub global.et.json-iga; hoitakse siin, et juriidilised lehed ei jääks kunagi tokenitega.
+const COMPANY_FALLBACK: GlobalContent = {
+  company_name: "Roland Kaubandus OÜ",
+  reg_number: "10327682",
+  vat_number: "EE100217007",
+  email_info: "info@xlmarket.ee",
+  email_b2b: "b2b@xlmarket.ee",
+  phone: "+372 53 434 434",
+  address: "Pärnu mnt 211, 11624 Tallinn",
+  domain: "xlmarket.ee",
+  slogan: "Profitööriistad poole hinnaga",
+}
+
+// Asendab juriidilise teksti {{token}}-id ettevõtte SSoT-andmetega (getGlobalCms).
+// Ettevõtte andmeid EI kirjutata kätega igasse teksti — üks tõde, mitu lehte (HARD RULE #5).
+function interpolateCompany(md: string, g: GlobalContent): string {
+  return md
+    .replace(/\{\{company_name\}\}/g, g.company_name)
+    .replace(/\{\{reg_number\}\}/g, g.reg_number)
+    .replace(/\{\{vat_number\}\}/g, g.vat_number)
+    .replace(/\{\{email_info\}\}/g, g.email_info)
+    .replace(/\{\{email_b2b\}\}/g, g.email_b2b)
+    .replace(/\{\{phone\}\}/g, g.phone)
+    .replace(/\{\{address\}\}/g, g.address)
+    .replace(/\{\{domain\}\}/g, g.domain)
+}
+
 export async function getLegalPage(
   slug: "terms" | "privacy" | "shipping" | "returns" | "cookies",
   locale: string = "en"
 ): Promise<LegalPageContent | null> {
-  return getPage<LegalPageContent>(`legal-${slug}`, locale)
+  const page = await getPage<LegalPageContent>(`legal-${slug}`, locale)
+  if (page === null) return null
+  const g = (await getGlobalCms(locale)) ?? (await getGlobalCms("et")) ?? COMPANY_FALLBACK
+  return { ...page, body_md: interpolateCompany(page.body_md, g) }
 }
 
 export async function getPlainPage(
