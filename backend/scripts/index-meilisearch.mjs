@@ -9,6 +9,9 @@ import { isOosFromFeed } from "./lib/feed-stock.mjs"
 // Brändi-tuletus SSoT (HARD RULE #5) — bränd-agnostiline, tundmatu → null/"". Storefront
 // JsonLdProduct peegeldab sama loogikat (TS). Vt lib/brand-derive.mjs.
 import { deriveBrandSlug, deriveBrandName } from "./lib/brand-derive.mjs"
+// Kõlblikkus-reegli SSoT (HARD RULE #5) — SAMA reegel kui feed-common collectEligible.
+// Avalehe slaider loeb Meili `eligible=true` facetit (ei dubleeri reeglit brauseris). Vt lib/eligibility-core.mjs.
+import { isEligible } from "./lib/eligibility-core.mjs"
 
 const DB_URL = process.env.DATABASE_URL || `postgres://xlmarket:${process.env.PGPASSWORD}@localhost:5435/xlmarket`
 const MEILI_HOST = process.env.MEILISEARCH_HOST || "http://127.0.0.1:7700"
@@ -70,6 +73,8 @@ async function configureIndex() {
       // Taxonomy v3 SSoT fields (F2.8). See docs/superpowers/specs/2026-04-18-taxonomy-final-design.md §6.
       "taxonomy.l1_slug", "taxonomy.l2_slug", "taxonomy.l3_slug", "taxonomy.ancestors",
       "vertical_slugs",
+      // Avalehe slaider (SeasonSpecial asendus): kõlblikkuse-facet + tõeline Omnibus-allahindlus-%.
+      "eligible", "discount_pct",
       // Required for exact-match product lookups from the product page API
       // route (getMeiliProductByHandle). Without this, the filter silently
       // fails and breadcrumb candidates collapse to Medusa only — which can
@@ -78,7 +83,7 @@ async function configureIndex() {
     ],
     // in_stock sortable → kategooria/otsingu-listing saab tõsta väljamüüdud/otsas tooted LÕPPU
     // (sort "in_stock:desc" enne kasutaja-sorti). Väljamüüdud jäävad NÄHTAVAKS (Tarmo soov), aga alla.
-    sortableAttributes: ["price", "created_at", "title_en", "in_stock"],
+    sortableAttributes: ["price", "created_at", "title_en", "in_stock", "discount_pct"],
     displayedAttributes: ["*"],
     rankingRules: ["words", "typo", "proximity", "attribute", "sort", "exactness"],
     typoTolerance: { enabled: true, minWordSizeForTypos: { oneTypo: 4, twoTypos: 8 } },
@@ -359,6 +364,20 @@ function transform(row) {
     // Taxonomy v3 SSoT fields (F2.8). vertical_slugs populated by F4 materializer.
     taxonomy: row.taxonomy || { l1_slug: null, l2_slug: null, l3_slug: null, ancestors: [] },
     vertical_slugs: [],
+    // KÕLBLIKKUS (avalehe slaider): SAMA SSoT-reegel kui feed-common (laos+hind+ET+pilt).
+    // Slaider filtreerib Meili's `eligible=true` → ei dubleeri reeglit brauseris (HARD RULE #5).
+    // Allikas = TOORED metadata ET-väljad (nagu feed: tõlkimata toode → eligible=false).
+    eligible: isEligible({
+      inStock: !isOosFromFeed(row.sku, meta, loadFeedCache().bySku),
+      priceCents: row.price_cents,
+      titleEt: meta.title_et,
+      descEt: meta.description_et,
+      thumbnail: row.thumbnail,
+    }),
+    // ALLAHINDLUS-%: AINULT tõelisest 30p Omnibus-viitehinnast (allpool). Vaikimisi 0
+    // (ei mingit kõvakodeeritud/fiktiivset %). Slaider sordib discount_pct:desc "suurima
+    // allahindlusega" valikuks; 0 → % ei kuvata.
+    discount_pct: 0,
   }
 
   // OMNIBUS: emiteeri sale_price + omnibus_ref_price AINULT kui toode on tõelises
@@ -369,6 +388,8 @@ function transform(row) {
   if (refCents != null && row.price_cents && refCents > row.price_cents) {
     doc.sale_price = Math.round(row.price_cents) / 100
     doc.omnibus_ref_price = Math.round(refCents) / 100
+    // Allahindlus-% TÕELISEST viitehinnast (30p madalaim > praegune). Slaider loeb seda.
+    doc.discount_pct = Math.round(((refCents - row.price_cents) / refCents) * 100)
   }
 
   return doc

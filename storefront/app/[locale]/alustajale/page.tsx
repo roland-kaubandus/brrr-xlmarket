@@ -175,8 +175,8 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
           </h1>
           <p className="text-[15px] sm:text-[17px] text-white/70 max-w-[680px] leading-relaxed mb-[28px] font-[family-name:var(--font-dm-sans)]">
             {et
-              ? "Kuus võtmed-kätte seadmekomplekti, kokku pandud meie 16 000+ toote kataloogist. Üks arve, üks tarne, üks kliendihaldur. Käibemaks 24% sees — kassas üllatusi ei tule."
-              : "Six turnkey equipment packages, assembled from our 16,000+ product catalogue. One invoice, one delivery, one account manager. VAT 24% included — no surprises at checkout."}
+              ? "Kuus võtmed-kätte seadmekomplekti, kokku pandud meie 16 000+ toote kataloogist. Üks arve, üks pakkumine, eestikeelne nõustamine. Käibemaks 24% sees — kassas üllatusi ei tule."
+              : "Six turnkey equipment packages, assembled from our 16,000+ product catalogue. One invoice, one quote, Estonian-language guidance. VAT 24% included — no surprises at checkout."}
           </p>
           <div className="flex flex-wrap gap-[10px]">
             <Link
@@ -320,17 +320,17 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-[24px]">
             {[
               et
-                ? { k: "Üks tellimus", v: "Iga masin, tarvik ja varuosa samalt arvelt ja samast tarnest." }
-                : { k: "One order", v: "Every machine, accessory, and spare from the same invoice and delivery." },
+                ? { k: "Üks tellimus", v: "Iga masin, tarvik ja varuosa samalt arvelt." }
+                : { k: "One order", v: "Every machine, accessory, and spare from the same invoice." },
               et
-                ? { k: "Kaheaastane garantii", v: "Iga tööriist, masin ja seade. Pikendused saadaval." }
-                : { k: "Two-year warranty", v: "Every tool, machine, and appliance. Extensions available." },
+                ? { k: "2-aastane pretensiooniõigus", v: "Seadusjärgne pretensiooniõigus igale tootele." }
+                : { k: "2-year right of claim", v: "Statutory right of claim on every product." },
               et
-                ? { k: "Net-30 kinnitatud ettevõtetele", v: "Maksa pärast uste avamist. Hulgitellimustel puudub kaardimakse lisatasu." }
-                : { k: "Net-30 for approved businesses", v: "Pay after you open the doors. No card surcharge on bulk orders." },
+                ? { k: "KMKR-arve", v: "Korrektne käibemaksuarve raamatupidamisele iga tellimuse kohta." }
+                : { k: "VAT invoice", v: "A proper VAT invoice for your accounting on every order." },
               et
-                ? { k: "Päris inimesed, mitte portaal", v: "Üks kliendihaldur pakkumisest tarneni ja hoolduseni." }
-                : { k: "Real people, not a portal", v: "One account manager from quote to delivery to service." },
+                ? { k: "Päris inimesed, mitte portaal", v: "Eestikeelne nõustamine pakkumisest tarneni." }
+                : { k: "Real people, not a portal", v: "Estonian-language guidance from quote to delivery." },
             ].map(item => (
               <div key={item.k}>
                 <div className="text-[14px] font-[700] text-[#1a1a2e] mb-[6px] font-[family-name:var(--font-dm-sans)]">
@@ -353,14 +353,14 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
               {et ? "Ei sobi täpselt sinu äriga? Ehitame kohandatud komplekti." : "Not exactly your business? Let’s build a custom kit."}
             </h3>
             <p className="text-[14px] text-white/70 font-[family-name:var(--font-dm-sans)]">
-              {et ? "Räägi meile, mida avad, ja saadame seadistatud pakkumise 48 tunni jooksul." : "Tell us what you are opening and we return a configured quote within 48 hours."}
+              {et ? "Räägi meile, mida avad, ja saadame seadistatud pakkumise 24 tööpäeva tunni jooksul." : "Tell us what you are opening and we return a configured quote within 24 business hours."}
             </p>
           </div>
           <Link
             href={`/${locale}/arikliendile#quote`}
             className="inline-flex items-center gap-[8px] px-[26px] py-[14px] bg-[#0ea5a0] text-white text-[14px] font-[700] hover:bg-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]"
           >
-            {et ? "Räägi kliendihalduriga" : "Talk to an account manager"} <ArrowRight size={15} strokeWidth={2.5} />
+            {et ? "Küsi pakkumist" : "Request a quote"} <ArrowRight size={15} strokeWidth={2.5} />
           </Link>
         </div>
       </section>

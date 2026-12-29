@@ -19,6 +19,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import fs from "fs"
 import path from "path"
+import { setSetting } from "../../../lib/xl-setting.js"
 
 const RULES_DIR = path.resolve(process.cwd(), "src/taxonomy/rules")
 const L1L2_PATH = path.join(RULES_DIR, "l1-l2-overrides.json")
@@ -256,7 +257,15 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       json.overrides = json.overrides || {}
       json.overrides[key] = target_slug
       json._updated = new Date().toISOString().slice(0, 10)
-      fs.writeFileSync(L1L2_PATH, JSON.stringify(json, null, 2) + "\n")
+      const nextRaw = JSON.stringify(json, null, 2) + "\n"
+      fs.writeFileSync(L1L2_PATH, nextRaw)
+      // PÜSIVUS (Tarmo correction 1, 2026-12-29): kirjuta reegel KA DB-sse (xl_setting),
+      // muidu Coolify redeploy HÄVITAB konteineri-faili. Boot-loader hüdreerib faili DB-st.
+      // Fail + DB mõlemad → resolver loeb edasi faili (muutmata kuum tee), DB = püsiv SSoT.
+      await withPg(c => setSetting(c, "l1_l2_overrides", nextRaw, {
+        changedBy: "categorization-queue",
+        reason: `create_rule ${key} → ${target_slug}`,
+      }))
 
       // Best-effort: drain matching open items by flipping their review flag.
       // Leaves product in current category; next feed sync re-applies the rule.

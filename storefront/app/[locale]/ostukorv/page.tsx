@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { getProductTitle } from "@/lib/meilisearch"
 import { categoryPath } from "@/lib/i18n"
+import { shippingFeeLabel, deliveryLeadTimeLabel, SHIPPING_FEE_CENTS } from "@/lib/delivery"
 import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, Truck, Clock } from "lucide-react"
 import posthog from "posthog-js"
 import SavedForLaterSection from "@/components/SavedForLaterSection"
@@ -38,6 +39,7 @@ type Cart = {
   subtotal: number
   tax_total: number
   item_total: number
+  shipping_total?: number
   currency_code: string
 }
 
@@ -155,9 +157,6 @@ export default function CartPage() {
 
   const items = cart?.items ?? []
   const isEmpty = items.length === 0
-  const FREE_SHIPPING_THRESHOLD = 9900 // 99 EUR in cents
-  const toFreeShipping = cart ? Math.max(0, FREE_SHIPPING_THRESHOLD - (cart.subtotal || cart.item_total || 0)) : FREE_SHIPPING_THRESHOLD
-  const shippingProgress = cart ? Math.min(100, ((cart.subtotal || cart.item_total || 0) / FREE_SHIPPING_THRESHOLD) * 100) : 0
 
   return (
     <div className="min-h-screen bg-white">
@@ -207,31 +206,16 @@ export default function CartPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
             {/* Items list */}
             <div className="lg:col-span-2 flex flex-col gap-3">
-              {/* Free shipping progress */}
-              {toFreeShipping > 0 && (
-                <div className="flex flex-col gap-2 p-4 bg-[#f0fdf9] border border-[#0ea5a0]/15 rounded-lg mb-1">
-                  <div className="flex items-center gap-1.5">
-                    <Truck size={14} strokeWidth={1.5} className="text-[#0b7d79] shrink-0" />
-                    <span className="text-[13px] text-[#64748B]">
-                      {locale === "et" ? "Lisa veel " : "Add "}<strong className="text-[#0b7d79]">{formatPrice(toFreeShipping, cart?.currency_code ?? "EUR", locale)}</strong>{locale === "et" ? " tasuta tarneks" : " more for free shipping"}
-                    </span>
-                  </div>
-                  <div className="h-1 bg-[#E2E8F0] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#0ea5a0] rounded-full transition-all duration-500"
-                      style={{ width: shippingProgress + "%" }}
-                    />
-                  </div>
-                </div>
-              )}
-              {toFreeShipping === 0 && (
-                <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg mb-1">
-                  <Truck size={14} strokeWidth={1.5} className="text-[#059669] shrink-0" />
-                  <span className="text-[13px] text-green-700">
-                    {locale === "et" ? "Tasuta tarne rakendatud!" : "Free shipping applied!"}
-                  </span>
-                </div>
-              )}
+              {/* Tarneinfo — ühtne hind + reaalne tarneaeg (delivery.ts SSoT).
+                  Tasuta-tarne lubadus EEMALDATUD (Tarmo 2026-12-29). */}
+              <div className="flex items-center gap-2 p-3 bg-[#f8fafc] border border-[#E2E8F0] rounded-lg mb-1">
+                <Truck size={14} strokeWidth={1.5} className="text-[#0b7d79] shrink-0" />
+                <span className="text-[13px] text-[#64748B]">
+                  {locale === "et"
+                    ? <>Tarne <strong className="text-[#1a1a2e]">{shippingFeeLabel(locale)}</strong> · {deliveryLeadTimeLabel(locale)}</>
+                    : <>Delivery <strong className="text-[#1a1a2e]">{shippingFeeLabel(locale)}</strong> · {deliveryLeadTimeLabel(locale)}</>}
+                </span>
+              </div>
 
               {/* Table header (desktop) */}
               <div className="hidden sm:grid grid-cols-[1fr_100px_140px_100px_40px] gap-4 px-4 py-3 bg-white border border-[#E2E8F0] rounded-lg text-[12px] font-semibold text-[#64748B] uppercase tracking-wide">
@@ -433,8 +417,8 @@ export default function CartPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Tarne" : "Shipping"}</span>
-                      <span className={`text-[13px] ${toFreeShipping === 0 ? "text-[#059669] font-medium" : "text-[#1a1a2e]"}`}>
-                        {toFreeShipping === 0 ? (locale === "et" ? "Tasuta" : "Free") : (locale === "et" ? "Arvutatakse kassas" : "Calculated at checkout")}
+                      <span className="text-[13px] text-[#1a1a2e]">
+                        {shippingFeeLabel(locale)}
                       </span>
                     </div>
                     {cart.tax_total > 0 && (
@@ -451,7 +435,7 @@ export default function CartPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-[15px] font-semibold text-[#1a1a2e]">{locale === "et" ? "Kokku" : "Total"}</span>
                       <span className="text-xl font-bold text-[#0b7d79]">
-                        {formatPrice(cart.total, cart.currency_code, locale)}
+                        {formatPrice(cart.total + ((cart.shipping_total ?? 0) > 0 ? 0 : SHIPPING_FEE_CENTS), cart.currency_code, locale)}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-1">

@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs"
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
+import { eligibilityReason } from "../../backend/scripts/lib/eligibility-core.mjs"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 export const PROJECT_ROOT = join(__dirname, "..", "..")
@@ -179,23 +180,23 @@ export function collectEligible(products, inStockIds) {
   const stats = { total: products.length, emitted: 0, oos: 0, noPrice: 0, notEt: 0, noImage: 0, noGtin: 0 }
 
   for (const product of products) {
-    if (!inStockIds.has(String(product.id))) { stats.oos++; continue }
-
     const variant = product.variants?.[0]
     const price = variant?.calculated_price?.calculated_amount
-    if (!price || price <= 0) { stats.noPrice++; continue }
-
     const meta = product.metadata || {}
     const titleEt = (meta.title_et || "").toString().trim()
     const descEt = (meta.description_et || "").toString().trim()
-    if (!titleEt || !descEt) { stats.notEt++; continue }
-
     const thumbnail = product.thumbnail || ""
-    if (!thumbnail) { stats.noImage++; continue }
+
+    // KÕLBLIKKUS-VÄRAV — SSoT reegel scripts/lib/eligibility-core.mjs (HARD RULE #5).
+    // stripHtml = feed-common oma strip (indeks kasutab stripTagsBasic) → sama reegel, sama strip siin.
+    const reason = eligibilityReason(
+      { inStock: inStockIds.has(String(product.id)), priceCents: price, titleEt, descEt, thumbnail },
+      stripHtml,
+    )
+    if (reason) { stats[reason]++; continue }
 
     const cleanTitle = stripHtml(titleEt)
     const cleanDesc = stripHtml(descEt)
-    if (!cleanTitle || !cleanDesc) { stats.notEt++; continue }
 
     const gtin = validGtin(meta.vevor_upc)
     if (!gtin) stats.noGtin++

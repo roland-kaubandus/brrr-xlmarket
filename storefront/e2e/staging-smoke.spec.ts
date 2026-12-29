@@ -2235,3 +2235,36 @@ test('S77: KOOD — Moodul 5 tarnija-tagastus: migratsioon (idempotentne UNIQUE 
     'PRO%-kontroll peab kasutama konfigureeritavat läve + saatma Telegram kui vahe ületab').toBe(true)
   expect(!/UPDATE[\s\S]{0,40}price|reprice/i.test(inv), 'arve sisestus EI tohi hindu ümber arvutada (Tarmo: ÄRA reprice)').toBe(true)
 })
+
+test('S78: LUBADUSTE-KLAPP — avaleht/korv/äri/legal ei sisalda valesid lubadusi; tarne = 4,99 € + 3–15 (regressioon 2026-12-29)', async ({ page }) => {
+  // Keelatud kliendi-nähtavad lubadused (Tarmo otsused 2026-12-29). Case-insensitive.
+  const FORBIDDEN: RegExp[] = [
+    /tasuta\s+tarne/i, /free\s+(shipping|delivery)/i,
+    /üle\s*199/i, /over\s*€?\s*199/i,
+    /net[-\s]?30/i, /pay\s+in\s+3/i, /osamaks|3\s*osas/i,
+    /pikendatud\s+garantii/i, /extended\s+warranty/i,
+    /kliendihaldur/i, /account\s+manager/i,
+    /eelistarne/i, /priority\s+shipping/i,
+    /rahvusvaheline\s+tarne/i, /international\s+deliver/i,
+    /deal\s+of\s+the\s+week/i,
+    /48\s*(h|tunni)/i,
+  ]
+  // Lehed, kus lubadused võisid elada. (hooldus peab redirect'ima avalehele.)
+  const pages = ['/et', '/en', '/et/ostukorv', '/en/ostukorv', '/et/kassa',
+    '/et/arikliendile', '/en/arikliendile', '/et/alustajale', '/et/tarne', '/en/tarne']
+  for (const p of pages) {
+    await page.goto(BASE + p, { waitUntil: 'domcontentloaded' })
+    const body = (await page.locator('body').innerText()).toLowerCase()
+    for (const rx of FORBIDDEN) {
+      expect(rx.test(body), `${p} EI tohi sisaldada keelatud lubadust ${rx}`).toBe(false)
+    }
+  }
+  // /tarne (ET) peab kinnitama SSoT tarne-poliitika: 4,99 € + 3–15 päeva.
+  await page.goto(BASE + '/et/tarne', { waitUntil: 'domcontentloaded' })
+  const tarne = await page.locator('body').innerText()
+  expect(/4[.,]99/.test(tarne), '/et/tarne peab näitama tarnehinda 4,99 €').toBe(true)
+  expect(/3\s*[–-]\s*15/.test(tarne), '/et/tarne peab näitama tarneaega 3–15 päeva').toBe(true)
+  // /hooldus peab redirect'ima avalehele (teenusekavad eemaldatud D3).
+  await page.goto(BASE + '/et/hooldus', { waitUntil: 'domcontentloaded' })
+  expect(page.url().replace(/\/$/, '')).toBe(BASE.replace(/\/$/, '') + '/et')
+})

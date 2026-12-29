@@ -37,7 +37,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/kategooriad", changeFrequency: "daily" as const, priority: 0.8 },
     { path: "/alustajale", changeFrequency: "weekly" as const, priority: 0.8 },
     { path: "/arikliendile", changeFrequency: "weekly" as const, priority: 0.7 },
-    { path: "/hooldus", changeFrequency: "weekly" as const, priority: 0.6 },
     { path: "/meist", changeFrequency: "monthly" as const, priority: 0.3 },
     { path: "/kontakt", changeFrequency: "monthly" as const, priority: 0.3 },
     { path: "/tarne", changeFrequency: "monthly" as const, priority: 0.3 },

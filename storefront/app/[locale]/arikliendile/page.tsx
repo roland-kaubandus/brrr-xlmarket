@@ -1,50 +1,26 @@
 import type { Metadata } from "next"
 import Link from "@/components/SafeLink"
 import {
-  UserCheck,
-  Receipt,
   BarChart3,
-  Truck,
   Wrench,
+  FileText,
   ShieldCheck,
   ArrowRight,
-  FileText,
   Mail,
 } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Business Customers — Net-30, Volume Pricing, Dedicated Manager | XLmarket",
-  description: "B2B account management for Estonian and EU businesses. Net-30 terms, volume pricing from 3%, dedicated account manager, custom equipment bundles, priority shipping.",
+  title: "Business Customers — Volume Pricing & Personal Quotes | XLmarket",
+  description: "B2B desk for Estonian and EU businesses. Volume pricing, custom equipment bundles, Estonian-language quotes, VAT invoices and a statutory 2-year right of claim.",
 }
 
 const BENEFITS = [
   {
-    icon: UserCheck,
-    title_en: "Dedicated account manager",
-    title_et: "Personaalne kliendihaldur",
-    body_en: "One person who knows your order. No phone trees. Estonian or English, whichever you prefer.",
-    body_et: "Üks inimene, kes tunneb sinu tellimust. Mingeid telefonimenüüsid. Eesti või inglise keeles, kumb sulle sobib.",
-  },
-  {
-    icon: Receipt,
-    title_en: "Net-30 invoicing",
-    title_et: "Net-30 arveldus",
-    body_en: "Approved businesses pay 30 days after delivery. No credit card surcharge on large orders.",
-    body_et: "Kinnitatud ettevõtted maksavad 30 päeva pärast tarnet. Suurte tellimuste puhul puudub kaardimakse lisatasu.",
-  },
-  {
     icon: BarChart3,
     title_en: "Volume pricing",
     title_et: "Mahuhinnad",
-    body_en: "5 units −3%, 10 units −7%, 20+ units we negotiate. Stacks with annual supply contracts.",
-    body_et: "5 ühikut −3%, 10 ühikut −7%, 20+ ühikut räägime läbi. Liitub aastaste tarnelepingutega.",
-  },
-  {
-    icon: Truck,
-    title_en: "Priority shipping",
-    title_et: "Eelistarne",
-    body_en: "Business orders jump the queue. Usually two-to-three days faster than retail.",
-    body_et: "Äritellimused liiguvad järjekorras ette. Tavaliselt kaks-kolm päeva kiiremini kui jaemüügis.",
+    body_en: "5 units −3%, 10 units −7%, 20+ units we negotiate. Tell us the volume and we quote.",
+    body_et: "5 ühikut −3%, 10 ühikut −7%, 20+ ühikut räägime läbi. Ütle maht ja teeme pakkumise.",
   },
   {
     icon: Wrench,
@@ -54,11 +30,18 @@ const BENEFITS = [
     body_et: "Tavalised stardikomplektid ei sobi? Räägi meile ärist, ruumist, eelarvest — meie seadistame.",
   },
   {
+    icon: FileText,
+    title_en: "Estonian-language quote",
+    title_et: "Eestikeelne pakkumine",
+    body_en: "A written PDF quote within 24 business hours. VAT invoice for your accounting.",
+    body_et: "Kirjalik PDF-pakkumine 24 tööpäeva tunni jooksul. KMKR-arve raamatupidamisele.",
+  },
+  {
     icon: ShieldCheck,
-    title_en: "Two-year warranty included",
-    title_et: "Kaheaastane garantii kaasas",
-    body_en: "Every machine. Extendable to three or five years with a service agreement.",
-    body_et: "Iga masin. Hoolduslepinguga pikendatav kolme või viie aastani.",
+    title_en: "2-year legal right of claim",
+    title_et: "2-aastane pretensiooniõigus",
+    body_en: "The statutory 2-year right of claim applies to every product, same as retail.",
+    body_et: "Seadusjärgne 2-aastane pretensiooniõigus kehtib igale tootele, nagu jaemüügiski.",
   },
 ]
 
@@ -74,15 +57,15 @@ const STEPS = [
     n: "02",
     title_en: "Quote in 24 hours",
     title_et: "Pakkumine 24 tunni jooksul",
-    body_en: "An account manager calls or sends an Estonian-language PDF quote. Not a sales pitch — a consultation.",
-    body_et: "Kliendihaldur helistab või saadab eestikeelse PDF-pakkumise. Mitte müügijutt — konsultatsioon.",
+    body_en: "We send an Estonian-language PDF quote, or call back if it needs a conversation. Not a sales pitch — a consultation.",
+    body_et: "Saadame eestikeelse PDF-pakkumise või helistame tagasi, kui vaja arutada. Mitte müügijutt — konsultatsioon.",
   },
   {
     n: "03",
     title_en: "We deliver, you open",
     title_et: "Meie tarnime, sina avad",
-    body_en: "Logistics and install included where relevant. Service plan starts day one.",
-    body_et: "Logistika ja paigaldus kaasas seal, kus asjakohane. Hoolduskava algab esimesest päevast.",
+    body_en: "Delivery in 3–15 days, courier to your door. Large items may arrive by freight — the courier calls ahead.",
+    body_et: "Tarne 3–15 päeva, kulleriga ukseni. Suured tooted võivad saabuda kaubaveoga — kuller võtab enne ühendust.",
   },
 ]
 
@@ -115,12 +98,12 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
             {et ? "B2B konto" : "B2B Account"}
           </span>
           <h1 className="text-[36px] sm:text-[48px] lg:text-[56px] font-[800] leading-[1.05] text-white tracking-[-0.025em] max-w-[880px] mb-[18px] font-[family-name:var(--font-dm-sans)]">
-            {et ? "Net-30, mahuhinnad, päris inimesed." : "Net-30, volume pricing, real humans."}
+            {et ? "Mahuhinnad ja isiklik pakkumine." : "Volume pricing and a personal quote."}
           </h1>
           <p className="text-[15px] sm:text-[17px] text-white/70 max-w-[680px] leading-relaxed mb-[28px] font-[family-name:var(--font-dm-sans)]">
             {et
-              ? "Personaalne kliendihaldur, kohandatud seadmekomplektid, eelistarne ja pikendatud garantii. Nii peakski B2B hanked toimima — inimene, pakkumine, tarne."
-              : "Dedicated account manager, custom equipment bundles, priority shipping, and extended warranty. The way B2B procurement should work — a person, a quote, a delivery."}
+              ? "Mahuhinnad, kohandatud seadmekomplektid ja eestikeelne pakkumine KMKR-arvega. Nii peakski B2B hanked toimima — räägi vajadusest, saa pakkumine, telli."
+              : "Volume pricing, custom equipment bundles and an Estonian-language quote with a VAT invoice. The way B2B procurement should work — tell us the need, get a quote, order."}
           </p>
           <div className="flex flex-wrap gap-[10px]">
             <a
@@ -145,7 +128,7 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
           {et ? "Miks osta B2B leti kaudu" : "Why buy through the B2B desk"}
         </p>
         <h2 className="text-[24px] sm:text-[32px] font-[800] text-[#1a1a2e] mb-[32px] font-[family-name:var(--font-dm-sans)] max-w-[680px]">
-          {et ? "Kuus asja, mida avalik kassa sulle teha ei suuda." : "Six things the public checkout cannot do for you."}
+          {et ? "Neli asja, mida avalik kassa sulle teha ei suuda." : "Four things the public checkout cannot do for you."}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px] sm:gap-[24px]">

@@ -3,14 +3,13 @@
 import { useEffect, useState, useRef, useMemo } from "react"
 import SafeLink from "@/components/SafeLink"
 import { categoryPath, branchPath, categoryName, type Locale } from "@/lib/i18n"
-import { intlLocale } from "@/lib/medusa"
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { CONCEPT_CATEGORY_IMAGES } from "@/lib/concept-banners"
 import type { HomepageL1Node } from "@/lib/menu-data"
 import type { CmsSlide, CmsPromo } from "@/lib/cms"
-import SeasonSpecial from "@/components/SeasonSpecial"
-import type { SeasonSpecialData } from "@/lib/season-special-data"
+import ProductSlider from "@/components/ProductSlider"
 import FeaturedPicker from "@/components/admin/FeaturedPicker"
+import SliderPicker from "@/components/admin/SliderPicker"
 import BrandCarousel from "@/components/BrandCarousel"
 import type { Brand } from "@/lib/brands"
 
@@ -80,15 +79,6 @@ const ATMOSPHERE_BANNERS: Record<string, string> = {
 /* ═══════════════════════════════════════════════
    TYPES
    ═══════════════════════════════════════════════ */
-interface MeiliProduct {
-  id: string
-  title: string
-  handle: string
-  thumbnail: string
-  price?: number
-  category_handle?: string
-}
-
 interface HomepageShellProps {
   locale: string
   /** Pre-computed L1 nodes from getHomepageL1Nodes() — server-side only. */
@@ -99,8 +89,10 @@ interface HomepageShellProps {
   promos: CmsPromo[]
   /** CMS-managed nav short names per category slug */
   navShortNames: Record<string, string>
-  /** Festival-season Special data: 2 star deals + 6 strip items. Fetched server-side. */
-  seasonSpecial: SeasonSpecialData
+  /** XL Admin slaidri pinnitud toote-handle'd (DB xl_setting). */
+  sliderPins: string[]
+  /** XL Admin slaidri välistatud toote-handle'd (DB xl_setting). */
+  sliderExcludes: string[]
   /** Brändi-carousel'i config (cms/brands.yaml). */
   brands: Brand[]
 }
@@ -110,41 +102,6 @@ interface HomepageShellProps {
    See: backend cms_page rows (homepage) + storefront/lib/cms.ts
    ═══════════════════════════════════════════════ */
 type PromoItem = CmsPromo
-
-/* ═══════════════════════════════════════════════
-   MEILI SEARCH HELPER
-   ═══════════════════════════════════════════════ */
-const MEILI_KEY = process.env.NEXT_PUBLIC_MEILI_KEY || process.env.NEXT_PUBLIC_MEILISEARCH_SEARCH_KEY || ""
-const MEILI_BASE = process.env.NEXT_PUBLIC_MEILI_URL || "/meili"
-
-// Tagastab { ok, hits }: ok=false → Meili maas (503/timeout/võrk), ok=true + tühi
-// hits → päring õnnestus, 0 tulemust. See eristus toidab avalehe "otsing taastub"
-// riba (ainult ok=false korral), MITTE 0-hit korral. Defensiivne: ei viska.
-async function searchMeili(
-  query: string,
-  options: { limit?: number; sort?: string[]; filter?: string } = {}
-): Promise<{ ok: boolean; hits: MeiliProduct[] }> {
-  try {
-    const res = await fetch(`${MEILI_BASE}/indexes/products/search`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${MEILI_KEY}`,
-      },
-      body: JSON.stringify({
-        q: query,
-        limit: options.limit ?? 6,
-        sort: options.sort,
-        filter: options.filter,
-      }),
-    })
-    if (!res.ok) return { ok: false, hits: [] }
-    const data = await res.json()
-    return { ok: true, hits: (data.hits ?? []) as MeiliProduct[] }
-  } catch {
-    return { ok: false, hits: [] }
-  }
-}
 
 /* ═══════════════════════════════════════════════
    COMPONENT
@@ -157,7 +114,7 @@ function shortNavLabel(slug: string, name: string, navShortNames: Record<string,
   return cleaned
 }
 
-export default function HomepageShell({ locale, l1Nodes, slides, promos, navShortNames, seasonSpecial, brands }: HomepageShellProps) {
+export default function HomepageShell({ locale, l1Nodes, slides, promos, navShortNames, sliderPins, sliderExcludes, brands }: HomepageShellProps) {
   const loc = locale as Locale
 
   /* ── 18 L1 from SSoT taxonomy tree (pre-computed server-side, PERF-C1).
@@ -181,71 +138,9 @@ export default function HomepageShell({ locale, l1Nodes, slides, promos, navShor
   void slides
   void promos
 
-  /* ── Deal products — real Meili hits, one per seed query. ── */
-  interface Deal {
-    id: string
-    title: string
-    handle: string
-    thumbnail: string
-    category: string
-    price: number
-    oldPrice: number
-    discountPct: number
-  }
-  // Festival-season themed deals — outdoor catering/event matches the
-  // Season Special hero so the homepage tells one consistent story.
-  const DEAL_SEEDS: Array<{ query: string; category: string; discountPct: number }> = [
-    { query: "popcorn machine cart",        category: "Festival Catering",   discountPct: 23 },
-    { query: "hot dog grill commercial",    category: "Outdoor Food Service", discountPct: 18 },
-    { query: "deep fryer commercial",       category: "Festival Catering",   discountPct: 22 },
-    { query: "outdoor patio heater propane", category: "Outdoor Catering",   discountPct: 15 },
-  ]
-  const [deals, setDeals] = useState<Deal[]>([])
-  // Meili-maas indikaator: true AINULT kui deal-päringud kukkusid (503/timeout)
-  // JA ükski deal ei laadinud → näita "otsing taastub" riba. Meili-UP + 0-hit
-  // ei näita riba (jääks kummaline). Ülejäänud avaleht = SSoT, renderdub alati.
-  const [meiliDown, setMeiliDown] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadDeals() {
-      let anyFailure = false
-      const results = await Promise.all(
-        DEAL_SEEDS.map(async (seed, idx) => {
-          const { ok, hits } = await searchMeili(seed.query, { limit: 1 })
-          if (!ok) anyFailure = true
-          const hit = hits[0]
-          if (!hit) return null
-          // Meili `price` is euros (float). We store cents in Deal for the
-          // shared formatPrice() helper (it divides by 100).
-          const priceEur = typeof hit.price === "number" ? hit.price : 0
-          const priceCents = Math.round(priceEur * 100)
-          const oldPriceCents = Math.round(priceCents * (100 / (100 - seed.discountPct)))
-          return {
-            id: `deal-${idx + 1}`,
-            title: hit.title,
-            handle: hit.handle,
-            thumbnail: hit.thumbnail,
-            category: seed.category,
-            price: priceCents,
-            oldPrice: oldPriceCents,
-            discountPct: seed.discountPct,
-          } as Deal
-        }),
-      )
-      if (!cancelled) {
-        const loaded = results.filter((d): d is Deal => d !== null)
-        setDeals(loaded)
-        // Riba ainult tõelise maas-oleku korral (päring kukkus + 0 laetud).
-        setMeiliDown(anyFailure && loaded.length === 0)
-      }
-    }
-    loadDeals()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  /* ── Toote-slaider asendab endise Season Special bändi: PÄRIS kataloogi
+        tooted (pin → allahindlus → uued), kõlblikkuse-värav Meili `eligible`
+        peal, Omnibus-% ainult päris 30-p ajaloost. Vt components/ProductSlider.tsx. ── */
 
   /* ── Section refs for sticky nav highlighting ── */
   const sectionRefs = useRef<Record<number, HTMLElement | null>>({})
@@ -300,73 +195,18 @@ export default function HomepageShell({ locale, l1Nodes, slides, promos, navShor
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
-  function formatPrice(price?: number): string {
-    if (!price) return ""
-    // Locale-teadlik (SSoT: intlLocale), ilma sentideta. price = SENDID (jaga 100-ga).
-    // ET "1 234 \u20AC", EN "\u20AC1,234".
-    return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" }).format(price / 100)
-  }
 
   return (
     <div style={{ backgroundColor: "#ECEEF1" }}>
       <style>{homepageStyles}</style>
 
-      {/* ═══════ SEASON SPECIAL ═══════ */}
-      {/* One designed band replaces the previous hero carousel + stock board.
-          Festival-season outdoor catering: 2 star deals (waffle + ice-cream),
-          6 supporting machines, plus an Estonian event ticker. Data comes
-          from lib/season-special-data.ts on the server. */}
-      <div className="hp-hero-container hp-page-wrap">
-        <div className="hp-carousel-container">
-          <SeasonSpecial locale={loc} data={seasonSpecial} />
-
-          {/* Deal Cards — mockup v2 layout: aspect-[4/3] product image,
-              red percentage badge top-left, category small + title + amber
-              price + struck-through old price below.
-              Meili-maas: deals-riba jääks tühjaks ILMA teateta → klient arvab
-              pood katki. Näita ühte nähtavat "otsing taastub" riba (ET+EN),
-              defensiivne (ei spinnerit). Riba AINULT meiliDown korral —
-              Meili-UP käitumine muutumatu. */}
-          {meiliDown ? (
-            <div className="hp-meili-recover" role="status" aria-live="polite">
-              <span className="hp-meili-recover-dot" aria-hidden="true" />
-              <span>
-                {loc === "et"
-                  ? "Soovitused laadimisel — otsing taastub, proovi hetke pärast uuesti."
-                  : "Loading recommendations — search is recovering, please try again shortly."}
-              </span>
-            </div>
-          ) : (
-          <div className="hp-deals-row">
-            {deals.map((deal) => (
-              <SafeLink
-                key={deal.id}
-                href={`/${loc}/toode/${deal.handle}`}
-                className="hp-deal-card"
-              >
-                <div className="hp-deal-card-media">
-                  <img
-                    className="hp-deal-card-img"
-                    src={deal.thumbnail}
-                    alt={deal.title}
-                    loading="lazy"
-                  />
-                  <span className="hp-deal-card-badge">-{deal.discountPct}%</span>
-                </div>
-                <div className="hp-deal-card-body">
-                  <p className="hp-deal-card-cat">{deal.category}</p>
-                  <h3 className="hp-deal-card-name">{deal.title}</h3>
-                  <div className="hp-deal-card-prices">
-                    <span className="hp-deal-card-price">{formatPrice(deal.price)}</span>
-                    <span className="hp-deal-card-oldprice">{formatPrice(deal.oldPrice)}</span>
-                  </div>
-                </div>
-              </SafeLink>
-            ))}
-          </div>
-          )}
-        </div>
-      </div>
+      {/* ═══════ TOOTE-SLAIDER ═══════ */}
+      {/* Asendab endise Season Special bändi. PÄRIS kataloogi tooted:
+          pin (XL Admin) → allahindlus (päris Omnibus 30-p) → uued (created_at).
+          Kõlblikkuse-värav Meili `eligible` peal (feed-common SSoT). 0 tekstilubadust. */}
+      <ProductSlider locale={loc} pins={sliderPins} excludes={sliderExcludes} />
+      {/* Admin-haldus (pin/exclude) — renderdub AINULT admin-sessiooniga. */}
+      <SliderPicker locale={loc} />
 
       {/* ═══════ BRAND CAROUSEL ═══════ */}
       <BrandCarousel locale={loc} brands={brands} />
