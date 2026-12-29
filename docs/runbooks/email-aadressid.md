@@ -79,7 +79,7 @@ Siis:
 | Kirje | Väärtus |
 |---|---|
 | **MX** `xlmarket.ee` | `10 mail.xlrent.eu` (A = 65.21.126.235) |
-| **SPF** (TXT root) | `v=spf1 a mx include:mail.spf.elkdata.ee a:mail.xlrent.eu ~all` |
+| **SPF** (TXT root) | `v=spf1 mx ~all` (lihtsustatud Cloudflare's 2026-12-28, kontrollitud mõlemast nimeserverist; `mx` katab `mail.xlrent.eu`) |
 | **DKIM** (`dkim._domainkey.xlmarket.ee`) | selektor `dkim`, RSA, mailcow-hallatud (avalik võti DNS-is) |
 | **DMARC** (`_dmarc.xlmarket.ee`) | `v=DMARC1; p=none; rua=mailto:dmarc@xlrent.eu; fo=1; adkim=r; aspf=r` |
 
@@ -87,12 +87,10 @@ Siis:
 `mail` CNAME, `autoconfig` CNAME, `_autodiscover._tcp` SRV.
 
 ### VAJA ÄRA TEHA (DNS-i hügieen, mitte blokeeriv)
-- **SPF sisaldab veel `include:mail.spf.elkdata.ee`** — pärand Veebimajutuse ajast. Kuna saatmine
-  käib nüüd `mail.xlrent.eu` kaudu (katab `a:mail.xlrent.eu` + `mx`), on Elkdata-include üleliigne,
-  **kui** Elkdata enam xlmarket.ee nimel kirju ei saada. Üle vaadata enne eemaldamist (kinnita, et
-  ükski Elkdata-teenus enam ei saada), siis Cloudflare's eemaldada.
-- **DMARC `p=none`** — ainult monitooring, ei jõusta. Kui DKIM+SPF on stabiilselt rohelised
-  (kontrolli dmarc@xlrent.eu raporteid), kaalu `p=quarantine` → hiljem `p=reject`.
+- **SPF lihtsustatud `v=spf1 mx ~all`** (2026-12-28) — pärand-`include:mail.spf.elkdata.ee` eemaldatud,
+  saatmine käib `mail.xlrent.eu` (= MX) kaudu, mille katab `mx`. Kontrollitud mõlemast nimeserverist.
+- **DMARC `p=none` jääb** — ainult monitooring, ei jõusta. Karantiini (`p=quarantine`) otsus tuleb
+  **pärast esimesi päris raporteid** (kontrolli dmarc@xlrent.eu). **Ülevaatus: 2027-01-11.**
 
 ---
 
