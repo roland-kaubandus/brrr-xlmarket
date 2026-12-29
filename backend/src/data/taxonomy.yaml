@@ -16159,3 +16159,29 @@ l1:
             description_en: "This category features static ropes and lifelines for working at height, rescue operations, and outdoor adventures. Suitable for both professionals and enthusiasts who need dependable safety gear for climbing and rappelling. Choose material, length, and accessories based on your specific use and environment."
             description_et: "Siit leiad staatilised köied ja lifeline'id kõrgustööks, päästetöödeks ja matkamiseks. Sobivad nii profidele kui ka seiklushuvilistele, kes vajavad usaldusväärset turvavarustust ronimiseks ja laskumiseks. Vali materjal, pikkus ja lisavarustus vastavalt kasutusalale ja -kohale."
             product_count: 0
+
+# ── SEISUND-mains (Outlet) — DB-only, EI ole nav-l1 puus ────────────────────
+# Outlet = toote SEISUND (mitte tüüp). Elab ainult DB-s (pcat_v4_l26 + lapsed);
+# nav-puu jääb muutumatuks. Siit genereerib gen-category-tree.mjs badge-sildid
+# (outlet-labels.generated.json) deterministlikult (HARD #6). Ümbernimetus siin
+# → badge levib ise (toode seotakse handle'i, mitte nime järgi).
+# 4 SEISUNDIT = 4 ÄMBRIT (Tarmo 2026-12-29).
+seisund_mains:
+  - slug: v4-outlet
+    name_et: "Outlet"
+    name_en: "Outlet"
+    seisund_label_et: "Outlet toode"
+    seisund_label_en: "Outlet product"
+    subs:
+      - slug: v4-outlet-avatud-pakend     # toode uus, kasutamata, pakend avatud
+        name_et: "Avatud pakend"
+        name_en: "Opened package"
+      - slug: v4-outlet-rikutud-pakend    # toode uus, pakend kahjustatud (nt transport)
+        name_et: "Rikutud pakend"
+        name_en: "Damaged package"
+      - slug: v4-outlet-kasutatud         # toode kasutatud, töökorras
+        name_et: "Kasutatud"
+        name_en: "Used"
+      - slug: v4-outlet-defektiga-toode   # tootel puudus/kahjustus, kirjeldus kohustuslik
+        name_et: "Defektiga toode"
+        name_en: "Defective product"

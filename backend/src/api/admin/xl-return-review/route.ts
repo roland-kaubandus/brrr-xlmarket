@@ -134,7 +134,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     disposition = body.disposition
     if (DISPOSITIONS_REQUIRING_CONDITION.has(disposition)) {
       if (!isOutletConditionCode(body.disposition_condition)) {
-        res.status(400).json({ ok: false, error: "Outlet nõuab seisukorda (avatud_pakend|kasutatud|kahjustatud)" })
+        res.status(400).json({ ok: false, error: "Outlet nõuab seisukorda (avatud_pakend|rikutud_pakend|kasutatud|kahjustatud)" })
         return
       }
       dispCondition = body.disposition_condition as string

@@ -56,25 +56,37 @@ export const DISPOSITIONS: Disposition[] = [
   { code: "tarnijale", et: "Tarnijale tagasi", en: "Back to supplier", requires_condition: false, next_et: "Tarnija-ootenimekiri (käsitsi). Logi + tööjärjekord." },
 ]
 
-export type OutletConditionCode = "avatud_pakend" | "kasutatud" | "kahjustatud"
+export type OutletConditionCode = "avatud_pakend" | "rikutud_pakend" | "kasutatud" | "kahjustatud"
 
 export interface OutletCondition {
   code: OutletConditionCode
   et: string
   en: string
-  /** Outlet L3 sihtkategooria (product_category.id). */
+  /** Outlet L2 sihtkategooria (product_category.id) — kuhu Outlet-toode seotakse (ämber + badge). */
   outlet_l3: string
   /**
-   * Soovitatav allahindlus-% (FAAS B hinnasoovitus). ⚠️ OTSUS — Tarmo kinnitab täpsed %-d
-   * Outlet-builderi ehitamisel; praegu platshoider (CAPTURE-faasis hinda ei arvutata).
+   * Soovitatav allahindlus-% (eeltäide Outlet-loojas). AINULT eeltäide — lõpphind vaba,
+   * alampiiri pole (Tarmo 2026-12-29). Loeb `storefront/lib/outlet-pricing.ts#suggestDiscountPct`.
    */
   suggest_discount_pct: number
+  /**
+   * Kas puuduste/seisundi kirjeldus (`disposition_detail`) on KOHUSTUSLIK.
+   * Tarmo 2026-12-29: kohustuslik kui "kasutatud" või "kahjustatud" (defektiga) — klient peab
+   * puudused selgelt nägema; seadusjärgne taganemine/pretensioon kehtib, v.a kirjeldatud puudused.
+   */
+  requires_defect_detail: boolean
 }
 
+/**
+ * 4 SEISUNDIT = 4 ÄMBRIT (Tarmo 2026-12-29). Iga nimi ütleb ausalt, mis on.
+ * avatud/rikutud pakend = toode UUS; kasutatud/defektiga = toode kasutatud/puudusega.
+ * Ämber-kategooriad DB-s: ap+rp olemas; ku+df loodud migratsiooniga 2026-12-29 (seisund_mains).
+ */
 export const OUTLET_CONDITIONS: OutletCondition[] = [
-  { code: "avatud_pakend", et: "Avatud pakend", en: "Opened package", outlet_l3: "pcat_outlet_ap", suggest_discount_pct: 15 },
-  { code: "kasutatud", et: "Kasutatud", en: "Used", outlet_l3: "pcat_outlet_ap", suggest_discount_pct: 30 },
-  { code: "kahjustatud", et: "Kahjustatud", en: "Damaged", outlet_l3: "pcat_outlet_rp", suggest_discount_pct: 40 },
+  { code: "avatud_pakend", et: "Avatud pakend", en: "Opened package", outlet_l3: "pcat_outlet_ap", suggest_discount_pct: 15, requires_defect_detail: false },
+  { code: "rikutud_pakend", et: "Rikutud pakend", en: "Damaged package", outlet_l3: "pcat_outlet_rp", suggest_discount_pct: 10, requires_defect_detail: false },
+  { code: "kasutatud", et: "Kasutatud", en: "Used", outlet_l3: "pcat_outlet_ku", suggest_discount_pct: 30, requires_defect_detail: true },
+  { code: "kahjustatud", et: "Defektiga toode", en: "Defective product", outlet_l3: "pcat_outlet_df", suggest_discount_pct: 50, requires_defect_detail: true },
 ]
 
 export function isReturnReasonCode(code: string | null | undefined): code is ReturnReasonCode {
@@ -95,4 +107,15 @@ export function dispositionLabel(code: string | null | undefined, locale: "et" |
 export function outletConditionLabel(code: string | null | undefined, locale: "et" | "en" = "et"): string {
   const c = OUTLET_CONDITIONS.find((x) => x.code === code)
   return c ? c[locale] : code || "—"
+}
+export function isOutletConditionCode(code: string | null | undefined): code is OutletConditionCode {
+  return !!code && OUTLET_CONDITIONS.some((x) => x.code === code)
+}
+/** Kas seisund nõuab puuduste-kirjeldust (kasutatud/kahjustatud). */
+export function outletConditionRequiresDetail(code: string | null | undefined): boolean {
+  return OUTLET_CONDITIONS.find((x) => x.code === code)?.requires_defect_detail ?? false
+}
+/** Seisundi Outlet-ämber (product_category.id), kuhu Outlet-toode seotakse. */
+export function outletConditionCategoryId(code: string | null | undefined): string | null {
+  return OUTLET_CONDITIONS.find((x) => x.code === code)?.outlet_l3 ?? null
 }
