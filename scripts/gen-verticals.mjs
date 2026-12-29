@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * gen-verticals.mjs — compiles taxonomy.yaml verticals: section into a
- * static JSON that the storefront imports at build time.
+ * gen-verticals.mjs — compiles the verticals.yaml SSoT into a static JSON
+ * that the storefront imports at build time.
  *
+ * Source: backend/src/data/verticals.yaml  (SSoT — eraldi failis, et taksonoomia
+ *   regen (genyM jt, mis kirjutavad taxonomy.yaml üle) ei pühiks verticals-andmeid;
+ *   SSoT-triiv 2026-12-29 põhjus oli just see, et verticals: kadus taxonomy.yaml-ist.)
  * Output: storefront/lib/verticals.generated.json
  *
- * Run this after editing taxonomy.yaml verticals: (pre-deploy step).
+ * Run this after editing verticals.yaml (pre-deploy step).
  */
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname } from "node:path"
@@ -13,10 +16,17 @@ import { fileURLToPath } from "node:url"
 import yaml from "js-yaml"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const YAML_PATH = resolve(ROOT, "backend/src/data/taxonomy.yaml")
+const YAML_PATH = resolve(ROOT, "backend/src/data/verticals.yaml")
 const OUT_PATH = resolve(ROOT, "storefront/lib/verticals.generated.json")
 
 const doc = yaml.load(readFileSync(YAML_PATH, "utf8"))
+
+// Fail-loud smoke-värav: allikas EI TOHI olla tühi ega vähendatud (Tarmo 2026-12-29).
+// Kui verticals.yaml puudub/tühi → generaator EI tohi kirjutada tühja faili, mis
+// kaotaks alustajale-lehed. Viskab vea → deploy/CI peatub, fail jääb puutumata.
+if (!doc || !Array.isArray(doc.verticals) || doc.verticals.length === 0) {
+  throw new Error(`gen-verticals: verticals.yaml tühi/puudub (${YAML_PATH}) — keeldun tühja faili kirjutamast`)
+}
 const verticals = (doc.verticals || []).map((v) => ({
   slug: v.slug,
   mode: v.mode,
@@ -52,5 +62,11 @@ const verticals = (doc.verticals || []).map((v) => ({
   financing_note_en: v.financing_note_en || null,
 }))
 
-writeFileSync(OUT_PATH, JSON.stringify({ generated_at: new Date().toISOString(), verticals }, null, 2))
+// generated_at allikast (deterministlik) → iga regen annab identse faili (diff 0),
+// mitte spurious-timestamp-diffi igal deploy'l. Fallback: olemasolev väljundi väärtus.
+let generatedAt = doc.generated_at
+if (!generatedAt) {
+  try { generatedAt = JSON.parse(readFileSync(OUT_PATH, "utf8")).generated_at } catch { /* ignore */ }
+}
+writeFileSync(OUT_PATH, JSON.stringify({ generated_at: generatedAt || null, verticals }, null, 2))
 console.log(`Wrote ${verticals.length} verticals to ${OUT_PATH}`)
