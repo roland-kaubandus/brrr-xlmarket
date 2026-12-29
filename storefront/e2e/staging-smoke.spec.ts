@@ -2268,3 +2268,40 @@ test('S78: LUBADUSTE-KLAPP — avaleht/korv/äri/legal ei sisalda valesid lubadu
   await page.goto(BASE + '/et/hooldus', { waitUntil: 'domcontentloaded' })
   expect(page.url().replace(/\/$/, '')).toBe(BASE.replace(/\/$/, '') + '/et')
 })
+
+test('S79: VERTICALS SSoT — allikas verticals.yaml (mitte stale), generaator fail-loud + round-trip; alustajale-lehed ei kao (SSoT-triiv 2026-12-29)', async () => {
+  const root = join(__dirname, '..', '..')
+  // 1) Allikas OLEMAS eraldi failis (taxonomy regen ei pühi) — SSoT-triivi parandus.
+  const yamlPath = join(root, 'backend', 'src', 'data', 'verticals.yaml')
+  expect(existsSync(yamlPath), 'verticals.yaml allikas peab olema olemas').toBe(true)
+  const yamlSrc = readFileSync(yamlPath, 'utf8')
+  expect(/^\s*-\s*slug:/m.test(yamlSrc), 'verticals.yaml peab sisaldama vähemalt ühe vertical slug-i').toBe(true)
+
+  // 2) Genereeritud fail ei ole tühi/vähendatud — ≥3 vertikaali täisväljadega.
+  const gen = JSON.parse(readFileSync(join(root, 'storefront', 'lib', 'verticals.generated.json'), 'utf8'))
+  expect(Array.isArray(gen.verticals)).toBe(true)
+  expect(gen.verticals.length, 'verticals.generated.json ≥3 vertikaali (tühi fail = alustajale-lehed kaovad)').toBeGreaterThanOrEqual(3)
+  for (const v of gen.verticals) {
+    for (const f of ['slug', 'mode', 'name_et', 'name_en', 'tagline_et', 'description_et', 'delivery_note_et', 'financing_note_et']) {
+      expect(typeof v[f] === 'string' && v[f].length > 0, `vertical ${v.slug}.${f} peab olema mittetühi`).toBe(true)
+    }
+    expect(Array.isArray(v.kits) && v.kits.length > 0, `vertical ${v.slug}.kits mittetühi`).toBe(true)
+  }
+
+  // 3) Keelatud lubadused EI tohi olla üheski vertical string-väljas (tänased otsused).
+  const FORBIDDEN = /üks tarne|one delivery|single delivery|kontaktisik|kliendihaldur|account manager|tasuta tarne|free (shipping|delivery)|pikendatud garantii|extended warranty|net[-\s]?30|48\s*(h|tunni)/i
+  const walk = (o: unknown): string[] => {
+    if (typeof o === 'string') return FORBIDDEN.test(o) ? [o] : []
+    if (Array.isArray(o)) return o.flatMap(walk)
+    if (o && typeof o === 'object') return Object.values(o).flatMap(walk)
+    return []
+  }
+  const bad = walk(gen.verticals)
+  expect(bad, `verticals EI tohi sisaldada keelatud lubadusi: ${bad.join(' | ')}`).toEqual([])
+
+  // 4) Generaatoril on fail-loud smoke-värav (ei kirjuta tühja faili) + loeb verticals.yaml allikast.
+  const genSrc = readFileSync(join(root, 'scripts', 'gen-verticals.mjs'), 'utf8')
+  expect(/verticals\.yaml/.test(genSrc), 'gen-verticals peab lugema verticals.yaml allikast').toBe(true)
+  expect(/verticals\.length\s*===\s*0|length === 0/.test(genSrc) && /throw new Error/.test(genSrc),
+    'gen-verticals peab fail-loud viskama tühja allika korral').toBe(true)
+})

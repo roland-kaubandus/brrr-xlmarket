@@ -3,10 +3,12 @@ import CategoryTreeMenu from "@/components/CategoryTreeMenu"
 import CookieSettingsLink from "@/components/CookieSettingsLink"
 import { getGlobalCms, type GlobalContent } from "@/lib/cms"
 import globalFallback from "@/lib/cms-fallback/global.json"
+import { dealsVisible } from "@/lib/deals"
 
 export default async function VevorFooter({ locale = "en" }: { locale?: string }) {
   const g: GlobalContent = (await getGlobalCms(locale)) ?? (globalFallback as GlobalContent)
   const et = locale === "et"
+  const showDeals = await dealsVisible()
   return (
     <footer className="mt-20 bg-[#1a1a2e] text-[#CBD5E1]" style={{ padding: "64px 0 32px" }}>
       <div className="max-w-[1320px] mx-auto px-6">
@@ -34,7 +36,7 @@ export default async function VevorFooter({ locale = "en" }: { locale?: string }
               <li><CategoryTreeMenu locale={locale} placement="up" triggerClassName="flex items-center gap-1.5 text-[14px] text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors" /></li>
               <li><Link href={`/${locale}/otsing?sort=newest`} className="text-[14px] text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Uued tooted" : "New Arrivals"}</Link></li>
               <li><Link href={`/${locale}/otsing?sort=best`} className="text-[14px] text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Enimmüüdud" : "Best Sellers"}</Link></li>
-              <li><Link href={`/${locale}/otsing?sort=deals`} className="text-[14px] text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Pakkumised" : "Deals"}</Link></li>
+              {showDeals && <li><Link href={`/${locale}/otsing?sort=deals`} className="text-[14px] text-[#cbd5e1] hover:text-[#0ea5a0] transition-colors">{locale === "et" ? "Pakkumised" : "Deals"}</Link></li>}
             </ul>
           </div>
 

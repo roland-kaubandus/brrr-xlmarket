@@ -28,7 +28,8 @@ import pg from "pg"
 import yaml from "js-yaml"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const YAML_PATH = resolve(ROOT, "backend/src/data/taxonomy.yaml")
+// SSoT verticals.yaml (eraldi failis — taxonomy.yaml regen pühiks verticals: sektsiooni, SSoT-triiv 2026-12-29).
+const YAML_PATH = resolve(ROOT, "backend/src/data/verticals.yaml")
 
 const DB_URL = process.env.DATABASE_URL ||
   `postgres://xlmarket:${process.env.PGPASSWORD}@localhost:5435/xlmarket`
@@ -68,7 +69,7 @@ function loadYaml() {
   const raw = readFileSync(YAML_PATH, "utf8")
   const doc = yaml.load(raw)
   if (!doc.verticals || !Array.isArray(doc.verticals)) {
-    throw new Error("taxonomy.yaml missing verticals: section")
+    throw new Error("verticals.yaml missing verticals: section")
   }
   return doc.verticals
 }
