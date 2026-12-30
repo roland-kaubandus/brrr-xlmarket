@@ -177,7 +177,7 @@ export default async function VerticalPage(
           </div>
           {v.emtak_codes.length > 0 && (
             <p className="mt-[20px] text-[11.5px] text-white/50 font-[family-name:var(--font-dm-sans)]">
-              EMTAK: {v.emtak_codes.join(", ")} · VAT 24% included · Standard delivery €4.99
+              EMTAK: {v.emtak_codes.join(", ")} · VAT 24% included
             </p>
           )}
         </div>
@@ -390,7 +390,7 @@ export default async function VerticalPage(
               You're one of the first. Let's talk.
             </h3>
             <p className="text-[14px] text-white/70 font-[family-name:var(--font-dm-sans)]">
-              Tell us about your project — we'll send a custom quote within 48 hours and you'll get 5% off your first order.
+              Tell us about your project — we'll send a custom quote and you'll get 5% off your first order.
             </p>
           </div>
           <div className="flex flex-wrap gap-[10px]">

@@ -144,7 +144,7 @@ async function main() {
           lines.push(`  • [${p.product_count}] ${p.raw_path}`)
         }
       }
-      lines.push("admin: https://xlmarket.store/app/routes/categorization-queue")
+      lines.push("admin: https://staging.xlmarket.ee/xl-admin/categorization-queue")
       const msg = lines.join("\n")
       if (DRY_RUN) {
         log(`  [dry-run] Slack msg:\n${msg}`)

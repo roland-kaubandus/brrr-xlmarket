@@ -1,21 +1,21 @@
-# CLAUDE.md — XL: xlmarket.ee + .eu e-pood
+# CLAUDE.md — XL: xlmarket.ee e-pood
 
-> Viimati uuendatud: 2026-05-02 (õhtul, pärast Tarmo Coolify deploy)
+> Viimati uuendatud: 2026-12-30 (xlmarket.store/vana VPS dekomm — praegusele arhitektuurile)
 
 ---
 
-## Praegune deploy seis (2026-05-02 öö)
+## Praegune deploy seis (2026-12-30)
 
-**TWO LIVE SETUPS — kasuta neid teadlikult:**
+**ÜKS Hetzner box (`65.21.126.235`), KAKS Coolify-stacki — kasuta neid teadlikult:**
 
-| Süsteem | URL | Mis seal töötab | Andmed |
-|---|---|---|---|
-| **Vana VPS** (`100.93.186.17`) | `xlmarket.store` (live) | bare-metal Next.js + Docker DB/Redis + bare-metal Meili + bare-metal Medusa, PM2 | Production andmed, 17468 toodet, **6508+ ET tõlget** (tõlke pipeline siin jookseb) |
-| **Tarmo Coolify** (`65.21.126.235`) | `xlmarket.ee` (live, self-signed SSL) | 5-konteineri Docker stack: db/redis/meili/medusa/storefront, Coolify-managed | **Sama andmed migrates'tud** (pg dump + meili dump 2026-05-02). Tõlke pipeline EI jookse siin (lihtsam vana VPS-il jätkata) |
+| Süsteem | URL | Coolify app | Ehitab | Roll |
+|---|---|---|---|---|
+| **k33g = STAGING** | `staging.xlmarket.ee` · API `staging-api.xlmarket.ee` · admin `/app` | `k33g510dw19uyjau3ca7dqpi` | `origin/taxonomy-v4` | **Kogu töö siin.** 5-konteineri Docker stack (db/redis/meili/medusa/storefront), Coolify-managed, Let's Encrypt |
+| **uo28 = PROD** | `xlmarket.ee` (coming-soon, **KÜLMUTATUD**) | `uo28ovobnflauslqjgxeohl0` | — | **ÄRA puutu** ilma Tarmo selgesõnalise prod-loata (HARD RULE #12). Cutover-siht |
 
-**Production migrate plaan:** Kui Tarmo lisab wildcard DNS `*.xlmarket.ee → 65.21.126.235`, Tarmo Coolify saab täielikult elus + Let's Encrypt cert. Siis: cutover (DNS muudatus), uus prod = Coolify, vana VPS jääb 30p backup'iks.
+**Cutover-strateegia A (KINNITATUD):** k33g domeeni-swap samas boxis (`staging.xlmarket.ee` → `xlmarket.ee`) + vanad domeenid `xlmarket.eu` → `xlmarket.ee` 301. Runbook valmib enne cutover'it. Vt [[cutover-strateegia-a-otsus]].
 
-**Tarmo Coolify deploy detailid:** `xlmarket/memory/sessions/2026-05-02-xl-coolify.md` (kõik bug-id, fix-id, container nimed, env vars, sudoers eskaleerimine).
+**AJALUGU (dekomm):** vana bare-metal VPS (`100.93.186.17`, domeen `xlmarket.store`, PM2/systemd/bare-metal Meili) oli esialgne prod kuni Coolify-migratsioonini. **Nüüd dekommimisel — xlmarket.store ei teeninda enam meie brändi.** Ajalooline kontekst sessioonilogides (`memory/sessions/2026-05-02-xl-coolify.md` jt).
 
 ---
 
@@ -519,10 +519,10 @@ pm2 reload xlmarket-storefront
 - **Next.js fetch cache:** Medusa API update järelt storefront serveerib vana data. Fix: `rm -rf .next/cache/fetch-cache` + rebuild
 - **MeiliSearch facetDistribution:** Tagastab KÕIK category_handles. Filtreeri L1 branch handles manuaalselt (`lib/branches.ts`)
 - **VEVOR CDN %2B:** Mõned failinimed sisaldavad `+` (%2B). ÄRA decodeURIComponent — CDN nõuab kodeeritud URL-e
-- **Medusa admin (Vite):** `allowedHosts: ["xlmarket.store"]` + `backendUrl: "https://xlmarket.store"`
+- **Medusa admin (Vite):** `allowedHosts` + `backendUrl` peavad kattuma serveeritava domeeniga (staging: `staging-api.xlmarket.ee`; cutover-järgselt `xlmarket.ee`).
 - **nginx /app proxy:** `location ^~` (mitte `location /`)
 - **Email subscribers AKTIIVSED (uuendatud 2026-10-14):** `order-placed.ts` (`order.placed` → `sendOrderConfirmation` + `sendInvoice`) ja `order-shipped.ts` (`order.fulfillment_created` → `sendShippingConfirmation`) EI OLE kommenteeritud. Saatmist kontrollib `email.ts#emailGate` (SSoT): (1) `EMAIL_DISABLED=true` → blokeerib KÕIK (jäme kill-switch, ESIMENE), (2) `EMAIL_ALLOWLIST` mittetühi → ainult allowlistitud aadressid (staging-kaitse), (3) prod (allowlist tühi, kill-switch maas) → saada. Staging praegu (kontrollitud 2026-12-19 server+worker konteinerist): `EMAIL_DISABLED=false` + `EMAIL_ALLOWLIST=tarmo@naissaar.eu` → kirjad lähevad AINULT Tarmole (allowlist on staging-kaitse; kill-switch maas, et allowlist-voog päriselt testitav oleks). **E-posti aadressid + marsruutimine + DNS (SPF/DKIM/DMARC) + NDR-nähtavus:** `docs/runbooks/email-aadressid.md`. Meili-kodu = mailcow `mail.xlrent.eu` (MX liigutatud Zone→mailcow 2026-10-17).
-- **CORS:** STORE_CORS, ADMIN_CORS, AUTH_CORS peavad sisaldama `https://xlmarket.store`
+- **CORS:** STORE_CORS, ADMIN_CORS, AUTH_CORS peavad sisaldama serveeritavat domeeni (staging: `https://staging.xlmarket.ee`; cutover-järgselt `https://xlmarket.ee`)
 - **Meili index WIPED (price/taxonomy puudu):** Medusa plugin kirjutab cron restart'i järel indeksi üle minimaalsete väljadega. Taastamine: `cd /home/brrr/xlmarket && set -a && source .env && set +a && unset DATABASE_URL && node backend/scripts/index-meilisearch.mjs && node scripts/sync-existing-synonyms.mjs` + `find /home/brrr/xlmarket/storefront/.next/cache -type f -delete` + `pm2 reload xlmarket-storefront`. feed-sync.sh EXIT trap + Slack alerts peaks nüüd kaitsma (2026-04-22 acff4d7).
 - **admin@xlmarket.eu jagab login + feed-sync cron auth:** Parooli vahetades UUENDA `.env` MEDUSA_ADMIN_PASS ka, muidu cron hängib [3/6] Medusa import sammu juures, [4/6] Meili reindex ei käivitu, sait näitab €0.00.
 - **Meili settings PATCH panics:** Meili 1.41 teadaolev bug — `PUT /indexes/products/settings/searchable-attributes` crashib internal error'iga. Kui vaja muuta, tee kogu index uuesti (`index-meilisearch.mjs` loob õiged settings'id).
