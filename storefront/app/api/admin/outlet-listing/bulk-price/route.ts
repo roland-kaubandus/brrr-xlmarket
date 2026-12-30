@@ -36,9 +36,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const result = await medusaAdminFetch<{ ok: boolean; updated?: number }>("/admin/xl-outlet-listing/bulk-price", {
+    const result = await medusaAdminFetch<{ ok: boolean; updated?: number; bulk_op_id?: string }>("/admin/xl-outlet-listing/bulk-price", {
       method: "POST",
-      body,
+      body: { ...body, created_by: session.email || null },
     })
     await logAction({
       session,
@@ -46,11 +46,29 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       action: "outlet.bulk_price",
       entityType: "outlet_listing",
       entityId: String(body.batch_id || (Array.isArray(body.outlet_product_ids) ? body.outlet_product_ids.join(",").slice(0, 200) : "")),
-      detail: { mode: body.mode, value: body.value, updated: (result as any)?.updated },
+      detail: { mode: body.mode, value: body.value, updated: (result as any)?.updated, bulk_op_id: (result as any)?.bulk_op_id },
       ip: clientIp(req),
     })
     return NextResponse.json(result)
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "bulk-price failed" }, { status: 502 })
+  }
+}
+
+// GET — viimased massitööd (UI "Võta massihind tagasi" nimekiri).
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const missing = getMissingAdminEnv()
+  if (missing.length) return NextResponse.json({ ok: false, error: `Env puudu: ${missing.join(", ")}` }, { status: 503 })
+  const session = await readAdminSession()
+  if (!session) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 })
+  if (!sessionHasRole(session, ["admin", "müük"])) {
+    return NextResponse.json({ ok: false, error: "Outlet massihind: ainult admin või müük" }, { status: 403 })
+  }
+  const limit = req.nextUrl.searchParams.get("limit") || "10"
+  try {
+    const result = await medusaAdminFetch(`/admin/xl-outlet-listing/bulk-price?limit=${encodeURIComponent(limit)}`, { method: "GET" })
+    return NextResponse.json(result)
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "bulk-price list failed" }, { status: 502 })
   }
 }

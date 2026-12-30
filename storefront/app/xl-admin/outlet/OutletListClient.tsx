@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { outletConditionLabel } from "@/lib/return-taxonomy"
 import type { Locale } from "@/lib/i18n"
@@ -21,6 +21,22 @@ function eur(cents: number): string {
   return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
 }
 
+interface BulkOp {
+  bulk_op_id: string
+  mode: "fixed" | "discount_pct"
+  value: number
+  created_by: string | null
+  created_at: string
+  rows: number
+  active: number
+}
+
+function opLabel(o: BulkOp): string {
+  const what = o.mode === "fixed" ? `fikseeritud ${(o.value / 100).toFixed(2)} €` : `−${o.value}%`
+  const when = o.created_at ? new Date(o.created_at).toLocaleString("et-EE", { dateStyle: "short", timeStyle: "short" }) : ""
+  return `${what} · ${o.rows} kuulutust · ${when}`
+}
+
 export default function OutletListClient({ listings, locale }: { listings: OutletListing[]; locale: Locale }) {
   const router = useRouter()
   const [sel, setSel] = useState<Set<string>>(new Set())
@@ -29,8 +45,47 @@ export default function OutletListClient({ listings, locale }: { listings: Outle
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [recentOps, setRecentOps] = useState<BulkOp[]>([])
+  const [undoing, setUndoing] = useState<string | null>(null)
 
   const active = useMemo(() => listings.filter((l) => !l.sold_at), [listings])
+
+  const loadOps = useCallback(async () => {
+    try {
+      const r = await fetch("/api/admin/outlet-listing/bulk-price?limit=10", { cache: "no-store" })
+      const j = await r.json().catch(() => ({}))
+      if (r.ok && j.ok && Array.isArray(j.ops)) setRecentOps(j.ops as BulkOp[])
+    } catch {
+      /* vaikne — undo-paneel lihtsalt ei kuva */
+    }
+  }, [])
+
+  useEffect(() => {
+    loadOps()
+  }, [loadOps])
+
+  async function undoBulk(bulkOpId: string) {
+    setErr(null)
+    setMsg(null)
+    if (!confirm("Võta see massihind tagasi? Vanad hinnad taastatakse (müüdud/vahepeal muudetud jäetakse vahele).")) return
+    setUndoing(bulkOpId)
+    try {
+      const r = await fetch("/api/admin/outlet-listing/bulk-price/undo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bulk_op_id: bulkOpId }),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok || !j.ok) throw new Error(j.error || `Tagasivõtt ebaõnnestus (${r.status})`)
+      setMsg(`Tagasi võetud: ${j.reverted} kuulutust${j.skipped ? `, vahele jäetud ${j.skipped}` : ""}. Hinnad jõustuvad otsingus pärast Meili-reindeksit.`)
+      await loadOps()
+      router.refresh()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Tagasivõtt ebaõnnestus")
+    } finally {
+      setUndoing(null)
+    }
+  }
 
   function toggle(id: string) {
     setSel((p) => {
@@ -65,6 +120,7 @@ export default function OutletListClient({ listings, locale }: { listings: Outle
       if (!r.ok || !j.ok) throw new Error(j.error || `Massihind ebaõnnestus (${r.status})`)
       setMsg(`Uuendatud: ${j.updated} / ${j.matched} kuulutust. Hinnad jõustuvad otsingus pärast Meili-reindeksit.`)
       setSel(new Set())
+      await loadOps()
       router.refresh()
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Massihind ebaõnnestus")
@@ -115,6 +171,27 @@ export default function OutletListClient({ listings, locale }: { listings: Outle
 
       {err && <div className="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>}
       {msg && <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
+
+      {/* Viimased massihinnad — undo (HARD #6) */}
+      {recentOps.some((o) => o.active > 0) && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          <div className="mb-2 font-semibold text-amber-900">Viimased massihinnad</div>
+          <ul className="space-y-1.5">
+            {recentOps.filter((o) => o.active > 0).map((o) => (
+              <li key={o.bulk_op_id} className="flex flex-wrap items-center gap-2">
+                <span className="text-slate-700">{opLabel(o)}</span>
+                <button
+                  onClick={() => undoBulk(o.bulk_op_id)}
+                  disabled={undoing === o.bulk_op_id}
+                  className="rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  {undoing === o.bulk_op_id ? "…" : "↶ Võta massihind tagasi"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full text-sm">

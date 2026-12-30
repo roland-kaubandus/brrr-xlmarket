@@ -11,9 +11,17 @@
  * Ainult müümata + tühistamata kuulutused (sold_at IS NULL AND undone_at IS NULL).
  * HARD #5: hind SSoT = outlet-pricing.ts; siin ainult mass-rakendus. Vaba hind → EI blokeeri
  *   alla-kulu (storefront näitab kollast hoiatust); value>0 ainus kõva piirang.
+ * HARD #6 UNDO: iga muudetud kuulutuse VANA+UUS hind logitakse xl_outlet_bulk_price_log'i ühe
+ *   bulk_op_id alla → vastus tagastab bulk_op_id → "Võta massihind tagasi" taastab (undo-route).
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { randomUUID } from "crypto"
+
+/** BULKOP-<ts36>-<rand6> — rühmitab ühe massitöö undo jaoks. */
+function makeBulkOpId(): string {
+  return `BULKOP-${Date.now().toString(36)}-${randomUUID().replace(/-/g, "").slice(0, 6)}`
+}
 
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   if (!(req as any).auth_context?.actor_id) {
@@ -65,6 +73,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       return
     }
 
+    const createdBy = String(body.created_by || "").trim() || null
+    const bulkOpId = makeBulkOpId()
     const updated: Array<{ outlet_product_id: string; sku: string; old: number; neu: number }> = []
     for (const l of listings) {
       const old = Number(l.listing_price_cents) || 0
@@ -90,11 +100,60 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       await knex("xl_outlet_listing")
         .where({ outlet_product_id: l.outlet_product_id })
         .update({ listing_price_cents: neu, updated_at: knex.fn.now() })
+      // HARD #6 UNDO-logi: vana→uus ühe bulk_op_id alla
+      await knex("xl_outlet_bulk_price_log").insert({
+        id: randomUUID(),
+        bulk_op_id: bulkOpId,
+        outlet_product_id: l.outlet_product_id,
+        sku: l.sku,
+        old_price_cents: old,
+        new_price_cents: neu,
+        mode,
+        value,
+        created_by: createdBy,
+      })
       updated.push({ outlet_product_id: l.outlet_product_id, sku: l.sku, old, neu })
     }
 
-    res.json({ ok: true, mode, value, matched: listings.length, updated: updated.length, items: updated })
+    res.json({ ok: true, bulk_op_id: updated.length ? bulkOpId : null, mode, value, matched: listings.length, updated: updated.length, items: updated })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "bulk-price failed" })
+  }
+}
+
+/**
+ * GET — viimased massitööd (UI "Võta massihind tagasi" nimekiri).
+ * ?limit=<n> (vaikimisi 10). Tagastab op-kaupa: mitu rida, mitu veel aktiivset (tagasivõetav).
+ */
+export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  if (!(req as any).auth_context?.actor_id) {
+    res.status(401).json({ ok: false, error: "Authentication required" })
+    return
+  }
+  const knex = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  const limit = Math.min(50, Math.max(1, Number((req.query as any)?.limit) || 10))
+  try {
+    const ops = await knex("xl_outlet_bulk_price_log")
+      .select("bulk_op_id", "mode", "value", "created_by")
+      .count({ rows: "*" })
+      .sum({ active: knex.raw("CASE WHEN undone_at IS NULL THEN 1 ELSE 0 END") })
+      .max({ created_at: "created_at" })
+      .groupBy("bulk_op_id", "mode", "value", "created_by")
+      .orderByRaw("max(created_at) DESC")
+      .limit(limit)
+    res.json({
+      ok: true,
+      ops: ops.map((o: any) => ({
+        bulk_op_id: o.bulk_op_id,
+        mode: o.mode,
+        value: Number(o.value),
+        created_by: o.created_by,
+        created_at: o.created_at,
+        rows: Number(o.rows),
+        active: Number(o.active),
+      })),
+    })
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "bulk-price GET failed" })
   }
 }
