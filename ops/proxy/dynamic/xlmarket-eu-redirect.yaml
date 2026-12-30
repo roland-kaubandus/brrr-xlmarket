@@ -1,0 +1,43 @@
+# xlmarket.eu + www.xlmarket.eu → 301 → https://xlmarket.ee  (path säilib)
+# Tarmo 2026-12-30, variant (b): NS JÄÄB elkdata, DNS-i EI puutu.
+#   .eu A-kirje = 65.21.126.235 (SEE box) → Traefik haarab otse (Cloudflare-ta).
+#   E-post (MX mh7/mh9 elkdata, SPF/DKIM/DMARC) PUUTUMATA — see fail teeb AINULT veebi-301.
+# LE sert: HTTP-01 challenge (Traefik serveerib /.well-known/acme-challenge internally,
+#   redirect EI blokeeri seda). .ee=coming-soon ajal kahjutu; cutover'il töötab edasi.
+# Isoleeritud: EI puuduta uo28 (xlmarket.ee) ega k33g routereid. Reversible: kustuta see fail.
+# Git-track: ops/proxy/dynamic/xlmarket-eu-redirect.yaml (mirror).
+http:
+  middlewares:
+    xleu-to-ee:
+      redirectRegex:
+        regex: "^https?://(?:www\\.)?xlmarket\\.eu/?(.*)"
+        replacement: "https://xlmarket.ee/${1}"
+        permanent: true
+
+  routers:
+    xleu-https:
+      rule: "Host(`xlmarket.eu`) || Host(`www.xlmarket.eu`)"
+      entryPoints:
+        - https
+      tls:
+        certResolver: letsencrypt
+      middlewares:
+        - xleu-to-ee
+      service: xleu-noop
+      priority: 1000
+
+    xleu-http:
+      rule: "Host(`xlmarket.eu`) || Host(`www.xlmarket.eu`)"
+      entryPoints:
+        - http
+      middlewares:
+        - xleu-to-ee
+      service: xleu-noop
+      priority: 1000
+
+  services:
+    # dummy — redirectRegex vastab 301-ga ENNE teenuse poole pöördumist, ei kontakteerita kunagi
+    xleu-noop:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:1"
