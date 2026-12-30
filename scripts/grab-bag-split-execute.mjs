@@ -323,7 +323,39 @@ async function runExecute() {
   console.log("FAAS C: SSoT tree regen (genyM + gen-category-tree)…");
   // genyM kirjutab /opt/eumotors-tasks/v4-staging/taxonomy-music.yaml → cp kanooniliseks SSoT-iks
   // (sama muster kui classifier-undo / classify-etapp2-create / l3-create-engine); gen-category-tree loeb backend/src/data/taxonomy.yaml.
-  execSync(`cd ${REPO} && node scripts/genyM.mjs && cp /opt/eumotors-tasks/v4-staging/taxonomy-music.yaml ${REPO}/backend/src/data/taxonomy.yaml && node scripts/gen-category-tree.mjs`, { stdio: "inherit" });
+  // ⚠️ genyM EI genereeri käsitsi-hooldatavat SEISUND-mains (Outlet) blokki → cp pühiks selle.
+  //    Säilita PÜSIVALT: ekstrakti blokk olemasolevast taxonomy.yaml-ist ENNE cp, lisa PÄRAST tagasi
+  //    (ise-tervenev — säilitab mis iganes git HEAD-is on; EI käsitsi-sammu).
+  const TAXO = `${REPO}/backend/src/data/taxonomy.yaml`;
+  const SEISUND_MARKER = "# ── SEISUND-mains";
+  let seisundBlock = "";
+  {
+    const cur = fs.readFileSync(TAXO, "utf8");
+    const idx = cur.indexOf(SEISUND_MARKER);
+    if (idx >= 0) seisundBlock = cur.slice(idx).replace(/\s+$/, "") + "\n";
+  }
+  execSync(`cd ${REPO} && node scripts/genyM.mjs && cp /opt/eumotors-tasks/v4-staging/taxonomy-music.yaml ${TAXO}`, { stdio: "inherit" });
+  if (seisundBlock) {
+    const afterCp = fs.readFileSync(TAXO, "utf8");
+    if (!afterCp.includes(SEISUND_MARKER)) {
+      fs.appendFileSync(TAXO, (afterCp.endsWith("\n") ? "" : "\n") + "\n" + seisundBlock);
+      console.log("  ✅ SEISUND-mains (Outlet) blokk taastatud taxonomy.yaml-i (cp oleks selle pühkinud)");
+    }
+  } else {
+    console.warn("  ⚠️ SEISUND-mains blokki EI leitud olemasolevast taxonomy.yaml-ist — outlet-labelid võivad tühjaks jääda!");
+  }
+  execSync(`cd ${REPO} && node scripts/gen-category-tree.mjs`, { stdio: "inherit" });
+  // Smoke-valve: outlet-labels.generated.json EI tohi olla tühi + seisundid alles
+  {
+    const olPath = `${REPO}/storefront/lib/outlet-labels.generated.json`;
+    const ol = JSON.parse(fs.readFileSync(olPath, "utf8"));
+    const nMains = Object.keys(ol.mains || {}).length;
+    const nLabels = Object.keys(ol.labels || {}).length;
+    if (nMains < 1 || nLabels < 1) {
+      throw new Error(`SMOKE-VALVE FAIL: outlet-labels.generated.json tühi/puudulik (mains=${nMains}, labels=${nLabels}) — SEISUND-blokk kadus FAAS C-s`);
+    }
+    console.log(`  ✅ smoke-valve: outlet-labels OK (${nMains} seisund-main, ${nLabels} alam-silti)`);
+  }
 
   // ---- FAAS D: Meili reindeks — ENNE pildi-ehitust (build-cat-thumbs on Meili-driven;
   //      uute/muudetud category_handles pidid olema Meilis, muidu 0 hit → ikoon-fallback) ----
