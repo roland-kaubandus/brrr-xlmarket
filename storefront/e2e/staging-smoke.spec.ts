@@ -2170,8 +2170,8 @@ test('S76: KOOD — Moodul 10 "Teata, kui saabub": ajutiselt-otsas (¬archived) 
   expect(/name="website"/.test(form) && /\/api\/stock-notify/.test(form),
     'vorm peab sisaldama honeypot (website) + POST-ima /api/stock-notify').toBe(true)
   const panel = readFileSync(join(root, 'storefront', 'app', '[locale]', 'toode', '[handle]', 'ProductPurchasePanel.tsx'), 'utf8')
-  expect(/!archived && productId/.test(panel) && /StockNotifyForm/.test(panel),
-    'ProductPurchasePanel peab näitama vormi AINULT ajutiselt-otsas (¬archived) harus').toBe(true)
+  expect(/!archived && !isOutlet && productId/.test(panel) && /StockNotifyForm/.test(panel),
+    'ProductPurchasePanel peab näitama vormi AINULT ajutiselt-otsas (¬archived JA ¬Outlet) harus').toBe(true)
 })
 
 // ── MOODUL 5 — "Tarnijale tagasi" (S77) + Moodul 4 arve-PRO%-kontroll ─────────
