@@ -1,0 +1,462 @@
+{
+  "batch_id": "gbsplit-20261230",
+  "generated_at": "2026-12-30T17:21:01.246Z",
+  "note": "Grab-bag tipp-10 split #1-#6 (Tarmo GO 2026-12-30). #7-#10 HOLD. Allikas-PID-d /tmp/claude-0/grabbag-top10-products.txt klasterdusest. Tarmo lisanõue 2026-12-30: ümbernimetatud L3 handle PARANDATAKSE slug=nimi (vigased legacy-handle'id lookpillid/keelpillid/lohistatavad-akked/mutsi-ja-kruusipressid), 301 vanalt aadressilt (slug_redirect reason='rename'), sitemap+Meili+nav deploy'l.",
+  "operations": [
+    {
+      "op": "resurrect_l3",
+      "ref": "#1",
+      "target_l3": "pcat_mv_6x2_9",
+      "target_name_et": "Meediariiulid ja -kapid",
+      "source_l3": "pcat_mv_6x2_1",
+      "parent_l2_handle": "v4-moobel-ja-sisustus-riiulid-ja-hoiustamine",
+      "reason": "Soft-deleted (2026-07-06) meedia-L3 taaselustatakse; 13 'Media Storage Cabinet / DVD Shelf Organizer' liigutatakse Raamaturiiulitest siia (eri tüüp: meediakapp vs raamaturiiul).",
+      "product_ids": [
+        "prod_01KY5F0GVVG6DC24PFEZH29GEW",
+        "prod_01KPJVFVWP7HM8XJB5NNY41259",
+        "prod_01KPJVFVFY2XBXAGJ7XD9WS4VN",
+        "prod_01KY5F1ZY2XDJ75AWDW0G6KP38",
+        "prod_01KPJVFV2YH60RMBSQAVS3A5A2",
+        "prod_01KPJVFV9C7RPE9JQTZ0NVYWFQ",
+        "prod_01KPJVFW9TAE65FBHKSYGWTQYH",
+        "prod_01KPJVFVPG4HQJMPKA6QENXA0G",
+        "prod_01KPJVFW35FFXVBV7WN3409TYC",
+        "prod_01KY5EYEMB0AEQCXES8EK4576K",
+        "prod_01KY5EYE7D7P82TC68NE82FB77",
+        "prod_01KPJVFTWQ4JZD0VVSBB426BTT",
+        "prod_01KY5F0F7PFM5JXSV49PWFT1M9"
+      ],
+      "n": 13,
+      "missing_pids": [],
+      "handle": "v4-moobel-ja-sisustus-riiulid-ja-hoiustamine-meediariiulid-ja-kapid",
+      "target_node_id": "pcat_mv_6x2_9",
+      "handleCollisionResolved": true,
+      "parentL2": "v4-moobel-ja-sisustus-riiulid-ja-hoiustamine",
+      "name_et": "Meediariiulid ja -kapid",
+      "assets": {
+        "name_en": "Media Storage Units",
+        "description_et": "Meediariiulid ja -kapid aitavad hoida CD-d, DVD-d, raamatud ja mängud korralikult organiseeritult ja alati käeulatuses. Sobivad elutuppa, kodukontorisse või hobiruumi, kus kogud väärivad ülevaatlikku ja esinduslikku kohta. Valikus on erineva kuju ja viimistlusega mudelid – vali oma ruumi ja kollektsiooni suurusega sobiv lahendus.",
+        "description_en": "Media shelves and cabinets keep your CDs, DVDs, books and games neatly organised and always within reach. Perfect for the living room, home office or hobby room where your collection deserves a tidy, presentable home. Choose from various shapes and finishes to match your space and the size of your collection.",
+        "tagline_et": "Kogu su meediakogu kenasti ühes kohas",
+        "tagline_en": "Your entire media collection, neatly in place",
+        "image_desc_et": "Mitmekorruseline must meediariiul, mille riiulitel on korralikult rivistatud DVD-d ja raamatud, heledal valgel taustal.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "new_l3",
+      "ref": "#2",
+      "source_l3": "pcat_f4_13xtex_4",
+      "parent_l2_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk",
+      "name_et": "Kruusi- ja topsipressid",
+      "reason": "Väljund erineb: kruusi/topsi (silindriline) vs mütsi (nokk) press. 20 mug/tumbler-pressi eraldi tüüp.",
+      "product_ids": [
+        "prod_01KNXXFJJNP9T9RT5TWC8WB8FP",
+        "prod_01KNXXFKEZGJ811JRGHW73F3YX",
+        "prod_01M4YH9C68GDQHX4H41TN2R5YK",
+        "prod_01M513P7N3YK842X8QP9AMRHKJ",
+        "prod_01KNXX7YZ0TRTV3349Q0V3S6BD",
+        "prod_01KNXX7GNADCPN952HYN54W7KZ",
+        "prod_01KNXX7GN4MD8MP41G67G4GCSM",
+        "prod_01KNXX7TDBYX2C00K1S6C4JWZ9",
+        "prod_01KNXX8CK7X5RXGS8ZZ5FHHKRG",
+        "prod_01KNXX7N2DCZBPA889QTDRZGW0",
+        "prod_01KNXXEXAJAKSXEGQ7N2HNRD41",
+        "prod_01KNXXEQS1C5A3M7NPFT36W9DR",
+        "prod_01KNXXEPWF75FM46DBK5R9D9BK",
+        "prod_01KNXXEPWNM2CR75N06TK5KDXX",
+        "prod_01KNXXD3HEQPTTX8SA2QAVFNND",
+        "prod_01KNXXEPVQC3JX5XVSE51QY530",
+        "prod_01KYDE3ZTBQ3ZA55PHGN4N72M3",
+        "prod_01KY5F3S4Y87EEREK05Y69ZM73",
+        "prod_01KY5F3P124TEV59M13TV0D59D",
+        "prod_01KYDE3ZW7GX3F7YDNF15M64XC"
+      ],
+      "n": 20,
+      "missing_pids": [],
+      "handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kruusi-ja-topsipressid",
+      "handleCollisionResolved": true,
+      "new_node_id": "pcat_e2_kruusijatopsipressid",
+      "parent_l2_id": "pcat_v4_l13_tex",
+      "parentL2": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk",
+      "assets": {
+        "name_en": "Mug & Tumbler Presses",
+        "description_et": "Kruusi- ja topsipressid on mõeldud kujunduste kandmiseks tassidele, kruusidele ja joogitopsidele sublimatsioonitehnikas. Sobivad nii hobikorras isikupäraste kingituste valmistajale kui ka väikeettevõttele, kes pakub personaliseeritud nõusid. Valikul tasub jälgida sobivat toote kuju ja suurust, komplekti kuuluvaid tarvikuid ning kasutusmugavust.",
+        "description_en": "Mug and tumbler presses are designed for transferring designs onto cups, mugs and drinkware using sublimation. They suit both hobbyists making personalised gifts and small businesses offering custom drinkware. When choosing, consider the supported item shapes and sizes, included accessories and ease of use.",
+        "tagline_et": "Loo isikupäraseid kruuse ja topse koduselt lihtsalt",
+        "tagline_en": "Create personalised mugs and tumblers with ease",
+        "image_desc_et": "Heledal valgel taustal kompaktne kruusipress, mille soojendussilindris on valge keraamiline kruus.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "rename",
+      "ref": "#2r",
+      "l3": "pcat_f4_13xtex_4",
+      "name_et": "Mütsipressid",
+      "reason": "Jääk = 14 mütsi/nokamütsi-pressi + 1 '2-in-1 Tumbler and Hat' kombo (jääb mütsi-poolele, kuna on mini-mütsipress). Handle PARANDATAKSE slug=nimi (301).",
+      "handle_change": true,
+      "old_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsi-ja-kruusipressid",
+      "new_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsipressid",
+      "old_name": "Mütsi- ja kruusipressid",
+      "handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsipressid",
+      "remainder_count": 15,
+      "remainder_titles": [
+        "2 in 1 Tumbler and Hat Heat Press Machine, Mini Hat Heat Press for Caps and Hats, Tumbler Heat Press for 11-30oz Sublimation Tumblers and Mugs, Temperature and Time Control, Green",
+        "Auto Hat Heat Press Machine, with 2pcs Interchangeable Platens, Automatic Open and Release, Touchscreen for Precise Time and Temperature Control, Heat Transfer Printing for Caps, Hats, Green",
+        "Auto Hat Heat Press Machine, with 2pcs Interchangeable Platens, Automatic Open and Release, Touchscreen for Precise Time and Temperature Control, Heat Transfer Printing for Caps, Hats, Pink",
+        "Hat Heat Press 5.5 x 3.5 inch Heat Press Machine 600W Professional Hat Heat Press Machine for Hats Caps Transfer Press Heat with 12000 Hours Life Digital LCD Timer and Temperature Control",
+        "Hat Heat Press Auto Cap Heat Press 3 Heating Pads Sublimation Transfer",
+        "Hat Heat Press Machine, 215 x 100 mm Large Heating Plate, with Caps Stretcher, Precise Temperature & Time Control, Heat Press for Hats and Caps, for HTV Iron On and Sublimation Projects, White",
+        "Hat Heat Press Machine, with 2pcs Interchangeable Platens, Precise Temperature and Time Control, Hat Press for HTV Iron On and Sublimation Projects, for Caps, Headbands, Cuffs, Face Masks, Green",
+        "Hat Heat Press Machine, with 2pcs Interchangeable Platens, Precise Temperature and Time Control, Hat Press for HTV Iron On and Sublimation Projects, for Caps, Headbands, Cuffs, Face Masks, Pink",
+        "Hat Heat Press Machine, with 4 Interchangeable Platens and Caps Stretcher, Precise Temperature & Time Control, Heat Press for Hats and Caps, for HTV Iron On and Sublimation Projects, White",
+        "Hat Heat Press Machine, with 4pcs Interchangeable Platens, Precise Temperature and Time Control, Hat Press for HTV Iron On and Sublimation Projects, for Caps, Headbands, Cuffs, Face Masks, Green",
+        "Hat Heat Press Machine, with 4pcs Interchangeable Platens, Precise Temperature and Time Control, Hat Press for HTV Iron On and Sublimation Projects, for Caps, Headbands, Cuffs, Face Masks, Pink",
+        "Hat Heat Press, 4-in-1 Cap Heat Press Machine, 15.24 x 7.6 cm Clamshell Sublimation Transfer, LCD Digital Timer Temperature Control with 4pcs Curved Heating Elements (15.24 x 7.6/17x6.86/17x6.86/20.57x8.89 cm)",
+        "Hat Press Machine, Mini Hat Heat Press for Caps with 3 Heating Levels, Cap Heat Press Machine with 6.1 x 3.5 inch Curved Heating Plate, Safety Base, and Glove, Automatic Shut-Off, White",
+        "Hat Press Machine, Mini Hat Heat Press for Caps with Integrated Control Panel, Cap Heat Press Machine with 5.9x3.15 inch Curved Heating Plate, Safety Base, and Glove, Automatic Shut-Off, Green",
+        "Hat Press Machine, Mini Hat Heat Press for Caps with Integrated Control Panel, Cap Heat Press Machine with 5.9x3.15 inch Curved Heating Plate, Safety Base, and Glove, Automatic Shut-Off, Purple"
+      ],
+      "assets": {
+        "name_en": "Hat Heat Presses",
+        "description_et": "Mütsipressid on spetsiaalsed kuumpressid nokamütside ja teiste peakatete trükkimiseks ning kaunistamiseks. Sobivad nii hobitegijatele kui ka väikeettevõtetele, kes soovivad luua isikupäraseid disaine sublimatsiooni- või termokiletehnikaga. Valikul tasub jälgida pressiplaadi kuju, temperatuuri ja aja reguleerimise võimalusi ning sobivust sinu töövoo jaoks.",
+        "description_en": "Hat heat presses are specialised heat press machines for printing and decorating caps and other headwear. They suit both hobbyists and small businesses creating personalised designs with sublimation or heat transfer vinyl. When choosing, consider the platen shape, temperature and time control options, and how well the machine fits your workflow.",
+        "tagline_et": "Loo isikupäraseid mütse professionaalse tulemusega!",
+        "tagline_en": "Create custom caps with professional results!",
+        "image_desc_et": "Heledal valgel taustal kompaktne mütsipress, mille kaarjas kuumutusplaat on avatud asendis koos nokamütsiga pressimisvalmis.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "op": "new_l3",
+      "ref": "#3",
+      "source_l3": "pcat_5vein",
+      "parent_l2_handle": "v4-suurkoogiseadmed-jook",
+      "name_et": "Puuvilja- ja õunapurustid",
+      "reason": "Väljund erineb: purustamine (crusher) vs pressimine (press). 3 'Fruit and Apple Crusher' eraldi tüüp. Jääk (pressid) jääb 'Veini- ja siidripressid' — EI ümbernimetata.",
+      "product_ids": [
+        "prod_01KNXXN35E3JJD1E1HHCAGST63",
+        "prod_01KPJVHCH861Z5WKD1YF93080F",
+        "prod_01KPJVHCQRCH2S3JEN8XQAZJ9T"
+      ],
+      "n": 3,
+      "missing_pids": [],
+      "handle": "v4-suurkoogiseadmed-jook-puuvilja-ja-ounapurustid",
+      "handleCollisionResolved": true,
+      "new_node_id": "pcat_e2_puuviljajaounapurustid",
+      "parent_l2_id": "pcat_5jook",
+      "parentL2": "v4-suurkoogiseadmed-jook",
+      "assets": {
+        "name_en": "Fruit & Apple Crushers",
+        "description_et": "Puuvilja- ja õunapurustid on asendamatud abilised koduse siidri, mahla ja veini valmistamisel. Valikus on nii käsitsi kui ka elektrilised purustid, mis muudavad õunad, pirnid ja muud puuviljad kiirelt pressimiseks sobivaks massiks. Valikul tasub arvestada töötlemise mahtu, materjali vastupidavust ja seda, kas eelistad käsitsi või elektrilist lahendust.",
+        "description_en": "Fruit and apple crushers are essential helpers for making homemade cider, juice and wine. The selection includes both manual and electric crushers that quickly turn apples, pears and other fruits into a press-ready pulp. When choosing, consider the processing volume, material durability and whether you prefer a manual or electric solution.",
+        "tagline_et": "Purusta puuviljad kiirelt siidriks ja mahlaks!",
+        "tagline_en": "Crush fruit fast for cider and juice!",
+        "image_desc_et": "Heledal valgel taustal roostevabast terasest puuviljapurusti, mille täitelehtris on värsked õunad.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "new_l3",
+      "ref": "#4",
+      "source_l3": "pcat_ag_3_3",
+      "parent_l2_handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika",
+      "name_et": "Mullafreesid ja kultivaatorid",
+      "reason": "5 mootoriga mullafreesi/kultivaatorit (aktiivne mullaharimine) eraldi tüüp.",
+      "product_ids": [
+        "prod_01KPJVH01MR1756S8C46HSNMP8",
+        "prod_01KPJVH07QPP29QWGVRRJ2N1AR",
+        "prod_01KNXX9NENZ1VJPXGRXMGN6Y1E",
+        "prod_01KNXX9YGFCRK734NKDEHBMS4T",
+        "prod_01KNXX9TW7M1PQDNZH4EADC25T"
+      ],
+      "n": 5,
+      "missing_pids": [],
+      "handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-mullafreesid-ja-kultivaatorid",
+      "handleCollisionResolved": true,
+      "new_node_id": "pcat_e2_mullafreesidjakultivaato",
+      "parent_l2_id": "pcat_v4_l18_3",
+      "parentL2": "v4-pollumajandus-ja-loomakasvatus-talutehnika",
+      "assets": {
+        "name_en": "Tillers & Cultivators",
+        "description_et": "Mullafreesid ja kultivaatorid muudavad peenarde, aia- ja põllumaa ettevalmistamise kiireks ja vaevatuks. Valikus on nii bensiinimootoriga kui ka elektrilised mudelid erineva suurusega aladele – koduaednikust väiketalunikuni. Valikul tasub arvestada töödeldava ala suurust, pinnase tüüpi ja eelistatud toiteallikat.",
+        "description_en": "Tillers and cultivators make preparing garden beds, lawns and field soil quick and effortless. The range includes both gas-powered and electric models for areas of different sizes – from home gardeners to small farm owners. When choosing, consider the size of your plot, soil type and preferred power source.",
+        "tagline_et": "Kobe muld ilma vaevata – frees teeb töö!",
+        "tagline_en": "Loose soil without the hard work!",
+        "image_desc_et": "Heledal valgel taustal seisab bensiinimootoriga mullafrees teraskäppade ja juhtraudadega, külgvaates.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "rename",
+      "ref": "#4r",
+      "l3": "pcat_ag_3_3",
+      "name_et": "Äkked ja greiderid",
+      "reason": "Jääk = veetavad äkked (chain/drag harrow) + greiderid (driveway grader) = passiivne pinnaseharimine. Handle PARANDATAKSE slug=nimi (301; vana 'lohistatavad-akked' vale).",
+      "handle_change": true,
+      "old_handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-lohistatavad-akked",
+      "new_handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-akked-ja-greiderid",
+      "old_name": "Mullaharimine (äkked ja kultivaatorid)",
+      "handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-akked-ja-greiderid",
+      "remainder_count": 20,
+      "remainder_titles": [
+        "Drag Harrow, 1.22 x 1.22 m Heavy-Duty Chain Harrow with 69 Teeth, ATV UTV Tractor Attachments Field Drag Mat for Sod Prepping, Seeding Lawns, Landscape Leveling, Harrow Rake for Gravel Driveway Yard",
+        "Drag Harrow, 1.2x1.2 m , High-Efficiency Chain Harrow Rake, ATVs UTVs Tractors Attachments, Durable Galvanized Steel Mesh Drag Mat with Towing Chain, for Gravel Driveway Ruts Farm Field Leveling",
+        "Drag Harrow, 1.5x0.9 m, High-Efficiency Chain Harrow Rake, ATVs UTVs Tractors Attachments, Durable Galvanized Steel Mesh Drag Mat with Towing Chain, for Gravel Driveway Ruts Farm Field Leveling",
+        "Drag Harrow, 1.8x0.9 m, High-Efficiency Chain Harrow Rake, ATVs UTVs Tractors Attachments, Durable Galvanized Steel Mesh Drag Mat with Towing Chain, for Gravel Driveway Ruts Farm Field Leveling",
+        "Drag Harrow, 122 x 50 cm, Tow-Behind Driveway Grader with Adjustable Width & 50lbs Load Capacity, Heavy Duty Lawn Leveling Rake, Galvanized Steel Gravel Driveway Drag, Fits ATVs UTVs Tractors",
+        "Drag Harrow, 2 x 1.2 m, High-Efficiency Chain Harrow Rake, ATVs UTVs Tractors Attachments, Durable Galvanized Steel Mesh Drag Mat with Towing Chain, for Gravel Driveway Ruts Farm Field Leveling",
+        "Drag Harrow, 243x50 cm, Tow-Behind Driveway Grader with Adjustable Width & 50lbs Load Capacity, Heavy Duty Lawn Leveling Rake, Galvanized Steel Gravel Driveway Drag, Fits ATVs UTVs Tractors",
+        "Drag Harrow, 4 ft Heavy Duty Tow Behind Drag Harrow with Adjustable Bars & 72 in Chain, Driveway Grader Landscape Rake for ATV, UTV, Tractor, Mower Tow Behind Yard Lawn Leveling Tool",
+        "Drag Harrow, 4 ft x 5.6 ft Durable Chain Harrow with 80 Sharp Teeth, Suitable for ATV UTV Tractor, Ideal for Soil Preparation, Seeding, Smoothing Landscapes, and Yard Gravel Driveway Maintenance",
+        "Drag Harrow, 4 x 4 ft Durable Chain Harrow with 69 Sharp Teeth, Suitable for ATV UTV Tractor, Ideal for Soil Preparation, Seeding, Smoothing Landscapes, and Yard Gravel Driveway Maintenance",
+        "Drag Harrow, 4 x 5 ft Chain Harrow - Made from Q235 Steel, UTV Tractor Attachments for Landscape Leveling or Sod Prepping, Durable Harrow Rake for Gravel Driveway, Farm Field Garden Black",
+        "Drag Harrow, 5 x 4.5 ft Durable Chain Harrow with 60 Sharp Teeth, Suitable for ATV UTV Tractor, Ideal for Soil Preparation, Seeding, Smoothing Landscapes, and Yard Gravel Driveway Maintenance",
+        "Drag Harrow, 6 ft Heavy Duty Tow Behind Drag Harrow with Adjustable Bars & 72 in Chain, Driveway Grader Landscape Rake for ATV, UTV, Tractor, Mower Tow Behind Yard Lawn Leveling Tool",
+        "Drag Harrow, 6 ft Tow-Behind Driveway Grader with Chain Harrow, Adjustable Width & 80lbs Load Capacity, Heavy Duty Lawn Leveling Rake, Fits ATVs UTVs Tractors, for Gravel Driveway Field",
+        "Drag Harrow, 66\" Width Tow Behind Drag Harrow, Q235 Steel Driveway Grader with Adjustable Bars & Pin Hitch, Support up to 50 lbs, Tractor Driveway Harrow for ATVs, UTVs, Garden Lawn Tractors",
+        "Drag Harrow, 72\" Width Tow Behind Drag Harrow, Q235 Steel Driveway Grader with Pin-Style Hitch, Driveway Tractor Gravel Level Driveway Grader for ATVs, UTV, Garden Lawn Tractors",
+        "Drag Harrow, 74\" Width Tow Behind Drag Harrow, Q235 Steel Driveway Grader with Adjustable Bars & Pin Hitch, Support up to 50 lbs, Tractor Driveway Harrow for ATVs, UTVs, Garden Lawn Tractors",
+        "Drag Harrow, 8 ft Heavy Duty Tow Behind Drag Harrow with Adjustable Bars & 72 in Chain, Driveway Grader Landscape Rake for ATV, UTV, Tractor, Mower Tow Behind Yard Lawn Leveling Tool",
+        "Drag Harrow, 84\" Width Tow Behind Drag Harrow, Q235 Steel Driveway Grader with Adjustable Bars & Pin Hitch, Support up to 50 lbs, Tractor Driveway Harrow for ATVs, UTVs, Garden Lawn Tractors",
+        "Driveway Drag, 213.36 cm Width Tow Behind Drag Harrow, Q235 Steel Driveway Grader with Adjustable Bars, Support up to 22.68 kg, Driveway Tractor Harrow for ATVs, UTVs, Garden Lawn Tractors"
+      ],
+      "assets": {
+        "name_en": "Harrows & Graders",
+        "description_et": "Siit leiad järelveetavad äkked ja greiderid pinnase tasandamiseks, muru ettevalmistamiseks ja kruusateede korrashoiuks. Need haakeseadmed sobivad kasutamiseks ATV, UTV või traktori taga nii talus, aias kui ka hoovialal. Valikul tasub jälgida sobivat töölaiust ja oma masinaga ühilduvat haakeviisi.",
+        "description_en": "Here you will find tow-behind drag harrows and graders for soil leveling, lawn preparation and gravel driveway maintenance. These attachments are designed for use behind ATVs, UTVs or tractors on farms, gardens and yards alike. When choosing, consider a suitable working width and a hitch type compatible with your machine.",
+        "tagline_et": "Tasane pinnas ja korras teed ilma vaevata",
+        "tagline_en": "Level ground and tidy driveways with ease",
+        "image_desc_et": "Heledal valgel taustal tsingitud terasest kettäke koos veokonksu ketiga, nagu kasutatakse ATV või traktori taga pinnase tasandamiseks.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "op": "new_l3",
+      "ref": "#5",
+      "source_l3": "pcat_mu_1_1",
+      "parent_l2_handle": "v4-muusika-ja-helitehnika-muusikariistad",
+      "name_et": "Viiulid",
+      "reason": "7 viiulit eraldi tüüp keelpillidest.",
+      "product_ids": [
+        "prod_01KNXXP886N4E7KFT4KPGDVNDF",
+        "prod_01KNXXPA1S70VA009AA93YH8A7",
+        "prod_01KNXXPQGY5EJ206P6GVATXHME",
+        "prod_01KNXXPQHWQGGC926RGJX5FCY0",
+        "prod_01KNXXPPN2REYE5HV0YT8WT393",
+        "prod_01KNXXPQGZJMAJ1KXXRTARZWZS",
+        "prod_01KNXXPPME3F8T1QA835JGNB3M"
+      ],
+      "n": 7,
+      "missing_pids": [],
+      "handle": "v4-muusika-ja-helitehnika-muusikariistad-viiulid",
+      "handleCollisionResolved": true,
+      "new_node_id": "pcat_e2_viiulid",
+      "parent_l2_id": "pcat_v4_l19_1",
+      "parentL2": "v4-muusika-ja-helitehnika-muusikariistad",
+      "assets": {
+        "name_en": "Violins",
+        "description_et": "Siit leiad viiulid nii algajatele kui ka edasijõudnutele muusikahuvilistele. Komplektid sisaldavad sageli vajalikke tarvikuid, et saaksid mänguga kohe alustada. Vali sobiv suurus ja viimistlus vastavalt mängija vajadustele ja maitsele.",
+        "description_en": "Discover violins for beginners and advancing musicians alike. Many sets come with useful accessories so you can start playing right away. Choose the right size and finish to match the player's needs and taste.",
+        "tagline_et": "Alusta viiulimängu täieliku komplektiga!",
+        "tagline_en": "Start your violin journey with a complete set!",
+        "image_desc_et": "Pruun klassikaline viiul koos poognaga heledal valgel taustal.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "rename",
+      "ref": "#5r",
+      "l3": "pcat_mu_1_1",
+      "name_et": "Kitarrid",
+      "reason": "Jääk = akustilised + klassikalised kitarrid. Handle PARANDATAKSE slug=nimi (301; vana 'keelpillid' vale).",
+      "handle_change": true,
+      "old_handle": "v4-muusika-ja-helitehnika-muusikariistad-keelpillid",
+      "new_handle": "v4-muusika-ja-helitehnika-muusikariistad-kitarrid",
+      "old_name": "Keelpillid",
+      "handle": "v4-muusika-ja-helitehnika-muusikariistad-kitarrid",
+      "remainder_count": 20,
+      "remainder_titles": [
+        "104.,4 mm (41 inch) Cutway Acoustic Guitar Beginner Bundle Gig Bag for Adult Sunburst",
+        "1041 mm (41 in) Cutway Acoustic Guitar Beginner Bundle with Gig Bag for Adult Black",
+        "1041.4 mm (41 inch) Cutway Acoustic Guitar Natural Beginner Bundle Gig Bag for Adult",
+        "36 in / 914,4 mm Dreadnought Acoustic Guitar Natural Beginner Bundle Gig Bag for Teen",
+        "39 in / 990.6 mm Dreadnought Acoustic Guitar Natural Beginner Bundle Gig Bag Adult",
+        "40 in / 1016 mm Dreadnought Acoustic Guitar Beginner Bundle Gig Bag Adult Sunburst",
+        "41 in / 1041,4 mm Dreadnought Acoustic Guitar Natural Beginner Bundle Gig Bag Adult",
+        "41 in / 1041.4 mm Dreadnought Acoustic Guitar Beginner Bundle Gig Bag Adult Sunburst",
+        "41 in / 1041.4 mm Dreadnought Acoustic Guitar Beginner Bundle for Adult Taller Black",
+        "Classical Guitar, 780 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Kids Girls Boys Students, Black",
+        "Classical Guitar, 780 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Kids Girls Boys Students, Blue",
+        "Classical Guitar, 780 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Kids Girls Boys Students, Natural",
+        "Classical Guitar, 780 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Kids Girls Boys Students, Pink",
+        "Classical Guitar, 780 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Kids Girls Boys Students, Sunburst",
+        "Classical Guitar, 900 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Sapele & Rosewood, for Kids Girls Boys, Natural",
+        "Classical Guitar, 960 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Pick, Capo, Basswood, for Teenagers Adults Students, Sunburst",
+        "Classical Guitar, 960 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Teenagers Adults Students, Black",
+        "Classical Guitar, 960 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Teenagers Adults Students, Blue",
+        "Classical Guitar, 960 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Teenagers Adults Students, Natural",
+        "Classical Guitar, 960 mm, Wood Classical Guitar Starter Kit for Beginners, with Nylon Strings, Gig Bag, Strap, Tuner, Extra Strings, Picks, Capo, Basswood, for Teenagers Adults Students, Pink"
+      ],
+      "assets": {
+        "name_en": "Guitars",
+        "description_et": "Siit leiad akustilised kitarrid nii algajale kui ka edasijõudnule – sobivad õppimiseks, kodus musitseerimiseks ja esinemiseks. Valikus on erineva suuruse, kuju ja viimistlusega pillid, sageli koos praktiliste lisadega nagu kandekott. Vali endale sobiv suurus ja värvitoon ning alusta mängimist kohe.",
+        "description_en": "Discover acoustic guitars for beginners and experienced players alike – perfect for learning, playing at home or performing. The selection includes instruments in various sizes, shapes and finishes, often bundled with practical accessories such as a gig bag. Choose the size and colour that suits you and start playing right away.",
+        "tagline_et": "Alusta kitarriteekonda õige pilliga!",
+        "tagline_en": "Start your guitar journey with the right instrument!",
+        "image_desc_et": "Naturaalse puiduviimistlusega akustiline kitarr heledal valgel taustal.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "op": "new_l3",
+      "ref": "#6",
+      "source_l3": "pcat_mu_1_3",
+      "parent_l2_handle": "v4-muusika-ja-helitehnika-muusikariistad",
+      "name_et": "Trummitarvikud",
+      "reason": "12 tarvikut (kotid/kohvrid, taldrikud/taldrikukomplektid, taldrikualus, trummitoolid) eraldi tüüp trummikomplektidest.",
+      "product_ids": [
+        "prod_01KNXXD2MG1XNHGSXPV4MR00Y3",
+        "prod_01KPJXCHN5V68F1P1D5F5Q0Y39",
+        "prod_01KNXXQ6THTG7E84M7V5SZHH1C",
+        "prod_01KNXXQE1K8MGPAM6HXAAZ31VZ",
+        "prod_01KNXXQE2BHGMTV6WRN4HM8W5C",
+        "prod_01KNXXQE1K5NTTAYA1J23PVRRQ",
+        "prod_01MA3E63X1YWYQMSREK4VJCXRA",
+        "prod_01KPJXC6FA56DC9RY3RH6G7XYF",
+        "prod_01KNXXD91QYYFCDV02DDMBMM6A",
+        "prod_01KNXXCZ11NNJ7JDM37ZBF76KY",
+        "prod_01KPJXC74EEZHE7WQ4WZZRXXCB",
+        "prod_01KNXXQD4K8KV1EF5W6P5DF7GX"
+      ],
+      "n": 12,
+      "missing_pids": [],
+      "handle": "v4-muusika-ja-helitehnika-muusikariistad-trummitarvikud",
+      "handleCollisionResolved": true,
+      "new_node_id": "pcat_e2_trummitarvikud",
+      "parent_l2_id": "pcat_v4_l19_1",
+      "parentL2": "v4-muusika-ja-helitehnika-muusikariistad",
+      "assets": {
+        "name_en": "Drum Accessories",
+        "description_et": "Trummitarvikute kategooriast leiad kõik vajaliku oma trummikomplekti täiendamiseks – trummitoolid, taldrikukomplektid, transpordikotid ja muud tarvikud nii algajale kui ka kogenud trummarile. Sobivad harjutamiseks kodus, proovisaalis ja esinemistel. Valikul tasub jälgida sobivust oma trummikomplektiga ning mugavust ja vastupidavust igapäevases kasutuses.",
+        "description_en": "Our drum accessories category offers everything you need to complete your drum kit – drum thrones, cymbal packs, carrying bags and other essentials for both beginners and experienced drummers. Suitable for practising at home, in the rehearsal room and on stage. When choosing, consider compatibility with your drum kit as well as comfort and durability for everyday use.",
+        "tagline_et": "Kõik vajalik sinu trummikomplekti juurde!",
+        "tagline_en": "Everything you need for your drum kit!",
+        "image_desc_et": "Heledal valgel taustal polsterdatud trummitool koos trummipulkadega, kõrval läikiv taldrik.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      },
+      "completeness": {
+        "pass": true,
+        "fails": []
+      }
+    },
+    {
+      "op": "rename",
+      "ref": "#6r",
+      "l3": "pcat_mu_1_3",
+      "name_et": "Trummikomplektid ja soolotrummid",
+      "reason": "Tarmo KINNITAS (2026-12-30): jääk = akustilised+elektroonilised+laste trummikomplektid + 2 soolotrummi -> nimi 'Trummikomplektid ja soolotrummid'. Handle PARANDATAKSE (301; vana 'lookpillid' vale = poognpillid). Tarmo täpsustatud slug 'trummikomplektid' (lühem kui nimi).",
+      "handle_change": true,
+      "old_handle": "v4-muusika-ja-helitehnika-muusikariistad-lookpillid",
+      "new_handle": "v4-muusika-ja-helitehnika-muusikariistad-trummikomplektid",
+      "old_name": "Trummikomplektid ja -tarvikud",
+      "handle": "v4-muusika-ja-helitehnika-muusikariistad-trummikomplektid",
+      "remainder_count": 23,
+      "remainder_titles": [
+        "Adult Drum Set, 5-Piece, 22 inches Complete Full Size Drum Kit with Bass Toms Snare Floor Drum Adjustable Throne Stands Cymbal Hi-Hat Pedal and Drumsticks, Beginner Drum Kit for Adults, Black",
+        "Adult Drum Set, 5-Piece, 22 inches Complete Full Size Drum Kit with Bass Toms Snare Floor Drum Adjustable Throne Stands Cymbal Hi-Hat Pedal and Drumsticks, Beginner Drum Kit for Adults, Silver",
+        "Drum Set Adult 5-Piece Complete Drum Kit Full Size with Cymbals Black, for Adults, Adjustable Throne Height, with 558.8 mm Bass, Additional Cymbal Stand, Practice Mute Pad, Pedal, and Drumsticks",
+        "Electric Drum Set, 15 Drum Kits & 150 Sounds Electronic Drum Kit, USB MIDI Supported 6.5 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Headphone, for Beginners & Adults",
+        "Electric Drum Set, 15 Drum Kits & 150 Sounds Electronic Drum Kit, USB MIDI Supported 8 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Headphone, for Beginners & Adults",
+        "Electric Drum Set, 163 Sounds, Tabletop Electronic Drumset with 4 Velocity Sensitive Pads, Headphone Jack, Built-in Stereo Speakers, 5A Drum Sticks, Pedals, MIDI, Instrument for Beginners & Pro",
+        "Electric Drum Set, 32 Drum Kits & 480 Sounds Electronic Drum Kit, USB MIDI Supported 10 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Pedals, for Beginners & Adults",
+        "Electric Drum Set, 32 Drum Kits & 480 Sounds Electronic Drum Kit, USB MIDI Supported 8 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Headphone, for Beginners & Adults",
+        "Electric Drum Set, 32 Drum Kits & 480 Sounds Electronic Drum Kit, USB MIDI Supported 8 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Headphone, for Beginners & Adults",
+        "Electric Drum Set, 32 Drum Kits & 480 Sounds Electronic Drum Kit, USB MIDI Supported 8 in Quiet Mesh Snare Electric Drum Set with 10 in Cymbals Drum Sticks & Pedals, for Beginners & Adults",
+        "Electric Drum Set, 7 Pads, Roll-up Drum Practice Pad, Electronic Drumset with Headphone",
+        "Electric Drum Set, 7 Pads, Roll-up Drum Practice Pad, Electronic Drumset with Headphone",
+        "Electric Drum Set, 9 Pads, Roll-up Drum Practice Pad, Electronic Drumset with Headphone Jack, Double Pedals, Drum Sticks, Built-in Dual Speakers, MIDI, Portable Instrument Toy for Kids Ages 3+",
+        "Electric Drum Set, 9 Pads, Roll-up Drum Practice Pad, Electronic Drumset with Headphone Jack, Stand, Double Pedals, Light Up Drum Sticks, Built-in Dual Speakers, Instrument Toy for Kids Ages 5+",
+        "Kids Drum Set 3-Piece Junior Beginner Drum Kit with Cymbal Purple, for Young Drummer Children Kids, Adjustable Throne Height, Complete Starter Set, with 355.6 mm Bass, Pedal, and Drumsticks",
+        "Kids Drum Set 3-Piece Junior Beginner Drums Kit with Cymbal Pink, for Young Drummer Children Kids, Adjustable Throne Height, Complete Starter Set, with 355.6 mm Bass, Pedal, and Drumsticks",
+        "Kids Drum Set 5-Piece Teens Beginner Drum Kit with Cymbals Purple, for Young Drummer Junior Children Kids, Adjustable Throne Height, Complete Starter Set, with 406.4 mm Bass, Pedal, Drumsticks",
+        "Kids Drum Set, 3-Piece, 14 in Beginner Drum Set with Adjustable Throne Cymbal Pedal Two Pairs of Drumsticks, 8\" Tom Drum 10\" Snare Drum 14\" Bass Drum, Starter Drum Kit for Child Kids, Black",
+        "Kids Drum Set, 3-Piece, 14 in Beginner Drum Set with Adjustable Throne Cymbal Pedal Two Pairs of Drumsticks, 8\" Tom Drum 10\" Snare Drum 14\" Bass Drum, Starter Drum Kit for Child Kids, Blue",
+        "Kids Drum Set, 5-Piece, 16 in Beginner Full Drum Set with Bass Toms Snare Floor Drum Adjustable Throne Cymbal Hi-Hat Pedal and Two Pairs of Drumsticks, Starter Drum Kit for Child Kids, Black",
+        "Kids Drum Set, 5-Piece, 16 in Beginner Full Drum Set with Bass Toms Snare Floor Drum Adjustable Throne Cymbal Hi-Hat Pedal and Two Pairs of Drumsticks, Starter Drum Kit for Child Kids, Blue",
+        "Snare Drum 355.6 x 139.7 mm Beginner Drum with Stand Adjustable Black, for Student Band Practice & All Skill Levels, 20-Strand Snare Wires, with 10 Tuning Lugs, Mute Pad, Key, Drumsticks, Bag",
+        "Snare Drum 355.6x139.7 mm Beginner Snare Drum Poplar Wood Shell Black, for Student Band Practice & All Skill Levels, 20-Strand Snare Wires, with 10 Tuning Lugs, Mute Pad, Key, Drumsticks, Bag"
+      ],
+      "assets": {
+        "name_en": "Drum Sets & Drums",
+        "description_et": "Siit leiad nii klassikalised akustilised trummikomplektid kui ka elektroonilised trummid algajale ja edasijõudnud mängijale. Valikus on nii täiskomplektid koos vajalike tarvikutega kui ka kompaktsemad lahendused vaikseks harjutamiseks kodus. Valikul tasub arvestada mängija kogemuse, harjutusruumi suuruse ja soovitud helipildiga.",
+        "description_en": "Discover both classic acoustic drum kits and electronic drum sets for beginners and experienced players alike. The range includes complete kits with essential accessories as well as compact solutions for quiet practice at home. When choosing, consider the player's experience level, available space and desired sound.",
+        "tagline_et": "Leia oma rütm – trummid igale mängijale!",
+        "tagline_en": "Find your rhythm – drums for every player!",
+        "image_desc_et": "Heledal valgel taustal seisab täiskomplektne trummikomplekt koos taldrikute, trummitooli ja trummipulkadega.",
+        "_seoGate": {
+          "pass": true,
+          "offenders": [],
+          "attempts": 1
+        }
+      }
+    }
+  ]
+}
