@@ -17,7 +17,7 @@
 | **3** | Prod-lipud (INVOICE_SERIES XL, SMTP relay, BASE_URL, EMAIL) | Claude Code (loal) | CRITICAL |
 | **4** | DNS + cert + domeeni-swap (põhi-cutover) | **Tarmo** (DNS) + Claude Code (Coolify) | CRITICAL (A1) |
 | **5** | Sissetulev: Montonio webhook-URL | **Tarmo** (Montonio portaal) | CRITICAL |
-| **6** | Vanad domeenid → 301 (.eu + .store) | **Tarmo** (DNS) + Claude Code (Traefik) | VAJA ÄRA TEHA |
+| **6** | Vanad domeenid → 301 (.eu) | Claude Code (Traefik) — ✅ **.eu TEHTUD 30.12**, DNS puutumata | VAJA ÄRA TEHA |
 | **7** | Cutover-järgne kontroll (smoke, maksetest, sitemap, robots) | Claude Code + Tarmo | CRITICAL |
 | **8** | Kanalite ühendamine (GMC, osta.ee, Meta) | **Tarmo** (platvormi-UI) | VAJA ÄRA TEHA (pärast) |
 | **9** | Rollback-plaan (kui midagi katki) | Claude Code | — |
@@ -38,7 +38,7 @@
 | # | Blokeerija | Seis | Tõend |
 |---|---|---|---|
 | 1 | storefront semaphore hang `getProduct` | ✅ **LAHENDATUD (püsiv koodifix)** | `storefront/lib/medusa.ts:16-43` — handoff-haru EI tee `activeFetches++` (kommentaar 27-30 dokumenteerib vana topelt-loenduse lekke → ratchet → hang); commit'itud, 0 lokaalset diffi (= deploy'tud) |
-| 2 | staging-DB PK/unique/index vs prod | ✅ **PUHAS** | 221 PK-constraint · rogue `uq_order_item_link`=**0** (DROPitud 2026-12-20) · `order_item` ainult `order_item_pkey(id)`, 0 duplikaat-unique · 31 PK-ta tabelit = Medusa link-tabelid (komposiit-unique, normaalne) **+ 4 vana backup-tabelit** (`kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722`) → Faas 2 DROP |
+| 2 | staging-DB PK/unique/index vs prod | ✅ **PUHAS (ka PROD)** | staging: 221 PK-constraint · rogue `uq_order_item_link`=**0** (DROPitud 2026-12-20). **PROD uo28: rogue `uq_order_item_link` DROPitud 2026-12-30** (Tarmo prod-luba) — 5 legitiimset indeksit alles (`IDX_order_item_deleted_at`, `_item_id`, `_order_id`, `_order_id_version`, `order_item_pkey`). **ROLLBACK:** schema-backup `/opt/eumotors-tasks/reports/prod-order_item-schema-20261230T132933.sql` + undo-DDL `/opt/eumotors-tasks/reports/prod-rogue-index-UNDO-DDL-20261230T132933.sql` (chmod 600). Taasta AINULT häda korral (indeks oli vigane — versioonitud tabel, blokeeris väljastusi). · `order_item` ainult `order_item_pkey(id)`, 0 duplikaat-unique · 31 PK-ta tabelit = Medusa link-tabelid (komposiit-unique, normaalne) **+ 4 vana backup-tabelit** (`kiht2_folk_backup`, `price_backup_reprice_20260722`, `product_synonym_null_purge_backup`, `spec_backup_956_20260722`) → Faas 2 DROP |
 | 3 | coherence-migrate idempotentsus | ✅ **IDEMPOTENTNE** | eraldi "coherence-migrate" migratsiooni/skripti POLE; coherence = värav `scripts/en-master-backfill.mjs`-is (rida 161: deficit-päring `title_en_clean IS NULL` → juba-puhastatud jäävad välja, resume-safe; fail→skip-not-block→self-heal järgmine öö) |
 | 4 | legacy EN kategooriapuu koristus | ✅ **KORISTATUD 2026-12-28** | Oli: 183 stale EN-rida + 3 elus-kat ilma EN-nimeta. Nüüd: 183 DELETE (undo dump) + 2 EN-nime lisatud (3. = internal review-bucket, ei vaja). stale=0, elus-kat ilma EN (v.a internal)=0 |
 | 5 | grab-bag lukud / L3 QA | ✅ **STRUKTUUR PUHAS** | 0 globaalset dup-handle · 0 orb (parent elus) · 1 lahtine `taxonomy_overlap_signal` (WARN — inimene otsustab, HARD RULE: grab-bag=WARN mitte FAIL). Täis grab-bag-skänn viimati 2026-11-17 (cache eumotors-tasks/reports) → **soovitus: värske `grab-bag-judge.mjs` + `check-taxonomy-invariants.mjs` cutover-eelõhtul** |
@@ -114,10 +114,10 @@
 
 ## FAAS 6 — Vanad domeenid → 301 (VAJA ÄRA TEHA — SEO säilitus)
 
-> Alus: `reports/moodul-9-vanad-domeenid-301-2026-12-28.md`. **Path-säilitav 301** (mitte avalehele). **⚠️ xlmarket.eu-l töötav e-post (elkdata) → MX/SPF/DKIM/DMARC puutumata.**
+> Alus: `reports/moodul-9-vanad-domeenid-301-2026-12-28.md`. **Path-säilitav 301** (mitte avalehele). **⚠️ xlmarket.eu-l töötav e-post (elkdata) → MX/SPF/DKIM/DMARC puutumata. Cloudflare NS samme EI OLE.**
 
-- [ ] **xlmarket.eu** → **Variant (a) Cloudflare NS** (Tarmo 2026-12-30): Tarmo viib NS elkdata→Cloudflare (MX/SPF/DKIM/DMARC üle ENNE NS-vahetust, e-post jääb elkdata); seejärel **Claude Code lisab Traefik 301** → xlmarket.ee (path-säilitav) + LE cert. Klõps-klõpsult juhis = moodul-9 §2.
-- [ ] **Spot-check** cutover-järgselt: `curl -I https://xlmarket.eu/et/toode/<handle>` → 301 Location xlmarket.ee; 404-de kontroll (sama repo → risk madal).
+- [x] **xlmarket.eu** → ✅ **TEHTUD 2026-12-30, Variant (b) Traefik** (Tarmo 2026-12-30): **NS jääb elkdata, DNS-i EI puudutatud** (A-kirje xlmarket.eu=65.21.126.235=meie box juba; www=CNAME). Claude Code lisas Traefik dünaamika-faili (`/data/coolify/proxy/dynamic/xlmarket-eu-redirect.yaml`, git-peegel `ops/proxy/dynamic/`) → `xlmarket.eu` + `www.xlmarket.eu` → **301** (Traefik v3.6 tagastab **308** = SEO-ekvivalent püsiv ümber­suunamine) → `https://xlmarket.ee` (path säilib) + LE cert (SAN `www.xlmarket.eu, xlmarket.eu`). **MX/SPF muutumatu (dig tõestatud).** Tõend: moodul-9 §3.
+- [ ] **Spot-check** cutover-järgselt (kui `.ee` on live, mitte coming-soon): `curl -I https://xlmarket.eu/et/toode/<handle>` → 301/308 Location xlmarket.ee; 404-de kontroll (sama repo → risk madal). Ümber­suunamine ise juba LIVE (ei oota cutover'it) — jääb cutover-swap'i järel automaatselt tööle (sama box, sama Traefik).
 - ~~xlmarket.store~~ — **dekommitud** (vana VPS retiring, ei teeninda meie brändi). Eemaldatud scope'ist 2026-12-30.
 
 ---
@@ -163,7 +163,7 @@
 
 ## AVATUD OTSUSED (Tarmo — vajan enne cutover'it)
 
-1. ✅ **xlmarket.eu → Variant (a) Cloudflare NS** (Tarmo 2026-12-30); xlmarket.store dekommitud (scope'ist väljas) — Faas 6.
+1. ✅ **xlmarket.eu → Variant (b) Traefik 301, TEHTUD 2026-12-30** (Tarmo 2026-12-30: NS jääb elkdata, DNS-i EI puutu, Cloudflare NS samme EI OLE); xlmarket.store dekommitud (scope'ist väljas) — Faas 6.
 2. ✅ **GA4: JAH** (26.12) — ID pärast kontot (Faas 8.4).
 3. ✅ **Meta Pixel: JAH** (26.12) — ID pärast kontot (Faas 8.4).
 4. **VEVOR tarnija-tagastuse URL** — Claude Code pakub (eur.vevor.com "Minu tellimused"), Tarmo kinnitab täpse. KMKR Tarmo saadab arvelt.
