@@ -894,10 +894,10 @@ l1:
           - slug: v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid
             name_en: "Battery Spot Welders"
             name_et: "Patarei-punktkeevitusaparaadid"
-            tagline_en: "Patarei-punktkeevitusaparaadid"
-            tagline_et: "Patarei-punktkeevitusaparaadid"
-            description_en: "Patarei-punktkeevitusaparaadid — products."
-            description_et: "Patarei-punktkeevitusaparaadid — tooted."
+            tagline_en: "Reliable welds for every battery pack!"
+            tagline_et: "Kindel ühendus igale akupakile!"
+            description_en: "Browse our range of spot welders designed for assembling and repairing battery packs. Suitable for both hobbyists and workshops that connect battery cells on a regular basis. When choosing, consider how well the machine matches your typical workload and which accessories are included."
+            description_et: "Siit leiad punktkeevitusaparaadid akude ja akupakkide kokkupanekuks ning remondiks. Sobivad nii hobikorras meisterdajatele kui ka töökodadele, kes tegelevad akuelementide ühendamisega. Valikul tasub jälgida seadme võimsusklassi sobivust sinu tööde mahuga ning kaasasolevaid tarvikuid."
             product_count: 0
       - slug: v4-tooriistad-ja-tarvikud-metallitoo-ja-sepatoo
         name_en: "Metalworking & Blacksmithing"
@@ -2009,10 +2009,10 @@ l1:
           - slug: v4-tooriistad-ja-tarvikud-transpordikarud-pagasikarud
             name_en: "Luggage Carts"
             name_et: "Pagasikärud"
-            tagline_en: "Pagasikärud"
-            tagline_et: "Pagasikärud"
-            description_en: "Pagasikärud — products."
-            description_et: "Pagasikärud — tooted."
+            tagline_en: "Effortless luggage transport for hotels and venues"
+            tagline_et: "Mugav pagasivedu hotellidele ja majutusasutustele"
+            description_en: "Luggage carts are designed for convenient transport of suitcases, bags and other luggage in hotels, accommodation facilities and terminals. The range includes bellman carts in various sizes and designs, suitable for both smaller receptions and high-traffic buildings. When choosing, consider the cart's dimensions, material durability and ease of movement on wheels."
+            description_et: "Pagasikärud on mõeldud kohvrite, kottide ja muu pagasi mugavaks teisaldamiseks hotellides, majutusasutustes ja terminalides. Valikus on erineva suuruse ja konstruktsiooniga bellman-kärud, mis sobivad nii väiksemale vastuvõtule kui ka suure läbikäiguga hoonetele. Valikul tasub jälgida käru mõõtmeid, materjali vastupidavust ja ratastega liikuvuse mugavust."
             product_count: 0
       - slug: v4-tooriistad-ja-tarvikud-redelid
         name_en: "Ladders"
@@ -2236,10 +2236,10 @@ l1:
           - slug: v4-tooriistad-ja-tarvikud-tooriistade-tarvikud-ja-kulumaterjalid-lineaarvollid
             name_en: "Linear Shafts"
             name_et: "Lineaarvõllid"
-            tagline_en: "Lineaarvõllid"
-            tagline_et: "Lineaarvõllid"
-            description_en: "Lineaarvõllid — products."
-            description_et: "Lineaarvõllid — tooted."
+            tagline_en: "Precise motion starts with a quality shaft"
+            tagline_et: "Täpne liikumine algab kvaliteetsest võllist"
+            description_en: "Linear shafts are the backbone of precision motion systems, providing smooth and accurate movement together with bearings and guides. Ideal for builders and maintainers of CNC machines, printers and other automation solutions. When choosing, consider the right diameter, length and material for your project."
+            description_et: "Lineaarvõllid on täppisliikumissüsteemide alustalad, mis tagavad sujuva ja täpse liikumise laagrite ja juhikute koostöös. Sobivad CNC-pinkide, printerite ja muude automaatikalahenduste ehitajatele ning hooldajatele. Valikul jälgi sobivat läbimõõtu, pikkust ja materjali vastavalt oma projektile."
             product_count: 0
           - slug: v4-tooriistad-ja-tarvikud-cnc-kuulkruvid
             name_en: "Ball Screws"
@@ -3314,10 +3314,10 @@ l1:
       - slug: v4-garaaziseadmed-soojapuhurid-ja-kutteseadmed
         name_en: "Space Heaters & Heating Equipment"
         name_et: "Soojapuhurid ja kütteseadmed"
-        tagline_en: "Soojapuhurid ja kütteseadmed"
-        tagline_et: "Soojapuhurid ja kütteseadmed"
-        description_en: "Soojapuhurid ja kütteseadmed — products."
-        description_et: "Soojapuhurid ja kütteseadmed — tooted."
+        tagline_en: "A warm workshop all year round"
+        tagline_et: "Soe töökoda igal aastaajal"
+        description_en: "Heaters and heating equipment for warming up garages, workshops and other work spaces. Here you will find various types of fan heaters and heating devices that help maintain a comfortable working temperature even in cold weather. When choosing, consider the size of your space, suitable power source and intended use."
+        description_et: "Soojapuhurid ja kütteseadmed garaaži, töökoja ja teiste tööruumide soojaks kütmiseks. Siit leiad erinevat tüüpi puhurid ja kütteseadmed, mis aitavad hoida mugavat töötemperatuuri ka külmal ajal. Valikul tasub jälgida ruumi suurust, sobivat toiteallikat ja kasutusotstarvet."
         product_count: 0
         subs:
           - slug: v4-garaaziseadmed-diisli-petrooleumi-soojapuhurid
@@ -3765,7 +3765,7 @@ l1:
             tagline_en: "Showcase sweets fresh and tempting"
             tagline_et: "Esitle maiustusi värskena ja isuäratavalt"
             description_en: "Bakery display cases are designed to showcase and keep cakes, pastries and other sweet treats chilled in cafes, bakeries and food stores. The range includes models of various sizes and shelf configurations, from countertop units to larger freestanding cabinets. When choosing, consider the available display space, shelf layout and ease of access for both customers and staff."
-            description_et: "Kondiitritoodete külmvitriinid on mõeldud kookide, kookide ja muude maiustuste esitlemiseks ning jahedana hoidmiseks kohvikutes, pagariäris ja toidupoodides. Valikus on erineva suuruse ja riiulite arvuga mudeleid, nii lauapealseid kui ka suuremaid seisvaid lahendusi. Valides tasub mõelda müügipinna suurusele, riiulite paigutusele ja vitriini ligipääsetavusele klientidele ja teenindajale."
+            description_et: "Kondiitritoodete külmvitriinid on mõeldud kookide, saiakeste ja muude maiustuste esitlemiseks ning jahedana hoidmiseks kohvikutes, pagariäris ja toidupoodides. Valikus on erineva suuruse ja riiulite arvuga mudeleid, nii lauapealseid kui ka suuremaid seisvaid lahendusi. Valides tasub mõelda müügipinna suurusele, riiulite paigutusele ja vitriini ligipääsetavusele klientidele ja teenindajale."
             product_count: 0
           - slug: v4-suurkoogiseadmed-kulmutus-ja-jahutusseadmed-kommertskulmikud
             name_en: "Commercial Refrigerators"
@@ -3980,10 +3980,10 @@ l1:
           - slug: v4-suurkook-co2-balloonid-ja-tarvikud
             name_en: "CO2 Cylinders & Hardware"
             name_et: "CO2 balloonid ja tarvikud"
-            tagline_en: "CO2 balloonid ja tarvikud"
-            tagline_et: "CO2 balloonid ja tarvikud"
-            description_en: "CO2 balloonid ja tarvikud — products."
-            description_et: "CO2 balloonid ja tarvikud — tooted."
+            tagline_en: "Everything for sparkling drinks in one place"
+            tagline_et: "Kõik mullijookide valmistamiseks ühest kohast"
+            description_en: "Here you will find carbon dioxide cylinders, pressure regulators and other accessories for carbonating beverages at home or in your business. Ideal for cocktail bars, cafés and home sparkling water makers. Choose a suitable cylinder and compatible accessories based on your equipment and usage needs."
+            description_et: "Siit leiad süsihappegaasi balloonid, rõhuregulaatorid ja muud tarvikud jookide karboniseerimiseks nii koduseks kui ka ärikasutuseks. Sobib kokteilibaaridele, kohvikutele ja kodustele mullivee valmistajatele. Vali sobiv balloon ja ühilduvad tarvikud vastavalt oma seadmele ja kasutusmahule."
             product_count: 0
           - slug: v4-suurkoogiseadmed-koogiseadmed-ja-elektriseadmed-piimakokteili-ja-milkshake-masinad
             name_en: "Milkshake Makers"
@@ -5929,7 +5929,7 @@ l1:
             tagline_en: "Your helper for easy snow clearing"
             tagline_et: "Mugav abiline lume koristamiseks"
             description_en: "This category features snow shovels, pushers and roof rakes for clearing snow and slush from driveways, yards and roofs. Suitable for homeowners and anyone maintaining larger outdoor areas. Choose a tool based on the surface, blade material and handle type that suit your needs."
-            description_et: "Siit leiad lumelabidad, lumetõukurid ja katuseräätsad lume ning lobjaka eemaldamiseks sõiduteelt, hoovist ja katuselt. Sobivad nii eramaja omanikule kui ka suuremate pindade hooldajale. Vali toode vastavalt pinnale, tööks sobivale tera materjalile ja käepideme tüübile."
+            description_et: "Siit leiad lumelabidad, lumetõukurid ja katuse lumerehad lume ning lobjaka eemaldamiseks sõiduteelt, hoovist ja katuselt. Sobivad nii eramaja omanikule kui ka suuremate pindade hooldajale. Vali toode vastavalt pinnale, tööks sobivale tera materjalile ja käepideme tüübile."
             product_count: 0
           - slug: v4-aed-ja-aiatehnika-l1-murutasandusrehad
             name_en: "Lawn Leveling Rakes & Dethatchers"
@@ -5998,10 +5998,10 @@ l1:
           - slug: v4-aed-ja-aiatehnika-l5-muruharjad-ja-puhkijad
             name_en: "Lawn Sweepers"
             name_et: "Muruharjad ja pühkijad"
-            tagline_en: "Muruharjad ja pühkijad"
-            tagline_et: "Muruharjad ja pühkijad"
-            description_en: "Muruharjad ja pühkijad — products."
-            description_et: "Muruharjad ja pühkijad — tooted."
+            tagline_en: "A clean lawn without raking – fast and easy"
+            tagline_et: "Puhas muru ilma rehitsemiseta – kiirelt ja mugavalt"
+            description_en: "Browse our range of push and tow-behind lawn sweepers designed to quickly collect leaves, grass clippings and other garden debris. Suitable for home gardens as well as larger green areas. When choosing, consider whether you prefer a manual push model or a tow-behind version, and the size of the area you need to maintain."
+            description_et: "Siit leiad käsitõugatavad ja järelveetavad muruharjad ning pühkijad, mis aitavad kiirelt koristada lehti, niidetud muru ja muud aiaprahti. Sobivad nii koduaeda kui ka suuremate haljasalade hooldajale. Valikul tasub jälgida, kas eelistad käsitsi lükatavat või traktori järel veetavat mudelit ning millise suurusega ala soovid korrastada."
             product_count: 0
           - slug: v4-aed-ja-aiatehnika-l1-rehad-ja-akked
             name_en: "Rakes"
@@ -7820,10 +7820,10 @@ l1:
           - slug: v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid
             name_en: "Golf Cart Speed Controllers"
             name_et: "Golfiauto kiirusekontrollerid"
-            tagline_en: "Golfiauto kiirusekontrollerid"
-            tagline_et: "Golfiauto kiirusekontrollerid"
-            description_en: "Golfiauto kiirusekontrollerid — products."
-            description_et: "Golfiauto kiirusekontrollerid — tooted."
+            tagline_en: "Reliable speed control for your golf cart"
+            tagline_et: "Töökindel kiirusekontroller sinu golfiautole"
+            description_en: "Here you will find speed controllers designed for electric golf carts, suitable for replacing original parts and restoring your vehicle's reliability. The selection includes controllers for various popular golf cart makes and generations. Before purchasing, make sure the controller matches your vehicle's brand, model and electrical system."
+            description_et: "Siit leiad elektrilistele golfiautodele mõeldud kiirusekontrollerid, mis sobivad nii originaalosa asendamiseks kui ka sõiduki töökindluse taastamiseks. Valikus on kontrollerid erinevatele populaarsetele golfiauto mudelitele ja põlvkondadele. Enne ostu veendu, et kontroller sobib sinu sõiduki margi, mudeli ja elektrisüsteemiga."
             product_count: 0
       - slug: v4-autovaruosad-ja-tarvikud-hudraulika
         name_en: "Hydraulics"
@@ -12385,7 +12385,7 @@ l1:
             tagline_en: "Keep long materials organized and accessible"
             tagline_et: "Hoia pikad materjalid korras ja käepärast"
             description_en: "Wall-mounted storage racks designed for organizing long and bulky materials such as lumber, pipes, and boards in garages, workshops, or warehouses. Featuring sturdy steel cantilever arms, these racks keep materials off the floor and within easy reach. Choose the right number of tiers and mounting style based on your space and the type of materials you need to store."
-            description_et: "Seinale kinnitatavad hoiuriiulid pikkade ja kohmakate materjalide, nagu lauad, torud ja lauad, korrastatud hoiustamiseks garaažis, töökojas või laos. Sobivad terasest konsoolkäppadega lahendused hoiavad materjalid maast eemal ja käepärast. Vali sobiv tasandite arv ja kinnitusviis vastavalt ruumile ning hoiustatava materjali omadustele."
+            description_et: "Seinale kinnitatavad hoiuriiulid pikkade ja kohmakate materjalide, nagu saematerjal, torud ja lauad, korrastatud hoiustamiseks garaažis, töökojas või laos. Sobivad terasest konsoolkäppadega lahendused hoiavad materjalid maast eemal ja käepärast. Vali sobiv tasandite arv ja kinnitusviis vastavalt ruumile ning hoiustatava materjali omadustele."
             product_count: 0
       - slug: v4-ladu-mobiilsed-karud
         name_en: "Mobile Storage Carts & Racks"
@@ -13084,10 +13084,10 @@ l1:
           - slug: v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-lasertorud-ja-toiteplokid
             name_en: "Laser Tubes & Power Supplies"
             name_et: "Lasertorud ja toiteplokid"
-            tagline_en: "Lasertorud ja toiteplokid"
-            tagline_et: "Lasertorud ja toiteplokid"
-            description_en: "Lasertorud ja toiteplokid — products."
-            description_et: "Lasertorud ja toiteplokid — tooted."
+            tagline_en: "Reliable laser tubes and power supplies for your machine"
+            tagline_et: "Töökindlad lasertorud ja toiteplokid sinu masinale"
+            description_en: "Here you will find laser tubes and matching power supplies for laser cutters and engraving machines. Suitable for machine maintenance, spare part replacement or building your own setup. Choose a tube and power supply that work together and fit your machine's dimensions and needs."
+            description_et: "Siit leiad lasertorud ja nende toiteplokid laserlõikuritele ning graveerimismasinatele. Sobib nii masinate hoolduseks, varuosade vahetuseks kui ka oma seadme ehitamiseks. Vali toru ja toiteplokk, mis sobivad omavahel ning sinu masina mõõtude ja vajadustega."
             product_count: 0
           - slug: v4-reklaami-truki-ja-graveerimisseadmed-laser-graveerimine-ja-cnc-lasergraveerija-kaitsekatted
             name_en: "Laser Engraver Enclosures"
@@ -14929,10 +14929,10 @@ l1:
           - slug: v4-lemmikloomatarbed-transport-ja-autotarvikud-lemmikloomade-jalgrattahaagised
             name_en: "Pet Bike Trailers"
             name_et: "Lemmikloomade jalgrattahaagised"
-            tagline_en: "Lemmikloomade jalgrattahaagised"
-            tagline_et: "Lemmikloomade jalgrattahaagised"
-            description_en: "Lemmikloomade jalgrattahaagised — products."
-            description_et: "Lemmikloomade jalgrattahaagised — tooted."
+            tagline_en: "Take your pet along on every ride!"
+            tagline_et: "Võta lemmik rattasõidule mugavalt kaasa!"
+            description_en: "Pet bike trailers let you bring your four-legged friend along on cycling trips in comfort and safety. The range includes both trailers and versatile models that can also be used as strollers. Choose the right option based on your pet's size and your everyday needs."
+            description_et: "Lemmikloomade jalgrattahaagised võimaldavad neljajalgse sõbra mugavalt ja turvaliselt rattasõidule kaasa võtta. Valikus on nii haagised kui ka mitmeotstarbelised mudelid, mida saab kasutada ka jalutuskäruna. Vali sobiv variant vastavalt oma lemmiklooma suurusele ja igapäevastele vajadustele."
             product_count: 0
           - slug: v4-lemmikloomatarbed-transport-ja-autotarvikud-lemmikloomade-autobarjaarid
             name_en: "Pet Car Barriers"
@@ -15219,10 +15219,10 @@ l1:
           - slug: v4-pollumajandus-ja-loomakasvatus-mesindus-meeekstraktorid-ja-tsentrifuugid
             name_en: "Honey Extractors"
             name_et: "Mee-ekstraktorid ja -tsentrifuugid"
-            tagline_en: "Mee-ekstraktorid ja -tsentrifuugid"
-            tagline_et: "Mee-ekstraktorid ja -tsentrifuugid"
-            description_en: "Mee-ekstraktorid ja -tsentrifuugid — products."
-            description_et: "Mee-ekstraktorid ja -tsentrifuugid — tooted."
+            tagline_en: "Pure honey from the comb, fast and easy"
+            tagline_et: "Puhas mesi kärgedest kiirelt ja mugavalt"
+            description_en: "Here you will find honey extractors and centrifuges for both hobby beekeepers and larger apiaries. The selection includes manually and electrically operated models that let you extract honey from combs quickly and cleanly. When choosing, consider the size of your apiary, your frame type and how convenient you want the workflow to be."
+            description_et: "Siit leiad mee-ekstraktorid ja -tsentrifuugid nii hobimesinikele kui ka suuremate mesilate pidajatele. Valikus on nii käsitsi kui ka elektriliselt töötavad mudelid, millega saad kärgedest mett eraldada kiirelt ja puhtalt. Valikul tasub lähtuda oma mesila suurusest, raamide tüübist ja sellest, kui mugavat töövoogu soovid."
             product_count: 0
           - slug: v4-pollumajandus-ja-loomakasvatus-mesindus-mesitarud-ja-komplektid
             name_en: "Beehives & Kits"
@@ -16207,6 +16207,7 @@ l1:
             description_en: "This category features static ropes and lifelines for working at height, rescue operations, and outdoor adventures. Suitable for both professionals and enthusiasts who need dependable safety gear for climbing and rappelling. Choose material, length, and accessories based on your specific use and environment."
             description_et: "Siit leiad staatilised köied ja lifeline'id kõrgustööks, päästetöödeks ja matkamiseks. Sobivad nii profidele kui ka seiklushuvilistele, kes vajavad usaldusväärset turvavarustust ronimiseks ja laskumiseks. Vali materjal, pikkus ja lisavarustus vastavalt kasutusalale ja -kohale."
             product_count: 0
+
 # ── SEISUND-mains (Outlet) — DB-only, EI ole nav-l1 puus ────────────────────
 # Outlet = toote SEISUND (mitte tüüp). Elab ainult DB-s (pcat_v4_l26 + lapsed);
 # nav-puu jääb muutumatuks. Siit genereerib gen-category-tree.mjs badge-sildid
