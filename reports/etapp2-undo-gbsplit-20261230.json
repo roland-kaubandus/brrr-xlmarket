@@ -1,0 +1,117 @@
+{
+  "batch_id": "gbsplit-20261230",
+  "new_l3": [
+    {
+      "id": "pcat_e2_kruusijatopsipressid"
+    },
+    {
+      "id": "pcat_e2_puuviljajaounapurustid"
+    },
+    {
+      "id": "pcat_e2_mullafreesidjakultivaato"
+    },
+    {
+      "id": "pcat_e2_viiulid"
+    },
+    {
+      "id": "pcat_e2_trummitarvikud"
+    }
+  ],
+  "resurrect_l3": [
+    {
+      "id": "pcat_mv_6x2_9"
+    }
+  ],
+  "rename": [
+    {
+      "id": "pcat_f4_13xtex_4",
+      "prev_name": "Mütsi- ja kruusipressid",
+      "handle_change": true,
+      "old_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsi-ja-kruusipressid",
+      "new_handle": "v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsipressid"
+    },
+    {
+      "id": "pcat_ag_3_3",
+      "prev_name": "Mullaharimine (äkked ja kultivaatorid)",
+      "handle_change": true,
+      "old_handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-lohistatavad-akked",
+      "new_handle": "v4-pollumajandus-ja-loomakasvatus-talutehnika-akked-ja-greiderid"
+    },
+    {
+      "id": "pcat_mu_1_1",
+      "prev_name": "Keelpillid",
+      "handle_change": true,
+      "old_handle": "v4-muusika-ja-helitehnika-muusikariistad-keelpillid",
+      "new_handle": "v4-muusika-ja-helitehnika-muusikariistad-kitarrid"
+    },
+    {
+      "id": "pcat_mu_1_3",
+      "prev_name": "Trummikomplektid ja -tarvikud",
+      "handle_change": true,
+      "old_handle": "v4-muusika-ja-helitehnika-muusikariistad-lookpillid",
+      "new_handle": "v4-muusika-ja-helitehnika-muusikariistad-trummikomplektid"
+    }
+  ],
+  "product_ids": [
+    "prod_01KNXXFJJNP9T9RT5TWC8WB8FP",
+    "prod_01KNXXFKEZGJ811JRGHW73F3YX",
+    "prod_01M4YH9C68GDQHX4H41TN2R5YK",
+    "prod_01M513P7N3YK842X8QP9AMRHKJ",
+    "prod_01KNXX7YZ0TRTV3349Q0V3S6BD",
+    "prod_01KNXX7GNADCPN952HYN54W7KZ",
+    "prod_01KNXX7GN4MD8MP41G67G4GCSM",
+    "prod_01KNXX7TDBYX2C00K1S6C4JWZ9",
+    "prod_01KNXX8CK7X5RXGS8ZZ5FHHKRG",
+    "prod_01KNXX7N2DCZBPA889QTDRZGW0",
+    "prod_01KNXXEXAJAKSXEGQ7N2HNRD41",
+    "prod_01KNXXEQS1C5A3M7NPFT36W9DR",
+    "prod_01KNXXEPWF75FM46DBK5R9D9BK",
+    "prod_01KNXXEPWNM2CR75N06TK5KDXX",
+    "prod_01KNXXD3HEQPTTX8SA2QAVFNND",
+    "prod_01KNXXEPVQC3JX5XVSE51QY530",
+    "prod_01KYDE3ZTBQ3ZA55PHGN4N72M3",
+    "prod_01KY5F3S4Y87EEREK05Y69ZM73",
+    "prod_01KY5F3P124TEV59M13TV0D59D",
+    "prod_01KYDE3ZW7GX3F7YDNF15M64XC",
+    "prod_01KNXXN35E3JJD1E1HHCAGST63",
+    "prod_01KPJVHCH861Z5WKD1YF93080F",
+    "prod_01KPJVHCQRCH2S3JEN8XQAZJ9T",
+    "prod_01KPJVH01MR1756S8C46HSNMP8",
+    "prod_01KPJVH07QPP29QWGVRRJ2N1AR",
+    "prod_01KNXX9NENZ1VJPXGRXMGN6Y1E",
+    "prod_01KNXX9YGFCRK734NKDEHBMS4T",
+    "prod_01KNXX9TW7M1PQDNZH4EADC25T",
+    "prod_01KNXXP886N4E7KFT4KPGDVNDF",
+    "prod_01KNXXPA1S70VA009AA93YH8A7",
+    "prod_01KNXXPQGY5EJ206P6GVATXHME",
+    "prod_01KNXXPQHWQGGC926RGJX5FCY0",
+    "prod_01KNXXPPN2REYE5HV0YT8WT393",
+    "prod_01KNXXPQGZJMAJ1KXXRTARZWZS",
+    "prod_01KNXXPPME3F8T1QA835JGNB3M",
+    "prod_01KNXXD2MG1XNHGSXPV4MR00Y3",
+    "prod_01KPJXCHN5V68F1P1D5F5Q0Y39",
+    "prod_01KNXXQ6THTG7E84M7V5SZHH1C",
+    "prod_01KNXXQE1K8MGPAM6HXAAZ31VZ",
+    "prod_01KNXXQE2BHGMTV6WRN4HM8W5C",
+    "prod_01KNXXQE1K5NTTAYA1J23PVRRQ",
+    "prod_01MA3E63X1YWYQMSREK4VJCXRA",
+    "prod_01KPJXC6FA56DC9RY3RH6G7XYF",
+    "prod_01KNXXD91QYYFCDV02DDMBMM6A",
+    "prod_01KNXXCZ11NNJ7JDM37ZBF76KY",
+    "prod_01KPJXC74EEZHE7WQ4WZZRXXCB",
+    "prod_01KNXXQD4K8KV1EF5W6P5DF7GX",
+    "prod_01KY5F0GVVG6DC24PFEZH29GEW",
+    "prod_01KPJVFVWP7HM8XJB5NNY41259",
+    "prod_01KPJVFVFY2XBXAGJ7XD9WS4VN",
+    "prod_01KY5F1ZY2XDJ75AWDW0G6KP38",
+    "prod_01KPJVFV2YH60RMBSQAVS3A5A2",
+    "prod_01KPJVFV9C7RPE9JQTZ0NVYWFQ",
+    "prod_01KPJVFW9TAE65FBHKSYGWTQYH",
+    "prod_01KPJVFVPG4HQJMPKA6QENXA0G",
+    "prod_01KPJVFW35FFXVBV7WN3409TYC",
+    "prod_01KY5EYEMB0AEQCXES8EK4576K",
+    "prod_01KY5EYE7D7P82TC68NE82FB77",
+    "prod_01KPJVFTWQ4JZD0VVSBB426BTT",
+    "prod_01KY5F0F7PFM5JXSV49PWFT1M9"
+  ]
+}

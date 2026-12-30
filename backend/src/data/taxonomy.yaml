@@ -892,7 +892,7 @@ l1:
             description_et: "Keevituskärud aitavad hoida keevitusseadme, gaasiballoonid ja tarvikud korras ning mugavalt liigutatavad. Sobivad nii töökotta kui garaaži erinevat tüüpi keevitusmasinate ja -aparaatide jaoks. Valides tasu tähelepanu käru materjalile, rataste tüübile ja hoiustamisvõimalustele vastavalt oma seadmetele."
             product_count: 0
           - slug: v4-tooriistad-ja-tarvikud-keevitus-ja-jootmine-patarei-punktkeevitusaparaadid
-            name_en: "Patarei-punktkeevitusaparaadid"
+            name_en: "Battery Spot Welders"
             name_et: "Patarei-punktkeevitusaparaadid"
             tagline_en: "Patarei-punktkeevitusaparaadid"
             tagline_et: "Patarei-punktkeevitusaparaadid"
@@ -2580,14 +2580,6 @@ l1:
             description_en: "This category features boring heads and bore-adjustment tools for precision drilling on milling and drill press machines. Suitable for metalworkers and workshops that need accurately sized holes. Choose a tool based on your machine's shank type and the material you work with."
             description_et: "Siin leiad puurpead ja siseavatööriistad täppispuurimiseks freespinkidel ja puurpinkidel. Sobivad metallitöötlejatele ja töökodadele, kus on vaja avasid täpselt läbimõõdu järgi seadistada. Vali tööriist vastavalt masina kinnitustüübile ja materjalile, millega töötad."
             product_count: 0
-          - slug: v4-tooriistad-ja-tarvikud-tooriistade-tarvikud-ja-kulumaterjalid-puurile-kinnitatavad-loikurid
-            name_en: "Drill-Mounted Cutters"
-            name_et: "Puurile kinnitatavad lõikurid"
-            tagline_en: "Turn your drill into a cutter"
-            tagline_et: "Tee oma trellist täpne lõikur"
-            description_en: "Drill-mounted cutters turn an ordinary power drill into a handy cutting tool for sheet metal, plasterboard and similar flat materials. They suit both DIY users and professionals who need fast, accurate finishing cuts without a separate power tool. When choosing, check that the attachment fits your drill and that the blade material and type match the material you plan to cut."
-            description_et: "Puurile kinnitatavad lõikurid muudavad tavalise trelli käepärast lõiketööriistaks plekk-, kipsplaat- ja muude plaatmaterjalide lõikamiseks. Sobivad nii kodumeistrile kui ka ehitajale, kes vajab kiiret ja täpset viimistluslõiget ilma eraldi elektritööriistata. Valides tasub jälgida kinnituse sobivust oma puuriga ning lõikuri materjali ja tera tüüpi vastavalt töödeldavale materjalile."
-            product_count: 0
           - slug: v4-tooriistad-ja-tarvikud-tooriistade-tarvikud-ja-kulumaterjalid-poordtooriista-tarvikud
             name_en: "Rotary Tool Accessories"
             name_et: "Pöördtööriista tarvikud"
@@ -2595,6 +2587,14 @@ l1:
             tagline_et: "Mitmekülgsed tarvikud iga pöördtööriista jaoks"
             description_en: "Here you'll find a range of rotary tool accessories for sanding, cutting, drilling, engraving and cleaning. Suitable for both home use and craft or hobby projects involving various materials. When choosing, check the accessory type and compatibility with your rotary tool."
             description_et: "Siit leiad pöördtööriistade tarvikute valiku lihvimiseks, lõikamiseks, puurimiseks, graveerimiseks ja puhastamiseks. Sobivad nii kodumeistrile kui ka käsitöö- ja hobitöödeks erinevatest materjalidest detailidega töötamisel. Valides jälgi tarviku tüüpi ja sobivust oma pöördtööriistaga."
+            product_count: 0
+          - slug: v4-tooriistad-ja-tarvikud-tooriistade-tarvikud-ja-kulumaterjalid-puurile-kinnitatavad-loikurid
+            name_en: "Drill-Mounted Cutters"
+            name_et: "Puurile kinnitatavad lõikurid"
+            tagline_en: "Turn your drill into a cutter"
+            tagline_et: "Tee oma trellist täpne lõikur"
+            description_en: "Drill-mounted cutters turn an ordinary power drill into a handy cutting tool for sheet metal, plasterboard and similar flat materials. They suit both DIY users and professionals who need fast, accurate finishing cuts without a separate power tool. When choosing, check that the attachment fits your drill and that the blade material and type match the material you plan to cut."
+            description_et: "Puurile kinnitatavad lõikurid muudavad tavalise trelli käepärast lõiketööriistaks plekk-, kipsplaat- ja muude plaatmaterjalide lõikamiseks. Sobivad nii kodumeistrile kui ka ehitajale, kes vajab kiiret ja täpset viimistluslõiget ilma eraldi elektritööriistata. Valides tasub jälgida kinnituse sobivust oma puuriga ning lõikuri materjali ja tera tüüpi vastavalt töödeldavale materjalile."
             product_count: 0
       - slug: v4-tooriistad-ja-tarvikud-turva-ja-objektivarustus
         name_en: "Workplace Safety & Emergency Equipment"
@@ -3881,6 +3881,14 @@ l1:
         description_et: "Joogiseadmete kategooriast leiad professionaalsed lahendused jookide valmistamiseks ja serveerimiseks – alates kuumade jookide masinatest kuni jahutatud jookide seadmeteni. Sobivad kohvikutele, restoranidele ja toitlustusettevõtetele, kes vajavad töökindlat tehnikat igapäevaseks kasutuseks. Vali seade vastavalt oma äri vajadustele, ruumile ja soovitud joogivalikule."
         product_count: 0
         subs:
+          - slug: v4-suurkoogiseadmed-jook-puuvilja-ja-ounapurustid
+            name_en: "Fruit & Apple Crushers"
+            name_et: "Puuvilja- ja õunapurustid"
+            tagline_en: "Crush fruit fast for cider and juice!"
+            tagline_et: "Purusta puuviljad kiirelt siidriks ja mahlaks!"
+            description_en: "Fruit and apple crushers are essential helpers for making homemade cider, juice and wine. The selection includes both manual and electric crushers that quickly turn apples, pears and other fruits into a press-ready pulp. When choosing, consider the processing volume, material durability and whether you prefer a manual or electric solution."
+            description_et: "Puuvilja- ja õunapurustid on asendamatud abilised koduse siidri, mahla ja veini valmistamisel. Valikus on nii käsitsi kui ka elektrilised purustid, mis muudavad õunad, pirnid ja muud puuviljad kiirelt pressimiseks sobivaks massiks. Valikul tasub arvestada töötlemise mahtu, materjali vastupidavust ja seda, kas eelistad käsitsi või elektrilist lahendust."
+            product_count: 0
           - slug: v4-suurkoogiseadmed-piiritus-ja-destilleerimisaparaadid
             name_en: "Alcohol Stills & Distillers"
             name_et: "Piiritus- ja destilleerimisaparaadid"
@@ -5252,13 +5260,13 @@ l1:
             description_en: "Headboards add a stylish finishing touch and extra comfort to any bedroom, fitting various types of bed frames. The range includes height-adjustable, padded, and storage-equipped models suitable for home bedrooms, guest rooms, or rental spaces. Before buying, consider the right size, material, and mounting method."
             description_et: "Voodipeatsid aitavad magamistoale lisada stiilset viimistlust ja mugavust, sobides erinevat tüüpi voodiraamidele. Valikus on erinevas kõrguses reguleeritavaid, pehmendatud ja hoiuvõimalusega mudeleid nii kodusele magamistoale kui ka külaliste- või külalistubadele. Enne ostu tasub jälgida sobivat suurust, materjali ja kinnitusviisi."
             product_count: 0
-          - slug: v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid
-            name_en: "Folding Guest Beds"
-            name_et: "Kokkupandavad külalisvoodid"
-            tagline_en: "Comfortable extra bed, folds away with ease"
-            tagline_et: "Mugav lisavoodi külalistele, lihtsalt kokkupandav"
-            description_en: "Folding guest beds are a practical solution for extra sleeping space when room is limited or guests arrive unexpectedly. Models with a sturdy frame and comfortable mattress suit both adults and children, and fold away easily for storage. When choosing, consider the bed's size, build quality, and how compactly it stores away."
-            description_et: "Kokkupandavad külalisvoodid on praktiline lahendus lisamagamiskohale, kui ruumi on vähe või külalisi tuleb ootamatult. Tugeva raami ja mugava madratsiga mudelid sobivad nii täiskasvanutele kui lastele ning on kergesti kokkupandavad ja hoiustatavad. Valikul tasub jälgida voodi suurust, materjali kvaliteeti ning kui lihtsalt see kokku pannes ruumi mahub."
+          - slug: v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid
+            name_en: "Weighted Blankets"
+            name_et: "Raskustekid"
+            tagline_en: "Soothing weight for better sleep"
+            tagline_et: "Rahustav raskus parema une jaoks"
+            description_en: "Weighted blankets are filled blankets that provide gentle, even pressure to help you relax and sleep better. Designed for adults looking for relief from stress and restless nights, they come in various sizes, fabrics, and covers. When choosing, pay attention to blanket size, fabric type, and suitability for your body weight."
+            description_et: "Raskustekid on täidisega tekid, mis loovad ühtlase ja rahustava surve, aidates lõõgastuda ning und parandada. Sobivad täiskasvanutele, kes otsivad abi pingete ja rahutu une vastu, valikus erinevad suurused, materjalid ja katted. Valides tasub jälgida teki suurust, kattematerjali ja sobivust oma kehakaalule."
             product_count: 0
           - slug: v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kattemadratsid
             name_en: "Mattress Toppers"
@@ -5268,13 +5276,13 @@ l1:
             description_en: "Mattress toppers make an existing bed more comfortable and help extend the mattress's lifespan. Ideal for anyone wanting a softer or more supportive sleeping surface without buying a new mattress. Choose the right size and material to match your bed and sleep preferences."
             description_et: "Kattemadratsid ehk madratsikaitsed muudavad olemasoleva voodi mugavamaks ja pikendavad madratsi eluiga. Sobivad neile, kes soovivad pehmemat või toetavamat magamispinda ilma uut madratsit ostmata. Vali sobiv suurus ja materjal vastavalt oma voodile ja unieelistustele."
             product_count: 0
-          - slug: v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-raskustekid
-            name_en: "Weighted Blankets"
-            name_et: "Raskustekid"
-            tagline_en: "Soothing weight for better sleep"
-            tagline_et: "Rahustav raskus parema une jaoks"
-            description_en: "Weighted blankets are filled blankets that provide gentle, even pressure to help you relax and sleep better. Designed for adults looking for relief from stress and restless nights, they come in various sizes, fabrics, and covers. When choosing, pay attention to blanket size, fabric type, and suitability for your body weight."
-            description_et: "Raskustekid on täidisega tekid, mis loovad ühtlase ja rahustava surve, aidates lõõgastuda ning und parandada. Sobivad täiskasvanutele, kes otsivad abi pingete ja rahutu une vastu, valikus erinevad suurused, materjalid ja katted. Valides tasub jälgida teki suurust, kattematerjali ja sobivust oma kehakaalule."
+          - slug: v4-moobel-ja-sisustus-magamistoamoobel-ja-voodipesu-kokkupandavad-kulalisvoodid
+            name_en: "Folding Guest Beds"
+            name_et: "Kokkupandavad külalisvoodid"
+            tagline_en: "Comfortable extra bed, folds away with ease"
+            tagline_et: "Mugav lisavoodi külalistele, lihtsalt kokkupandav"
+            description_en: "Folding guest beds are a practical solution for extra sleeping space when room is limited or guests arrive unexpectedly. Models with a sturdy frame and comfortable mattress suit both adults and children, and fold away easily for storage. When choosing, consider the bed's size, build quality, and how compactly it stores away."
+            description_et: "Kokkupandavad külalisvoodid on praktiline lahendus lisamagamiskohale, kui ruumi on vähe või külalisi tuleb ootamatult. Tugeva raami ja mugava madratsiga mudelid sobivad nii täiskasvanutele kui lastele ning on kergesti kokkupandavad ja hoiustatavad. Valikul tasub jälgida voodi suurust, materjali kvaliteeti ning kui lihtsalt see kokku pannes ruumi mahub."
             product_count: 0
       - slug: v4-moobel-ja-sisustus-esikumoobel-ja-jalatsikapid
         name_en: "Hallway Furniture & Shoe Cabinets"
@@ -5497,6 +5505,14 @@ l1:
         description_et: "Siit leiad riiulid, kapid, karbid ja muud hoiustamislahendused kodu ning kontori korrastamiseks. Sobivad nii köögi, elutoa kui ka garaaži jaoks, aidates hoida asjad korras ja käepärast. Vali materjal, suurus ja stiil vastavalt ruumile ning kasutusvajadusele."
         product_count: 0
         subs:
+          - slug: v4-moobel-ja-sisustus-riiulid-ja-hoiustamine-meediariiulid-ja-kapid
+            name_en: "Media Storage Units"
+            name_et: "Meediariiulid & -kapid"
+            tagline_en: "Your entire media collection, neatly in place"
+            tagline_et: "Kogu su meediakogu kenasti ühes kohas"
+            description_en: "Media shelves and cabinets keep your CDs, DVDs, books and games neatly organised and always within reach. Perfect for the living room, home office or hobby room where your collection deserves a tidy, presentable home. Choose from various shapes and finishes to match your space and the size of your collection."
+            description_et: "Meediariiulid ja -kapid aitavad hoida CD-d, DVD-d, raamatud ja mängud korralikult organiseeritult ja alati käeulatuses. Sobivad elutuppa, kodukontorisse või hobiruumi, kus kogud väärivad ülevaatlikku ja esinduslikku kohta. Valikus on erineva kuju ja viimistlusega mudelid – vali oma ruumi ja kollektsiooni suurusega sobiv lahendus."
+            product_count: 0
           - slug: v4-moobel-ja-sisustus-riiulid-ja-hoiustamine-vannitoakapid-ja-hoiustamine
             name_en: "Bathroom Cabinets & Storage"
             name_et: "Vannitoakapid ja hoiustamine"
@@ -7802,7 +7818,7 @@ l1:
             description_et: "Siit leiad katalüsaatorid ja nendega seotud heitgaasisüsteemi osad erinevatele sõidukimudelitele. Sobivad nii remondiks kui ka vahetustöödeks, kui originaalosa on kulunud või kahjustunud. Valikul tasub jälgida mootori tüüpi ja mudelile sobivust, et tagada õige paigaldus ja sõiduki normaalne töö."
             product_count: 0
           - slug: v4-autovaruosad-ja-tarvikud-autovaruosad-golfiauto-kiirusekontrollerid
-            name_en: "Golfiauto kiirusekontrollerid"
+            name_en: "Golf Cart Speed Controllers"
             name_et: "Golfiauto kiirusekontrollerid"
             tagline_en: "Golfiauto kiirusekontrollerid"
             tagline_et: "Golfiauto kiirusekontrollerid"
@@ -8079,14 +8095,6 @@ l1:
             description_en: "Racing seats for driving enthusiasts who want strong side support and durable build quality in their car or kart interior. Suitable for tuning everyday vehicles as well as upgrading sports cars and go-karts. When choosing, pay attention to compatibility with mounting points, material type and overall comfort."
             description_et: "Võidusõiduistmed sportliku sõidustiili austajatele, kes soovivad autosse või kardile paigaldada tugevat külgtuge pakkuva ja vastupidavast materjalist istme. Sobivad nii tavapäraste sõiduautode tuunimiseks kui ka spordiautode ja kardide salongi uuendamiseks. Valikul tasub jälgida istme sobivust sõiduki kinnituspunktidega, materjali tüüpi ja üldist mugavust."
             product_count: 0
-          - slug: v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid
-            name_en: "Steering Wheels"
-            name_et: "Autoroolid"
-            tagline_en: "Upgrade your car's steering style and comfort"
-            tagline_et: "Uuenda oma auto rooli stiili ja mugavust"
-            description_en: "Steering wheels for various vehicle models – replacement wheels designed to fit specific car makes and models. Suited for drivers looking to refresh their cabin look or improve grip and comfort. Check compatibility with your car's model and year, and consider material and finish quality."
-            description_et: "Autoroolid eri mudelitele – asendusroolid, mis sobivad kindlatele automarkidele ja -mudelitele. Sobivad juhtidele, kes soovivad uuendada salongi väljanägemist või parandada roolis hoidmise mugavust. Vali sobivus oma auto mudeli ja tootmisaasta järgi ning jälgi materjali ja viimistluse kvaliteeti."
-            product_count: 0
           - slug: v4-autovaruosad-ja-tarvikud-salongitarvikud-auto-konsoolid-ja-hoiukastid
             name_en: "Center Consoles & Storage Boxes"
             name_et: "Auto konsoolid ja hoiukastid"
@@ -8094,6 +8102,14 @@ l1:
             tagline_et: "Mugav kord ja hoiuruum sinu auto salongis"
             description_en: "This category features car center consoles and storage boxes designed to keep your cabin organized and add extra storage between or behind seats. Suitable for a wide range of vehicles, from sedans to vans and SUVs. When choosing, consider fit for your seat layout and any extra features you may want, such as cup holders or phone mounts."
             description_et: "Siit leiad auto vahekonsoolid ja hoiukastid, mis aitavad hoida salongi korras ning pakuvad lisahoiuruumi esi- ja tagaistmetele. Sobivad erinevat tüüpi sõidukitele alates sedaanidest kuni kaubikute ja maasturiteni. Valikul tasub jälgida sobivust oma auto istmerea ja salongi paigutusega ning soovitud lisafunktsioone, nagu joogitopside hoidjad või telefoni ase."
+            product_count: 0
+          - slug: v4-autovaruosad-ja-tarvikud-salongitarvikud-autoroolid
+            name_en: "Steering Wheels"
+            name_et: "Autoroolid"
+            tagline_en: "Upgrade your car's steering style and comfort"
+            tagline_et: "Uuenda oma auto rooli stiili ja mugavust"
+            description_en: "Steering wheels for various vehicle models – replacement wheels designed to fit specific car makes and models. Suited for drivers looking to refresh their cabin look or improve grip and comfort. Check compatibility with your car's model and year, and consider material and finish quality."
+            description_et: "Autoroolid eri mudelitele – asendusroolid, mis sobivad kindlatele automarkidele ja -mudelitele. Sobivad juhtidele, kes soovivad uuendada salongi väljanägemist või parandada roolis hoidmise mugavust. Vali sobivus oma auto mudeli ja tootmisaasta järgi ning jälgi materjali ja viimistluse kvaliteeti."
             product_count: 0
       - slug: v4-autovaruosad-ja-tarvikud-valistarvikud-ja-rehvitarvikud
         name_en: "Exterior & Tire Accessories"
@@ -11258,14 +11274,6 @@ l1:
             description_en: "Generator covers protect your generator from weather, dust and dirt both during use and storage. They suit various types and sizes of generators for home, worksite or outdoor use. When choosing, pay attention to the cover's size and material durability to ensure a good fit for your device."
             description_et: "Generaatori katted kaitsevad generaatorit ilmastiku, tolmu ja mustuse eest nii kasutamise ajal kui ka seisuperioodil. Sobivad erinevat tüüpi ja suurusega generaatoritele kodus, töömaal või matkal. Valides pööra tähelepanu katte suurusele ja materjali vastupidavusele, et see istuks sinu seadmele hästi."
             product_count: 0
-          - slug: v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud
-            name_en: "Energy Storage Batteries"
-            name_et: "Energiasalvestusakud"
-            tagline_en: "Reliable power for every situation"
-            tagline_et: "Usaldusväärne energia igaks olukorraks"
-            description_en: "Energy storage batteries are designed for home use, camping, RVs, and solar power systems, providing backup power for outages and off-grid needs. The range includes various battery types, sizes, and expansion modules compatible with different devices and output options. Choose the battery type, connection options, and usage environment that best fit your needs."
-            description_et: "Energiasalvestusakud sobivad kodumajapidamisele, matkamiseks, autoelamutele ja päikeseenergia süsteemidele, pakkudes varustust elektrikatkestuste ja väljaspool võrku kasutamise jaoks. Valikus on erinevat tüüpi ja suurusega akud ning laiendusmoodulid, mis ühilduvad erinevate seadmete ja väljunditega. Vali oma vajadustele sobiv akutüüp, ühenduste arv ja kasutuskeskkond."
-            product_count: 0
           - slug: v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-paikesepaneelide-hoiu-ja-kandekotid
             name_en: "Solar Panel Storage & Carrying Bags"
             name_et: "Päikesepaneelide hoiu- ja kandekotid"
@@ -11273,6 +11281,14 @@ l1:
             tagline_et: "Hoia oma päikesepaneelid turvaliselt kaitstuna"
             description_en: "Bags and covers designed for storing and transporting foldable solar panels. Ideal for camping, road trips and everyday protection against dust, dirt and scratches. Choose a bag based on panel size and material durability."
             description_et: "Kotid ja katted kokkupandavate päikesepaneelide hoidmiseks ja transportimiseks. Sobivad matkamiseks, autoga reisimiseks ja paneelide igapäevaseks kaitsmiseks tolmu, mustuse ja kriimustuste eest. Vali kott vastavalt paneeli suurusele ja materjali vastupidavusele."
+            product_count: 0
+          - slug: v4-elektritarvikud-ja-valgustus-taastuvenergia-ja-generaatorid-energiasalvestusakud
+            name_en: "Energy Storage Batteries"
+            name_et: "Energiasalvestusakud"
+            tagline_en: "Reliable power for every situation"
+            tagline_et: "Usaldusväärne energia igaks olukorraks"
+            description_en: "Energy storage batteries are designed for home use, camping, RVs, and solar power systems, providing backup power for outages and off-grid needs. The range includes various battery types, sizes, and expansion modules compatible with different devices and output options. Choose the battery type, connection options, and usage environment that best fit your needs."
+            description_et: "Energiasalvestusakud sobivad kodumajapidamisele, matkamiseks, autoelamutele ja päikeseenergia süsteemidele, pakkudes varustust elektrikatkestuste ja väljaspool võrku kasutamise jaoks. Valikus on erinevat tüüpi ja suurusega akud ning laiendusmoodulid, mis ühilduvad erinevate seadmete ja väljunditega. Vali oma vajadustele sobiv akutüüp, ühenduste arv ja kasutuskeskkond."
             product_count: 0
       - slug: v4-elektritarvikud-ja-valgustus-mootorid-ja-osad
         name_en: "Motors & Parts"
@@ -12912,6 +12928,14 @@ l1:
         description_et: "Tekstiili- ja rõivatrükk koondab seadmed ning tarvikud rõivaste, tekstiilide ja muude kangastoodete kujundamiseks ja trükkimiseks. Sobib nii alustavale ettevõtjale kui ka suuremale trükikojale, kes soovib luua ainulaadseid disaine riietele ja tekstiilesemetele. Valikul tasub mõelda, millist trükitehnikat ja materjali kasutada ning milline seade sobib ettevõtte mahu ja vajadustega."
         product_count: 0
         subs:
+          - slug: v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kruusi-ja-topsipressid
+            name_en: "Mug & Tumbler Presses"
+            name_et: "Kruusi- ja topsipressid"
+            tagline_en: "Create personalised mugs and tumblers with ease"
+            tagline_et: "Loo isikupäraseid kruuse ja topse koduselt lihtsalt"
+            description_en: "Mug and tumbler presses are designed for transferring designs onto cups, mugs and drinkware using sublimation. They suit both hobbyists making personalised gifts and small businesses offering custom drinkware. When choosing, consider the supported item shapes and sizes, included accessories and ease of use."
+            description_et: "Kruusi- ja topsipressid on mõeldud kujunduste kandmiseks tassidele, kruusidele ja joogitopsidele sublimatsioonitehnikas. Sobivad nii hobikorras isikupäraste kingituste valmistajale kui ka väikeettevõttele, kes pakub personaliseeritud nõusid. Valikul tasub jälgida sobivat toote kuju ja suurust, komplekti kuuluvaid tarvikuid ning kasutusmugavust."
+            product_count: 0
           - slug: v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumpressid
             name_en: "Heat Presses"
             name_et: "Kuumpressid"
@@ -12920,13 +12944,13 @@ l1:
             description_en: "Heat presses are machines used to transfer designs onto various materials through heat and pressure – suitable for decorating t-shirts, caps, mugs, and other items. The range fits both beginners and experienced crafters looking to print at home or in a small business. Choose a machine based on the types of products and materials you plan to work with most often."
             description_et: "Kuumpressid on seadmed trüki ülekandmiseks erinevatele materjalidele kuumuse ja surve abil – sobivad nii särkide, mütside, krusside kui ka muude esemete kujundamiseks. Valik sobib nii alustavale ettevõtjale kui kogenud käsitöölisele, kes soovib trükkida kodus või väikeettevõttes. Vali masin vastavalt sellele, milliseid tooteid ja materjale plaanid kõige sagedamini kujundada."
             product_count: 0
-          - slug: v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsi-ja-kruusipressid
-            name_en: "Hat & Mug Heat Presses"
-            name_et: "Mütsi- ja kruusipressid"
-            tagline_en: "Professional printing for hats and mugs"
-            tagline_et: "Professionaalne trükk mütsidele ja kruusidele"
-            description_en: "This category includes heat press machines designed for printing on hats, caps, mugs and tumblers. They suit small businesses, print shops and hobbyists making custom gifts at home. Choose a press based on the shape and size of the item you plan to decorate and the level of control you need."
-            description_et: "Siit leiad kuumapressid müts ide, nokamütside ning kruuside ja tumblerite kujutrüki tegemiseks. Sobivad nii trükikodadele ja väikeettevõtjatele kui ka kodus kingituste valmistajatele. Vali masin lähtuvalt pressitava eseme kujust ja suurusest ning soovitud kasutusmugavusest."
+          - slug: v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-mutsipressid
+            name_en: "Hat Heat Presses"
+            name_et: "Mütsipressid"
+            tagline_en: "Create custom caps with professional results!"
+            tagline_et: "Loo isikupäraseid mütse professionaalse tulemusega!"
+            description_en: "Hat heat presses are specialised heat press machines for printing and decorating caps and other headwear. They suit both hobbyists and small businesses creating personalised designs with sublimation or heat transfer vinyl. When choosing, consider the platen shape, temperature and time control options, and how well the machine fits your workflow."
+            description_et: "Mütsipressid on spetsiaalsed kuumpressid nokamütside ja teiste peakatete trükkimiseks ning kaunistamiseks. Sobivad nii hobitegijatele kui ka väikeettevõtetele, kes soovivad luua isikupäraseid disaine sublimatsiooni- või termokiletehnikaga. Valikul tasub jälgida pressiplaadi kuju, temperatuuri ja aja reguleerimise võimalusi ning sobivust sinu töövoo jaoks."
             product_count: 0
           - slug: v4-reklaami-truki-ja-graveerimisseadmed-tekstiili-ja-roivatrukk-kuumpressi-ja-vinuulloikuri-komplektid
             name_en: "Heat Press & Vinyl Cutter Kits"
@@ -13491,21 +13515,37 @@ l1:
         description_et: "Siit leiad erinevaid muusikariistu nii algajale kui ka kogenud muusikule – kitarridest ja klahvpillidest löökpillide ja väikevahenditeni. Vali pill lähtuvalt oskustasemest, kasutusotstarbest ja isiklikust mugavustundest. Tähelepanu tasub pöörata materjali kvaliteedile ja pilli sobivusele just sinu mänguviisiga."
         product_count: 0
         subs:
-          - slug: v4-muusika-ja-helitehnika-muusikariistad-keelpillid
-            name_en: "String Instruments"
-            name_et: "Keelpillid"
-            tagline_en: "String instruments for every player, from beginner to pro"
-            tagline_et: "Keelpillid igale mängijale, algajast professionaalini"
-            description_en: "Here you'll find string instruments for beginners and advanced players alike – violins and other bowed instruments complete with essential accessories. Suitable for learning, hobby playing, and performances. When choosing, consider the instrument's size, material, and included accessories to match the player's needs."
-            description_et: "Siit leiad keelpillid nii algajatele kui ka edasijõudnutele – viiulid ja muud poognaga mängitavad pillid koos vajalike tarvikutega. Sobivad õppimiseks, harrastamiseks ja esinemiseks. Valikul tasub jälgida pilli suurust, materjali ja komplekti sisu, et see vastaks mängija vajadustele."
+          - slug: v4-muusika-ja-helitehnika-muusikariistad-trummitarvikud
+            name_en: "Drum Accessories"
+            name_et: "Trummitarvikud"
+            tagline_en: "Everything you need for your drum kit!"
+            tagline_et: "Kõik vajalik sinu trummikomplekti juurde!"
+            description_en: "Our drum accessories category offers everything you need to complete your drum kit – drum thrones, cymbal packs, carrying bags and other essentials for both beginners and experienced drummers. Suitable for practising at home, in the rehearsal room and on stage. When choosing, consider compatibility with your drum kit as well as comfort and durability for everyday use."
+            description_et: "Trummitarvikute kategooriast leiad kõik vajaliku oma trummikomplekti täiendamiseks – trummitoolid, taldrikukomplektid, transpordikotid ja muud tarvikud nii algajale kui ka kogenud trummarile. Sobivad harjutamiseks kodus, proovisaalis ja esinemistel. Valikul tasub jälgida sobivust oma trummikomplektiga ning mugavust ja vastupidavust igapäevases kasutuses."
             product_count: 0
-          - slug: v4-muusika-ja-helitehnika-muusikariistad-lookpillid
-            name_en: "Drum Kits & Hardware"
-            name_et: "Trummikomplektid ja -tarvikud"
-            tagline_en: "Drum kits for every drummer"
-            tagline_et: "Trummikomplektid igale trummarile"
-            description_en: "Here you'll find drum kits and accessories for beginners and experienced drummers alike, suitable for both kids and adults. The selection includes sets of various sizes complete with drums, thrones and sticks. When choosing, consider the player's age, available space and what's included in the kit."
-            description_et: "Siit leiad trummikomplektid ja nende tarvikud nii algajatele kui ka kogenud trummaritele, lastele ja täiskasvanutele. Valikus on erineva suurusega komplektid koos pillide, toolide ja trummipulkadega. Valides tasub jälgida kasutaja vanust, ruumi suurust ning komplekti koosseisu."
+          - slug: v4-muusika-ja-helitehnika-muusikariistad-viiulid
+            name_en: "Violins"
+            name_et: "Viiulid"
+            tagline_en: "Start your violin journey with a complete set!"
+            tagline_et: "Alusta viiulimängu täieliku komplektiga!"
+            description_en: "Discover violins for beginners and advancing musicians alike. Many sets come with useful accessories so you can start playing right away. Choose the right size and finish to match the player's needs and taste."
+            description_et: "Siit leiad viiulid nii algajatele kui ka edasijõudnutele muusikahuvilistele. Komplektid sisaldavad sageli vajalikke tarvikuid, et saaksid mänguga kohe alustada. Vali sobiv suurus ja viimistlus vastavalt mängija vajadustele ja maitsele."
+            product_count: 0
+          - slug: v4-muusika-ja-helitehnika-muusikariistad-kitarrid
+            name_en: "Guitars"
+            name_et: "Kitarrid"
+            tagline_en: "Start your guitar journey with the right instrument!"
+            tagline_et: "Alusta kitarriteekonda õige pilliga!"
+            description_en: "Discover acoustic guitars for beginners and experienced players alike – perfect for learning, playing at home or performing. The selection includes instruments in various sizes, shapes and finishes, often bundled with practical accessories such as a gig bag. Choose the size and colour that suits you and start playing right away."
+            description_et: "Siit leiad akustilised kitarrid nii algajale kui ka edasijõudnule – sobivad õppimiseks, kodus musitseerimiseks ja esinemiseks. Valikus on erineva suuruse, kuju ja viimistlusega pillid, sageli koos praktiliste lisadega nagu kandekott. Vali endale sobiv suurus ja värvitoon ning alusta mängimist kohe."
+            product_count: 0
+          - slug: v4-muusika-ja-helitehnika-muusikariistad-trummikomplektid
+            name_en: "Drum Sets & Drums"
+            name_et: "Trummikomplektid ja soolotrummid"
+            tagline_en: "Find your rhythm – drums for every player!"
+            tagline_et: "Leia oma rütm – trummid igale mängijale!"
+            description_en: "Discover both classic acoustic drum kits and electronic drum sets for beginners and experienced players alike. The range includes complete kits with essential accessories as well as compact solutions for quiet practice at home. When choosing, consider the player's experience level, available space and desired sound."
+            description_et: "Siit leiad nii klassikalised akustilised trummikomplektid kui ka elektroonilised trummid algajale ja edasijõudnud mängijale. Valikus on nii täiskomplektid koos vajalike tarvikutega kui ka kompaktsemad lahendused vaikseks harjutamiseks kodus. Valikul tasub arvestada mängija kogemuse, harjutusruumi suuruse ja soovitud helipildiga."
             product_count: 0
           - slug: v4-muusika-ja-helitehnika-muusikariistad-klahvpillid
             name_en: "Keyboards & Pianos"
@@ -14674,14 +14714,6 @@ l1:
             description_en: "Here you'll find playpens and enclosures for pets, suitable for both indoor and outdoor use for dogs, cats and other small animals, providing them a safe space to move and play. The selection includes various materials and designs, with foldable and easily portable options. Choose the right size and material based on your pet's needs and intended use - at home, in the yard or while traveling."
             description_et: "Siit leiad mänguplatsid ja aedikud lemmikloomadele nii kodu kui ka õue tarbeks – sobivad koertele, kassidele ja teistele väikeloomadele turvaliseks liikumiseks ja mängimiseks. Valikus on erinevast materjalist ja kujundusega lahendused, kokkupandavad ja kergesti teisaldatavad mudelid. Vali sobiv suurus ja materjal vastavalt lemmiku suurusele ning kasutuskohale – kodus, aias või reisil."
             product_count: 0
-          - slug: v4-lemmikloomatarbed-puurid-ja-aedikud-linnupuurid
-            name_en: "Bird Cages"
-            name_et: "Linnupuurid"
-            tagline_en: "A safe home for your feathered friend"
-            tagline_et: "Turvaline kodu su lennulinnule"
-            description_en: "Bird cages are suitable for both small pet birds and larger parrots, offering a safe and comfortable living environment. The selection includes cages of various sizes, shapes, and materials, suitable for both home use and travel. Choose a cage based on the bird's species, size, and your home interior, while also considering the cage's durability and safety."
-            description_et: "Linnupuurid sobivad nii väikestele lemmiklindudele kui ka suurematele papagoidele, pakkudes turvalist ja mugavat elukeskkonda. Valikus on erineva suuruse, kuju ja materjaliga puure, mis sobivad nii koju kui ka reisimiseks. Vali puur vastavalt linnu liigile, suurusele ja kodu interjöörile, jälgides ka puuri tugevust ja turvalisust."
-            product_count: 0
           - slug: v4-lemmikloomatarbed-puurid-ja-aedikud-kassipuurid-ja-aedikud
             name_en: "Cat Cages & Enclosures"
             name_et: "Kassipuurid ja aedikud"
@@ -14689,6 +14721,14 @@ l1:
             tagline_et: "Turvaline ja mugav elamisruum sinu kassile"
             description_en: "This category features multi-tier cat cages and enclosures for indoor and outdoor use, suitable for one or several cats. Products vary in size, number of tiers, and extras such as hammocks, ramps, and resting platforms. Choose the right size and material based on where it will be used and how many cats you have."
             description_et: "Siit leiad mitmekorruselised kassipuurid ja aedikud nii sise- kui välitingimustesse, sobivad ühele või mitmele kassile. Tooted erinevad suuruse, korruste arvu ja lisavarustuse (riputusvõrgud, treppid, puhkeplatvormid) poolest. Vali sobiv suurus ja materjal vastavalt kasutuskohale ja kasside arvule."
+            product_count: 0
+          - slug: v4-lemmikloomatarbed-puurid-ja-aedikud-linnupuurid
+            name_en: "Bird Cages"
+            name_et: "Linnupuurid"
+            tagline_en: "A safe home for your feathered friend"
+            tagline_et: "Turvaline kodu su lennulinnule"
+            description_en: "Bird cages are suitable for both small pet birds and larger parrots, offering a safe and comfortable living environment. The selection includes cages of various sizes, shapes, and materials, suitable for both home use and travel. Choose a cage based on the bird's species, size, and your home interior, while also considering the cage's durability and safety."
+            description_et: "Linnupuurid sobivad nii väikestele lemmiklindudele kui ka suurematele papagoidele, pakkudes turvalist ja mugavat elukeskkonda. Valikus on erineva suuruse, kuju ja materjaliga puure, mis sobivad nii koju kui ka reisimiseks. Vali puur vastavalt linnu liigile, suurusele ja kodu interjöörile, jälgides ka puuri tugevust ja turvalisust."
             product_count: 0
           - slug: v4-lemmikloomatarbed-puurid-ja-aedikud-narilistepuurid
             name_en: "Small Animal Cages"
@@ -14939,13 +14979,21 @@ l1:
         description_et: "Talutehnika kategoorias leiad masinad ja seadmed, mis kergendavad igapäevaseid talutöid – alates mullaharimisest kuni loomapidamise abivahenditeni. Sobib nii väike- kui suurtootjatele, kes vajavad vastupidavat ja töökindlat tehnikat. Valikul tasub arvestada oma talu vajaduste, kasutusalaga ning seadme sobivust olemasoleva tehnikaga."
         product_count: 0
         subs:
-          - slug: v4-pollumajandus-ja-loomakasvatus-talutehnika-lohistatavad-akked
-            name_en: "Tillers & Harrows"
-            name_et: "Mullaharimine (äkked ja kultivaatorid)"
-            tagline_en: "Soil cultivation gear for every ground"
-            tagline_et: "Mullaharimise tehnika igale pinnasele"
-            description_en: "This category features soil cultivation equipment – tillers, cultivators and drag harrows for gardens, fields and driveways. Suitable for both small garden plots and larger areas depending on engine type and working width. Choose equipment based on soil type, area size and the right attachment method for your vehicle or tractor."
-            description_et: "Siin leiad mullaharimise masinad ja tarvikud – kultivaatorid, äkked ning järelveetavad harrovad aia, põllu ja sissesõiduteede hooldamiseks. Sobivad nii väiksema peenramaa kui suurema maatüki harimiseks, sõltuvalt mootori tüübist ja töölaiusest. Vali masin lähtuvalt pinnasetüübist, töödeldava ala suurusest ja sobivast kinnitusviisist oma sõidukile või traktorile."
+          - slug: v4-pollumajandus-ja-loomakasvatus-talutehnika-mullafreesid-ja-kultivaatorid
+            name_en: "Tillers & Cultivators"
+            name_et: "Mullafreesid ja kultivaatorid"
+            tagline_en: "Loose soil without the hard work!"
+            tagline_et: "Kobe muld ilma vaevata – frees teeb töö!"
+            description_en: "Tillers and cultivators make preparing garden beds, lawns and field soil quick and effortless. The range includes both gas-powered and electric models for areas of different sizes – from home gardeners to small farm owners. When choosing, consider the size of your plot, soil type and preferred power source."
+            description_et: "Mullafreesid ja kultivaatorid muudavad peenarde, aia- ja põllumaa ettevalmistamise kiireks ja vaevatuks. Valikus on nii bensiinimootoriga kui ka elektrilised mudelid erineva suurusega aladele – koduaednikust väiketalunikuni. Valikul tasub arvestada töödeldava ala suurust, pinnase tüüpi ja eelistatud toiteallikat."
+            product_count: 0
+          - slug: v4-pollumajandus-ja-loomakasvatus-talutehnika-akked-ja-greiderid
+            name_en: "Harrows & Graders"
+            name_et: "Äkked ja greiderid"
+            tagline_en: "Level ground and tidy driveways with ease"
+            tagline_et: "Tasane pinnas ja korras teed ilma vaevata"
+            description_en: "Here you will find tow-behind drag harrows and graders for soil leveling, lawn preparation and gravel driveway maintenance. These attachments are designed for use behind ATVs, UTVs or tractors on farms, gardens and yards alike. When choosing, consider a suitable working width and a hitch type compatible with your machine."
+            description_et: "Siit leiad järelveetavad äkked ja greiderid pinnase tasandamiseks, muru ettevalmistamiseks ja kruusateede korrashoiuks. Need haakeseadmed sobivad kasutamiseks ATV, UTV või traktori taga nii talus, aias kui ka hoovialal. Valikul tasub jälgida sobivat töölaiust ja oma masinaga ühilduvat haakeviisi."
             product_count: 0
           - slug: v4-pollumajandus-ja-loomakasvatus-talutehnika-pallikahvlid
             name_en: "Hay & Bale Handling"
@@ -16159,7 +16207,6 @@ l1:
             description_en: "This category features static ropes and lifelines for working at height, rescue operations, and outdoor adventures. Suitable for both professionals and enthusiasts who need dependable safety gear for climbing and rappelling. Choose material, length, and accessories based on your specific use and environment."
             description_et: "Siit leiad staatilised köied ja lifeline'id kõrgustööks, päästetöödeks ja matkamiseks. Sobivad nii profidele kui ka seiklushuvilistele, kes vajavad usaldusväärset turvavarustust ronimiseks ja laskumiseks. Vali materjal, pikkus ja lisavarustus vastavalt kasutusalale ja -kohale."
             product_count: 0
-
 # ── SEISUND-mains (Outlet) — DB-only, EI ole nav-l1 puus ────────────────────
 # Outlet = toote SEISUND (mitte tüüp). Elab ainult DB-s (pcat_v4_l26 + lapsed);
 # nav-puu jääb muutumatuks. Siit genereerib gen-category-tree.mjs badge-sildid
