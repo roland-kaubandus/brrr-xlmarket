@@ -113,6 +113,16 @@
     "support": "Klienditugi",
     "supportDesc": "E–R 9–18. Vastame kiiresti ja professionaalselt."
   },
+  "pdpTrust": {
+    "deliveryLabel": "Tarne",
+    "deliveryValue": "3–15 päeva",
+    "deliveryValueOutlet": "oma laost, kiire tarne",
+    "warrantyLabel": "2-aastane pretensiooniõigus",
+    "warrantyValue": "seadusjärgne",
+    "returnsLabel": "14-päevane taganemisõigus",
+    "returnsValue": "põhjust avaldamata",
+    "supportLabel": "Klienditugi"
+  },
   "newsletter": {
     "title": "Liitu meie uudiskirjaga",
     "subtitle": "Ole esimene, kes saab teada uutest toodetest, eripakkumistest ja professionaalsetest näpunäidetest.",

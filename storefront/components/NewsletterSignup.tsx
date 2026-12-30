@@ -115,7 +115,7 @@ export default function NewsletterSignup({
   return (
     <form onSubmit={onSubmit} noValidate className={S.form}>
       {/* Honeypot: peidetud botile-söödaks. aria-hidden + tabIndex -1 + autoComplete off. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", clipPath: "inset(50%)", whiteSpace: "nowrap", border: 0 }}>
         <label htmlFor={`nl_website_${variant}`}>Website</label>
         <input
           id={`nl_website_${variant}`}

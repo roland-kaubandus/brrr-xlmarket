@@ -321,7 +321,19 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         title_et: title, // storefront ET + feed-eligibility
         title_en: titleEn || title,
         description_et: description, // feed-eligibility
-        selling_points: sellingPoints,
+        selling_points: sellingPoints, // EN-master massiiv (EN-locale PDP)
+        // BUG 1 (Tarmo 2026-12-30): kopeeri allika ET-ülekatted. selling_points on EN-master →
+        // ET-PDP langeks EN-sisule (【PREMIUM QUALITY…】). PDP loeb selling_point_N_et (per-slot
+        // fallback EN-ile), seega kopeeri KÕIK olemasolevad ET-müügipunktid allikast. Sama muster
+        // rich-desc ET-ülekattele — et pikk kirjeldus oleks ET. (title_et/description_et annab admin.)
+        ...Object.fromEntries(
+          [1, 2, 3, 4, 5]
+            .map((i) => [`selling_point_${i}_et`, src0.product_meta?.[`selling_point_${i}_et`]] as const)
+            .filter(([, v]) => typeof v === "string" && (v as string).trim())
+        ),
+        ...(typeof src0.product_meta?.sanitized_rich_description_et === "string" && (src0.product_meta.sanitized_rich_description_et as string).trim()
+          ? { sanitized_rich_description_et: src0.product_meta.sanitized_rich_description_et }
+          : {}),
         brand: brand || "",
         source_return_ids: returnIds,
         draft_source: "outlet-listing",

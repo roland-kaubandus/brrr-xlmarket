@@ -22,7 +22,9 @@ export default async function VevorFooter({ locale = "en" }: { locale?: string }
               <img src="/logos/xlmarket-wordmark-dark.svg" alt="XLmarket" className="h-[30px] w-auto" />
             </Link>
             <p className="text-[14px] text-[#94A3B8] leading-relaxed max-w-[260px]">
-              {locale === "et" ? "Sinu usaldusväärne professionaalsete tööriistade, seadmete ja kodukaupade pood üle Euroopa." : "Your trusted source for professional tools, equipment, and home improvement products across Europe."}
+              {/* BUG 9 (Tarmo 2026-12-30): "pood üle Euroopa" = lubadus ≠ tegelikkus (oleme Eesti pood,
+                  tarnime Eestisse). → Eesti-keskne sõnastus. */}
+              {locale === "et" ? "Sinu usaldusväärne professionaalsete tööriistade, seadmete ja kodukaupade e-pood Eestis." : "Your trusted Estonian e-store for professional tools, equipment, and home improvement products."}
             </p>
           </div>
 

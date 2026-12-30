@@ -210,6 +210,30 @@ export const getProduct = cache(async function getProduct(handle: string): Promi
   }
 })
 
+// OUTLET oma-lao laoseis (Tarmo 2026-12-30, bug 2). Outlet-toode = OMA ladu, 1 unikaalne ühik →
+// laoseis tuleb Medusa HALLATAVAST inventuurist (manage_inventory=true, reaalne level loodud create-
+// routes), MITTE feed-loogikast (deriveInStock → false kuni Meili indekseerib → "Ajutiselt otsas" bug).
+// Müüdud → inventory_quantity=0 → "Müüdud". Dummy-100 hoiatus (getProduct kommentaar) kehtib AINULT
+// feed-toodetele (hallatud inventuur puudub); Outlet-tootel on reaalne level → usaldusväärne.
+// EI cache'i (laoseis peab olema värske). Viga/puudu → null → kutsuja vaikimisi saadaval (müügi-409 kaitseb).
+export async function getOutletStock(handle: string): Promise<{ available: boolean } | null> {
+  try {
+    const res = await medusaFetch<ProductsResponse>(
+      `/store/products?handle=${encodeURIComponent(handle)}&fields=variants.id,variants.manage_inventory,variants.allow_backorder,variants.inventory_quantity`,
+      { revalidate: 0 }
+    )
+    const v = res.products?.[0]?.variants?.[0]
+    if (!v) return null
+    if (v.allow_backorder) return { available: true }
+    if (v.manage_inventory === false) return { available: true }
+    if (typeof v.inventory_quantity === "number") return { available: v.inventory_quantity > 0 }
+    return { available: true }
+  } catch (err) {
+    console.error(`[getOutletStock] fetch failed for handle="${handle}":`, err instanceof Error ? err.message : err)
+    return null
+  }
+}
+
 // --- Categories ---
 
 type CategoriesResponse = {

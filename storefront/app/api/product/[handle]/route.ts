@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getProduct, getCategoryByHandle, formatPrice } from "@/lib/medusa"
+import { getProduct, getCategoryByHandle, formatPrice, getOutletStock } from "@/lib/medusa"
 import { getProductMedia } from "@/lib/product-media"
 import { getVevorFeedEntryAsync, deriveInStock, feedEntryLowStockQty } from "@/lib/vevor-feed"
 import { getMeiliProductByHandle, getProductDescription, getProductTitle } from "@/lib/meilisearch"
 import { sanitizeHtml } from "@/lib/sanitize"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { localeProfile } from "@/lib/locale-profile"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 import { OUTLET_CONDITIONS } from "@/lib/return-taxonomy"
@@ -491,10 +491,23 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // NB: server-pool reservatsioon EI ole usaldusväärne topeltkaitse feed-churned OOS-ile —
     //     Medusa oma inventory näeb dummy 100, mitte feed-tõde 0 → UI/feed-värav on AINUS kaitse.
     // ÜKS tõde: sama deriveInStock SSoT, mida JsonLd `availability` kasutab (SEO/Google Shopping).
-    const feedInStock: boolean | undefined = deriveInStock({
-      meiliHit: meiliHit as { in_stock?: boolean } | null,
-      feedEntry,
-    })
+    // OUTLET (bug 2, Tarmo 2026-12-30): oma-lao toode EI järgi feed-loogikat. Värske Outlet-toode
+    // pole veel Meilis → deriveInStock → false → "Ajutiselt otsas" (vale). Loe OMA inventuurist:
+    // saadaval → "Laos"; müüdud (qty 0) → "Müüdud" (panel otsustab isOutlet lipuga). Live-fetch
+    // (cache off). Null (viga/puudu) → vaikimisi saadaval (müügi-409 kaitseb ületarbimise eest).
+    const isOutlet = metadata.outlet === true
+    let outletStock: { available: boolean } | null = null
+    if (isOutlet) {
+      outletStock = await getOutletStock(product.handle)
+    }
+    const feedInStock: boolean | undefined = isOutlet
+      ? (outletStock ? outletStock.available : true)
+      : deriveInStock({
+          meiliHit: meiliHit as { in_stock?: boolean } | null,
+          feedEntry,
+        })
+    // Müüdud = Outlet JA oma-inventuur tõendab otsas (null-fetch EI ole "müüdud" → ära näita vääralt).
+    const outletSold: boolean = isOutlet && outletStock !== null && outletStock.available === false
 
     // "Viimased tükid" — feed-kogus 1–2 (SSoT feedEntryLowStockQty). Puhver N=0 (müü kõik),
     // AGA madal feed-kogus → badge. Gate: AINULT kui feedInStock===true (muidu panel näitab
@@ -515,6 +528,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         archived: (meiliHit as { archived?: boolean } | null)?.archived === true,
         // "Viimased tükid" badge (feed-kogus 1–2); null = ära näita.
         lowStockQty,
+        // OUTLET oma-lao lipud (bug 2): isOutlet → panel kasutab "Müüdud"/oma-ladu loogikat,
+        // EI näita KUNAGI "Teata kui saabub". outletSold → "Müüdud" (vs "Ajutiselt otsas").
+        isOutlet,
+        outletSold,
       },
       localizedTitle,
       // Bränd (SSoT = indekseerija brand/brand_name, bränd-agnostiline: tundmatu → ""/"").
@@ -562,7 +579,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         specs: compareSpecsMap,
       },
       breadcrumbItems: [
-        { name: "Home", url: `https://xlmarket.ee/${locale}` },
+        // BUG 7: "Home" tuli locale-sõltumatu konstandina → ET-l näitas inglise sõna. Loe sõnastikust
+        // (breadcrumb.home = "Avaleht"/"Home"). HARD #14: uus keel = sõnastiku-kirje, 0 koodimuudatust.
+        { name: t(getTranslations(isValidLocale(locale) ? locale : defaultLocale), "breadcrumb.home"), url: `https://xlmarket.ee/${locale}` },
         ...productTypeTrail.map((seg) => ({
           name: seg.name,
           url: `https://xlmarket.ee${categoryPath(locale as "et" | "en", seg.handle)}`,

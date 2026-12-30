@@ -113,6 +113,16 @@
     "support": "Customer support",
     "supportDesc": "Mon–Fri 9–18. We respond quickly and professionally."
   },
+  "pdpTrust": {
+    "deliveryLabel": "Delivery",
+    "deliveryValue": "3–15 days",
+    "deliveryValueOutlet": "from our warehouse, fast delivery",
+    "warrantyLabel": "2-year legal right of claim",
+    "warrantyValue": "statutory",
+    "returnsLabel": "14-day right of withdrawal",
+    "returnsValue": "no reason required",
+    "supportLabel": "Customer support"
+  },
   "newsletter": {
     "title": "Join our newsletter",
     "subtitle": "Be the first to know about new products, special offers and professional tips.",
