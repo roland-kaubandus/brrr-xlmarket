@@ -969,3 +969,10 @@ terms:
     freq: 3
     cluster: turundus
     status: locked
+  # ── Lisatud 2026-12-30 (Tarmo otsus, katuseräätsad→katuse lumereha parandus) ──
+  - en: "roof rake"
+    et: "katuse lumereha"
+    freq: 9
+    cluster: tööriistad
+    status: locked
+    aliases: ["roof rakes"]
