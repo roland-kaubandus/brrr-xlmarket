@@ -114,13 +114,11 @@
 
 ## FAAS 6 — Vanad domeenid → 301 (VAJA ÄRA TEHA — SEO säilitus)
 
-> Alus: `reports/moodul-9-vanad-domeenid-301-2026-12-28.md`. **Path-säilitav 301** (mitte avalehele). **⚠️ MÕLEMAL vanal domeenil töötav e-post → MX/SPF/DKIM puutumata.**
+> Alus: `reports/moodul-9-vanad-domeenid-301-2026-12-28.md`. **Path-säilitav 301** (mitte avalehele). **⚠️ xlmarket.eu-l töötav e-post (elkdata) → MX/SPF/DKIM/DMARC puutumata.**
 
-- [ ] **xlmarket.eu** → Variant (b): A juba k33g-l (65.21.126.235), MX otse elkdata → **Claude Code lisab AINULT Traefik 301** → xlmarket.ee (path-säilitav) + LE cert. **Tarmo tegevus: 0.**
-- [ ] **xlmarket.store** → Variant (a): .store MX = iseenda A (vana VPS) → (b) tapaks e-posti. **OTSUS (Tarmo):** kas .store e-post kasutuses?
-  - EI → Variant (b) OK (Claude Code Traefik 301).
-  - JAH → Variant (a): Tarmo viib NS Cloudflare'i (MX/SPF/DKIM/DMARC üle ENNE NS-vahetust) + Cloudflare Redirect Rule `xlmarket.store/*` → `https://xlmarket.ee/$1`.
-- [ ] **Spot-check** cutover-järgselt: `curl -I https://xlmarket.store/et/toode/<handle>` → 301 Location xlmarket.ee; 404-de kontroll (sama repo → risk madal).
+- [ ] **xlmarket.eu** → **Variant (a) Cloudflare NS** (Tarmo 2026-12-30): Tarmo viib NS elkdata→Cloudflare (MX/SPF/DKIM/DMARC üle ENNE NS-vahetust, e-post jääb elkdata); seejärel **Claude Code lisab Traefik 301** → xlmarket.ee (path-säilitav) + LE cert. Klõps-klõpsult juhis = moodul-9 §2.
+- [ ] **Spot-check** cutover-järgselt: `curl -I https://xlmarket.eu/et/toode/<handle>` → 301 Location xlmarket.ee; 404-de kontroll (sama repo → risk madal).
+- ~~xlmarket.store~~ — **dekommitud** (vana VPS retiring, ei teeninda meie brändi). Eemaldatud scope'ist 2026-12-30.
 
 ---
 
@@ -165,7 +163,7 @@
 
 ## AVATUD OTSUSED (Tarmo — vajan enne cutover'it)
 
-1. **xlmarket.store e-post kasutuses?** (määrab .store 301 variandi a/b) — Faas 6. **❓ OOTAB** (jäi nurksulgudesse täitmata).
+1. ✅ **xlmarket.eu → Variant (a) Cloudflare NS** (Tarmo 2026-12-30); xlmarket.store dekommitud (scope'ist väljas) — Faas 6.
 2. ✅ **GA4: JAH** (26.12) — ID pärast kontot (Faas 8.4).
 3. ✅ **Meta Pixel: JAH** (26.12) — ID pärast kontot (Faas 8.4).
 4. **VEVOR tarnija-tagastuse URL** — Claude Code pakub (eur.vevor.com "Minu tellimused"), Tarmo kinnitab täpse. KMKR Tarmo saadab arvelt.

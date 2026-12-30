@@ -91,7 +91,7 @@
 | **robots.txt** | ✓ dünaamiline (`robots.ts`): staging blokeerib KÕIK, prod lubab + sitemap | prod `NEXT_PUBLIC_BASE_URL=xlmarket.ee` → lubab indekseerimise. **Kontrolli, et prodis base EI sisalda "staging"** |
 | **sitemap** | ✓ `/sitemap.xml` (44482 loc) | robots viitab |
 | **301 slug-redirects** | ✓ 7 kirjet (`slug-redirects.generated.json` + middleware) — kategooria/handle ümbernimetused | sisemised, kanduvad buildiga |
-| **.eu/.store → .ee 301** | ⚠️ cutover-strateegia A | **sea 301 domeeni-tasandil** (`xlmarket.eu` + `xlmarket.store` → `xlmarket.ee`), et Google positsioon ei kaoks |
+| **.eu → .ee 301** | ⚠️ cutover-strateegia A | **sea 301 domeeni-tasandil** (`xlmarket.eu` → `xlmarket.ee`), et Google positsioon ei kaoks. (xlmarket.store dekommitud — scope'ist väljas.) |
 | **Google verification** | ✓ baked (§2) | püsib |
 
 ---
@@ -101,8 +101,8 @@
 | Domeen | A-kirje | MX | Tähendus |
 |---|---|---|---|
 | **xlmarket.ee** | 104.21.11.249 / 172.67.150.206 (**Cloudflare**) | `mail.xlrent.eu` (mailcow ✓) | sihtdomeen; Cloudflare proxy ees |
-| **xlmarket.eu** | 65.21.126.235 (**see Coolify boks**) | elkdata.ee | → cutoveril 301 .ee-le |
-| **xlmarket.store** | 65.109.86.254 (**vana VPS avalik**) | self | praegu LIVE prod; → cutoveril 301 .ee-le |
+| **xlmarket.eu** | 65.21.126.235 (**see Coolify boks**) | elkdata.ee | → cutoveril 301 .ee-le (Variant (a) Cloudflare NS, Tarmo 2026-12-30) |
+| ~~xlmarket.store~~ | — | — | **dekommitud 2026-12-30** (vana VPS retiring, ei teeninda meie brändi) |
 
 - **xlmarket.ee MX = mail.xlrent.eu** → meilide cutover juba tehtud (Zone→mailcow 2026-10-17, vt mälu).
 - Vana VPS Tailscale 100.93.186.17 ssh **timeout** (pole tailnetis) — vana masina crontab/nginx/env otse-kontroll ei õnnestunud.
@@ -148,7 +148,7 @@ ET-toodetest feedi EI lähe:
 | Test tarne B | €11.99 | test-fixtuur |
 
 - Kaalu-lisatasu **ei ole**. → GMC + kõik feedid: tarne **€4.99** (KM 24% sees).
-- ⚠️ Vana VPS (`xlmarket.store`, praegune päris-live) tarne-konfiguratsiooni **ei saanud lugeda** (ssh timeout) — kui kahtlus, kinnita vana poe admin'ist. uo28 (cutover-siht) = €4.99.
+- ⚠️ Vana VPS tarne-konfiguratsiooni **ei saanud lugeda** (ssh timeout; VPS dekommimisel) — kui kahtlus, kinnita vana poe admin'ist. uo28 (cutover-siht) = €4.99.
 
 ---
 
@@ -158,9 +158,9 @@ ET-toodetest feedi EI lähe:
 
 ### A) Kui vana GMC konto OLI olemas
 1. Logi sisse **samale Google-kontole**, millega vana konto loodi → `merchants.google.com`.
-2. **⚠️ Domeeni-lõks:** kui vana konto oli seotud **xlmarket.store** või **.eu** domeeniga → tootelingid viitavad vanale domeenile. Pärast cutover'it (301 → .ee) Google näeb ümbersuunamist → võib tekitada disapproval'eid. **Lisa + kinnita uus domeen `xlmarket.ee`** ja suuna feed sellele.
-3. **Vaheta feed-URL** vana (.store/.eu) → `https://xlmarket.ee/feeds/google-feed.xml`.
-4. **Eemalda vana feed** (vana .store XML), et ei oleks 2 feedi.
+2. **⚠️ Domeeni-lõks:** kui vana konto oli seotud **xlmarket.eu** (või vana .store, kui veel eksisteeris) domeeniga → tootelingid viitavad vanale domeenile. Pärast cutover'it (301 → .ee) Google näeb ümbersuunamist → võib tekitada disapproval'eid. **Lisa + kinnita uus domeen `xlmarket.ee`** ja suuna feed sellele.
+3. **Vaheta feed-URL** vana (.eu) → `https://xlmarket.ee/feeds/google-feed.xml`.
+4. **Eemalda vana feed** (vana XML), et ei oleks 2 feedi.
 5. Üle vaata tarne (€4.99) + tagastus (14 päeva) seaded.
 
 ### B) Kui vana GMC kontot EI OLNUD (või "ei tea")
@@ -183,7 +183,7 @@ ET-toodetest feedi EI lähe:
 **LAUNCH (uus stack live + 301):**
 7. ☐ Uus stack live `xlmarket.ee` (strateegia A domeeni-swap)
 8. ☐ **Montonio**: registreeri notification/webhook-URL (xlmarket.ee backend)
-9. ☐ **301**: `xlmarket.eu` + `xlmarket.store` → `xlmarket.ee` (SEO säilib, kui vana domeenidel indeks oli)
+9. ☐ **301**: `xlmarket.eu` → `xlmarket.ee` (SEO säilib, kui vanal domeenil indeks oli; xlmarket.store dekommitud)
 
 **PÄRAST launch'i (kanalite ühendamine — §13 klõps-klõpsult):**
 10. ☐ **Google Merchant Center**: loo konto + lisa feed-URL `xlmarket.ee/feeds/google-feed.xml` (§13.1)

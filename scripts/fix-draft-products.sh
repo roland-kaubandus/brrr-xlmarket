@@ -42,4 +42,4 @@ sudo systemctl restart xlmarket-storefront
 
 echo ""
 echo "=== DONE ==="
-echo "Test: curl -s -o /dev/null -w '%{http_code}' https://xlmarket.store/en/kategooriad/bathroom-accessories"
+echo "Test: curl -s -o /dev/null -w '%{http_code}' https://staging.xlmarket.ee/en/kategooriad/bathroom-accessories"

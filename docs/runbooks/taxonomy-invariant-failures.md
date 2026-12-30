@@ -1,7 +1,7 @@
 # Runbook — Taxonomy invariant failures
 
 **Spec:** [2026-04-18-taxonomy-final-design.md](../superpowers/specs/2026-04-18-taxonomy-final-design.md) §8
-**Health dashboard:** https://xlmarket.store/admin/taxonomy-health
+**Health dashboard:** https://staging.xlmarket.ee/xl-admin/taxonomy-health
 **CI script:** `node scripts/check-taxonomy-invariants.mjs`
 
 Use this when a Slack alert fires (`#xl` channel) or the admin dashboard
@@ -174,7 +174,7 @@ This reads the DB and rewrites every Meili doc's `taxonomy.ancestors` field.
 `taxonomy.yaml` has a typo that doesn't match the URL being tested.
 
 **Fix:**
-1. `curl -s -o /dev/null -w '%{http_code}' https://xlmarket.store/et/kategooriad/<slug>`
+1. `curl -s -o /dev/null -w '%{http_code}' https://staging.xlmarket.ee/et/kategooriad/<slug>`
 2. If 404: the slug was renamed but redirect not added. Add slug_redirect.
 3. If 500: check `pm2 logs xlmarket-storefront --lines=50` for stack trace.
 

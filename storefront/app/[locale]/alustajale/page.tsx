@@ -8,7 +8,7 @@ import { intlLocale } from "@/lib/medusa"
 
 export const metadata: Metadata = {
   title: "Starter Kits — Everything Your New Business Needs | XLmarket",
-  description: "Six turnkey business starter packages — café, auto workshop, barber, print shop, bakery, cleaning service. One order, one invoice, one delivery. VAT 24% incl.",
+  description: "Six turnkey business starter packages — café, auto workshop, barber, print shop, bakery, cleaning service. One order, one invoice, one quote. VAT 24% incl.",
 }
 
 // Map icon name (CMS string) → Lucide component
