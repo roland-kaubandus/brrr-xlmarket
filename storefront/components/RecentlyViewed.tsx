@@ -23,6 +23,21 @@ type Props = {
 
 const STORAGE_KEY = "xlmarket_recently_viewed"
 
+// BUG 8 (Tarmo 2026-12-30): vanad localStorage-kirjed salvestasid ENNE locale-SSoT fixi eel-
+// vormindatud stringi (nt "€33.78" EN-vormingus) ilma numbrilise priceAmount'ita → ET-lehel
+// näidati "€33.78" (vale vorming). Eralda number legacy-stringist → vorminda PRAEGUSE locale järgi.
+// Toetab EN ("€33.78", "1,234.56") ja ET ("33,78 €", "1 234,56 €") vorminguid.
+function parseLegacyPriceToCents(raw: string): number | null {
+  const cleaned = raw.replace(/[^0-9.,]/g, "")
+  if (!cleaned) return null
+  const decPos = Math.max(cleaned.lastIndexOf("."), cleaned.lastIndexOf(","))
+  const intPart = (decPos >= 0 ? cleaned.slice(0, decPos) : cleaned).replace(/[.,]/g, "")
+  const fracPart = decPos >= 0 ? cleaned.slice(decPos + 1).replace(/[.,]/g, "") : ""
+  const euros = Number(`${intPart || "0"}.${fracPart || "0"}`)
+  if (!isFinite(euros) || euros <= 0) return null
+  return Math.round(euros * 100)
+}
+
 export default function RecentlyViewed({ currentId }: Props) {
   const pathname = usePathname()
   const locale = pathname.split("/")[1] === "en" ? "en" : "et"
@@ -63,11 +78,14 @@ export default function RecentlyViewed({ currentId }: Props) {
                 </p>
                 {(() => {
                   // Hinnavormingu SSoT: vorminda PRAEGUSE locale järgi numbrilisest väärtusest.
-                  // Legacy-kirjed (ainult `price` string) → fallback, kuni kirje aegub/uueneb.
+                  // Legacy-kirjed (ainult `price` string) → eralda number → vorminda locale järgi (bug 8).
+                  const legacyCents = item.price ? parseLegacyPriceToCents(item.price) : null
                   const display =
                     typeof item.priceAmount === "number" && item.priceAmount > 0
                       ? formatPrice(item.priceAmount, item.priceCurrency || "eur", locale)
-                      : item.price || ""
+                      : legacyCents !== null
+                        ? formatPrice(legacyCents, item.priceCurrency || "eur", locale)
+                        : item.price || ""
                   return display ? (
                     <p className="text-[16px] font-bold text-[#1a1a2e]">{display}</p>
                   ) : null

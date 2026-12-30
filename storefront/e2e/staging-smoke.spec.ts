@@ -2248,6 +2248,7 @@ test('S78: LUBADUSTE-KLAPP — avaleht/korv/äri/legal ei sisalda valesid lubadu
     /rahvusvaheline\s+tarne/i, /international\s+deliver/i,
     /deal\s+of\s+the\s+week/i,
     /48\s*(h|tunni)/i,
+    /pood\s+üle\s*euroopa/i, /e-store\s+across\s+europe/i, // jalus: oleme Eesti pood (lubadus ≠ tegelikkus)
   ]
   // Lehed, kus lubadused võisid elada. (hooldus peab redirect'ima avalehele.)
   const pages = ['/et', '/en', '/et/ostukorv', '/en/ostukorv', '/et/kassa',
@@ -2304,4 +2305,30 @@ test('S79: VERTICALS SSoT — allikas verticals.yaml (mitte stale), generaator f
   expect(/verticals\.yaml/.test(genSrc), 'gen-verticals peab lugema verticals.yaml allikast').toBe(true)
   expect(/verticals\.length\s*===\s*0|length === 0/.test(genSrc) && /throw new Error/.test(genSrc),
     'gen-verticals peab fail-loud viskama tühja allika korral').toBe(true)
+})
+
+test('S80: PDP + jaluse LUBADUSTE-KLAPP — tootjapoolne/originaalpakendis/üle Euroopa/Website peidus; breadcrumb lokaalist (2026-12-30)', async ({ page, request }) => {
+  const handle = await liveHandle(request)
+  for (const loc of ['et', 'en']) {
+    await page.goto(`${BASE}/${loc}/toode/${handle}`, { waitUntil: 'domcontentloaded' })
+    await page.waitForLoadState('networkidle').catch(() => {})
+    const low = (await page.locator('body').innerText()).toLowerCase()
+    // Keelatud kliendi-nähtavad PDP/jaluse lubadused (Tarmo otsused 2026-12-30).
+    expect(low.includes('tootjapoolne'), `${loc} PDP EI tohi näidata garantiid "tootjapoolne" (müüja = seadusjärgne pretensiooniõigus)`).toBe(false)
+    expect(low.includes('originaalpakendis'), `${loc} PDP EI tohi näidata tagastuse tingimust "originaalpakendis" (tarbija taganemine ei sõltu pakendist; tingimus AINULT B2B tekstis)`).toBe(false)
+    expect(/üle\s*euroopa/i.test(low), `${loc} jalus EI tohi lubada "pood üle Euroopa" (oleme Eesti pood)`).toBe(false)
+    expect(/across\s+europe/i.test(low), `${loc} jalus EI tohi lubada "across Europe"`).toBe(false)
+    // Õige uus sõnastus (seadusjärgne) ET-lehel.
+    if (loc === 'et') {
+      expect(low.includes('pretensiooniõigus'), 'ET PDP peab näitama "pretensiooniõigus"').toBe(true)
+      expect(low.includes('taganemisõigus'), 'ET PDP peab näitama "taganemisõigus"').toBe(true)
+      expect(low.includes('avaleht'), 'ET breadcrumb peab algama lokaali-tekstiga "Avaleht" (mitte "Home")').toBe(true)
+    }
+    // BUG 6: honeypot "Website" EI tohi olla vaateaknas (visuaalselt peidus, aria-hidden).
+    const hp = page.getByText('Website', { exact: true })
+    const n = await hp.count()
+    for (let i = 0; i < n; i++) {
+      await expect(hp.nth(i), `honeypot "Website" #${i} peab olema väljaspool vaateakent (peidus)`).not.toBeInViewport()
+    }
+  }
 })

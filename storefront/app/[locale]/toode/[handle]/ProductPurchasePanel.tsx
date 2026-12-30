@@ -26,6 +26,11 @@ type Props = {
   // "Viimased tükid" — feed-kogus 1–2 (SSoT route.ts feedEntryLowStockQty). null/undefined → ära näita.
   // Kuvatakse AINULT inStock-harus (väldib "Viimased tükid" + "Otsas" vastuolu).
   lowStockQty?: number | null
+  // OUTLET (bug 2, Tarmo 2026-12-30): oma ladu, 1 unikaalne ühik. feedInStock tuleb route'is OMA
+  // inventuurist (getOutletStock), MITTE feedist. isOutlet → EI KUNAGI "Teata kui saabub"; müüdud →
+  // "Müüdud" (mitte "Ajutiselt otsas"). outletSold = oma-inventuur tõendab otsas.
+  isOutlet?: boolean
+  outletSold?: boolean
 }
 
 function normalizeValue(value: unknown): string {
@@ -56,7 +61,7 @@ function hasInventory(variant: ProductVariant): boolean {
   return true
 }
 
-export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty }: Props) {
+export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty, isOutlet }: Props) {
   const usableOptions = useMemo(
     () => options.filter((option) => optionValues(option).length > 1 || normalizeValue(option.title) !== "default"),
     [options]
@@ -155,6 +160,12 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
             <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
             {locale === "et" ? "Väljamüüdud" : "Sold out"}
           </span>
+        ) : isOutlet ? (
+          // BUG 2: Outlet = 1 unikaalne ühik. Otsas → "Müüdud" (lõplik), MITTE "Ajutiselt otsas".
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]">
+            <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
+            {locale === "et" ? "Müüdud" : "Sold"}
+          </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D97706]">
             <span className="w-2 h-2 rounded-full bg-[#D97706]" />
@@ -214,17 +225,22 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
       ) : (
         <>
           <p className="text-sm text-[#64748B]">
-            {locale === "et" ? "See toode pole hetkel saadaval." : "This product is currently unavailable."}
+            {isOutlet
+              ? (locale === "et" ? "See Outlet-toode on müüdud." : "This Outlet item has been sold.")
+              : (locale === "et" ? "See toode pole hetkel saadaval." : "This product is currently unavailable.")}
           </p>
           {/* Moodul 10: "Teata, kui saabub" AINULT ajutiselt-otsas (¬archived) — arhiveeritud toode
-              EI tule tagasi, seega teadet pole mõtet pakkuda. Backend STOCK_NOTIFY_ENABLED väravdab. */}
-          {!archived && productId && (
+              EI tule tagasi, seega teadet pole mõtet pakkuda. BUG 2: Outlet = unikaalne müüdud ühik,
+              EI tule KUNAGI tagasi → EI KUNAGI "Teata kui saabub". Backend STOCK_NOTIFY_ENABLED väravdab. */}
+          {!archived && !isOutlet && productId && (
             <StockNotifyForm productId={productId} handle={handle} locale={locale} />
           )}
         </>
       )}
 
-      {selectedVariant && price && (
+      {/* BUG 2: StickyBuyBar AINULT kui laos — muidu näitas ostunuppu samaaegselt "Ajutiselt otsas"/
+          "Müüdud" olekuga (vastuolu, mida Tarmo nägi). */}
+      {selectedVariant && price && inStock && (
         <StickyBuyBar
           variantId={selectedVariant.id}
           title={title}

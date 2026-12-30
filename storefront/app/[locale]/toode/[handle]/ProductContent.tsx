@@ -13,7 +13,7 @@ import RecentlyViewed from "@/components/RecentlyViewed"
 import RelatedProducts from "./RelatedProducts"
 import EditableText from "@/components/admin/EditableText"
 import CategoryPicker from "@/components/admin/CategoryPicker"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { getOutletBadges } from "@/lib/outlet-labels"
 
 export type ProductContentProps = {
@@ -29,6 +29,8 @@ export type ProductContentProps = {
     in_stock?: boolean
     archived?: boolean
     lowStockQty?: number | null
+    isOutlet?: boolean
+    outletSold?: boolean
   }
   localizedTitle: string
   brand?: string       // brändi-slug (filter/URL); tundmatu → "" (link ei renderdu)
@@ -79,6 +81,10 @@ export default function ProductContent(props: ProductContentProps) {
     priceFormatted, priceAmount, priceCurrency, originalAmount, outlet,
     compareItem, _categoryPathFn,
   } = props
+
+  // HARD #14: PDP staatiline sisu sõnastikust (uus keel = sõnastiku-kirje, 0 koodimuudatust).
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  const isOutlet = !!outlet
 
   return (
     <>
@@ -211,6 +217,8 @@ export default function ProductContent(props: ProductContentProps) {
             feedInStock={product.in_stock}
             archived={product.archived}
             lowStockQty={product.lowStockQty}
+            isOutlet={isOutlet}
+            outletSold={product.outletSold}
           />
 
           {/* Favorites + Compare — below Buy Now, 2-up grid, full labels */}
@@ -246,9 +254,10 @@ export default function ProductContent(props: ProductContentProps) {
                 <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
               </svg>
               <span>
-                <span className="font-semibold text-[#334155]">{locale === "et" ? "Tarne" : "Delivery"}</span>
+                <span className="font-semibold text-[#334155]">{t(dict, "pdpTrust.deliveryLabel")}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {locale === "et" ? "3–15 päeva" : "3–15 days"}
+                {/* BUG 3: Outlet = oma ladu → oma-lao tarne, MITTE feed-tarnija 3–15 päeva. */}
+                {isOutlet ? t(dict, "pdpTrust.deliveryValueOutlet") : t(dict, "pdpTrust.deliveryValue")}
               </span>
             </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
@@ -256,9 +265,11 @@ export default function ProductContent(props: ProductContentProps) {
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
               </svg>
               <span>
-                <span className="font-semibold text-[#334155]">{locale === "et" ? "2-aastane garantii" : "2-year warranty"}</span>
+                {/* BUG 4 (C1 otsus): "garantii · tootjapoolne" oli vale (müüja seadusjärgne
+                    pretensiooniõigus, mitte tootja garantii). → "pretensiooniõigus · seadusjärgne". */}
+                <span className="font-semibold text-[#334155]">{t(dict, "pdpTrust.warrantyLabel")}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {locale === "et" ? "tootjapoolne" : "manufacturer-backed"}
+                {t(dict, "pdpTrust.warrantyValue")}
               </span>
             </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
@@ -266,9 +277,12 @@ export default function ProductContent(props: ProductContentProps) {
                 <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/>
               </svg>
               <span>
-                <span className="font-semibold text-[#334155]">{locale === "et" ? "14-päevane tagastusõigus" : "14-day returns"}</span>
+                {/* BUG 5: "tagastusõigus · kasutamata, originaalpakendis" oli tarbijale VALE/ebaseaduslik
+                    (taganemine ei sõltu pakendist). → "taganemisõigus · põhjust avaldamata". Originaal-
+                    pakendi tingimus kehtib AINULT B2B hea-tahte tekstis, mitte tarbija taganemisel. */}
+                <span className="font-semibold text-[#334155]">{t(dict, "pdpTrust.returnsLabel")}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {locale === "et" ? "kasutamata, originaalpakendis" : "unused, in original packaging"}
+                {t(dict, "pdpTrust.returnsValue")}
               </span>
             </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
