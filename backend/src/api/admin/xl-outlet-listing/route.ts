@@ -334,7 +334,23 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         ...(typeof src0.product_meta?.sanitized_rich_description_et === "string" && (src0.product_meta.sanitized_rich_description_et as string).trim()
           ? { sanitized_rich_description_et: src0.product_meta.sanitized_rich_description_et }
           : {}),
+        // BUG 1 (jätk): kopeeri allika STRUKTUREERITUD spetsi-väljad (keele-neutraalsed —
+        // specs.d on juba ET-vormingus metric-et backfillist). PDP loeb metadata.specs
+        // (spetsitabel + "Võrdle tooteid") + dimensions + weight_kg; ilma nendeta jääb
+        // Outleti spetsitabel tühjaks. "Kopeeri KÕIK kopeeritavad väljad" (Tarmo).
+        ...(src0.product_meta?.specs && typeof src0.product_meta.specs === "object"
+          ? { specs: src0.product_meta.specs }
+          : {}),
+        ...(src0.product_meta?.dimensions && typeof src0.product_meta.dimensions === "object"
+          ? { dimensions: src0.product_meta.dimensions }
+          : {}),
+        ...(typeof src0.product_meta?.weight_kg === "number" && src0.product_meta.weight_kg > 0
+          ? { weight_kg: src0.product_meta.weight_kg }
+          : {}),
         brand: brand || "",
+        ...(typeof src0.product_meta?.brand_name === "string" && src0.product_meta.brand_name.trim()
+          ? { brand_name: src0.product_meta.brand_name }
+          : {}),
         source_return_ids: returnIds,
         draft_source: "outlet-listing",
       },
