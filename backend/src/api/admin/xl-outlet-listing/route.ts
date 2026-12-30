@@ -190,6 +190,45 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       } catch {
         /* toode võis juba kaduda — undo-rida on märgitud, jätka */
       }
+      // TÄIELIK undo (Tarmo 2026-12-30): deleteProducts EI cascade'i inventory_item'i (eraldi
+      // Inventory-moodul, FK-cascade ei kata) ega alati variant'i → jäävad orvuks deleted_at=NULL.
+      // IDX_inventory_item_sku + IDX_product_variant_sku_unique on PARTIAL (WHERE deleted_at IS NULL)
+      // → soft-delete VABASTAB SKU, nii et SAMA return'i saab uuesti Outletiks teha. Ilma selleta
+      // blokeerib orb-SKU re-create'i (unique-violation → 502). Koristame SKU järgi (row.sku).
+      try {
+        const freeSku = row.sku ? String(row.sku) : ""
+        if (freeSku) {
+          const invRows = await knex("product_variant as v")
+            .leftJoin("product_variant_inventory_item as pvii", "pvii.variant_id", "v.id")
+            .leftJoin("inventory_item as ii", "ii.id", "pvii.inventory_item_id")
+            .where("v.sku", freeSku)
+            .whereNull("v.deleted_at")
+            .select("v.id as variant_id", "pvii.id as link_id", "ii.id as inventory_item_id")
+          const variantIds = [...new Set(invRows.map((r: any) => r.variant_id).filter(Boolean))]
+          const linkIds = [...new Set(invRows.map((r: any) => r.link_id).filter(Boolean))]
+          const iiIds = [...new Set(invRows.map((r: any) => r.inventory_item_id).filter(Boolean))]
+          if (iiIds.length) {
+            const inventoryModule = req.scope.resolve(Modules.INVENTORY)
+            try {
+              const lv = await knex("inventory_level").whereIn("inventory_item_id", iiIds).whereNull("deleted_at").select("id")
+              if (lv.length) await inventoryModule.deleteInventoryLevels(lv.map((l: any) => l.id))
+            } catch { /* level võis juba kaduda */ }
+            try { await inventoryModule.deleteInventoryItems(iiIds) } catch { /* item võis juba kaduda */ }
+          }
+          if (linkIds.length) {
+            try {
+              await knex("product_variant_inventory_item").whereIn("id", linkIds).whereNull("deleted_at").update({ deleted_at: knex.fn.now() })
+            } catch { /* link best-effort */ }
+          }
+          if (variantIds.length) {
+            try {
+              await knex("product_variant").whereIn("id", variantIds).whereNull("deleted_at").update({ deleted_at: knex.fn.now() })
+            } catch { /* variant best-effort */ }
+          }
+        }
+      } catch {
+        /* cleanup best-effort — undo-rida on juba märgitud; öine reconcile katab jäägi */
+      }
       const srcs = await knex("xl_outlet_listing_source").where({ listing_id: pid }).select("return_id")
       const retIds = srcs.map((s: any) => s.return_id).filter(Boolean)
       if (retIds.length) {
