@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T10:13:38.846Z",
+  "generated_at": "2026-12-30T17:43:21.287Z",
   "invariants": [
     {
       "id": "INV-01",
@@ -15,7 +15,7 @@
       "severity": "WARN",
       "pass": true,
       "deprecated": false,
-      "detail": "25 L1 / 225 L2 / 1729 L3 (informational — no thresholds enforced)"
+      "detail": "25 L1 / 225 L2 / 1735 L3 (informational — no thresholds enforced)"
     },
     {
       "id": "INV-03",
@@ -23,7 +23,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 unique slugs"
+      "detail": "1985 unique slugs"
     },
     {
       "id": "INV-04",
@@ -135,7 +135,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+      "detail": "1985 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
     },
     {
       "id": "INV-21",
@@ -183,7 +183,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+      "detail": "1985 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
     },
     {
       "id": "INV-27",
@@ -249,7 +249,7 @@
       "severity": "WARN",
       "pass": true,
       "deprecated": false,
-      "detail": "25 L1 / 225 L2 / 1729 L3 (informational — no thresholds enforced)"
+      "detail": "25 L1 / 225 L2 / 1735 L3 (informational — no thresholds enforced)"
     },
     {
       "id": "INV-03",
@@ -257,7 +257,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 unique slugs"
+      "detail": "1985 unique slugs"
     },
     {
       "id": "INV-04",
@@ -369,7 +369,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+      "detail": "1985 sõlme kaetud (pilt/pärimine) + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
     },
     {
       "id": "INV-21",
@@ -417,7 +417,7 @@
       "severity": "CRIT",
       "pass": true,
       "deprecated": false,
-      "detail": "1979 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
+      "detail": "1985 sõlme kaetud + 0 tootetut + 0 concept-leaf'i ikoon-fallbackil"
     },
     {
       "id": "INV-27",
