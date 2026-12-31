@@ -140,3 +140,35 @@ Praegu KM elab **keele**-profiilil (`config/locales/*.json → vat`) — et JA e
 1. **Saidi-profiili telg eraldi keele-profiilist** (1a.0) — kas kinnitad arhitektuuri (vat locale→site)? [kontrollimata — minu soovitus]
 2. **Kaalutud keskmine** — raamatupidaja kinnitab hiljem (Tarmo OK juba). Praegu ehitan kaalutud keskmise, FIFO-d mitte.
 3. Raamatupidamise programm (Merit/SmartAccounts/e-arveldaja) = Tarmo + raamatupidaja; **praegu ehitan ainult programmist-sõltumatu ekspordi-liidese** (CSV olemas → standardiseeritud). [Tarmo juhis 2026-12-31]
+
+---
+
+## Tarmo täpsustused 2026-12-31 (GO + stop-lisa) — SIDUVAD plaani-muudatused
+
+**Kinnitatud:** (1) KM keelelt → **riigile/saidile**; (2) kaalutud keskmine OK (raamatupidaja kinnitab hiljem); (3) raamatupidamine = ainult programmist-sõltumatu ekspordi-liides.
+
+**1a — es-test profiil AINULT testides:**
+- `es-test` **EI tohi olla aktiivne prod-is, sitemapis ega feedides.** Jõustus: `es-test.json` saab `"test": true`; `activeSite()` **ei aktiveeri** `test:true` profiili ilma eksplitsiitse test-opt-in-ita (nt `SITE_ALLOW_TEST=1`, mida kasutab AINULT `test-site-vat.mjs`). Prod/sitemap/feed → alati `ee`. es-test on ainult `siteProfile('es-test')`-iga loetav (test), mitte kuskil enumereeritav.
+
+**2a — CSV-import ehita VALMIS, laoseisu sisestamine hiljem:**
+- Ehita: **CSV mall + import-route + undo**. Mall-veerud: `SKU või EAN või nimi`, `kogus`, `soetushind`, `seisund`. Mall antakse Tarmole 2a alguses (Tarmo täidab).
+- **Laoseisu käsitsi-sisestamise UI = HILJEM eraldi töö** (mitte 2a osa). 2a tõestab laoseisu-haldust CSV-impordi + vastuvõtu (2b) kaudu.
+
+**2c — OMA LAOSEIS ENNE DROPSHIPPI (müügi-marsruutimise reegel + smoke):**
+- Toode **oma laos JA VEVOR-feedis** → müük **laost**, tarne "oma laost" + **lühem aeg**.
+- VEVOR **lõpetab toote** → toode **jääb müüki** kuni oma laoseis > 0.
+- Oma laoseis **0** → tagasi dropship/tellimisel, VÕI eemaldub (kui tarnija ka lõpetanud).
+- **Smoke-test sellele marsruudile** (laost-enne-dropshipi + feed-lõpp käitumine).
+
+**2d — oma lao tarneviisid/hinnad = PLACEHOLDER config:**
+- Oma lao tarneviisid + hinnad = **placeholder config kuni Montonio vastab**. Montonio liitub hiljem **ainult config + provider** (0 koodimuudatust marsruudiloogikas — HARD #14/C2).
+
+**KOGU KIHT 2 — tõesta ÜHE tootega otsast lõpuni (acceptance):**
+- Üks läbiv tõestus (**testtoode VÕI päris staging-toode, MITTE Tarmo konto** — HARD #8, kasuta `claude-code-test`):
+  1. **vastuvõtt** (kogus + soetushind) → laoseis + kaalutud keskmine uuenes
+  2. **müük laost** (oma ladu enne dropshippi)
+  3. **reserveerimine**
+  4. **pakkimine → väljasaatmine** (pakkimisnimekiri + tracking)
+  5. **tagastus → kogus tagasi**
+  6. **COGS** kajastub kuuaruandes (+ lao jääkväärtus)
+- See läbiv stsenaarium = Kiht 2 "valmis" kriteerium (lisaks iga ploki smoke 91+/91+).
