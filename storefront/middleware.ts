@@ -34,6 +34,14 @@ const SLUG_REDIRECTS: Record<string, string> = (slugRedirectsData as {
   redirects: Record<string, string>
 }).redirects
 
+// Ajutine (302) tühi-kategooria kollaps: ELUS kategooria, mis on PRAEGU tühi (0 toodet),
+// suunatakse vanemasse — AGA kategooria täitub hiljem uuesti, seega AJUTINE (302), mitte 301.
+// Päris ümbernimed/merge'd (kustutatud from_slug) jäävad 301 → SLUG_REDIRECTS.
+// Võib puududa vanas generated-JSON-is → tühi map (guard).
+const SLUG_REDIRECTS_TEMP: Record<string, string> = (slugRedirectsData as {
+  temporaryRedirects?: Record<string, string>
+}).temporaryRedirects ?? {}
+
 // LÜNK 1b / otsus 4: toote-handle → vanem-kategooria-handle (soft-kustutatud tooted).
 // Võib puududa vanas generated-JSON-is → tühi map (guard).
 const PRODUCT_REDIRECTS: Record<string, string> = (slugRedirectsData as {
@@ -56,7 +64,9 @@ const PRODUCT_HANDLE_REDIRECTS: Record<string, string> = (slugRedirectsData as {
  *   /en/haru/outdoors                   -> /en/haru/outdoor-power-landscaping
  *   /et/kategooriad/horeca-food-service -> null (already v3 slug)
  */
-function categorySlugRedirect(pathname: string): string | null {
+function categorySlugRedirect(
+  pathname: string,
+): { pathname: string; status: 301 | 302 } | null {
   // Match /{locale}{prefix}{handle}[/{rest}]
   for (const locale of locales) {
     for (const prefix of REDIRECT_PREFIXES) {
@@ -68,10 +78,15 @@ function categorySlugRedirect(pathname: string): string | null {
       const handle = slashIdx === -1 ? after : after.slice(0, slashIdx)
       const rest = slashIdx === -1 ? '' : after.slice(slashIdx)
 
-      const target = SLUG_REDIRECTS[handle]
-      if (!target) return null
+      // Päris ümbernimi/merge (kustutatud from_slug) → 301 (püsiv).
+      const permanent = SLUG_REDIRECTS[handle]
+      if (permanent) return { pathname: `${base}${permanent}${rest}`, status: 301 }
 
-      return `${base}${target}${rest}`
+      // Elus kategooria, praegu tühi → 302 (ajutine; täitub hiljem uuesti, self-heal).
+      const temporary = SLUG_REDIRECTS_TEMP[handle]
+      if (temporary) return { pathname: `${base}${temporary}${rest}`, status: 302 }
+
+      return null
     }
   }
   return null
@@ -140,12 +155,13 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 301)
   }
 
-  // Category slug 301s (runs before locale detection because URL is already locale-prefixed).
+  // Category slug redirects (runs before locale detection because URL is already locale-prefixed).
+  // Päris ümbernimi → 301 (püsiv); elus+tühi kategooria kollaps → 302 (ajutine, täitub uuesti).
   const rewritten = categorySlugRedirect(pathname)
   if (rewritten) {
     const url = request.nextUrl.clone()
-    url.pathname = rewritten
-    return NextResponse.redirect(url, 301)
+    url.pathname = rewritten.pathname
+    return NextResponse.redirect(url, rewritten.status)
   }
 
   // Legacy English search URLs should keep working after the Estonian route rename.

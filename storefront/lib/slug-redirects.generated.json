@@ -1,6 +1,7 @@
 {
-  "generatedAt": "2026-12-30T17:43:11.334Z",
-  "count": 618,
+  "generatedAt": "2026-12-31T08:41:01.722Z",
+  "count": 617,
+  "temporaryCount": 1,
   "productCount": 0,
   "productHandleCount": 0,
   "redirects": {
@@ -548,7 +549,6 @@
     "v4-moobel-ja-sisustus-riiulid-ja-hoiustamine-seinariiulid": "v4-moobel-ja-sisustus-riiulid-ja-hoiustamine-dekoratiivsed-seinariiulid",
     "v4-muusika-ja-helitehnika-muusikariistad-keelpillid": "v4-muusika-ja-helitehnika-muusikariistad-kitarrid",
     "v4-muusika-ja-helitehnika-muusikariistad-lookpillid": "v4-muusika-ja-helitehnika-muusikariistad-trummikomplektid",
-    "v4-outlet-defektiga-toode": "v4-outlet",
     "v4-outlet-leiunurk": "v4-outlet",
     "v4-pollumajandus-ja-loomakasvatus-kariloomad-elektrikarjuse-vorkaiad": "v4-pollumajandus-ja-loomakasvatus-kariloomad",
     "v4-pollumajandus-ja-loomakasvatus-talutehnika-lohistatavad-akked": "v4-pollumajandus-ja-loomakasvatus-talutehnika-akked-ja-greiderid",
@@ -622,6 +622,9 @@
     "work-light-with-tripod": "jobsite-lighting",
     "work-pants": "bottom-wear",
     "workwear": "safety-security-workwear"
+  },
+  "temporaryRedirects": {
+    "v4-outlet-defektiga-toode": "v4-outlet"
   },
   "productRedirects": {},
   "productHandleRedirects": {}
