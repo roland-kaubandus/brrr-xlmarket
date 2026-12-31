@@ -2901,3 +2901,34 @@ test('S93: KOOD — 2c order-sale hook loeb koguse items.detail.quantity-st (ord
   // Koguse lugemine PEAB eelistama detail.quantity-t
   expect(src, 'quantity loetakse detail.quantity-st (fallback otse-väljale)').toMatch(/detail\?\.\s*quantity\s*\?\?\s*it\.quantity|detail\?\.quantity\s*\?\?\s*it\.quantity/)
 })
+
+test('S94: KOOD — 2c lõpetamise-värav: oma=0 + feed OTSAS → 409 (xl-complete), EI vaikset dropshipi täitmatule tootele', async () => {
+  // Tarmo (2026-12-31): "oma ladu → kui 0, siis dropship AINULT kui feed in_stock=true → muidu 409 selge teatega."
+  // Add-time värav (line-items-locked) ei püüa samaaegse viimase-tüki võidujooksu (mõlemad lisavad enne kui
+  // kumbki müük pearaamatusse jõuab). Lõpetamise-värav xl-complete sulgeb augu: advisory-lukk check→complete→müük.
+  const root = join(process.cwd(), '..')
+  const route = readFileSync(join(root, 'backend/src/api/store/carts/[id]/xl-complete/route.ts'), 'utf8')
+
+  // (A) Marsruut tuleb AINSAST SSoT-ist (HARD #5): own-stock routeLine + feed-availability isOosFromFeed.
+  expect(/from ["'].*\/lib\/own-stock\.js["']/.test(route) && /routeLine/.test(route),
+    'xl-complete peab kasutama own-stock routeLine SSoT-i').toBe(true)
+  expect(/from ["'].*\/lib\/feed-availability\.js["']/.test(route) && /isOosFromFeed/.test(route),
+    'xl-complete peab kasutama feed-availability isOosFromFeed SSoT-i').toBe(true)
+
+  // (B) Advisory-lukk check→complete→müük (race-turve): sorteeritud SKU-lukud + inline applyOrderSale.
+  expect(/pg_advisory_xact_lock/.test(route), 'xl-complete peab võtma SKU-põhise advisory-luku (race-turve)').toBe(true)
+  expect(/\.sort\(\)/.test(route), 'lukud sorteeritud → ei deadlock\'i').toBe(true)
+  expect(/applyOrderSale/.test(route), 'müük rakendatakse INLINE sama luku all → laoseis langeb enne vabastust').toBe(true)
+
+  // (C) Feed OTSAS + dropship-osa olemas → 409 own_stock_exceeded (EI lõpeta). Feed laos → dropship katab → OK.
+  expect(/dropshipPortion\s*(<=|>)\s*0/.test(route), 'kontroll: kas rida vajab dropship-osa').toBe(true)
+  expect(/isOosFromFeed\([^)]*\)/.test(route), 'dropship-osa → isOosFromFeed kontroll').toBe(true)
+  expect(/status\(409\)[\s\S]*own_stock_exceeded/.test(route), 'feed otsas → 409 own_stock_exceeded').toBe(true)
+  expect(/completeCartWorkflowId/.test(route), 'läbinud värava → standard completeCartWorkflow').toBe(true)
+
+  // (D) MÕLEMAD storefront-kutsujad suunatud xl-complete'i (mitte standard /complete) → värav kehtib päris poes.
+  const cartComplete = readFileSync(join(process.cwd(), 'app/api/cart/complete/route.ts'), 'utf8')
+  const testCheckout = readFileSync(join(process.cwd(), 'app/api/test-checkout/route.ts'), 'utf8')
+  expect(/\/xl-complete/.test(cartComplete), '/api/cart/complete peab kutsuma xl-complete').toBe(true)
+  expect(/\/xl-complete/.test(testCheckout), '/api/test-checkout peab kutsuma xl-complete').toBe(true)
+})

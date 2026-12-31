@@ -68,8 +68,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(await refreshRes.json(), { status: refreshRes.status })
     }
 
-    // (3) Lõpeta ostukorv → tellimus.
-    const completeRes = await medusaProxy(`/store/carts/${cart_id}/complete`, {
+    // (3) Lõpeta ostukorv → tellimus. xl-complete = oma-lao-teadlik (Järk 2c): oma=0 + feed otsas → 409.
+    const completeRes = await medusaProxy(`/store/carts/${cart_id}/xl-complete`, {
       method: "POST",
       timeoutMs: 15000,
     })
