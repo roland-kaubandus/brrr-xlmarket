@@ -29,6 +29,7 @@ interface LookupHit {
   sku: string | null
   title: string | null
   title_et: string | null
+  thumbnail: string | null
   cost_net: number | null
   in_stock: boolean | null
 }
