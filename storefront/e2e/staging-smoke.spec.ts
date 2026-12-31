@@ -2828,3 +2828,68 @@ test('S89: XL Admin 2e — aruande-leht renderdab lao jääkväärtuse (admin JW
   const bodyLc = (await page.locator('body').innerText()).toLowerCase()
   expect(bodyLc.includes('lao jääkväärtus'), 'aruandes peab olema "Lao jääkväärtus" kaart').toBe(true)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Järk 2 acceptance — KLIENDIVAADE päris poe kaudu (stsenaariumid a / c / e).
+// Oma-lao test-toode (feed OOS + oma laoseis) — vaikeväärtused, env kirjutab üle.
+// ─────────────────────────────────────────────────────────────────────────────
+const OWNSTOCK_HANDLE = process.env.XL_OWNSTOCK_SMOKE_HANDLE ||
+  'vevor-0-75-hp-pool-pump-motor-56j-frame-115v-8-amps-230v-4-amps-3450-r-ycbdj075hp56zqbckv9'
+const OWNSTOCK_VARIANT = process.env.XL_OWNSTOCK_SMOKE_VARIANT || 'variant_01KNXXCAENVDGS25WJ5GGCJ5DH'
+
+test('S90: KLIENDIVAADE (a/e) — oma-laoga toode näitab "Meie laost" rinnamärki + lühemat tarneaega', async ({ page, request }) => {
+  // (a) oma laost + lühem tarne  (e) feed OOS, aga oma laoseis > 0 → jääb müüki.
+  const api = await request.get(`${BASE}/api/product/${OWNSTOCK_HANDLE}`)
+  test.skip(api.status() !== 200, `oma-lao test-toode (${OWNSTOCK_HANDLE}) ei vasta 200 — fixture muutunud`)
+  const pj = await api.json()
+  const ownQty = Number(pj?.product?.ownStock?.qty) || 0
+  test.skip(ownQty <= 0, 'test-tootel pole praegu oma laoseisu (stsenaarium vajab own>0)')
+  // Feed OOS + own>0 → feedInStock peab olema true (stsenaarium e: jääb müüki).
+  expect(pj?.product?.inStock ?? pj?.product?.feedInStock ?? true, 'oma laoga toode on ostetav (e)').toBeTruthy()
+
+  await page.goto(`${BASE}/et/toode/${OWNSTOCK_HANDLE}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+  const badge = page.locator('[data-testid="own-stock-badge"]')
+  await expect(badge, '"Meie laost" rinnamärk peab olema nähtav (a)').toBeVisible({ timeout: 15000 })
+  await expect(badge).toHaveText(/meie laost/i)
+  // Lühem tarneaeg kuvatakse (deliveryValueOwnStock = "1–3 päeva (meie laost)").
+  await expect(page.getByText(/1.?3 päeva.*meie laost/i).first(), 'lühem tarneaeg "meie laost" (a)').toBeVisible({ timeout: 10000 })
+})
+
+test('S91: GATED test-makseviis — ILMA kolme väravata annab 404 (prod-ohutu)', async ({ request }) => {
+  // Tarmo tingimus: test-makseviis töötab AINULT staging-env-lipp + staging-host + test-identiteet
+  // KORRAGA. LIVE: ilma test-identiteedi küpsiseta (vaikne request = küpsiseta) → 404 (route "puudub").
+  const r = await request.post(`${BASE}/api/test-checkout`, { data: { cart_id: 'cart_01TESTNOIDENTITY00000000' } })
+  expect(r.status(), 'test-checkout ilma test-identiteedita peab andma 404').toBe(404)
+
+  // KOOD: route PEAB sisaldama kõiki kolme väravat + 404. (prod-is env-lipp puudu + host ≠ staging → 404)
+  const src = readFileSync(join(process.cwd(), 'app/api/test-checkout/route.ts'), 'utf8')
+  expect(/XL_TEST_PAYMENT_ENABLED\s*!==\s*["']true["']/.test(src), 'värav 1: env-lipp XL_TEST_PAYMENT_ENABLED').toBe(true)
+  expect(/host\.includes\(["']staging\./.test(src), 'värav 2: staging-host').toBe(true)
+  expect(/claude-code-test@xlmarket\.ee/.test(src), 'värav 3: test-identiteet claude-code-test').toBe(true)
+  expect(/status:\s*404/.test(src), 'väravad kukuvad → 404').toBe(true)
+})
+
+test('S92: KLIENDIVAADE (c) OVERSELL — oma-ainult toode: korvi rohkem kui laos → 409 selge teade', async ({ request }) => {
+  // (c) ostukorvi rohkem kui laos → keeld. Oma-ainult (feed OOS) → oma laoseis = kõva lagi.
+  const api = await request.get(`${BASE}/api/product/${OWNSTOCK_HANDLE}`)
+  test.skip(api.status() !== 200, `oma-lao test-toode ei vasta 200 — fixture muutunud`)
+  const pj = await api.json()
+  const ownQty = Number(pj?.product?.ownStock?.qty) || 0
+  test.skip(ownQty <= 0 || ownQty >= 99, 'oversell-test vajab 0 < own < 99')
+
+  const cartRes = await request.post(`${BASE}/api/cart`)
+  expect(cartRes.status(), 'korvi loomine 200').toBe(200)
+  const cartId = (await cartRes.json())?.cart?.id as string
+  expect(cartId).toBeTruthy()
+
+  // Lisa ownQty+1 → ületab oma laoseisu → 409 own_stock_exceeded.
+  const over = Math.min(99, ownQty + 1)
+  const addRes = await request.post(`${BASE}/api/cart/items`, {
+    data: { cart_id: cartId, variant_id: OWNSTOCK_VARIANT, quantity: over },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(addRes.status(), `oma-ainult: ${over} tk > ${ownQty} laos → 409`).toBe(409)
+  const body = await addRes.json().catch(() => ({}))
+  expect(body?.code, 'veakood own_stock_exceeded').toBe('own_stock_exceeded')
+  expect(String(body?.error || ''), 'selge eestikeelne teade').toMatch(/laos|otsas|vähenda/i)
+})

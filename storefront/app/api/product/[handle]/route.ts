@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getProduct, getCategoryByHandle, formatPrice, getOutletStock } from "@/lib/medusa"
+import { getProduct, getCategoryByHandle, formatPrice, getOutletStock, getOwnStock } from "@/lib/medusa"
 import { getProductMedia } from "@/lib/product-media"
 import { getVevorFeedEntryAsync, deriveInStock, feedEntryLowStockQty } from "@/lib/vevor-feed"
 import { getMeiliProductByHandle, getProductDescription, getProductTitle } from "@/lib/meilisearch"
@@ -501,12 +501,28 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (isOutlet) {
       outletStock = await getOutletStock(product.handle)
     }
+
+    // OMA-LAO ELUS LUGEMINE (Järk 2, Tarmo 2026-12-31): feed-tootel VÕIB olla oma laoseisu
+    // (xl_stock_cost). Elus lugemine (SSoT = /store/xl-own-stock) — EI sõltu Meili värskusest
+    // (deploy ei reindekseeri → Meili `in_stock` võib olla stale). own>0 → force "Laos" + "Meie
+    // laost" + lühem tarne (a) JA püsib müügis feed-churnil (e). Outleti-tootel EI loe (Outletil
+    // oma loogika). Viga/puudu → ownQty=0 → tavaline feed-tõde. Bränd-agnostiline.
+    const variantSku = (variant?.sku ? String(variant.sku).trim() : "") || null
+    let ownQty = 0
+    if (!isOutlet && variantSku) {
+      const ownMap = await getOwnStock([variantSku])
+      ownQty = Math.max(0, Math.floor(Number(ownMap[variantSku]) || 0))
+    }
+    const hasOwnStock = ownQty > 0
+
     const feedInStock: boolean | undefined = isOutlet
       ? (outletStock ? outletStock.available : true)
-      : deriveInStock({
-          meiliHit: meiliHit as { in_stock?: boolean } | null,
-          feedEntry,
-        })
+      : hasOwnStock
+        ? true // oma laoseis > 0 → ALATI saadaval (feed-tõest sõltumatu, e-stsenaarium)
+        : deriveInStock({
+            meiliHit: meiliHit as { in_stock?: boolean } | null,
+            feedEntry,
+          })
     // Müüdud = Outlet JA oma-inventuur tõendab otsas (null-fetch EI ole "müüdud" → ära näita vääralt).
     const outletSold: boolean = isOutlet && outletStock !== null && outletStock.available === false
 
@@ -533,6 +549,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         // EI näita KUNAGI "Teata kui saabub". outletSold → "Müüdud" (vs "Ajutiselt otsas").
         isOutlet,
         outletSold,
+        // OMA-LAO elus lipp (Järk 2): qty>0 → tooteleht näitab "Meie laost" + lühemat tarneaega.
+        // null/0 → tavaline feed-/dropship-kuva. Bränd-agnostiline, SSoT /store/xl-own-stock.
+        ownStock: hasOwnStock ? { qty: ownQty } : null,
       },
       localizedTitle,
       // Bränd (SSoT = indekseerija brand/brand_name, bränd-agnostiline: tundmatu → ""/"").

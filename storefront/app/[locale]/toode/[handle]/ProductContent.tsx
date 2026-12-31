@@ -31,6 +31,7 @@ export type ProductContentProps = {
     lowStockQty?: number | null
     isOutlet?: boolean
     outletSold?: boolean
+    ownStock?: { qty: number } | null
   }
   localizedTitle: string
   brand?: string       // brändi-slug (filter/URL); tundmatu → "" (link ei renderdu)
@@ -85,6 +86,8 @@ export default function ProductContent(props: ProductContentProps) {
   // HARD #14: PDP staatiline sisu sõnastikust (uus keel = sõnastiku-kirje, 0 koodimuudatust).
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const isOutlet = !!outlet
+  // OMA-LAO lipp (Järk 2): qty>0 → "Meie laost" badge + lühem tarneaeg. Bränd-agnostiline.
+  const hasOwnStock = !!product.ownStock && product.ownStock.qty > 0
 
   return (
     <>
@@ -207,6 +210,20 @@ export default function ProductContent(props: ProductContentProps) {
             </div>
           )}
 
+          {/* OMA-LAO badge (Järk 2, a): feed-toode OMA laos → "Meie laost" + lühem tarneaeg.
+              Outletil oma seisundi-kuva → EI näita (väldib topelt-silti). */}
+          {hasOwnStock && !isOutlet && (
+            <div
+              data-testid="own-stock-badge"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] px-3 py-1 text-[13px] font-semibold text-[#047857]"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              {t(dict, "pdpTrust.ownStockBadge")}
+            </div>
+          )}
+
           <ProductPurchasePanel
             locale={locale}
             title={localizedTitle}
@@ -256,8 +273,13 @@ export default function ProductContent(props: ProductContentProps) {
               <span>
                 <span className="font-semibold text-[#334155]">{t(dict, "pdpTrust.deliveryLabel")}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {/* BUG 3: Outlet = oma ladu → oma-lao tarne, MITTE feed-tarnija 3–15 päeva. */}
-                {isOutlet ? t(dict, "pdpTrust.deliveryValueOutlet") : t(dict, "pdpTrust.deliveryValue")}
+                {/* BUG 3: Outlet = oma ladu → oma-lao tarne, MITTE feed-tarnija 3–15 päeva.
+                    Järk 2 (a): oma laoseis → sama lühem oma-lao tarneaeg kui Outletil. */}
+                {isOutlet
+                  ? t(dict, "pdpTrust.deliveryValueOutlet")
+                  : hasOwnStock
+                    ? t(dict, "pdpTrust.deliveryValueOwnStock")
+                    : t(dict, "pdpTrust.deliveryValue")}
               </span>
             </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
