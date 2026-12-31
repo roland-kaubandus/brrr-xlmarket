@@ -63,6 +63,10 @@ COPY --from=builder --chown=medusa:medusa /app/scripts/archive-proposals.mjs ./s
 # blokk) + lib/feed-stock (jagatud isOosFromFeed otsus, mida impordib ka index-meilisearch).
 COPY --from=builder --chown=medusa:medusa /app/scripts/sync-medusa-inventory.mjs ./scripts/sync-medusa-inventory.mjs
 COPY --from=builder --chown=medusa:medusa /app/scripts/lib/feed-stock.mjs ./scripts/lib/feed-stock.mjs
+# lib/own-stock-map (Järk 2c: xl_stock_cost → Map<sku,qty>, fail-safe) — impordib nii
+#   sync-medusa-inventory kui index-meilisearch (oma laoseis → in_stock/stocked_quantity SSoT).
+#   Ilma selleta konteineri reindeks + öine sync kukuvad ERR_MODULE_NOT_FOUND.
+COPY --from=builder --chown=medusa:medusa /app/scripts/lib/own-stock-map.mjs ./scripts/lib/own-stock-map.mjs
 # lib/brand-derive (deriveBrandSlug/deriveBrandName SSoT, inline BRAND_NAMES, 0 faili-dep) — impordib
 #   index-meilisearch (brand/brand_name väljad). 51a48b66 eraldas inline'ist, aga unustas selle COPY-rea
 #   → konteineri reindeks kukkus ERR_MODULE_NOT_FOUND (2026-11-20). Ilma selleta öine 03:00 reindeks sureb.
