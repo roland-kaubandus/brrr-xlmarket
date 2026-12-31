@@ -5,6 +5,7 @@
  * (vaikimisi jooksev kuu). Renderdab MÜÜK · TAGASTUSED · KAUBA SAATUS · OUTLET · NETO +
  * KONTROLL-värav. Eksport (Excel/CSV) = /xl-admin/aruanne/export link (proxy backend).
  */
+import { activeSite } from "@/lib/site-profile"
 import { readAdminSession } from "@/lib/admin-session"
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import AruanneClient, { type MonthlyReport } from "@/components/admin/AruanneClient"
@@ -14,7 +15,7 @@ export const revalidate = 0
 
 function currentMonthEt(): string {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+    new Intl.DateTimeFormat("en-US", { timeZone: activeSite().timezone, year: "numeric", month: "2-digit" })
       .formatToParts(new Date())
       .map((x) => [x.type, x.value])
   ) as Record<string, string>

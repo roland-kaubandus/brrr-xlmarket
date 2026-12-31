@@ -19,8 +19,8 @@ export interface LocaleProfile {
   units: Record<string, string>
   unitExceptionWords: Record<string, string[]>
   specLabels: Record<string, string>
-  /** KM-reegel riigi/lehe profiilist (HARD RULE #14). EE: 0.24, reverseChargeEnabled false. */
-  vat: { shopCountry: string; rate: number; reverseChargeEnabled: boolean }
+  // NB: KM-reegel (vat) EI ole enam locale-profiilis — liikus saidi-profiilile (site-profile.ts,
+  // Järk 1a). Riik ≠ keel (HARD RULE #14). Kasuta activeSite().vat / shopVatRate().
 }
 
 const DEFAULT_LOCALE = "et"

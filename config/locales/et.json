@@ -11,11 +11,6 @@
     "position": "after",
     "spaceBeforeSymbol": true
   },
-  "vat": {
-    "shopCountry": "EE",
-    "rate": 0.24,
-    "reverseChargeEnabled": false
-  },
   "units": {
     "mm": "mm",
     "cm": "cm",
