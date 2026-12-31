@@ -19,14 +19,28 @@
  */
 import labelsDoc from "./outlet-labels.generated.json"
 
+/**
+ * SEO-tekst (kirjeldus + tagline, ET+EN) sama SSoT-ist mis muud kategooriad:
+ * `taxonomy_node_seo` DB-tabel. gen-category-tree.mjs rikastab selle snapshotti
+ * deploy-ajal (fail-open: DB puudu → ainult nimed). Outlet-lehed loevad siit —
+ * EI kasuta üldist "professionaalne varustus"-fallbacki.
+ */
+interface SeoFields {
+  description_et: string | null
+  description_en: string | null
+  tagline_et: string | null
+  tagline_en: string | null
+}
 interface L2Label {
   et: string
   en: string
   main: string
+  seo?: SeoFields
 }
 interface MainLabel {
   et: string
   en: string
+  seo?: SeoFields
 }
 
 const DOC = labelsDoc as {
@@ -71,6 +85,39 @@ export function getOutletBadges(
     generic = pick(MAINS[mainHandle], locale)
   }
   return { generic, specific }
+}
+
+export interface OutletCategorySeo {
+  /** Locale-aware category name from the SEISUND SSoT. */
+  name: string
+  /** Locale-aware SEO description (ET → _et fallback _en), or null if unset. */
+  description: string | null
+  /** Locale-aware tagline, or null if unset. */
+  tagline: string | null
+}
+
+/**
+ * SEO for an Outlet category page (main or L2 bucket), by its own handle.
+ * Returns null when the handle is not an Outlet category. Name always present;
+ * description/tagline present only when `taxonomy_node_seo` supplied them
+ * (deploy-time enrichment). Same locale rule as nav categories: ET → _et then _en.
+ */
+export function getOutletCategorySeo(
+  handle: string,
+  locale?: string
+): OutletCategorySeo | null {
+  const entry: (MainLabel & { seo?: SeoFields }) | (L2Label) | undefined =
+    LABELS[handle] || MAINS[handle]
+  if (!entry) return null
+  const name = pick(entry, locale)
+  const seo = entry.seo
+  const description = seo
+    ? (locale === "et" ? (seo.description_et || seo.description_en) : seo.description_en)
+    : null
+  const tagline = seo
+    ? (locale === "et" ? (seo.tagline_et || seo.tagline_en) : seo.tagline_en)
+    : null
+  return { name, description: description || null, tagline: tagline || null }
 }
 
 /** Back-compat single-label helper (specific L2 label, or null). */

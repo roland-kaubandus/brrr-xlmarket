@@ -976,3 +976,16 @@ terms:
     cluster: tööriistad
     status: locked
     aliases: ["roof rakes"]
+  # ── Lisatud 2026-12-31 (Tarmo otsus, ratchet→põrkmehhanism parandus; "rääts" = snowshoe, VALE ratchet'ile) ──
+  - en: "ratchet"
+    et: "põrkmehhanism"
+    freq: 9
+    cluster: tööriistad
+    status: locked
+    aliases: ["ratcheting"]
+  - en: "ratchet wrench"
+    et: "põrkvõti"
+    freq: 9
+    cluster: tööriistad
+    status: locked
+    aliases: ["ratchet wrenches", "ratcheting wrench"]
