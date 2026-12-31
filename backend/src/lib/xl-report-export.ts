@@ -81,6 +81,8 @@ export function reportToCsv(r: MonthlyReport): string {
   push("KM-ta (neto)", eurStr(r.sales.net))
   push(`KM (${r.sales.vatRate}%)`, eurStr(r.sales.vat))
   push("Ostuhind (neto)", eurStr(r.sales.cogs))
+  push("  sh oma laost (tegelik kaalutud keskm.)", eurStr(r.sales.cogsOwnActual))
+  push("  sh oma laost (ühikuid)", r.sales.cogsOwnUnits)
   push("Marginaal €", eurStr(r.sales.marginEur))
   push("Marginaal %", pct(r.sales.marginPct))
   push("Kuluread (feed/arve/hinnang)", `${r.sales.costSource.feed}/${r.sales.costSource.invoice}/${r.sales.costSource.estimated}`)
@@ -112,6 +114,12 @@ export function reportToCsv(r: MonthlyReport): string {
     push("Müüdud Outlet-ühikuid (tk)", r.outlet.resaleCount)
     push("Müüdud ühikute ostuhind", eurStr(r.outlet.resaleCogs))
   }
+  push()
+
+  push("LAO JÄÄKVÄÄRTUS (hetkeseis — bilansi-rida, EI ole neto-tulemuses)")
+  push("Väärtus (soetushind, KM-ta)", eurStr(r.inventory.valueNet))
+  push("Ühikuid laos", r.inventory.units)
+  push("SKU-sid (kogus > 0)", r.inventory.skus)
   push()
 
   push("NETO (neto müük − neto ostuhind − praak − tagastuse tarnekulu)")
@@ -166,6 +174,8 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
   money2(s1, [], "KM-ta (neto)", r.sales.net)
   money2(s1, [], `KM (${r.sales.vatRate}%)`, r.sales.vat)
   money2(s1, [], "Ostuhind (neto)", r.sales.cogs)
+  money2(s1, [], "  sh oma laost (tegelik kaalutud keskm.)", r.sales.cogsOwnActual)
+  s1.addRow(["  sh oma laost (ühikuid)", r.sales.cogsOwnUnits])
   money2(s1, [], "Marginaal €", r.sales.marginEur)
   s1.addRow(["Marginaal %", r.sales.marginPct / 100]).getCell(2).numFmt = "0.0%"
   s1.addRow(["Kuluread feed/arve/hinnang", `${r.sales.costSource.feed}/${r.sales.costSource.invoice}/${r.sales.costSource.estimated}`])
@@ -210,6 +220,15 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
   }
   s4.getColumn(1).width = 22
   s4.getColumn(2).width = 18
+
+  // Lao jääkväärtus (hetkeseis — bilansi-rida, EI ole neto-tulemuses)
+  const sInv = wb.addWorksheet("Lao jääkväärtus")
+  money2(sInv, [], "Väärtus (soetushind, KM-ta)", r.inventory.valueNet)
+  sInv.addRow(["Ühikuid laos", r.inventory.units])
+  sInv.addRow(["SKU-sid (kogus > 0)", r.inventory.skus])
+  sInv.addRow(["Seis", "hetkeseis (xl_stock_cost)"])
+  sInv.getColumn(1).width = 30
+  sInv.getColumn(2).width = 24
 
   // Neto — valem lahti (neto müük − neto ostuhind − praak − tagastuse tarnekulu)
   const s5 = wb.addWorksheet("Neto")

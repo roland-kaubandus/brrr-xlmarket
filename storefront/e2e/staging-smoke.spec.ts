@@ -2776,3 +2776,55 @@ test('S87: XL Admin 2d — pakkimisnimekiri-proxy vastab 200 ok (admin JWT, oma-
   expect(Array.isArray(j.orders), 'orders peab olema massiiv').toBe(true)
   expect(typeof j.count, 'count peab olema number').toBe('number')
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S88 — Järk 2e KOOD: kuu aruanne — COGS eelistab oma-lao TEGELIKKU kaalutud keskmist
+// (sale-pearaamat) + LAO JÄÄKVÄÄRTUS (bilansi-rida) nii SSoT-is, interface'is kui ekspordis.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S88: KOOD — 2e SSoT: COGS oma-lao pearaamatust (own_sale CTE) · jääkväärtus MonthlyReport-is · eksport (CSV+XLSX) sisaldab jääkväärtust · UI-kaart', () => {
+  const root = join(process.cwd(), '..')
+
+  // (A) SSoT — xl-report.ts: COGS eelistab oma-lao sale-pearaamatu tegelikku kulu, feed AINULT jäägile.
+  const rep = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-report.ts'), 'utf8')
+  expect(/own_sale AS \(/.test(rep),
+    'xl-report peab ehitama own_sale CTE (oma-lao müügi tegelik kulu pearaamatust)').toBe(true)
+  expect(/reason\s*=\s*'sale'\s*AND\s*undone_at\s*IS\s*NULL/.test(rep),
+    'own_sale loeb AINULT elusat sale-pearaamatut (undone_at IS NULL)').toBe(true)
+  expect(/GREATEST\(lc\.quantity\s*-\s*COALESCE\(os\.own_units,0\),\s*0\)\s*\*\s*COALESCE\(lc\.cost_net_cents,0\)/.test(rep),
+    'COGS = oma_cogs + (rea_kogus − oma_ühikud) × feed_kulu (jääk feed-kuluga)').toBe(true)
+  expect(/cogsOwnActual/.test(rep) && /cogsOwnUnits/.test(rep),
+    'xl-report peab arvutama cogsOwnActual + cogsOwnUnits').toBe(true)
+
+  // (B) LAO JÄÄKVÄÄRTUS — xl_stock_cost agregaat, asOf='current' (aus: hetkeseis, mitte kuu-lõpp).
+  expect(/SUM\(qty_on_hand\s*\*\s*avg_cost_net_cents\)/.test(rep),
+    'jääkväärtus = Σ(qty_on_hand × avg_cost_net_cents) xl_stock_cost-ist').toBe(true)
+  expect(/inventory:\s*{[\s\S]*valueNet:\s*inventoryValueNet[\s\S]*asOf:\s*"current"/.test(rep),
+    'return-objekt peab sisaldama inventory-sektsiooni (valueNet, asOf=current)').toBe(true)
+
+  // (C) EKSPORT — CSV + XLSX sisaldavad lao jääkväärtust (raamatupidaja-fail).
+  const exp = readFileSync(join(root, 'backend', 'src', 'lib', 'xl-report-export.ts'), 'utf8')
+  expect(/LAO JÄÄKVÄÄRTUS/.test(exp), 'CSV peab sisaldama LAO JÄÄKVÄÄRTUS sektsiooni').toBe(true)
+  expect(/r\.inventory\.valueNet/.test(exp), 'eksport peab lugema inventory.valueNet').toBe(true)
+  expect(/addWorksheet\("Lao jääkväärtus"\)/.test(exp), 'XLSX peab sisaldama "Lao jääkväärtus" lehte').toBe(true)
+
+  // (D) UI — AruanneClient interface + kaart.
+  const ui = readFileSync(join(root, 'storefront', 'components', 'admin', 'AruanneClient.tsx'), 'utf8')
+  expect(/inventory:\s*{\s*valueNet:\s*number/.test(ui),
+    'AruanneClient MonthlyReport-interface peab sisaldama inventory-sektsiooni').toBe(true)
+  expect(/<Card title="Lao jääkväärtus">/.test(ui), 'UI peab renderdama "Lao jääkväärtus" kaardi').toBe(true)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S89 — Järk 2e LIVE: aruande-leht renderdab "Lao jääkväärtus" kaardi (admin JWT).
+// ─────────────────────────────────────────────────────────────────────────────
+test('S89: XL Admin 2e — aruande-leht renderdab lao jääkväärtuse (admin JWT)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const resp = await page.goto(`${BASE}/xl-admin/aruanne`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  expect(resp?.status(), 'aruande-leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await page.waitForTimeout(1500)
+  const bodyLc = (await page.locator('body').innerText()).toLowerCase()
+  expect(bodyLc.includes('lao jääkväärtus'), 'aruandes peab olema "Lao jääkväärtus" kaart').toBe(true)
+})

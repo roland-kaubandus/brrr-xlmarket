@@ -22,11 +22,14 @@ export interface MonthlyReport {
     vatRate: number
     goodsNet: number
     cogs: number
+    cogsOwnActual: number
+    cogsOwnUnits: number
     costRows: number
     costSource: { feed: number; invoice: number; estimated: number }
     marginEur: number
     marginPct: number
   }
+  inventory: { valueNet: number; units: number; skus: number; asOf: "current" }
   returns: {
     count: number
     valueGross: number
@@ -214,6 +217,13 @@ export default function AruanneClient({
               <Row label="KM-ta (neto)" value={eur(report.sales.net, C)} muted />
               <Row label={`KM (${report.sales.vatRate}%)`} value={eur(report.sales.vat, C)} muted />
               <Row label="Ostuhind (neto)" value={eur(report.sales.cogs, C)} />
+              {report.sales.cogsOwnUnits > 0 && (
+                <Row
+                  label={`↳ sh oma laost (${report.sales.cogsOwnUnits} tk, tegelik keskm.)`}
+                  value={eur(report.sales.cogsOwnActual, C)}
+                  muted
+                />
+              )}
               <Row label="Marginaal €" value={eur(report.sales.marginEur, C)} strong />
               <Row label="Marginaal %" value={`${String(report.sales.marginPct).replace(".", ",")}%`} strong />
               <p className="mt-2 text-xs text-slate-400">
@@ -298,6 +308,17 @@ export default function AruanneClient({
                   Näitab ausalt ainult paigutused + algse ostuhinna.
                 </p>
               )}
+            </Card>
+
+            {/* LAO JÄÄKVÄÄRTUS (2e) — bilansi-rida, hetkeseis, EI ole neto-tulemuses */}
+            <Card title="Lao jääkväärtus">
+              <Row label="Väärtus (soetushind, KM-ta)" value={eur(report.inventory.valueNet, C)} strong />
+              <Row label="Ühikuid laos" value={`${report.inventory.units} tk`} muted />
+              <Row label="SKU-sid (kogus > 0)" value={String(report.inventory.skus)} muted />
+              <p className="mt-2 text-xs text-slate-400">
+                Oma lao varu väärtus kaalutud keskmises soetushinnas. Hetkeseis (mitte kuu-lõpu hetktõmmis) —
+                bilansi-rida, ei lähe neto-tulemusse.
+              </p>
             </Card>
 
             {/* NETO — valem lahti (Tarmo 2026-12-27) */}
