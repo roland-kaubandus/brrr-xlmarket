@@ -9,6 +9,7 @@
  * exceljs imporditakse AINULT siin (mitte xl-report.ts-s) → JSON-route ei lae teeki.
  */
 import type { MonthlyReport } from "./xl-report.js"
+import { activeSite } from "./site-profile.js"
 
 const DISP_ET: Record<string, string> = {
   restock: "Müüki tagasi",
@@ -46,7 +47,7 @@ export function monthLabel(fromIso: string): string {
   // period.from on UTC instant kuu algusest Tallinnas → kuu nime jaoks loeme Tallinna kuu
   const d = new Date(fromIso)
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+    new Intl.DateTimeFormat("en-US", { timeZone: activeSite().timezone, year: "numeric", month: "2-digit" })
       .formatToParts(d)
       .map((x) => [x.type, x.value])
   ) as Record<string, string>
@@ -56,7 +57,7 @@ export function monthLabel(fromIso: string): string {
 export function reportFilename(r: MonthlyReport, ext: string): string {
   const d = new Date(r.period.from)
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+    new Intl.DateTimeFormat("en-US", { timeZone: activeSite().timezone, year: "numeric", month: "2-digit" })
       .formatToParts(d)
       .map((x) => [x.type, x.value])
   ) as Record<string, string>

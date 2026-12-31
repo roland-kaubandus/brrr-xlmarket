@@ -10,6 +10,7 @@
  */
 import type { AccountantLedger, SalesRow } from "./xl-accountant-ledger.js"
 import { monthLabel } from "./xl-report-export.js"
+import { activeSite } from "./site-profile.js"
 
 function eur(cents: number): number {
   return Math.round(cents) / 100
@@ -18,7 +19,7 @@ function eur(cents: number): number {
 export function accountantFilename(ledger: AccountantLedger, ext: string): string {
   const d = new Date(ledger.from)
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Tallinn", year: "numeric", month: "2-digit" })
+    new Intl.DateTimeFormat("en-US", { timeZone: activeSite().timezone, year: "numeric", month: "2-digit" })
       .formatToParts(d)
       .map((x) => [x.type, x.value])
   ) as Record<string, string>
@@ -29,7 +30,7 @@ function etDate(iso: string): string {
   // Tallinna kuupäev DD.MM.YYYY (raamatupidaja-formaat)
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Tallinn",
+      timeZone: activeSite().timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",

@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/medusa"
+import { activeSite } from "@/lib/site-profile"
 
 /**
  * JsonLdProduct — Schema.org Product + Offer markup.
@@ -131,7 +132,7 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
       },
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
-        applicableCountry: "EE",
+        applicableCountry: activeSite().country,
         returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
         merchantReturnDays: 14,
         returnMethod: "https://schema.org/ReturnByMail",
@@ -146,7 +147,7 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
         },
         shippingDestination: {
           "@type": "DefinedRegion",
-          addressCountry: "EE",
+          addressCountry: activeSite().country,
         },
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
