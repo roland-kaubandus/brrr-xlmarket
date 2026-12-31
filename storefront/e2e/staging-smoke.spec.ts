@@ -2404,3 +2404,101 @@ test('S81: XL Admin OMA LAOSEIS — leht + korrigeerimine+undo API täisring + C
   expect(Array.isArray(dry.results), 'dry-run tagastab ridade tulemused').toBe(true)
   expect(dry.results.length, 'dry-run raporteerib ühe rea').toBeGreaterThanOrEqual(1)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S82 — Järk 2b: OSTUTELLIMUS → VASTUVÕTT (kaalutud keskmine).
+// PO loo → telli → võta vastu → xl_stock_movement(receive) → laoseis + avg uuenes.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S82: XL Admin OSTUTELLIMUSED — PO loo→telli→võta vastu→laoseis+kaalutud keskmine uuenes', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  // (1) Leht avaneb.
+  const resp = await page.goto(`${BASE}/xl-admin/ladu/ostud`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'ostutellimuste leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await expect(page.getByRole('heading').filter({ hasText: /ostutellimused|purchase orders/i }).first()).toBeVisible({ timeout: 10000 })
+
+  // (2) Loend-API vastab ok.
+  const listRes = await page.request.get(`${BASE}/api/admin/xl-purchase-order`)
+  expect(listRes.status(), 'PO loend peab vastama 200').toBe(200)
+  const list = await listRes.json()
+  expect(list.ok, 'loend ok:true').toBe(true)
+  expect(Array.isArray(list.orders), 'loend tagastab orders massiivi').toBe(true)
+
+  // (3) Leia üks variant product-lookup kaudu.
+  let variantId = ''
+  let sku = ''
+  for (const q of ['pump', 'set', 'kit', 'la', 'ja']) {
+    const r = await page.request.get(`${BASE}/api/admin/xl-product-lookup?q=${q}&limit=1`)
+    if (r.status() !== 200) continue
+    const j = await r.json()
+    const p = j.products && j.products[0]
+    if (p && p.variant_id) { variantId = p.variant_id; sku = p.sku || ''; break }
+  }
+  expect(variantId, 'product-lookup peab tagastama vähemalt ühe variant_id').not.toBe('')
+
+  // Alg-laoseis (variandi qty enne vastuvõttu).
+  const beforeRes = await page.request.get(`${BASE}/api/admin/xl-stock?all=1`)
+  const before = await beforeRes.json()
+  const beforeRow = (before.rows || []).find((x: any) => x.variant_id === variantId)
+  const qtyBefore = beforeRow ? Number(beforeRow.qty_on_hand) : 0
+
+  // (4) Loo PO (1 rida, qty 4, eeldatav 10.00 €).
+  const createRes = await page.request.post(`${BASE}/api/admin/xl-purchase-order`, {
+    data: { supplier_slug: 'smoke', reference: `S82-${Date.now()}`, lines: [{ variant_id: variantId, sku, qty_ordered: 4, expected_cost_net_cents: 1000 }] },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(createRes.status(), 'PO loomine peab vastama 200').toBe(200)
+  const created = await createRes.json()
+  expect(created.ok, 'PO loomine ok:true').toBe(true)
+  const poId = created.order?.id
+  expect(poId, 'tagastab PO id').toBeTruthy()
+  expect(created.order.status, 'uus PO on mustand').toBe('draft')
+  const lineId = created.order.lines[0].id
+  expect(lineId, 'PO-l on rida').toBeTruthy()
+
+  // (5) Märgi tellituks.
+  const ordRes = await page.request.patch(`${BASE}/api/admin/xl-purchase-order/${poId}`, {
+    data: { status: 'ordered' }, headers: { 'content-type': 'application/json' },
+  })
+  expect(ordRes.status(), 'telli peab vastama 200').toBe(200)
+  const ord = await ordRes.json()
+  expect(ord.order.status, 'staatus ordered').toBe('ordered')
+
+  // (6) Võta vastu 4 tk @ 12.00 € (tegelik, erineb eeldatavast → kaalutud keskmine).
+  const recvRes = await page.request.post(`${BASE}/api/admin/xl-purchase-order/${poId}/receive`, {
+    data: { lines: [{ line_id: lineId, qty: 4, actual_cost_net_cents: 1200 }] },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(recvRes.status(), 'vastuvõtt peab vastama 200').toBe(200)
+  const recv = await recvRes.json()
+  expect(recv.ok, 'vastuvõtt ok:true').toBe(true)
+  expect(recv.order.status, 'kõik vastu võetud → status received').toBe('received')
+  expect(Number(recv.order.lines[0].qty_received), 'qty_received = 4').toBe(4)
+  expect(Number(recv.order.lines[0].actual_cost_net_cents), 'actual_cost salvestatud 1200').toBe(1200)
+
+  // (7) Laoseis tõusis täpselt +4 (receive liikumine pearaamatus).
+  const afterRes = await page.request.get(`${BASE}/api/admin/xl-stock?all=1`)
+  const after = await afterRes.json()
+  const afterRow = (after.rows || []).find((x: any) => x.variant_id === variantId)
+  expect(afterRow, 'variant on nüüd oma laos').toBeTruthy()
+  expect(Number(afterRow.qty_on_hand) - qtyBefore, 'laoseis +4 (PO vastuvõtt)').toBe(4)
+  expect(Number(afterRow.avg_cost_net_cents) > 0, 'kaalutud keskmine soetushind > 0').toBe(true)
+
+  // (8) Ajalugu: receive-liikumine ref=po_id olemas.
+  const histRes = await page.request.get(`${BASE}/api/admin/xl-stock/history?variant_id=${encodeURIComponent(variantId)}`)
+  const hist = await histRes.json()
+  const recvMv = (hist.movements || []).find((m: any) => m.reason === 'receive' && m.ref === poId && !m.undone_at)
+  expect(recvMv, 'pearaamatus on PO receive-liikumine (ref=po_id)').toBeTruthy()
+  expect(Number(recvMv.delta), 'receive delta = +4').toBe(4)
+  expect(Number(recvMv.unit_cost_net_cents), 'receive unit_cost = 1200').toBe(1200)
+
+  // (9) Koristus: undo kogu PO-partii (batch_id=po_id) → laoseis tagasi algseisu.
+  const undoRes = await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
+    data: { batch_id: poId }, headers: { 'content-type': 'application/json' },
+  })
+  expect(undoRes.status(), 'batch-undo peab vastama 200').toBe(200)
+  const undo = await undoRes.json()
+  expect(undo.ok, 'undo ok:true').toBe(true)
+})

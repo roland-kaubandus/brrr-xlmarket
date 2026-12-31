@@ -1,16 +1,19 @@
 /**
- * LaduTabs — jagatud tab-riba lao-vaadete vahel (RMA-järjekord ↔ oma laoseis).
- * Server-component (ainult lingid). active='queue'|'stock'.
+ * LaduTabs — jagatud tab-riba lao-vaadete vahel (RMA-järjekord ↔ oma laoseis ↔ ostutellimused).
+ * Server-component (ainult lingid). active='queue'|'stock'|'purchase'.
  */
 import Link from "next/link"
 import { getTranslations, t, type Locale } from "@/lib/i18n"
 
-export default function LaduTabs({ locale, active }: { locale: Locale; active: "queue" | "stock" }) {
+type TabKey = "queue" | "stock" | "purchase"
+
+export default function LaduTabs({ locale, active }: { locale: Locale; active: TabKey }) {
   const dict = getTranslations(locale)
   const base = `/xl-admin/ladu`
-  const tabs: { key: "queue" | "stock"; href: string; label: string }[] = [
+  const tabs: { key: TabKey; href: string; label: string }[] = [
     { key: "queue", href: base, label: t(dict, "admin.ladu.tabQueue") },
     { key: "stock", href: `${base}/seis`, label: t(dict, "admin.ladu.tabStock") },
+    { key: "purchase", href: `${base}/ostud`, label: t(dict, "admin.ladu.tabPurchase") },
   ]
   return (
     <div className="flex gap-1 border-b border-[#E2E8F0] mb-5">
