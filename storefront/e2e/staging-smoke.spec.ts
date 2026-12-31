@@ -2893,3 +2893,11 @@ test('S92: KLIENDIVAADE (c) OVERSELL — oma-ainult toode: korvi rohkem kui laos
   expect(body?.code, 'veakood own_stock_exceeded').toBe('own_stock_exceeded')
   expect(String(body?.error || ''), 'selge eestikeelne teade').toMatch(/laos|otsas|vähenda/i)
 })
+
+test('S93: KOOD — 2c order-sale hook loeb koguse items.detail.quantity-st (order-mooduli graph ei resolveeri items.quantity otse — vaikne müügi-kadu regressioonivastane)', async () => {
+  const src = readFileSync(join(process.cwd(), '..', 'backend', 'src', 'subscribers', 'order-placed-stock.ts'), 'utf8')
+  // Graph-päring PEAB küsima items.detail.quantity (otse items.quantity tagastab undefined → NaN filter → 0 rida → müük jääb tegemata)
+  expect(src, 'graph fields sisaldab items.detail.quantity').toMatch(/items\.detail\.quantity/)
+  // Koguse lugemine PEAB eelistama detail.quantity-t
+  expect(src, 'quantity loetakse detail.quantity-st (fallback otse-väljale)').toMatch(/detail\?\.\s*quantity\s*\?\?\s*it\.quantity|detail\?\.quantity\s*\?\?\s*it\.quantity/)
+})

@@ -24,18 +24,21 @@ export default async function orderPlacedStockHandler({
     const query = container.resolve("query")
     const { data: [order] } = await query.graph({
       entity: "order",
-      fields: ["id", "display_id", "items.variant_id", "items.variant_sku", "items.quantity"],
+      // NB: order-mooduli graph-is EI resolveeru `items.quantity` otse (tagastab undefined) —
+      // kogus on `items.detail.quantity` all. Loeme sealt, fallback otse-väljale (robustsus).
+      fields: ["id", "display_id", "items.variant_id", "items.variant_sku", "items.quantity", "items.detail.quantity"],
       filters: { id: orderId },
     })
     if (!order) return
 
     const lines: OrderSaleLine[] = ((order as { items?: unknown[] }).items || [])
-      .map((it) => it as { variant_id?: string | null; variant_sku?: string | null; quantity?: number | null })
-      .filter((it) => it.variant_id && Number(it.quantity) > 0)
+      .map((it) => it as { variant_id?: string | null; variant_sku?: string | null; quantity?: number | null; detail?: { quantity?: number | null } })
+      .map((it) => ({ ...it, _qty: Number(it.detail?.quantity ?? it.quantity) }))
+      .filter((it) => it.variant_id && it._qty > 0)
       .map((it) => ({
         variantId: String(it.variant_id),
         sku: it.variant_sku ? String(it.variant_sku) : null,
-        quantity: Number(it.quantity),
+        quantity: it._qty,
       }))
     if (!lines.length) return
 
