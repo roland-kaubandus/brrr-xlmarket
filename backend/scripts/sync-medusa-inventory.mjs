@@ -73,13 +73,20 @@ console.log(`📦 feed-cache: ${cacheSize} SKU · ${DRY ? "DRY-RUN" : "EXECUTE"}
 const c = new pg.Client({ connectionString: DB_URL })
 await c.connect()
 
-// Ainus ladu-asukoht (peab olema seotud müügikanaliga — cart loeb selle kaudu).
+// Ladu-asukoht (peab olema seotud müügikanaliga — cart loeb selle kaudu).
+// HARD #14: mitme lao korral vali env SITE_WAREHOUSE_LOCATION_ID järgi (site-profiili ladu).
+// Täna 1 ladu → env tühi → vana käitumine (ainus lokatsioon). Inert-safe, 0 käitumise-muutust.
 const { rows: locs } = await c.query(`SELECT id FROM stock_location WHERE deleted_at IS NULL`)
-if (locs.length !== 1) {
-  console.error(`❌ ootasin TÄPSELT 1 stock_location'i, leidsin ${locs.length} — katkestan (level-loomine vajab üheselt asukohta)`)
+const PREF_LOC = (process.env.SITE_WAREHOUSE_LOCATION_ID || "").trim()
+let LOCATION_ID
+if (PREF_LOC && locs.some((r) => r.id === PREF_LOC)) {
+  LOCATION_ID = PREF_LOC
+} else if (locs.length === 1) {
+  LOCATION_ID = locs[0].id
+} else {
+  console.error(`❌ ${locs.length} stock_location'i ja SITE_WAREHOUSE_LOCATION_ID ei lahenda üheselt — katkestan (level-loomine vajab üht asukohta)`)
   await c.end(); process.exit(2)
 }
-const LOCATION_ID = locs[0].id
 
 // Feed-managed variandid + praegune level (LEFT JOIN → level'ita tooted TULEVAD KAASA).
 // CREATE-tee katab published+draft (draft saab level'i ENNE avaldamist → avaldamis-auku pole);

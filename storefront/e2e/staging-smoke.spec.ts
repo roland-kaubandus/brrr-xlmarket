@@ -2332,3 +2332,75 @@ test('S80: PDP + jaluse LUBADUSTE-KLAPP — tootjapoolne/originaalpakendis/üle 
     }
   }
 })
+
+// ──────────────────────────────────────────────────────────────────────────
+// S81 — Järk 2a: OMA LAOSEIS (xl_stock_movement append-only pearaamat + xl_stock_cost).
+// Tõestab: (1) /xl-admin/ladu/seis avaneb (200, pealkiri), (2) laoseisu loend-API vastab
+// (ok + totals), (3) käsitsi-korrigeerimine + UNDO TÄISRING API kaudu (adjust +N → state
+// qty tõuseb N võrra → undo → qty tagasi baseline'i; pearaamat jääb append-only), (4) CSV
+// dry-run valideerib ilma kirjutamata. Vajab test-JWT küpsist (XL_ADMIN_SMOKE_JWT) nagu S25.
+test('S81: XL Admin OMA LAOSEIS — leht + korrigeerimine+undo API täisring + CSV dry-run', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  // (1) Leht avaneb.
+  const resp = await page.goto(`${BASE}/xl-admin/ladu/seis`, { waitUntil: 'domcontentloaded' })
+  expect(resp?.status(), 'laoseisu-leht peab vastama 200 (test-JWT auth)').toBe(200)
+  await expect(page.getByRole('heading').filter({ hasText: /laoseis/i }).first()).toBeVisible({ timeout: 10000 })
+
+  // (2) Loend-API vastab ok + totals.
+  const listRes = await page.request.get(`${BASE}/api/admin/xl-stock?all=1`)
+  expect(listRes.status(), 'xl-stock loend peab vastama 200').toBe(200)
+  const list = await listRes.json()
+  expect(list.ok, 'loend ok:true').toBe(true)
+  expect(list.totals, 'loend tagastab totals').toBeTruthy()
+
+  // (3) Leia üks variant product-lookup kaudu (laiad terminid; esimene, millel on variant_id).
+  let variantId = ''
+  let sku = ''
+  for (const q of ['pump', 'set', 'kit', 'la', 'ja']) {
+    const r = await page.request.get(`${BASE}/api/admin/xl-product-lookup?q=${q}&limit=1`)
+    if (r.status() !== 200) continue
+    const j = await r.json()
+    const p = j.products && j.products[0]
+    if (p && p.variant_id) { variantId = p.variant_id; sku = p.sku || ''; break }
+  }
+  expect(variantId, 'product-lookup peab tagastama vähemalt ühe variant_id (2a: väli lisatud)').not.toBe('')
+
+  // adjust +7 → state.qty_on_hand tõuseb 7 võrra.
+  const addRes = await page.request.post(`${BASE}/api/admin/xl-stock`, {
+    data: { variant_id: variantId, sku, delta: 7, reason: 'adjust', note: 'S81 smoke' },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(addRes.status(), 'korrigeerimine peab vastama 200').toBe(200)
+  const add = await addRes.json()
+  expect(add.ok, 'korrigeerimine ok:true').toBe(true)
+  expect(add.movement_id, 'tagastab movement_id').toBeTruthy()
+  const qtyAfter = Number(add.state?.qty_on_hand)
+  expect(Number.isFinite(qtyAfter), 'state.qty_on_hand on arv').toBe(true)
+
+  // UNDO → qty tagasi (qtyAfter - 7).
+  const undoRes = await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
+    data: { movement_id: add.movement_id },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(undoRes.status(), 'undo peab vastama 200').toBe(200)
+  const undo = await undoRes.json()
+  expect(undo.ok, 'undo ok:true').toBe(true)
+  expect(undo.kind, 'undo kind=single').toBe('single')
+  const qtyUndone = Number(undo.state?.qty_on_hand)
+  expect(qtyAfter - qtyUndone, 'undo peab eemaldama täpselt +7 (pearaamat replay)').toBe(7)
+
+  // (4) CSV dry-run — valideerib, EI kirjuta. Üks kehtiv rida leitud SKU-ga.
+  const csv = `sku_voi_ean,nimi,kogus,soetushind_eur_neto,seisund\n${sku},S81 test,2,12.50,uus`
+  const dryRes = await page.request.post(`${BASE}/api/admin/xl-stock/import`, {
+    data: { csv, dry_run: true },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(dryRes.status(), 'CSV dry-run peab vastama 200').toBe(200)
+  const dry = await dryRes.json()
+  expect(dry.dry_run, 'dry-run vastus märgib dry_run:true (EI kirjutanud)').toBe(true)
+  expect(Array.isArray(dry.results), 'dry-run tagastab ridade tulemused').toBe(true)
+  expect(dry.results.length, 'dry-run raporteerib ühe rea').toBeGreaterThanOrEqual(1)
+})
