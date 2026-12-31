@@ -37,6 +37,8 @@
   "specLabels": {
     "dimensions": "Dimensions (H×W×L)",
     "weight": "Weight",
+    "weightNet": "Weight (net)",
+    "weightGross": "Packaged weight",
     "voimsus": "Power",
     "pinge": "Voltage",
     "kaal": "Weight",

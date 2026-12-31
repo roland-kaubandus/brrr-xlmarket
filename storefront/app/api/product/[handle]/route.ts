@@ -303,9 +303,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         })
       }
     }
+    // KAAL: neto (metadata.specs.kaal.v, kirjelduse "Net Weight"-ist) vs bruto (metadata.weight_kg, feed pakendiga).
+    //   Klient näeb neto esmajärjekorras; bruto AINULT kui oluliselt erineb (raske kaup: pakendi-kaal loeb tarnel).
+    //   Sildid keele-profiilist (HARD RULE #14). Neto puudu → tagasilangus bruto-le "Kaal" all (regressioonivaba).
+    const kaalCanon = (metadata.specs as Record<string, { v?: number } | null> | undefined)?.kaal
+    const netKg = kaalCanon && typeof kaalCanon === "object" && typeof kaalCanon.v === "number" && kaalCanon.v > 0 ? kaalCanon.v : null
     const wkg = metadata.weight_kg
-    if (typeof wkg === "number" && wkg > 0) {
-      structuredSpecs.push({ key: specLabels.weight, value: `${wkg} kg` })
+    const grossKg = typeof wkg === "number" && wkg > 0 ? wkg : null
+    if (netKg != null) {
+      structuredSpecs.push({ key: specLabels.weightNet, value: `${netKg} kg` })
+      if (grossKg != null && grossKg > netKg * 1.05 && grossKg - netKg > 0.3) {
+        structuredSpecs.push({ key: specLabels.weightGross, value: `${grossKg} kg` })
+      }
+    } else if (grossKg != null) {
+      structuredSpecs.push({ key: specLabels.weight, value: `${grossKg} kg` })
     }
     if (structuredSpecs.length > 0) specs = [...structuredSpecs, ...specs]
 
@@ -338,6 +349,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       const allKeys = Object.keys(canon)
       const ordered = [...CANON_FIRST.filter((k) => k in canon), ...allKeys.filter((k) => !CANON_FIRST.includes(k))]
       for (const k of ordered) {
+        if (k === "kaal") continue // kaal käib structuredSpecs kaudu (Kaal (neto)/Pakendiga kaal) — väldi dubleerivat "Kaal" rida
         const val = canon[k]
         if (val == null) continue
         const rawDisp = typeof val === "string" ? val : (val.d || (typeof val.v === "number" ? String(val.v) : ""))

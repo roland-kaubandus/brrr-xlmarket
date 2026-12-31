@@ -76,6 +76,8 @@ const LOCALES = {
     "specLabels": {
       "dimensions": "Dimensions (H×W×L)",
       "weight": "Weight",
+      "weightNet": "Weight (net)",
+      "weightGross": "Packaged weight",
       "voimsus": "Power",
       "pinge": "Voltage",
       "kaal": "Weight",
@@ -272,6 +274,8 @@ const LOCALES = {
     "specLabels": {
       "dimensions": "Mõõdud (K×L×P)",
       "weight": "Kaal",
+      "weightNet": "Kaal (neto)",
+      "weightGross": "Pakendiga kaal",
       "voimsus": "Võimsus",
       "pinge": "Pinge",
       "kaal": "Kaal",
