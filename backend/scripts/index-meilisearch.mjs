@@ -6,6 +6,7 @@ import { generateFilterTokens } from "../src/filters/filter-profiles.mjs"
 // ÜKS saadavuse-tõde: sama otsus juhib nii Meili `in_stock` (siin) kui Medusa `stocked_quantity`
 // (sync-medusa-inventory.mjs). Vt lib/feed-stock.mjs — definitsioon EI TOHI lahkneda.
 import { isOosFromFeed } from "./lib/feed-stock.mjs"
+import { loadOwnStockMap } from "./lib/own-stock-map.mjs"
 // Brändi-tuletus SSoT (HARD RULE #5) — bränd-agnostiline, tundmatu → null/"". Storefront
 // JsonLdProduct peegeldab sama loogikat (TS). Vt lib/brand-derive.mjs.
 import { deriveBrandSlug, deriveBrandName } from "./lib/brand-derive.mjs"
@@ -104,6 +105,11 @@ let categoryAncestorMap = {}
 // muster mis categoryAncestorMap). Sisaldab AINULT tooteid, mille hind on viimase
 // 30p jooksul MUUTUNUD — stabiilse hinnaga toode ei ole "alandus" → pole kaardil.
 let omnibusRefMap = new Map()
+
+// OMA LADU ENNE DROPSHIPPI (Järk 2c): sku → oma laoseis (xl_stock_cost). Täidab main() enne
+// transform'i; oma laoseis > 0 → in_stock jääb true ka churned feed-toote korral (üleelab churni).
+// SAMA kaart ka sync-medusa-inventory.mjs-s (own-stock-map.mjs) → saadavus EI lahkne.
+let ownStockMap = new Map()
 
 async function buildCategoryAncestorMap(client) {
   console.log("🗂  Laen kategooriapuud...")
@@ -355,7 +361,7 @@ function transform(row) {
     filter_tokens,
     specs,
     compare_specs: meta.specs || null,
-    in_stock: !isOosFromFeed(row.sku, meta, loadFeedCache().bySku),
+    in_stock: !isOosFromFeed(row.sku, meta, loadFeedCache().bySku, undefined, ownStockMap.get(String(row.sku || '').trim()) || 0),
     // ERISTUS (LÜNK 1b): archived=true → "Väljamüüdud" (feed'ist lõplikult kadunud, ~90p+); archived=false
     // + in_stock=false → "Ajutiselt otsas" (missing/churned, võib tagasi tulla). Storefront-badge loeb neid.
     archived: meta.feed_status === "archived",
@@ -368,7 +374,7 @@ function transform(row) {
     // Slaider filtreerib Meili's `eligible=true` → ei dubleeri reeglit brauseris (HARD RULE #5).
     // Allikas = TOORED metadata ET-väljad (nagu feed: tõlkimata toode → eligible=false).
     eligible: isEligible({
-      inStock: !isOosFromFeed(row.sku, meta, loadFeedCache().bySku),
+      inStock: !isOosFromFeed(row.sku, meta, loadFeedCache().bySku, undefined, ownStockMap.get(String(row.sku || '').trim()) || 0),
       priceCents: row.price_cents,
       titleEt: meta.title_et,
       descEt: meta.description_et,
@@ -481,6 +487,8 @@ async function main() {
     await configureIndex()
     await buildCategoryAncestorMap(client)
     await buildOmnibusRefMap(client)
+    ownStockMap = await loadOwnStockMap(client)
+    if (ownStockMap.size) console.log("📦 " + ownStockMap.size + " SKU oma laos (oma enne dropshippi — üleelab feed-churni)")
     const rows = await fetchProducts(client)
     const docs = rows.map(transform)
     await indexDocs(docs)

@@ -2502,3 +2502,187 @@ test('S82: XL Admin OSTUTELLIMUSED — PO loo→telli→võta vastu→laoseis+ka
   const undo = await undoRes.json()
   expect(undo.ok, 'undo ok:true').toBe(true)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S83 — Järk 2c: "OMA ENNE DROPSHIPPI" marsruut (route-preview SSoT).
+// Lisa oma laoseis → route-preview ütleb route="own" + own_portion math; üle oma
+// koguse → dropship_portion; siis undo → route="dropship" (oma 0). Tõestab, et
+// oma-lao olemasolu otsustab marsruudi (feed-churn üleelamine sama funktsioon).
+// ─────────────────────────────────────────────────────────────────────────────
+test('S83: XL Admin OMA ENNE DROPSHIPPI — route-preview routing SSoT (own→dropship oma koguse järgi)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  // Leia üks variant + sku.
+  let variantId = ''
+  let sku = ''
+  for (const q of ['pump', 'set', 'kit', 'la', 'ja']) {
+    const r = await page.request.get(`${BASE}/api/admin/xl-product-lookup?q=${q}&limit=1`)
+    if (r.status() !== 200) continue
+    const j = await r.json()
+    const p = j.products && j.products[0]
+    if (p && p.variant_id && p.sku) { variantId = p.variant_id; sku = p.sku; break }
+  }
+  expect(variantId, 'product-lookup peab tagastama variant_id + sku').not.toBe('')
+  expect(sku, 'variant peab omama sku-d (route-preview võti)').not.toBe('')
+
+  // Alg-marsruut: oma 0 (või olemasolev). Loe algseis.
+  const pre0 = await page.request.get(`${BASE}/api/admin/xl-stock/route-preview?sku=${encodeURIComponent(sku)}&qty=3`)
+  expect(pre0.status(), 'route-preview peab vastama 200').toBe(200)
+  const r0 = await pre0.json()
+  expect(r0.ok, 'route-preview ok:true').toBe(true)
+  const ownBefore = Number(r0.own_qty) || 0
+
+  // Lisa +5 oma laoseisu (soetushinnaga, et avg tekiks).
+  const addRes = await page.request.post(`${BASE}/api/admin/xl-stock`, {
+    data: { variant_id: variantId, sku, delta: 5, reason: 'receive', unit_cost_net_cents: 1500, note: 'S83 smoke' },
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(addRes.status(), 'laoseisu lisamine peab vastama 200').toBe(200)
+  const add = await addRes.json()
+  expect(add.ok, 'lisamine ok:true').toBe(true)
+  const movementId = add.movement_id
+
+  try {
+    // qty=3 ≤ oma (ownBefore+5) → route="own", kogu 3 omast, dropship 0.
+    const pOwn = await (await page.request.get(`${BASE}/api/admin/xl-stock/route-preview?sku=${encodeURIComponent(sku)}&qty=3`)).json()
+    expect(pOwn.route, 'oma laos + qty ≤ oma → marsruut own').toBe('own')
+    expect(Number(pOwn.own_qty), `oma kogus tõusis +5 (${ownBefore}→${ownBefore + 5})`).toBe(ownBefore + 5)
+    expect(Number(pOwn.own_portion), 'kogu 3 tk omast').toBe(3)
+    expect(Number(pOwn.dropship_portion), 'dropship-osa 0').toBe(0)
+    expect(Number(pOwn.avg_cost_net_cents) > 0, 'kaalutud keskmine soetushind > 0').toBe(true)
+
+    // qty üle oma koguse → osa omast, ülejääk dropshippi.
+    const big = ownBefore + 5 + 4
+    const pSplit = await (await page.request.get(`${BASE}/api/admin/xl-stock/route-preview?sku=${encodeURIComponent(sku)}&qty=${big}`)).json()
+    expect(pSplit.route, 'qty üle oma koguse → marsruut algab omast (own)').toBe('own')
+    expect(Number(pSplit.own_portion), 'oma-osa = kogu oma kogus').toBe(ownBefore + 5)
+    expect(Number(pSplit.dropship_portion), 'ülejääk dropshippi (4)').toBe(4)
+  } finally {
+    // Koristus: undo lisatud liikumine → oma kogus tagasi algseisu.
+    const undoRes = await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
+      data: { movement_id: movementId }, headers: { 'content-type': 'application/json' },
+    })
+    expect(undoRes.status(), 'undo peab vastama 200').toBe(200)
+  }
+
+  // Undo järel oma tagasi algseisu → kui algus oli 0, marsruut dropship.
+  const pAfter = await (await page.request.get(`${BASE}/api/admin/xl-stock/route-preview?sku=${encodeURIComponent(sku)}&qty=3`)).json()
+  expect(Number(pAfter.own_qty), 'undo järel oma kogus tagasi algseisu').toBe(ownBefore)
+  if (ownBefore === 0) {
+    expect(pAfter.route, 'oma 0 → marsruut dropship').toBe('dropship')
+    expect(Number(pAfter.dropship_portion), 'kogu 3 dropshippi').toBe(3)
+  }
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S84 — Järk 2c: MÜÜK LAOST → TÜHISTUS/TAGASTUS pearaamatus (kogus taastub).
+// receive +6 → sale -2 (oma-lao müük) → kogus -2; return +2 → kogus tagasi.
+// Tõestab, et sale/return reasonid liiguvad pearaamatus õigesti (replay).
+// ─────────────────────────────────────────────────────────────────────────────
+test('S84: XL Admin LADU — müük (sale) vähendab + tagastus (return) taastab oma laoseisu (pearaamat)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  let variantId = ''
+  let sku = ''
+  for (const q of ['pump', 'set', 'kit', 'la', 'ja']) {
+    const r = await page.request.get(`${BASE}/api/admin/xl-product-lookup?q=${q}&limit=1`)
+    if (r.status() !== 200) continue
+    const j = await r.json()
+    const p = j.products && j.products[0]
+    if (p && p.variant_id && p.sku) { variantId = p.variant_id; sku = p.sku; break }
+  }
+  expect(variantId, 'product-lookup peab tagastama variant_id + sku').not.toBe('')
+
+  const batchId = `s84-${Date.now()}`
+  // receive +6.
+  const recv = await (await page.request.post(`${BASE}/api/admin/xl-stock`, {
+    data: { variant_id: variantId, sku, delta: 6, reason: 'receive', unit_cost_net_cents: 2000, ref: batchId, note: 'S84 receive' },
+    headers: { 'content-type': 'application/json' },
+  })).json()
+  expect(recv.ok, 'receive ok:true').toBe(true)
+  const qtyRecv = Number(recv.state.qty_on_hand)
+
+  // sale -2 (oma-lao müük).
+  const sale = await (await page.request.post(`${BASE}/api/admin/xl-stock`, {
+    data: { variant_id: variantId, sku, delta: -2, reason: 'sale', ref: batchId, note: 'S84 sale' },
+    headers: { 'content-type': 'application/json' },
+  })).json()
+  expect(sale.ok, 'sale ok:true').toBe(true)
+  expect(qtyRecv - Number(sale.state.qty_on_hand), 'müük vähendab täpselt 2').toBe(2)
+
+  // return +2 (kaup tagasi).
+  const ret = await (await page.request.post(`${BASE}/api/admin/xl-stock`, {
+    data: { variant_id: variantId, sku, delta: 2, reason: 'return', ref: batchId, note: 'S84 return' },
+    headers: { 'content-type': 'application/json' },
+  })).json()
+  expect(ret.ok, 'return ok:true').toBe(true)
+  expect(Number(ret.state.qty_on_hand), 'tagastus taastab koguse receive-tasemele').toBe(qtyRecv)
+
+  // Koristus: undo kõik 3 liikumist (ref=batchId; igaüks eraldi movement_id puudub batchina → undo movement_id kaupa).
+  for (const mv of [recv, sale, ret]) {
+    await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
+      data: { movement_id: mv.movement_id }, headers: { 'content-type': 'application/json' },
+    })
+  }
+  const final = await (await page.request.get(`${BASE}/api/admin/xl-stock/history?variant_id=${encodeURIComponent(variantId)}`)).json()
+  const live = (final.movements || []).filter((m: any) => m.ref === batchId && !m.undone_at)
+  expect(live.length, 'koristus: kõik S84 liikumised undone').toBe(0)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S85 — Järk 2c KOOD: "oma enne dropshippi" SSoT-juhtmestik (HARD #5 hook + fail-loud).
+// Üks otsus-funktsioon (routeLine), müügi-hook idempotentne + undo, feed-churn
+// üleelab (ownQty>0 → ei OOS), sync+index loevad ownStockMap, restock→pearaamat.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S85: KOOD — 2c SSoT: routeLine üks otsus · müügi/tühistus-hook fail-open+undo · feed-churn üleelab oma laoga · sync+index ownStockMap · restock→pearaamat', () => {
+  const root = join(process.cwd(), '..')
+  // (A) routeLine = oma-enne-dropshipp otsus-SSoT.
+  const ownStock = readFileSync(join(root, 'backend', 'src', 'lib', 'own-stock.ts'), 'utf8')
+  expect(/export function routeLine/.test(ownStock), 'own-stock peab eksportima routeLine (marsruut-SSoT)').toBe(true)
+  expect(/ownPortion\s*=\s*Math\.min/.test(ownStock), 'routeLine: ownPortion = min(avail, req)').toBe(true)
+  expect(/export (async )?function ownStockBySku/.test(ownStock) && /export (async )?function ownStockMap/.test(ownStock),
+    'own-stock peab eksportima ownStockBySku + ownStockMap').toBe(true)
+
+  // (B) Müügi-hook: idempotentne (batch_id=order_id) + routeLine + undo-pööratav.
+  const orderStock = readFileSync(join(root, 'backend', 'src', 'lib', 'order-stock.ts'), 'utf8')
+  expect(/routeLine/.test(orderStock), 'order-stock peab kasutama routeLine (oma enne dropshippi)').toBe(true)
+  expect(/alreadyApplied/.test(orderStock), 'applyOrderSale peab olema idempotentne (alreadyApplied)').toBe(true)
+  expect(/reason:\s*["']sale["']/.test(orderStock), 'müük logitakse reason=sale').toBe(true)
+  expect(/export (async )?function reverseOrderSale/.test(orderStock) && /undoBatch/.test(orderStock),
+    'reverseOrderSale peab pöörama partii undoBatch kaudu (tühistus)').toBe(true)
+
+  // (C) Subscriberid: fail-open (ei blokeeri tellimust) + fail-loud (Telegram).
+  const subPlaced = readFileSync(join(root, 'backend', 'src', 'subscribers', 'order-placed-stock.ts'), 'utf8')
+  expect(/event:\s*["']order\.placed["']/.test(subPlaced), 'order-placed-stock kuulab order.placed').toBe(true)
+  expect(/applyOrderSale/.test(subPlaced), 'order-placed-stock kutsub applyOrderSale').toBe(true)
+  expect(/notifyTelegram/.test(subPlaced), 'order-placed-stock fail-loud (notifyTelegram)').toBe(true)
+  const subCancel = readFileSync(join(root, 'backend', 'src', 'subscribers', 'order-canceled-stock.ts'), 'utf8')
+  expect(/event:\s*["']order\.canceled["']/.test(subCancel), 'order-canceled-stock kuulab order.canceled').toBe(true)
+  expect(/reverseOrderSale/.test(subCancel) && /notifyTelegram/.test(subCancel),
+    'order-canceled-stock pöörab müügi + fail-loud').toBe(true)
+
+  // (D) Feed-churn üleelamine: ownQty>0 → EI OOS (jääb müüki, feed-agnostiline).
+  const feedStock = readFileSync(join(root, 'backend', 'scripts', 'lib', 'feed-stock.mjs'), 'utf8')
+  expect(/ownQty/.test(feedStock), 'feed-stock peab arvestama ownQty (oma laoseis)').toBe(true)
+  expect(/Number\(ownQty\)\s*>\s*0\s*\)\s*return false/.test(feedStock),
+    'isOosFromFeed: ownQty>0 → return false (oma üleelab feed-churni)').toBe(true)
+
+  // (E) Sync + index loevad ownStockMap (sama SSoT → in_stock/stocked_quantity ei lahkne).
+  const ownMapLib = readFileSync(join(root, 'backend', 'scripts', 'lib', 'own-stock-map.mjs'), 'utf8')
+  expect(/export (async )?function loadOwnStockMap/.test(ownMapLib), 'own-stock-map peab eksportima loadOwnStockMap').toBe(true)
+  expect(/does not exist/.test(ownMapLib), 'loadOwnStockMap peab olema fail-safe (tabel puudu → tühi map)').toBe(true)
+  const syncInv = readFileSync(join(root, 'backend', 'scripts', 'sync-medusa-inventory.mjs'), 'utf8')
+  expect(/loadOwnStockMap/.test(syncInv), 'sync-medusa-inventory peab laadima ownStockMap').toBe(true)
+  const idxMeili = readFileSync(join(root, 'backend', 'scripts', 'index-meilisearch.mjs'), 'utf8')
+  expect(/loadOwnStockMap/.test(idxMeili), 'index-meilisearch peab laadima ownStockMap (in_stock projektsioon)').toBe(true)
+
+  // (F) Restock-hook: "Valmis" → pearaamatu return-liikumine (laost tagasi müüki).
+  const wq = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-warehouse-queue', 'route.ts'), 'utf8')
+  expect(/insertMovement/.test(wq), 'warehouse-queue peab lisama pearaamatu-liikumise (restock)').toBe(true)
+  expect(/reason:\s*["']return["']/.test(wq), 'restock logitakse reason=return (laost tagasi)').toBe(true)
+  expect(/undoBatch/.test(wq), 'warehouse-queue "Valmis" eemaldamine peab undo-ma restock-partii').toBe(true)
+})

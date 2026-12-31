@@ -138,11 +138,12 @@ export default function LaduClient({ data, locale }: { data: WarehouseQueueData;
                 )}
               </header>
 
-              {/* Restock-märge: füüsiliselt meie juures, poes müügis pole (kuni oma-lao mudelini). */}
+              {/* Restock-märge: "Valmis" märkimine lisab kauba OMA laoseisu (müüki tagasi). */}
               {code === "restock" && (
                 <p className="mb-3 rounded-md bg-white/70 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
-                  📍 Füüsiliselt meie juures, poes müügis pole (kuni oma-lao mudelini). Dropship-laoseisu
-                  haldab feed — see rida on käsitsi-märge, et kaup on meil käes.
+                  📦 «Valmis» märkimine lisab kauba <strong>oma laoseisu</strong> (müüki tagasi) ja
+                  müük läheb edaspidi oma laost enne dropshippi. «Valmis» eemaldamine võtab lisatud
+                  koguse tagasi.
                 </p>
               )}
 
