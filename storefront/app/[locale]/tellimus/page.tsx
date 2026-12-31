@@ -48,6 +48,17 @@ type ShippingOption = {
   amount: number
 }
 
+// 2d: segakorvi split-saadetised (oma ladu + dropship), KUVA-only (tellimuse summa jääb korvi summa).
+type Shipment = {
+  kind: "own" | "dropship"
+  label_et: string
+  line_count: number
+  units: number
+  items: { sku: string | null; quantity: number }[]
+  shipping_price_cents: number | null
+  placeholder: boolean
+}
+
 type FormData = {
   first_name: string
   last_name: string
@@ -103,6 +114,8 @@ export default function CheckoutPage() {
   const [selectedShipping, setSelectedShipping] = useState<string>("")
   // Moodul 6: segakorv (tooteid eri ladudest) → teade "osa eraldi pakis kulleriga".
   const [mixedMessage, setMixedMessage] = useState<string | null>(null)
+  // 2d: split-saadetised (oma ladu + dropship) — KUVA-only, näidatakse kui > 1 saadetis.
+  const [shipments, setShipments] = useState<Shipment[] | null>(null)
   const [form, setForm] = useState<FormData>(initialForm)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -140,6 +153,9 @@ export default function CheckoutPage() {
         const options = shipData.shipping_options || []
         setShippingOptions(options)
         setMixedMessage(shipData.mixed ? (shipData.mixed_message || null) : null)
+        setShipments(
+          Array.isArray(shipData.shipments) && shipData.shipments.length > 1 ? shipData.shipments : null
+        )
         if (options.length > 0) setSelectedShipping(options[0].id)
       } else {
         setError(locale === "et" ? "Tarneviiside laadimine ebaõnnestus. Palun proovi lehte värskendada." : "Failed to load shipping options. Please try refreshing the page.")
@@ -929,6 +945,54 @@ export default function CheckoutPage() {
                 {mixedMessage && (
                   <div data-testid="mixed-shipping-note" className="mb-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[12px] text-[#92400E]">
                     {mixedMessage}
+                  </div>
+                )}
+                {shipments && shipments.length > 1 && (
+                  <div data-testid="shipments-breakdown" className="mb-3 flex flex-col gap-2">
+                    {shipments.map((s, i) => (
+                      <div
+                        key={`${s.kind}-${i}`}
+                        data-testid={`shipment-${s.kind}`}
+                        className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[12px] font-semibold text-[#1a1a2e]">
+                            {locale === "et"
+                              ? `Saadetis ${i + 1}: ${s.label_et}`
+                              : `Shipment ${i + 1}: ${s.kind === "own" ? "From our warehouse" : "Supplier direct (courier)"}`}
+                          </span>
+                          {typeof s.shipping_price_cents === "number" && (
+                            <span
+                              data-testid={`shipment-${s.kind}-price`}
+                              className="text-[12px] font-bold text-[#1a1a2e]"
+                            >
+                              {s.shipping_price_cents === 0
+                                ? locale === "et"
+                                  ? "Tasuta"
+                                  : "Free"
+                                : formatPrice(s.shipping_price_cents, cart.currency_code, locale)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#64748B]">
+                          {locale === "et"
+                            ? `${s.units} ühik${s.units === 1 ? "" : "ut"} · ${s.line_count} rida`
+                            : `${s.units} item${s.units === 1 ? "" : "s"} · ${s.line_count} line${s.line_count === 1 ? "" : "s"}`}
+                        </div>
+                        {s.placeholder && (
+                          <div className="mt-1 text-[11px] text-[#92400E]">
+                            {locale === "et"
+                              ? "Oma lao tarnehind on esialgne — täpsustub kullerilahenduse liitumisel."
+                              : "Own-warehouse shipping price is preliminary — finalized once courier integration is live."}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    <p className="text-[11px] text-[#64748B]">
+                      {locale === "et"
+                        ? "Lõplik makstav summa on näidatud tellimuse kokkuvõttes."
+                        : "The final payable total is shown in the order summary."}
+                    </p>
                   </div>
                 )}
                 {shippingOptions.length === 0 ? (

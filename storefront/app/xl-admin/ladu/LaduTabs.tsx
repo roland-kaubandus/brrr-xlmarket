@@ -5,7 +5,7 @@
 import Link from "next/link"
 import { getTranslations, t, type Locale } from "@/lib/i18n"
 
-type TabKey = "queue" | "stock" | "purchase"
+type TabKey = "queue" | "stock" | "purchase" | "pick"
 
 export default function LaduTabs({ locale, active }: { locale: Locale; active: TabKey }) {
   const dict = getTranslations(locale)
@@ -14,6 +14,7 @@ export default function LaduTabs({ locale, active }: { locale: Locale; active: T
     { key: "queue", href: base, label: t(dict, "admin.ladu.tabQueue") },
     { key: "stock", href: `${base}/seis`, label: t(dict, "admin.ladu.tabStock") },
     { key: "purchase", href: `${base}/ostud`, label: t(dict, "admin.ladu.tabPurchase") },
+    { key: "pick", href: `${base}/pakkimine`, label: t(dict, "admin.ladu.tabPick") },
   ]
   return (
     <div className="flex gap-1 border-b border-[#E2E8F0] mb-5">
