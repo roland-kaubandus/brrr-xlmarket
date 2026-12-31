@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
     getProduct(handle),
     getMeiliProductByHandle(handle).catch(() => null),
   ])
-  if (!product) return { title: "Product | XLmarket" }
+  if (!product) return { title: "Product" }
   const ogImage = product.thumbnail
   const md = (product.metadata || {}) as Record<string, unknown>
   const titleEt = typeof md.title_et === "string" && md.title_et.trim() ? md.title_et : null

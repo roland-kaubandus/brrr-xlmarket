@@ -7,7 +7,7 @@ import starterKitsFallback from "@/lib/cms-fallback/starter-kits.json"
 import { intlLocale } from "@/lib/medusa"
 
 export const metadata: Metadata = {
-  title: "Starter Kits — Everything Your New Business Needs | XLmarket",
+  title: "Starter Kits — Everything Your New Business Needs",
   description: "Six turnkey business starter packages — café, auto workshop, barber, print shop, bakery, cleaning service. One order, one invoice, one quote. VAT 24% incl.",
 }
 

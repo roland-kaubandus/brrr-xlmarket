@@ -3,7 +3,7 @@ import Link from "@/components/SafeLink"
 import { medusaProxy } from "@/lib/medusa-proxy"
 
 export const metadata: Metadata = {
-  title: "Uudiskirjast loobumine — XLmarket",
+  title: "Uudiskirjast loobumine",
   description: "XLmarket newsletter unsubscribe.",
   robots: { index: false, follow: false },
 }

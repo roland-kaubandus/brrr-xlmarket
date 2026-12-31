@@ -9,7 +9,7 @@ import countsDoc from "@/lib/category-counts.generated.json"
 export const revalidate = 3600
 
 export const metadata = {
-  title: "All Categories — XLmarket",
+  title: "All Categories",
   description: "Browse all product categories at XLmarket — Level 1, Level 2, Level 3 and beyond.",
 }
 

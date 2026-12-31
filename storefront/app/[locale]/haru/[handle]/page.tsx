@@ -8,6 +8,7 @@ import BranchFilters from "@/components/BranchFilters"
 import SubcategoryGrid from "@/components/SubcategoryGrid"
 import { categoryPath } from "@/lib/i18n"
 import { getNode, nodeName } from "@/lib/category-tree"
+import { pageAlternates } from "@/lib/seo-meta"
 
 export const revalidate = 3600
 const DEFAULT_LIMIT = 12
@@ -22,12 +23,15 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { handle, locale } = await params
   const branch = getBranchBySlug(handle)
-  if (!branch) return { title: "Haru — XLmarket" }
+  if (!branch) return { title: "Haru" }
+  // S2: title ILMA "— XLmarket" (layout template lisab " | XLmarket" → väldi topelt-saba).
+  // S4: hreflang/canonical (haru-slug keele-ülene). (Haru-sisu locale-awareness = S5, eraldi.)
   return {
-    title: `${branch.name} — XLmarket`,
+    title: branch.name,
     description: branch.description,
+    alternates: pageAlternates(locale, `haru/${handle}`),
     openGraph: {
-      title: `${branch.name} — XLmarket`,
+      title: `${branch.name} | XLmarket`,
       description: branch.description,
       type: "website",
       images: [{ url: branch.heroImg, width: 1600, height: 900, alt: branch.name }],

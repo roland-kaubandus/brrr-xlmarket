@@ -3,7 +3,15 @@
     "title": "XLmarket — Professional Equipment",
     "description": "XLmarket — Estonia's largest professional equipment e-store. Commercial kitchen, marine, construction, garden and industrial equipment.",
     "ogTitle": "XLmarket — Professional Equipment",
-    "ogDescription": "Professional equipment for every industry. 14,000+ products with fast delivery across Estonia."
+    "ogDescription": "Professional equipment for every industry. 14,000+ products with fast delivery across Estonia.",
+    "aboutTitle": "About",
+    "aboutDesc": "XLmarket (Roland Kaubandus OÜ) — over 25 years of experience sourcing tools and equipment for Estonian customers.",
+    "contactTitle": "Contact",
+    "contactDesc": "Get in touch with XLmarket. Roland Kaubandus OÜ — we usually reply within one business day.",
+    "b2bTitle": "Business Customers — Volume Pricing & Personal Quotes",
+    "b2bDesc": "B2B desk for Estonian and EU businesses. Volume pricing, custom equipment bundles, Estonian-language quotes, VAT invoices and a statutory 2-year right of claim.",
+    "wishlistTitle": "Favourites",
+    "wishlistDesc": "Your saved favourite products at XLmarket."
   },
   "nav": {
     "account": "Account",

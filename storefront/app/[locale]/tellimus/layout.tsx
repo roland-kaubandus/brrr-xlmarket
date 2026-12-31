@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Tellimuse vormistamine — XLmarket",
+  title: "Tellimuse vormistamine",
   robots: { index: false, follow: false },
 }
 

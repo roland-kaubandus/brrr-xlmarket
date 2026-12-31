@@ -3,7 +3,15 @@
     "title": "XLmarket — professionaalne varustus",
     "description": "XLmarket — Eesti suurim professionaalse varustuse e-pood. Köögitehnika, meretarvikud, ehitus-, aia- ja tööstusvarustus.",
     "ogTitle": "XLmarket — professionaalne varustus",
-    "ogDescription": "Professionaalne varustus igale tööstusharule. 14 000+ toodet kiire tarnega üle Eesti."
+    "ogDescription": "Professionaalne varustus igale tööstusharule. 14 000+ toodet kiire tarnega üle Eesti.",
+    "aboutTitle": "Meist",
+    "aboutDesc": "XLmarket (Roland Kaubandus OÜ) — üle 25 aasta kogemust tööriistade ja seadmete vahendamisel Eesti klientidele.",
+    "contactTitle": "Kontakt",
+    "contactDesc": "Võta XLmarketiga ühendust. Roland Kaubandus OÜ — vastame tavaliselt ühe tööpäeva jooksul.",
+    "b2bTitle": "Ärikliendile — kogusehinnad ja personaalsed pakkumised",
+    "b2bDesc": "B2B-lett Eesti ja EL ettevõtetele. Kogusehinnad, personaalsed seadmekomplektid, eestikeelsed pakkumised, KM-arved ja seadusjärgne 2-aastane pretensiooniõigus.",
+    "wishlistTitle": "Lemmikud",
+    "wishlistDesc": "Sinu salvestatud lemmiktooted XLmarketis."
   },
   "nav": {
     "account": "Konto",
