@@ -1,0 +1,28 @@
+{
+  "id": "es-test",
+  "test": true,
+  "country": "ES",
+  "languages": ["es", "en"],
+  "defaultLocale": "es",
+  "regionId": "",
+  "currency": "EUR",
+  "vat": {
+    "shopCountry": "ES",
+    "rate": 0.21,
+    "reverseChargeEnabled": false
+  },
+  "warehouse": {
+    "stockLocationId": "",
+    "label": "(test)"
+  },
+  "company": {
+    "name": "(test)",
+    "reg": "",
+    "vat": "",
+    "address": "",
+    "email": ""
+  },
+  "timezone": "Atlantic/Canary",
+  "legalKey": "es",
+  "_note": "AINULT testprofiil — HARD RULE #14 tõestus (KM 21% riigist ES, mitte keelest). test:true → activeSite() EI aktiveeri ilma SITE_ALLOW_TEST=1 (ainult test-site-vat.mjs). EI tohi olla aktiivne prod-is, sitemapis ega feedides. EI lisata poodi ilma tõlgete/region/company sisuta."
+}

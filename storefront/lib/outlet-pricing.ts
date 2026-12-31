@@ -3,7 +3,7 @@
  *
  * HARD RULE #5: üks hinna-loogika, kutsuvad nii UI-eeltäide kui backend-validatsioon.
  *   Backend-twin: backend/src/lib/outlet-pricing.ts (sama valem; bundle-piir → dubleeritud).
- * HARD RULE #14: KM-määr tuleb locale-profiilist (localeProfile().vat.rate), MITTE kõvasti 0.24.
+ * HARD RULE #14: KM-määr tuleb SITE/RIIK-profiilist (shopVatRate()), MITTE keelest ega kõvasti 0.24.
  *
  * Tarmo otsused 2026-12-29:
  *  - Seisundi % (15/30/40) = AINULT soovitus eeltäiteks; admin määrab lõpphinna vabalt, ALAMPIIRI POLE.
@@ -11,7 +11,7 @@
  *  - PARTII: tulu + ostuhind jaotatakse allika-ühikutele proportsionaalselt algse hinnaga.
  */
 import { OUTLET_CONDITIONS, type OutletConditionCode } from "./return-taxonomy"
-import { localeProfile } from "./locale-profile"
+import { shopVatRate } from "./site-profile"
 import { defaultLocale } from "./i18n"
 
 /** Soovitus-% seisundi järgi (eeltäiteks; admin muudab vabalt). */
@@ -39,10 +39,12 @@ export function suggestOutletPriceCents(
 export function isBelowCost(
   listingGrossCents: number,
   costNetCents: number,
-  locale: string = defaultLocale,
+  // locale säilib signatuuris kutsujate-ühilduvuse jaoks, AGA KM-määra EI võeta enam keelest
+  // (HARD RULE #14 — KM tuleb RIIGIST/site-profiilist, mitte locale'ist).
+  _locale: string = defaultLocale,
 ): boolean {
   if (!costNetCents || costNetCents <= 0) return false // kulu teadmata → ei hoiata
-  const rate = localeProfile(locale).vat.rate
+  const rate = shopVatRate()
   const listingNet = listingGrossCents / (1 + rate)
   return listingNet < costNetCents
 }

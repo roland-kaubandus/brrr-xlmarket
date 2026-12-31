@@ -20,6 +20,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { deriveCostMargin } from "../../../lib/pricing-invert.js"
 import { getSupplierInfo } from "../../../lib/supplier-info.js"
+import { shopCurrency } from "../../../lib/site-profile.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) {
@@ -105,7 +106,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
          FROM product p
          JOIN product_variant pv ON pv.product_id = p.id
          LEFT JOIN product_variant_price_set pvps ON pvps.variant_id = pv.id
-         LEFT JOIN price pr ON pr.price_set_id = pvps.price_set_id AND pr.currency_code = 'eur'
+         LEFT JOIN price pr ON pr.price_set_id = pvps.price_set_id AND pr.currency_code = $6
          LEFT JOIN latest_ph lph ON lph.variant_id = pv.id
          WHERE p.status = 'published'
            AND (
@@ -116,7 +117,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
            )
          ORDER BY (pv.sku ILIKE $1) DESC, (p.metadata->>'vevor_upc' = $3) DESC, p.title
          LIMIT $5`,
-        [q, `${q}%`, q, `%${q}%`, limit]
+        [q, `${q}%`, q, `%${q}%`, limit, shopCurrency()]
       )
       return rows as any[]
     })

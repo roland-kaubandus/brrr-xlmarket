@@ -1,9 +1,10 @@
 import { cache } from "react"
 import { intlLocaleOf } from "@/lib/locale-profile"
+import { activeRegionId } from "@/lib/site-profile"
 
 const MEDUSA_URL = process.env.NEXT_PUBLIC_MEDUSA_URL!
 const API_KEY = process.env.NEXT_PUBLIC_MEDUSA_KEY!
-const REGION_ID = process.env.NEXT_PUBLIC_REGION_ID!
+const REGION_ID = activeRegionId() // SITE-profiilist (HARD RULE #14), env NEXT_PUBLIC_REGION_ID fallback
 const FETCH_TIMEOUT_MS = 10000
 const MAX_CONCURRENT_FETCHES = 3
 

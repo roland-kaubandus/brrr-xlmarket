@@ -1,0 +1,26 @@
+{
+  "id": "ee",
+  "country": "EE",
+  "languages": ["et", "en"],
+  "defaultLocale": "et",
+  "regionId": "reg_01KMRXWSNXSYE4530A3K2BK86W",
+  "currency": "EUR",
+  "vat": {
+    "shopCountry": "EE",
+    "rate": 0.24,
+    "reverseChargeEnabled": false
+  },
+  "warehouse": {
+    "stockLocationId": "sloc_01KMS031MMFKPQW68WAE67PKXH",
+    "label": "Pärnu mnt 211 (Tallinn)"
+  },
+  "company": {
+    "name": "Roland Kaubandus OÜ",
+    "reg": "10327682",
+    "vat": "EE100217007",
+    "address": "Pärnu mnt 211, 11624 Tallinn",
+    "email": "info@xlmarket.ee"
+  },
+  "timezone": "Europe/Tallinn",
+  "legalKey": "ee"
+}

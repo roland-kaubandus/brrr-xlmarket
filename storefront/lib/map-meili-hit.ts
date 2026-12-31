@@ -1,5 +1,6 @@
 import type { MeiliHit } from "./meilisearch"
 import { getProductDescription, getProductTitle } from "./meilisearch"
+import { shopCurrency } from "./site-profile"
 
 export interface MappedProduct {
   id: string
@@ -60,7 +61,7 @@ export function mapMeiliHitToProduct(hit: MeiliHit, locale: string = "en"): Mapp
         calculated_price: {
           calculated_amount: Math.round(calculatedPrice * 100),
           original_amount: Math.round(originalPrice * 100),   // Omnibus-värav: = calculated kui 30p-viide puudub
-          currency_code: "eur",
+          currency_code: shopCurrency(),
         },
       },
     ],

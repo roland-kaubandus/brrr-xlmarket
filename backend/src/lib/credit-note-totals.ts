@@ -1,4 +1,5 @@
 import type { CreditNoteData } from "./email.js"
+import { shopVatRate } from "./site-profile.js"
 
 // KREEDITARVE summad — ÜKS SSoT nii PDF-ile (credit-note-pdf.ts) kui HTML-ile (email.ts).
 // HARD RULE #5: üks transform, kaks kutsujat → PDF ja HTML EI lahkne.
@@ -33,7 +34,7 @@ export function computeCreditNoteTotals(cn: CreditNoteData): CreditNoteTotals {
   const shippingGross = refund > itemsGross + 1 ? refund - itemsGross : 0
   const grandTotal = itemsGross + shippingGross
 
-  const vatRate = cn.vat_rate && cn.vat_rate > 0 ? cn.vat_rate : 24
+  const vatRate = cn.vat_rate && cn.vat_rate > 0 ? cn.vat_rate : Math.round(shopVatRate() * 100)
   // Tax-inclusive: neto = bruto × 100/(100+määr); KM = bruto − neto. Ümardus sentideni.
   const net = Math.round((grandTotal * 100) / (100 + vatRate))
   const vat = grandTotal - net

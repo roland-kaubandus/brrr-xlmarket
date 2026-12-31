@@ -21,6 +21,7 @@ import { bearerFrom } from "@/lib/account-proxy"
 import { medusaProxy } from "@/lib/medusa-proxy"
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import { verifyReturnToken } from "@/lib/return-link"
+import { shopCurrency } from "@/lib/site-profile"
 import { isReturnReasonCode, reasonRequiresDetail } from "@/lib/return-taxonomy"
 import {
   isObjectStorageConfigured,
@@ -147,7 +148,7 @@ async function fetchOrderSummary(orderId: string): Promise<OrderSummary | null> 
       id: o.id,
       display_id: o.display_id ?? null,
       email: o.email ?? null,
-      currency_code: o.currency_code || "eur",
+      currency_code: o.currency_code || shopCurrency(),
       items,
       nothing_returnable: items.length > 0 && items.every((i) => i.fully_returned),
     }

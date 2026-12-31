@@ -6,6 +6,7 @@ import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } 
 import { buildReturnUrl } from "./return-link.js"
 import type { InvoiceLocale } from "./invoice-view.js"
 import { decimalMark } from "./locale-profile.js"
+import { getCompanyInfo } from "./company-info.js"
 
 const SMTP_HOST = process.env.SMTP_HOST || "127.0.0.1"
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || "25", 10)
@@ -494,29 +495,8 @@ export async function sendAdminOrderNotification(order: OrderData) {
 // (Toode | Kogus | Ühikuhind | Summa), summad paremal, jalus ettevõtte andmetega (CMS global SSoT).
 // Jagatud andmekiht (resolveBuyer / itemTitle / LABELS) = SAMA mis PDF-il (HARD RULE #5).
 export async function renderInvoiceHtml(order: OrderData, orderNum: string | number): Promise<string> {
-  const { getPage } = await import("../modules/cms/db.js")
-  // Müüja CMS global SSoT-st (sama allikas mis PDF loadCompany + storefront). Fallback resilience.
-  let company = {
-    name: "Roland Kaubandus OÜ",
-    reg: "10327682",
-    vat: "EE100217007",
-    address: "Pärnu mnt 211, 11624 Tallinn",
-    email: "info@xlmarket.ee",
-  }
-  try {
-    const page = await getPage("global", "et")
-    const c = (page?.content || {}) as Record<string, unknown>
-    const s = (k: string, d: string) => (typeof c[k] === "string" && (c[k] as string).trim() ? (c[k] as string).trim() : d)
-    company = {
-      name: s("company_name", company.name),
-      reg: s("reg_number", company.reg),
-      vat: s("vat_number", company.vat),
-      address: s("address", company.address),
-      email: s("email_info", company.email),
-    }
-  } catch {
-    /* fallback (arve peab alati renderduma) */
-  }
+  // Müüja rekvisiidid = ÜKS SSoT (getCompanyInfo: CMS global → site-profiili fallback). HARD RULE #5.
+  const company = await getCompanyInfo(orderNum)
 
   const locale = resolveLocale(order)
   const L = LABELS[locale]
@@ -666,34 +646,13 @@ export async function sendInvoice(order: OrderData) {
 // AGA: pealkiri KREEDITARVE, viide originaalarvele, NEGATIIVSED summad, staatus "Tagastus vormistatud".
 // Jagatud vaade/summad: credit-note-view.ts (CREDIT_LABELS) + credit-note-totals.ts (HARD RULE #5).
 export async function renderCreditNoteHtml(cn: CreditNoteData): Promise<string> {
-  const { getPage } = await import("../modules/cms/db.js")
   const { computeCreditNoteTotals } = await import("./credit-note-totals.js")
   const { CREDIT_LABELS, resolveCreditNoteNumber } = await import("./credit-note-view.js")
   const order = cn.order
   const orderNum = order.display_id || order.id.slice(-8)
 
-  // Müüja CMS global SSoT-st (sama allikas mis arve + storefront). Fallback resilience.
-  let company = {
-    name: "Roland Kaubandus OÜ",
-    reg: "10327682",
-    vat: "EE100217007",
-    address: "Pärnu mnt 211, 11624 Tallinn",
-    email: "info@xlmarket.ee",
-  }
-  try {
-    const page = await getPage("global", "et")
-    const c = (page?.content || {}) as Record<string, unknown>
-    const s = (k: string, d: string) => (typeof c[k] === "string" && (c[k] as string).trim() ? (c[k] as string).trim() : d)
-    company = {
-      name: s("company_name", company.name),
-      reg: s("reg_number", company.reg),
-      vat: s("vat_number", company.vat),
-      address: s("address", company.address),
-      email: s("email_info", company.email),
-    }
-  } catch {
-    /* fallback (kreeditarve peab alati renderduma) */
-  }
+  // Müüja rekvisiidid = ÜKS SSoT (getCompanyInfo: CMS global → site-profiili fallback). HARD RULE #5.
+  const company = await getCompanyInfo(orderNum)
 
   const locale = resolveLocale(order)
   const L = LABELS[locale]

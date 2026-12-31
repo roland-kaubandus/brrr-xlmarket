@@ -13,6 +13,7 @@ import {
 } from "@medusajs/framework/utils"
 import { MontonioClient, type MontonioEnv } from "./lib/client"
 import { performRefund, applyRefundWebhook } from "../../lib/refund-ledger.js"
+import { shopCurrency } from "../../lib/site-profile.js"
 
 type Options = {
   accessKey: string
@@ -84,7 +85,7 @@ export default class MontonioProviderService extends AbstractPaymentProvider<Opt
       // MAJOR units (eurod, nt 837.58). /100 KOHUSTUSLIK — muidu "grandTotal exceeding
       // max 14999.99" (>€150 tellimused kukuvad) + 100× ülemakse risk. (2026-06-09 leid.)
       grandTotal: Number(input.amount) / 100,
-      currency: (input.currency_code || "eur").toUpperCase(),
+      currency: (input.currency_code || shopCurrency()).toUpperCase(),
       returnUrl: `${store}/et/tellimus/tagasi?session=${encodeURIComponent(sessionId)}`,
       // Medusa sisseehitatud payment-webhook (POST /hooks/payment/[provider]).
       // ⚠️ KRIITILINE: Medusa lisab URL-segmendile `pp_` ETTE ise (payment-module.js:

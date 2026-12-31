@@ -1,4 +1,5 @@
 import type { OrderData } from "./email.js"
+import { shopVatRate } from "./site-profile.js"
 
 // Arve summad — ÜKS SSoT nii PDF-ile (invoice-pdf.ts) kui HTML-arvele (email.ts sendInvoice).
 // HARD RULE #5: üks transform, kaks kutsujat → PDF ja HTML EI lahkne kunagi.
@@ -33,8 +34,8 @@ export function computeInvoiceTotals(order: OrderData): InvoiceTotals {
   }
   const vat = order.tax_total || 0
   const net = grandTotal - vat
-  // Määr arvutatakse tegelikust (KM / neto) — EI hardcode'i, et vältida triivi; fallback 24%
-  // (pricing-rules.yaml:sell_vat_rate). net<=0 → fallback.
-  const vatRate = net > 0 && vat > 0 ? Math.round((vat / net) * 100) : 24
+  // Määr arvutatakse tegelikust (KM / neto) — EI hardcode'i, et vältida triivi; fallback =
+  // aktiivse site KM-määr (HARD RULE #14 — RIIGIST, mitte hardcode 24). net<=0 → fallback.
+  const vatRate = net > 0 && vat > 0 ? Math.round((vat / net) * 100) : Math.round(shopVatRate() * 100)
   return { itemsGross, shippingGross, grandTotal, net, vat, vatRate, currency: order.currency_code }
 }

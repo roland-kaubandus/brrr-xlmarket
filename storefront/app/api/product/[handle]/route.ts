@@ -6,6 +6,7 @@ import { getMeiliProductByHandle, getProductDescription, getProductTitle } from 
 import { sanitizeHtml } from "@/lib/sanitize"
 import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { localeProfile } from "@/lib/locale-profile"
+import { shopCurrency } from "@/lib/site-profile"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 import { OUTLET_CONDITIONS } from "@/lib/return-taxonomy"
 
@@ -241,7 +242,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const calcEur = omnibusOkD ? salePriceD! : meiliPriceEur
     const origEur = omnibusOkD ? omnibusRefD! : meiliPriceEur
     const price = meiliPriceEur != null
-      ? { calculated_amount: Math.round(calcEur! * 100), original_amount: Math.round(origEur! * 100), currency_code: "eur" }
+      ? { calculated_amount: Math.round(calcEur! * 100), original_amount: Math.round(origEur! * 100), currency_code: shopCurrency() }
       : variant?.calculated_price
 
     // Gallery images
@@ -566,7 +567,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       relatedSearchQuery: categoryId ? "" : productTypeL1,
       priceFormatted,
       priceAmount: price?.calculated_amount || 0,
-      priceCurrency: price?.currency_code || "eur",
+      priceCurrency: price?.currency_code || shopCurrency(),
       originalAmount: price?.original_amount || 0,
       compareItem: {
         id: product.id,
@@ -575,7 +576,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         thumbnail: product.thumbnail || null,
         price: priceFormatted,
         priceAmount: price?.calculated_amount || 0,
-        priceCurrency: price?.currency_code || "eur",
+        priceCurrency: price?.currency_code || shopCurrency(),
         specs: compareSpecsMap,
       },
       breadcrumbItems: [

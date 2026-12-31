@@ -12,6 +12,7 @@
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { shopCurrency } from "../../../../../lib/site-profile.js"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   if (!(req as any).auth_context?.actor_id) {
@@ -70,7 +71,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         .join("product_variant_price_set as pvps", "pvps.variant_id", "pv.id")
         .join("price as pr", function (this: any) {
           this.on("pr.price_set_id", "pvps.price_set_id").andOn(
-            knex.raw("pr.currency_code = ?", ["eur"])
+            knex.raw("pr.currency_code = ?", [shopCurrency()])
           )
         })
         .where("pv.sku", r.sku)
