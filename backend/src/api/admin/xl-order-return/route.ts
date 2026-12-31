@@ -25,6 +25,7 @@ import {
 } from "@medusajs/core-flows"
 import { isReturnReasonCode } from "../../../lib/return-taxonomy.js"
 import { sendReturnConfirmation } from "../../../lib/email.js"
+import { shopCurrency } from "../../../lib/site-profile.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 import {
   makeReturnGuardClient,
@@ -354,7 +355,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
             display_id: o.display_id,
             email: o.email,
             total: 0,
-            currency_code: o.currency_code || "eur",
+            currency_code: o.currency_code || shopCurrency(),
             items: [],
             metadata: o.metadata || undefined,
             shipping_address: o.shipping_address || undefined,

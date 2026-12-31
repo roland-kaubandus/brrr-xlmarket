@@ -16,6 +16,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { deriveCostMargin, marginFromCostNet } from "../../../lib/pricing-invert.js"
 import { getSupplierInfo } from "../../../lib/supplier-info.js"
+import { shopCurrency } from "../../../lib/site-profile.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -61,10 +62,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
        FROM product_variant pv
        JOIN product p ON p.id = pv.product_id
        LEFT JOIN product_variant_price_set pvps ON pvps.variant_id = pv.id
-       LEFT JOIN price pr ON pr.price_set_id = pvps.price_set_id AND pr.currency_code = 'eur'
+       LEFT JOIN price pr ON pr.price_set_id = pvps.price_set_id AND pr.currency_code = $2
        LEFT JOIN latest_ph lph ON lph.variant_id = pv.id
        WHERE pv.id = ANY($1)`,
-      [ids]
+      [ids, shopCurrency()]
     )
 
     const enrich: Record<string, unknown> = {}

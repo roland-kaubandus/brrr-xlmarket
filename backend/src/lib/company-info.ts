@@ -9,6 +9,7 @@
 // Tarnija ENDA KMKR tuleb config/suppliers.yaml `vat_id`-st (getSupplierTax) — eraldi väli, eraldi tähendus.
 
 import { getPage } from "../modules/cms/db.js"
+import { activeSite } from "./site-profile.js"
 
 export interface CompanyInfo {
   name: string
@@ -18,13 +19,9 @@ export interface CompanyInfo {
   email: string
 }
 
-export const COMPANY_FALLBACK: CompanyInfo = {
-  name: "Roland Kaubandus OÜ",
-  reg: "10327682",
-  vat: "EE100217007",
-  address: "Pärnu mnt 211, 11624 Tallinn",
-  email: "info@xlmarket.ee",
-}
+// Fallback-rekvisiidid tulevad aktiivse site profiilist (config/sites/*.json company-plokk)
+// — ÜKS SSoT (C5 de-dup, HARD RULE #14). Uus riik = uus profiil oma juriidilise isikuga.
+export const COMPANY_FALLBACK: CompanyInfo = { ...activeSite().company }
 
 // ref = order-number või muu kontekst logimiseks (ei mõjuta väärtust).
 export async function getCompanyInfo(ref?: string | number): Promise<CompanyInfo> {

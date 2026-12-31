@@ -17,6 +17,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { randomUUID } from "crypto"
+import { shopCurrency } from "../../../../lib/site-profile.js"
 
 /** BULKOP-<ts36>-<rand6> — rühmitab ühe massitöö undo jaoks. */
 function makeBulkOpId(): string {
@@ -88,7 +89,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         .join("product_variant_price_set as pvps", "pvps.variant_id", "pv.id")
         .join("price as pr", function (this: any) {
           this.on("pr.price_set_id", "pvps.price_set_id").andOn(
-            knex.raw("pr.currency_code = ?", ["eur"])
+            knex.raw("pr.currency_code = ?", [shopCurrency()])
           )
         })
         .where("pv.sku", l.sku)

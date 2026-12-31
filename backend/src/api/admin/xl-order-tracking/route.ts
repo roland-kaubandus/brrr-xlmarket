@@ -18,6 +18,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { sendPackageTracking, type OrderData } from "../../../lib/email.js"
+import { shopCurrency } from "../../../lib/site-profile.js"
 import { notifyTelegram } from "../../../lib/telegram.js"
 import { getOrderLineSummary, isSingleLineQty1, isMultiItem } from "../../../lib/order-status.js"
 import { listCouriers, findCourier, trackingUrlFor, isCourierConfirmed, fallbackTrackingUrl } from "../../../lib/couriers.js"
@@ -191,7 +192,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
           display_id: o.display_id,
           email: o.email,
           total: 0, // paki-kiri ei kuva summat (sendPackageTracking ei kasuta total'it)
-          currency_code: o.currency_code || "eur",
+          currency_code: o.currency_code || shopCurrency(),
           items: [],
           metadata: o.metadata || undefined,
           shipping_address: o.shipping_address || undefined,

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { allVerticalSlugs } from "@/lib/verticals"
 import { searchProducts } from "@/lib/meilisearch"
+import { activeRegionId } from "@/lib/site-profile"
 
 // DÜNAAMILINE / RUNTIME (Tarmo 2026-10-13): sitemap genereeritakse päringu-ajal medusa pealt,
 // MITTE build-ajal. JUURPÕHJUS: `force-static` prerenderdas build-ajal, kus medusa polnud
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic"
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://xlmarket.ee"
 const MEDUSA_URL = process.env.NEXT_PUBLIC_MEDUSA_URL!
 const API_KEY = process.env.NEXT_PUBLIC_MEDUSA_KEY!
-const REGION_ID = process.env.NEXT_PUBLIC_REGION_ID!
+const REGION_ID = activeRegionId() // SITE-profiilist (HARD RULE #14), env NEXT_PUBLIC_REGION_ID fallback
 
 async function medusaFetch<T>(path: string): Promise<T> {
   const controller = new AbortController()

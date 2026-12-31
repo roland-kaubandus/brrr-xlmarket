@@ -21,8 +21,10 @@
  *   Astmed seisuga config/pricing-rules.yaml v1 (2026-07-22, kõik enabled:true).
  */
 
-/** config/pricing-rules.yaml: sell_vat_rate */
-const SELL_VAT_RATE = 0.24
+import { shopVatRate } from "./site-profile.js"
+
+/** KM-määr aktiivse site profiilist (HARD RULE #14 — KM RIIGIST, mitte hardcode 0.24). */
+const SELL_VAT_RATE = shopVatRate()
 
 /** config/pricing-rules.yaml: default_markup (ükski aste ei sobi → see) */
 const DEFAULT_MARKUP = 1.15

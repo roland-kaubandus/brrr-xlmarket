@@ -23,6 +23,7 @@ import type { Client } from "pg"
 import { computeInvoiceTotals } from "./invoice-totals.js"
 import type { OrderData } from "./email.js"
 import { DISPOSITION_CODES, RETURN_REASON_CODES } from "./return-taxonomy.js"
+import { shopVatRate } from "./site-profile.js"
 
 export interface MonthlyReport {
   period: { from: string; to: string }
@@ -150,8 +151,8 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     sVat += cents(tot.vat)
     orderCount++
   }
-  // KM-määr tegelikust (fallback 24 = sell_vat SSoT) — EI hardcode'i.
-  const vatRate = sNet > 0 && sVat > 0 ? Math.round((sVat / sNet) * 100) : 24
+  // KM-määr tegelikust (fallback = aktiivse site KM-määr, HARD RULE #14) — EI hardcode'i.
+  const vatRate = sNet > 0 && sVat > 0 ? Math.round((sVat / sNet) * 100) : Math.round(shopVatRate() * 100)
 
   // Liitumis-kontroll: kaubad + tarne = kokku (invoice SSoT garanteerib rea-tasandil,
   // aga agregaadi ümardus võib tekitada 1-2-sendilise hälbe → väike tolerants).

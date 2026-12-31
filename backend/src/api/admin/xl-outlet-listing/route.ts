@@ -28,6 +28,7 @@ import {
   outletConditionFeedCondition,
   type OutletConditionCode,
 } from "../../../lib/return-taxonomy.js"
+import { shopCurrency } from "../../../lib/site-profile.js"
 
 function slugify(s: string): string {
   return String(s || "")
@@ -344,7 +345,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
           title: "Default",
           sku,
           manage_inventory: true,
-          prices: [{ amount: priceCents, currency_code: "eur" }],
+          prices: [{ amount: priceCents, currency_code: shopCurrency() }],
           options: { Default: "Default" },
         },
       ],

@@ -1,6 +1,8 @@
+import { activeRegionId } from "@/lib/site-profile"
+
 const MEDUSA_URL = process.env.NEXT_PUBLIC_MEDUSA_URL!
 const API_KEY = process.env.NEXT_PUBLIC_MEDUSA_KEY!
-const REGION_ID = process.env.NEXT_PUBLIC_REGION_ID!
+const REGION_ID = activeRegionId() // SITE-profiilist (HARD RULE #14), env NEXT_PUBLIC_REGION_ID fallback
 
 // STOPGAP (2026-06-06): medusa cart-workflow stallib vahelduvalt 5-12s (async-stall,
 // vt järgmise sessiooni profiling). 3s timeout abort'is → "Failed to create cart".
