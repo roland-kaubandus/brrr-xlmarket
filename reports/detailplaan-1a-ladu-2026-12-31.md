@@ -150,9 +150,10 @@ Praegu KM elab **keele**-profiilil (`config/locales/*.json → vat`) — et JA e
 **1a — es-test profiil AINULT testides:**
 - `es-test` **EI tohi olla aktiivne prod-is, sitemapis ega feedides.** Jõustus: `es-test.json` saab `"test": true`; `activeSite()` **ei aktiveeri** `test:true` profiili ilma eksplitsiitse test-opt-in-ita (nt `SITE_ALLOW_TEST=1`, mida kasutab AINULT `test-site-vat.mjs`). Prod/sitemap/feed → alati `ee`. es-test on ainult `siteProfile('es-test')`-iga loetav (test), mitte kuskil enumereeritav.
 
-**2a — CSV-import ehita VALMIS, laoseisu sisestamine hiljem:**
-- Ehita: **CSV mall + import-route + undo**. Mall-veerud: `SKU või EAN või nimi`, `kogus`, `soetushind`, `seisund`. Mall antakse Tarmole 2a alguses (Tarmo täidab).
-- **Laoseisu käsitsi-sisestamise UI = HILJEM eraldi töö** (mitte 2a osa). 2a tõestab laoseisu-haldust CSV-impordi + vastuvõtu (2b) kaudu.
+**2a — kõik tööriistad VALMIS; "hiljem" = ainult Tarmo andmete täitmine:**
+- Ehita: **CSV mall + import-route + undo**. Mall-veerud: `SKU või EAN või nimi`, `kogus`, `soetushind`, `seisund`. Mall antakse Tarmole 2a alguses.
+- **Käsitsi-korrigeerimise UI (põhjus + ajalugu + undo) JÄÄB 2a-sse** — igapäevane tööriist (katki, kadunud, loendusviga). EI lükku edasi.
+- **"Hiljem eraldi" = AINULT Tarmo olemasoleva laokauba sisestamine** (andmete täitmine Pärnu mnt 211 jaoks), MITTE ükski tööriist. Kõik lao-tööriistad (import, korrigeerimine, undo, ajalugu) valmivad 2a-s.
 
 **2c — OMA LAOSEIS ENNE DROPSHIPPI (müügi-marsruutimise reegel + smoke):**
 - Toode **oma laos JA VEVOR-feedis** → müük **laost**, tarne "oma laost" + **lühem aeg**.
