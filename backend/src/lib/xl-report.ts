@@ -39,6 +39,10 @@ export interface MonthlyReport {
     vatRate: number
     goodsNet: number
     cogs: number
+    /** 2e: osa COGS-ist, mis tuli OMA-LAO müügist tegeliku kaalutud keskmise hinnaga (sale-pearaamat). */
+    cogsOwnActual: number
+    /** 2e: ühikuid, mille COGS tuli oma-lao tegelikust kaalutud keskmisest (ülejäänu = feed/estimated). */
+    cogsOwnUnits: number
     costRows: number
     costSource: { feed: number; invoice: number; estimated: number }
     marginEur: number
@@ -80,6 +84,17 @@ export interface MonthlyReport {
     // Säilitatud (info/ühilduvus): bruto marginaal + päris raha tagastatud.
     salesMargin: number
     refunded: number
+  }
+  /**
+   * 2e: LAO JÄÄKVÄÄRTUS — oma lao varu väärtus soetushinnas (Σ qty_on_hand × avg_cost_net).
+   * Bilansi-rida (EI ole P&L — ei lähe neto-tulemusse). `asOf='current'` = hetkeseis
+   * genereerimisel (xl_stock_cost on jooksev tuletatud seis, mitte ajalooline hetktõmmis).
+   */
+  inventory: {
+    valueNet: number // Σ(qty_on_hand × avg_cost_net_cents), sentides (KM-ta soetushind)
+    units: number // Σ qty_on_hand (oma laos füüsiliselt)
+    skus: number // mitu SKU-d qty_on_hand > 0
+    asOf: "current"
   }
   control: {
     /** ok = ükski PÄRIS probleem (punane) puudub; kollased hoiatused ei murra ok-i. */
@@ -165,30 +180,55 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   }
 
   // ── OSTUHIND (COGS) + marginaal (xl_order_line_cost) ────────────────────
+  // 2e: COGS eelistab OMA-LAO müügi TEGELIKKU kaalutud keskmist (sale-pearaamat
+  //     unit_cost_net_cents, hetkeseisust müügil) ja kasutab feed/estimated kulu AINULT
+  //     ülejäänud (dropship / mitte-oma-laost) ühikutele. Rea COGS =
+  //        oma_cogs (ledger)  +  (rea_kogus − oma_ühikud) × feed_kulu.
+  //     Eeldus: (order_id, variant_id) on xl_order_line_cost-is unikaalne (Medusa liidab
+  //     sama variandi read ühte) — siis own_sale join ei dubleeri. Oma müük ≤ rea kogus
+  //     alati (routeLine ownPortion ≤ rea kogus), seega GREATEST-jääk on korrektne.
   const costAgg = await pg.query<{
     cost_rows: string
     cogs: string
     goods_gross: string
+    cogs_own_actual: string
+    cogs_own_units: string
     feed: string
     invoice: string
     estimated: string
   }>(
-    `SELECT count(*)                                            AS cost_rows,
-            COALESCE(SUM(lc.cost_net_cents  * lc.quantity),0)   AS cogs,
-            COALESCE(SUM(lc.sell_gross_cents* lc.quantity),0)   AS goods_gross,
-            COUNT(*) FILTER (WHERE lc.cost_source = 'feed')     AS feed,
-            COUNT(*) FILTER (WHERE lc.cost_source = 'invoice')  AS invoice,
+    `WITH own_sale AS (
+       SELECT batch_id AS order_id, variant_id,
+              SUM(ABS(delta))::int                                   AS own_units,
+              SUM(ABS(delta) * COALESCE(unit_cost_net_cents,0))::bigint AS own_cogs
+         FROM xl_stock_movement
+        WHERE reason = 'sale' AND undone_at IS NULL
+        GROUP BY batch_id, variant_id
+     )
+     SELECT count(*)                                                  AS cost_rows,
+            COALESCE(SUM(
+              COALESCE(os.own_cogs,0)
+              + GREATEST(lc.quantity - COALESCE(os.own_units,0), 0) * COALESCE(lc.cost_net_cents,0)
+            ),0)                                                      AS cogs,
+            COALESCE(SUM(lc.sell_gross_cents * lc.quantity),0)        AS goods_gross,
+            COALESCE(SUM(COALESCE(os.own_cogs,0)),0)                  AS cogs_own_actual,
+            COALESCE(SUM(LEAST(COALESCE(os.own_units,0), lc.quantity)),0) AS cogs_own_units,
+            COUNT(*) FILTER (WHERE lc.cost_source = 'feed')           AS feed,
+            COUNT(*) FILTER (WHERE lc.cost_source = 'invoice')        AS invoice,
             COUNT(*) FILTER (WHERE lc.cost_source IS NULL
                                OR lc.cost_source NOT IN ('feed','invoice')
-                               OR lc.estimated = true)          AS estimated
+                               OR lc.estimated = true)                AS estimated
        FROM xl_order_line_cost lc
        JOIN "order" o ON o.id = lc.order_id
+       LEFT JOIN own_sale os ON os.order_id = lc.order_id AND os.variant_id = lc.variant_id
       WHERE o.created_at >= $1 AND o.created_at < $2
         AND COALESCE(o.is_draft_order,false) = false`,
     [fromIso, toIso]
   )
   const ca = costAgg.rows[0]
   const cogs = cents(ca?.cogs)
+  const cogsOwnActual = cents(ca?.cogs_own_actual)
+  const cogsOwnUnits = Number(ca?.cogs_own_units || 0)
   const costGoodsGross = cents(ca?.goods_gross)
   const costRows = Number(ca?.cost_rows || 0)
   const costSource = {
@@ -359,6 +399,21 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     resaleCogs = 0
   }
 
+  // ── LAO JÄÄKVÄÄRTUS (2e) ────────────────────────────────────────────────
+  // Oma lao praegune väärtus: Σ(qty_on_hand × kaalutud-keskmine soetushind), KM-ta, sentides.
+  // asOf='current' AUSALT: xl_stock_cost on JOOKSEV tuletatud seis (mitte kuu-lõpu snapshot) —
+  // jääkväärtus on bilansi-kirje, EI lähe neto-tulemusse (ei ole kuu kulu/tulu). HARD RULE #16.
+  const invAgg = await pg.query<{ value_net: string; units: string; skus: string }>(
+    `SELECT COALESCE(SUM(qty_on_hand * avg_cost_net_cents),0) AS value_net,
+            COALESCE(SUM(qty_on_hand),0)                      AS units,
+            COUNT(*) FILTER (WHERE qty_on_hand > 0)           AS skus
+       FROM xl_stock_cost`
+  )
+  const inv = invAgg.rows[0]
+  const inventoryValueNet = cents(inv?.value_net)
+  const inventoryUnits = Number(inv?.units || 0)
+  const inventorySkus = Number(inv?.skus || 0)
+
   // ── NETO (Tarmo 2026-12-27, BUG 2 — valem parandatud) ──────────────────────
   // VANA (vale): netTotal = marginaal − raha-tagastatud − praak → luges tagastatud raha TÄIS-kahjumiks,
   //   kuigi kaup tuleb tagasi (laovaru ei kao). Üle-arvestas kahju.
@@ -395,10 +450,18 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       vatRate,
       goodsNet,
       cogs,
+      cogsOwnActual,
+      cogsOwnUnits,
       costRows,
       costSource,
       marginEur,
       marginPct,
+    },
+    inventory: {
+      valueNet: inventoryValueNet,
+      units: inventoryUnits,
+      skus: inventorySkus,
+      asOf: "current" as const,
     },
     returns: {
       count: returnsCount,
