@@ -1,31 +1,61 @@
 {
-  "generated_at": "2026-12-30T17:37:16.320Z",
+  "generated_at": "2026-12-30T23:52:33.455Z",
   "mains": {
     "v4-outlet": {
       "et": "Outlet toode",
-      "en": "Outlet product"
+      "en": "Outlet product",
+      "seo": {
+        "description_et": "Outlet kategoorias leiad soodsama hinnaga tooted erinevatest valdkondadest – need võivad olla väljastuseksemplarid, aegunud pakenditega või väiksema realiseerimisvajadusega kaubad. Sobib hinnateadlikule ostjale, kes ei karda kompromisse pakendi või valikuvariandi osas. Enne ostu tasub tutvuda toote täpsema kirjelduse ja seisukorraga.",
+        "description_en": "The Outlet category features discounted products from various categories – these may be display units, items with outdated packaging, or stock that needs to move quickly. Ideal for budget-conscious shoppers who don't mind minor compromises in packaging or selection. Check the specific product description and condition before purchasing.",
+        "tagline_et": "Soodsad pakkumised piiratud koguses",
+        "tagline_en": "Great deals while stocks last"
+      }
     }
   },
   "labels": {
     "v4-outlet-avatud-pakend": {
       "et": "Avatud pakend",
       "en": "Opened package",
-      "main": "v4-outlet"
+      "main": "v4-outlet",
+      "seo": {
+        "description_et": "Avatud pakendiga tooted, mille originaalümbris on avatud või kahjustatud. Toote seisukord ja komplektsus on kirjeldatud iga toote juures — tutvu nendega enne ostu. Sobib ostjale, kes otsib soodsamat hinda ega pea pakendi välimusele suurt rõhku panema.",
+        "description_en": "Open-box products whose original packaging has been opened or damaged. Each product listing describes its condition and included contents — review them before purchasing. Great for buyers looking for a better price who don't mind imperfect packaging.",
+        "tagline_et": "Soodsam hind, pakend avatud, seisukord kirjeldatud",
+        "tagline_en": "Lower price, open box, condition described"
+      }
     },
     "v4-outlet-rikutud-pakend": {
       "et": "Rikutud pakend",
       "en": "Damaged package",
-      "main": "v4-outlet"
+      "main": "v4-outlet",
+      "seo": {
+        "description_et": "Tooted, mille originaalpakend on transpordil või laos kahjustada saanud. Toote seisukord on kirjeldatud iga toote juures — tutvu sellega enne ostu, et veenduda sobivuses. Sobib ostjale, kes otsib soodsamat hinda ega pea pakendi välimust oluliseks.",
+        "description_en": "Products whose original packaging was damaged during transport or storage. Each product listing describes its condition — review it before purchasing to ensure it meets your needs. Ideal for buyers looking for a better price who don't mind imperfect packaging.",
+        "tagline_et": "Soodsam hind, pakend kahjustatud, seisukord kirjeldatud",
+        "tagline_en": "Lower price, damaged box, condition described"
+      }
     },
     "v4-outlet-kasutatud": {
       "et": "Kasutatud",
       "en": "Used",
-      "main": "v4-outlet"
+      "main": "v4-outlet",
+      "seo": {
+        "description_et": "Varem kasutatud või klientide poolt tagastatud tooted. Toote seisukord, kasutusjäljed ja võimalikud puudused on kirjeldatud iga toote juures — tutvu nendega enne ostu. Sobib ostjale, kes otsib soodsamat hinda ega pea toote uueväärset välimust esmatähtsaks.",
+        "description_en": "Previously used or customer-returned products. Each product listing describes its condition, signs of use and any possible flaws — review them before purchasing. Suitable for buyers looking for a lower price who do not prioritise a brand-new appearance.",
+        "tagline_et": "Soodsam hind, seisukord kirjeldatud",
+        "tagline_en": "Lower price, condition described"
+      }
     },
     "v4-outlet-defektiga-toode": {
       "et": "Defektiga toode",
       "en": "Defective product",
-      "main": "v4-outlet"
+      "main": "v4-outlet",
+      "seo": {
+        "description_et": "Tooted, millel esineb väike viga või puudus — näiteks kosmeetiline kriimustus, mõlk või muu iluviga. Iga toote juures on kirjeldatud konkreetne defekt ja seisukord, et teaksid täpselt, mida soetad — tutvu sellega enne ostu. Sobib ostjale, kes otsib märgatavalt soodsamat hinda ja on valmis leppima kirjeldatud puudusega.",
+        "description_en": "Products with a minor defect or flaw — for example a cosmetic scratch, dent or other blemish. Each product listing describes the specific defect and condition so you know exactly what you are buying — review it before purchasing. Suitable for shoppers looking for a noticeably lower price who accept the described imperfection.",
+        "tagline_et": "Soodsam hind, defekt kirjeldatud",
+        "tagline_en": "Lower price, defect described"
+      }
     }
   }
 }

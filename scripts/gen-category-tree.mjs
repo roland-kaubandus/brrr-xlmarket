@@ -38,6 +38,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs"
 import { resolve, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
+import { execSync } from "node:child_process"
 import yaml from "js-yaml"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -378,6 +379,46 @@ function main() {
       if (!c?.slug) continue
       outletLabels[c.slug] = { et: c.name_et || c.name_en, en: c.name_en, main: h }
     }
+  }
+  // (C) SEO-rikastus — SAMA SSoT mis muud kategooriad: `taxonomy_node_seo` DB-tabel.
+  //     Outlet-lehed (DB-only SEISUND-kat) ei ole category-tree.generated.json-is, seega
+  //     nende SEO ei jõua nav-teed pidi. Loeme SEO deploy-ajal DB-st (nagu genyM) ja baked
+  //     snapshotti → outlet-leht loeb siit, mitte üldisest "professionaalne varustus"-fallbackist.
+  //     FAIL-OPEN: docker/psql puudu või 0 rida → ainult nimed (ei blokeeri regenit). Ainult
+  //     write-teel (--check/--report ei puutu DB-d → CI/no-docker ohutu).
+  try {
+    const seoHandles = [...Object.keys(outletMains), ...Object.keys(outletLabels)]
+    if (seoHandles.length) {
+      const DB = execSync("docker ps --format '{{.Names}}' | grep '^db-k33g' | grep -v worker | head -1", { encoding: "utf8" }).trim()
+      if (DB) {
+        const inList = seoHandles.map((h) => `'${String(h).replace(/'/g, "''")}'`).join(",")
+        const sql = `SELECT coalesce(json_agg(t),'[]') FROM (SELECT pc.handle, s.description_et, s.description_en, s.tagline_et, s.tagline_en FROM taxonomy_node_seo s JOIN product_category pc ON pc.id=s.node_id WHERE pc.handle IN (${inList})) t;`
+        const raw = execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -At`, { input: sql, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).trim()
+        const rows = raw ? JSON.parse(raw) : []
+        const seoByHandle = {}
+        for (const r of rows) seoByHandle[r.handle] = r
+        let enriched = 0
+        for (const map of [outletMains, outletLabels]) {
+          for (const h of Object.keys(map)) {
+            const s = seoByHandle[h]
+            if (s && (s.description_et || s.description_en)) {
+              map[h].seo = {
+                description_et: s.description_et || null,
+                description_en: s.description_en || null,
+                tagline_et: s.tagline_et || null,
+                tagline_en: s.tagline_en || null,
+              }
+              enriched++
+            }
+          }
+        }
+        console.log(`Outlet SEO enrich: ${enriched}/${seoHandles.length} handle(t) taxonomy_node_seo-st`)
+      } else {
+        console.warn("Outlet SEO enrich SKIP: db-k33g konteinerit ei leitud (fail-open, ainult nimed)")
+      }
+    }
+  } catch (e) {
+    console.warn("Outlet SEO enrich SKIP (fail-open):", e && e.message ? e.message : String(e))
   }
   writeFileSync(
     OUTLET_LABELS_PATH,

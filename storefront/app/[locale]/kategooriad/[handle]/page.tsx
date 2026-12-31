@@ -17,6 +17,7 @@ import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
 import { metaDescription, clampTitle, truncateAtSentence } from "@/lib/seo-meta"
+import { getOutletCategorySeo } from "@/lib/outlet-labels"
 import {
   getNode,
   getChildren,
@@ -73,19 +74,25 @@ const NOINDEX_HANDLES = new Set<string>([
 export async function generateMetadata({ params }: Props) {
   const { handle, locale } = await params
   const node = getNode(handle)
-  const category = node ? null : await getCategoryByHandle(handle)
+  // Outlet (DB-only SEISUND-kat) ei ole nav-puus → getNode null. SEO + nimi tulevad
+  // outlet-labels SSoT-ist (sama taxonomy_node_seo mis muud kategooriad), MITTE üldisest
+  // "professionaalne varustus"-fallbackist.
+  const outletSeo = node ? null : getOutletCategorySeo(handle, locale)
+  const category = node || outletSeo ? null : await getCategoryByHandle(handle)
   const displayName = node
     ? nodeName(node, locale)
-    : (category?.name || humanize(handle))
+    : (outletSeo?.name || category?.name || humanize(handle))
   // A1: loe SEO-tekst LOCALE-teadlikult (nagu nodeName). ET → _et (fallback _en), EN → _en.
   // P5 (Variant 1): meta-description = KÄRBITUD kirjeldus lause-piiril ≤155 (metaDescription);
   // enne läks toores description_et (~330 tähte) otse → Google kärbib. Tagline EI kasutata.
-  const descriptionField = locale === "et"
-    ? (node?.description_et ?? node?.description_en)
-    : node?.description_en
+  const descriptionField = node
+    ? (locale === "et" ? (node.description_et ?? node.description_en) : node.description_en)
+    : (outletSeo?.description ?? undefined)
+  // NEUTRAALNE fallback (Tarmo 2026-12-31): ei ühtegi lubadust (hind/kvaliteet/tarne) —
+  // neid ei saa garanteerida iga kategooria igale tootele. Ainult faktiline nimi.
   const fallback = locale === "et"
-    ? `${displayName} — professionaalne varustus soodsa hinnaga. Kiire tarne Eestis.`
-    : `${displayName} — professional equipment at great prices. Fast delivery in Estonia.`
+    ? `${displayName} — vaata valikut XLmarket e-poes.`
+    : `${displayName} — browse the selection at XLmarket.`
   const desc = metaDescription(descriptionField, truncateAtSentence(fallback))
   // P5: title = AINULT nimi (clampTitle ≤60 koos template-sabaga); layout.title.template
   // lisab " | XLmarket". Enne tagastas "${name} — XLmarket" → topelt-saba "— XLmarket | XLmarket".
@@ -142,7 +149,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Hierarchy lookup from taxonomy.yaml SSoT (sync, in-memory).
   const node = getNode(handle)
-  const category = node ? null : await getCategoryByHandle(handle)
+  const outletSeo = node ? null : getOutletCategorySeo(handle, locale)
+  const category = node || outletSeo ? null : await getCategoryByHandle(handle)
   const l1 = node ? getL1Ancestor(handle) : null
 
   const page = Math.max(1, parseInt(pageParam || "1", 10) || 1)
@@ -300,12 +308,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     categoryLabels[h] = nodeName(cn, locale)
   }
 
-  // No products AND unknown to SSoT AND Medusa → 404
-  if (totalCount === 0 && !node && !category) notFound()
+  // No products AND unknown to SSoT AND Medusa AND not an Outlet category → 404
+  if (totalCount === 0 && !node && !category && !outletSeo) notFound()
 
   const displayName = node
     ? nodeName(node, locale)
-    : (category?.name || humanize(handle))
+    : (outletSeo?.name || category?.name || humanize(handle))
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE)
   const categoryBasePath = categoryPath(locale as "et" | "en", handle)
