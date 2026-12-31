@@ -26,17 +26,23 @@ export async function generateMetadata({ params }: Props) {
   if (!product) return { title: "Product" }
   const ogImage = product.thumbnail
   const md = (product.metadata || {}) as Record<string, unknown>
-  const titleEt = typeof md.title_et === "string" && md.title_et.trim() ? md.title_et : null
-  const descEt = typeof md.description_et === "string" && md.description_et.trim() ? md.description_et : null
-  const title = locale === "et" && titleEt ? titleEt : product.title
+  const str = (k: string) => (typeof md[k] === "string" && (md[k] as string).trim() ? (md[k] as string) : null)
+  const titleEt = str("title_et")
+  const descEt = str("description_et")
+  // S1: puhas EN-master (title_en_clean/description_en_clean) on display-kvaliteet; product.title/
+  // .description = TOORES VEVOR (allikas, EI kliendile). Fallback-ahel: ET → ET-väli → puhas EN-master
+  // → toores; EN → puhas EN-master → toores. Nii ei näita meta kunagi toorest VEVOR-it, kui master olemas.
+  const titleEnClean = str("title_en_clean")
+  const descEnClean = str("description_en_clean")
+  const title =
+    locale === "et" && titleEt ? titleEt : titleEnClean || product.title
   // P5: meta-description = kärbitud kirjeldus lause-piiril ≤155 (truncateAtSentence);
   // enne `.substring(0,160)` lõikas keset sõna + 160>155 (Google kärbib). Toodetel pole taglinet.
-  const desc =
-    locale === "et" && descEt
-      ? truncateAtSentence(stripHtml(descEt))
-      : product.description
-      ? truncateAtSentence(stripHtml(product.description))
-      : truncateAtSentence(product.title)
+  const descSource =
+    locale === "et" && descEt ? descEt : descEnClean || product.description
+  const desc = descSource
+    ? truncateAtSentence(stripHtml(descSource))
+    : truncateAtSentence(title)
 
   // META TITLE: "{pealkiri} — {bränd} | XLmarket".
   //   · Bränd puudub (brand_name "") → ilma brändi-osata: "{pealkiri} | XLmarket".
