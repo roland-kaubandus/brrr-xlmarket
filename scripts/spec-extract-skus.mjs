@@ -13,6 +13,7 @@ import { callMessages } from "./lib/llm-client.mjs"
 // JUUR-FIX (HARD RULE #5 SSoT): kuva-ühik (.d) tuleb VÄÄRTUSEST/dims-allikast, MITTE võtme nimest
 //   (korgus_mm). Deterministlik, $0. Sama moodul = backfill + öine hook turvavõrk.
 import { reconcileSpecDims } from "./lib/spec-dim-reconcile.mjs"
+import { parseNetWeightKg } from "./lib/net-weight.mjs" // JUUR-FIX: kaal AINULT kirjelduse "Net Weight" label'ist, MITTE pealkirjast
 
 // Mid-run billing-tõrge (krediit VÕI usage-cap) → DEGRADE (exit 3), MITTE fail. Shell [6] näeb rc=3 → laoseis [7] JÄTKUB.
 let CREDIT_HIT = false
@@ -89,7 +90,7 @@ fs.writeFileSync("/tmp/spec-skus.txt", SKUS.join("\n"))
 execSync(`docker cp /tmp/spec-skus.txt ${DB}:/tmp/spec-skus.txt`)
 const raw = execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -At -f -`, { encoding: "utf8", maxBuffer: 1 << 30, input: `
 CREATE TEMP TABLE _spec_skus(sku text); \\copy _spec_skus FROM '/tmp/spec-skus.txt'
-SELECT jsonb_build_object('id',p.id,'l3',pc.handle,'name',pc.name,'title',p.title,'desc',left(regexp_replace(p.description,E'[\\n\\r]+',' ','g'),1300),'dims',p.metadata->'dimensions')::text
+SELECT jsonb_build_object('id',p.id,'l3',pc.handle,'name',pc.name,'title',p.title,'desc',left(regexp_replace(p.description,E'[\\n\\r]+',' ','g'),1300),'descFull',left(regexp_replace(p.description,E'[\\n\\r]+',' ','g'),6000),'dims',p.metadata->'dimensions')::text
 FROM product p
 JOIN product_category_product pcp ON pcp.product_id=p.id
 JOIN product_category pc ON pc.id=pcp.product_category_id
@@ -139,6 +140,13 @@ TOOTED:\n${sample}`
       const er = await llm(prompt, 450); inTok += er.usage.input_tokens; outTok += er.usage.output_tokens
       // JUUR-FIX: ühita kuva-ühik (.d) autoriteetse dims-allikaga ENNE kirjutust (ühik väärtusest, mitte võtmest)
       const rc = reconcileSpecDims(parseJson(er.txt), p.dims)
+      // JUUR-FIX (kaalu-vastuolu 2026-12-31): kaal AINULT kirjelduse "Net Weight" label'ist, MITTE LLM/pealkirja
+      //   numbritest (LLM lekitab title'i koormuse/kandevõime kaalu-väljale). Sama moodul = backfill + hook (HARD #5).
+      if (rc.specs && ("kaal" in rc.specs)) {
+        const nw = parseNetWeightKg(p.descFull || p.desc || "")
+        if (nw) rc.specs.kaal = { v: nw.kg, d: `${nw.kg} kg` }
+        else delete rc.specs.kaal  // puudub Net Weight label → EI usalda (ohutu vaikimisi, HARD #6); bruto jääb weight_kg-sse
+      }
       return { id: p.id, specs: rc.specs, dimFixes: rc.fixes.length }
     }
     catch (e) { fails++; return { id: p.id, specs: {}, err: e.message } }

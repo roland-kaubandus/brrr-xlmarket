@@ -37,6 +37,8 @@
   "specLabels": {
     "dimensions": "Mõõdud (K×L×P)",
     "weight": "Kaal",
+    "weightNet": "Kaal (neto)",
+    "weightGross": "Pakendiga kaal",
     "voimsus": "Võimsus",
     "pinge": "Pinge",
     "kaal": "Kaal",
