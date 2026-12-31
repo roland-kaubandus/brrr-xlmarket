@@ -29,6 +29,10 @@ export interface FulfillmentMethod {
 }
 
 let _methods: FulfillmentMethod[] | null = null
+// Oma-lao tarnehind KUVA-only placeholder (Tarmo 2d — "placeholder config kuni Montonio").
+// Montonio liitub hiljem → päris Medusa own shipping_option asendab (eelistus Medusa > config),
+// 0 marsruudiloogika koodimuudatust (HARD #14). null = määramata (kuva "täpsustub").
+let _ownPlaceholderCents: number | null = null
 
 const VALID_MODES: ReadonlySet<string> = new Set(["courier", "parcel_machine", "pickup"])
 
@@ -77,6 +81,8 @@ export function loadFulfillmentConfig(): FulfillmentMethod[] {
         _methods = Object.keys(doc.methods)
           .map((k) => coerceMethod(k, doc.methods[k]))
           .filter(Boolean) as FulfillmentMethod[]
+        const ph = Number(doc.own_warehouse_placeholder_shipping_cents)
+        _ownPlaceholderCents = Number.isFinite(ph) && ph >= 0 ? Math.round(ph) : null
         return _methods
       }
     } catch {
@@ -162,7 +168,18 @@ export function filterShippingOptions<T extends ShippingOptionLike>(
   return { options: kept, failOpen: false }
 }
 
+/**
+ * Oma-lao tarnehind KUVA-only placeholder sentides (Tarmo 2d). Loeb configist
+ * (own_warehouse_placeholder_shipping_cents). null = määramata → kassa kuvab "täpsustub".
+ * NB: päris oma-lao hind tuleb Montonio-faasis Medusa own shipping_option'ist (eelistus Medusa).
+ */
+export function ownWarehousePlaceholderShippingCents(): number | null {
+  loadFulfillmentConfig()
+  return _ownPlaceholderCents
+}
+
 /** Testide/regen jaoks: nulli cache. */
 export function _resetFulfillmentCache(): void {
   _methods = null
+  _ownPlaceholderCents = null
 }

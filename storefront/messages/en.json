@@ -372,7 +372,23 @@
       "errorHint": "Check the backend connection + that migration 022 is applied.",
       "tabQueue": "Return queue",
       "tabStock": "Own stock",
-      "tabPurchase": "Purchase orders"
+      "tabPurchase": "Purchase orders",
+      "tabPick": "Packing (own stock)"
+    },
+    "pakkimine": {
+      "title": "Packing — own-warehouse dispatch",
+      "subtitle": "Orders whose items sold from OWN stock and are awaiting packing/dispatch. The dropship portion (supplier direct shipment) is handled separately by the supplier. Packed → mark your lines dispatched (sends the shipping confirmation to the customer).",
+      "errorRead": "Could not read the packing list:",
+      "errorHint": "Check the backend connection + that own-warehouse sales (2c) are recorded.",
+      "empty": "No own-warehouse dispatches are waiting.",
+      "colOrder": "Order",
+      "colItems": "Own lines (to pack)",
+      "colPickUnits": "Units",
+      "colAction": "Action",
+      "pickBtn": "Packed & shipped",
+      "picking": "Dispatching...",
+      "done": "Dispatched ✓",
+      "failed": "Dispatch failed"
     },
     "laoseis": {
       "title": "Own stock",

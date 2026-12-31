@@ -2688,3 +2688,91 @@ test('S85: KOOD — 2c SSoT: routeLine üks otsus · müügi/tühistus-hook fail
   expect(/reason:\s*["']return["']/.test(wq), 'restock logitakse reason=return (laost tagasi)').toBe(true)
   expect(/undoBatch/.test(wq), 'warehouse-queue "Valmis" eemaldamine peab undo-ma restock-partii').toBe(true)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S86 — Järk 2d KOOD: segaostukorv → 2 saadetist (oma ladu + dropship) SSoT-juhtmestik.
+// Split-SSoT = routeLine (2c), kassa-kuva fail-safe (ei murra shipping_options väravat),
+// pakkimisnimekiri loeb 'sale' pearaamatut, väljastus võtab items-alamhulga (clamp ⊆ jääk),
+// tellimuse KOGUSUMMA jääb = Medusa korvi-summa (0 €NaN riski), hind = config placeholder.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S86: KOOD — 2d SSoT: splitLines(routeLine) üks jaotus · kassa-kuva fail-safe · pakkimisnimekiri sale-pearaamat · väljastus items-alamhulk · summa=korvi-summa · placeholder-hind config', () => {
+  const root = join(process.cwd(), '..')
+
+  // (A) Split-SSoT = fulfillment-split.ts, taaskasutab 2c routeLine (üks otsus-funktsioon, HARD #5).
+  const split = readFileSync(join(root, 'backend', 'src', 'lib', 'fulfillment-split.ts'), 'utf8')
+  expect(/export function splitLines/.test(split), 'fulfillment-split peab eksportima splitLines (jaotus-SSoT)').toBe(true)
+  expect(/from ["']\.\/own-stock\.js["']/.test(split) && /routeLine/.test(split),
+    'splitLines peab kasutama 2c routeLine (sama otsus, mitte uus loogika)').toBe(true)
+  expect(/mixed:\s*own\.length\s*>\s*0\s*&&\s*dropship\.length\s*>\s*0/.test(split),
+    'mixed = own.length>0 && dropship.length>0 (üks rida võib jaguneda mõlemasse)').toBe(true)
+
+  // (B) Oma-lao tarnehind = config/fulfillment.yaml placeholder (HARD #14 — 0 koodimuudatust Montonio jaoks).
+  const cfg = readFileSync(join(root, 'config', 'fulfillment.yaml'), 'utf8')
+  expect(/own_warehouse_placeholder_shipping_cents:\s*\d+/.test(cfg),
+    'config/fulfillment.yaml peab sisaldama own_warehouse_placeholder_shipping_cents').toBe(true)
+  const gen = readFileSync(join(root, 'backend', 'src', 'data', 'fulfillment.generated.yaml'), 'utf8')
+  const cfgVal = (cfg.match(/own_warehouse_placeholder_shipping_cents:\s*(\d+)/) || [])[1]
+  const genVal = (gen.match(/own_warehouse_placeholder_shipping_cents:\s*(\d+)/) || [])[1]
+  expect(genVal, 'fulfillment.generated.yaml placeholder peab olema sünkroonis config-iga').toBe(cfgVal)
+  const ffCfg = readFileSync(join(root, 'backend', 'src', 'lib', 'fulfillment-config.ts'), 'utf8')
+  expect(/export function ownWarehousePlaceholderShippingCents/.test(ffCfg),
+    'fulfillment-config peab eksportima ownWarehousePlaceholderShippingCents').toBe(true)
+
+  // (C) Kassa-kuva route TÄIESTI fail-safe — split-kuva EI TOHI murda shipping_options vastust (värav).
+  const shipRoute = readFileSync(join(root, 'backend', 'src', 'api', 'store', 'xl-shipping-options', 'route.ts'), 'utf8')
+  expect(/async function computeShipments/.test(shipRoute), 'xl-shipping-options peab arvutama saadetised').toBe(true)
+  expect(/try\s*{[\s\S]*computeShipments[\s\S]*}\s*catch/.test(shipRoute),
+    'computeShipments peab olema try/catch sees (fail-open — ei murra kassat)').toBe(true)
+  expect(/shipments\s*=\s*null[\s\S]*shipmentsMixed\s*=\s*false/.test(shipRoute),
+    'viga → shipments=null (kassa jätkab ühe-saadetise vooga, HARD #6)').toBe(true)
+  expect(/split\.shipments\.length\s*>\s*1/.test(shipRoute),
+    'split-kuva ainult kui ≥2 saadetist (muidu praegune voog)').toBe(true)
+  // shipments on ADDITIIVNE — lisatud res.json-i ilma shipping_options muutmata.
+  expect(/shipping_options:\s*options/.test(shipRoute) && /shipments,[\s\S]*shipments_mixed/.test(shipRoute),
+    'res.json: shipping_options puutumata + shipments/shipments_mixed additiivselt lisatud').toBe(true)
+
+  // (D) Pakkimisnimekiri = 'sale' pearaamat (undone_at IS NULL) + order_item jooksev versioon.
+  const pick = readFileSync(join(root, 'backend', 'src', 'api', 'admin', 'xl-warehouse-pick', 'route.ts'), 'utf8')
+  expect(/reason\s*=\s*'sale'\s*AND\s*undone_at\s*IS\s*NULL/.test(pick),
+    'pakkimisnimekiri loeb AINULT elusat sale-pearaamatut (undone_at IS NULL)').toBe(true)
+  expect(/o\.version\s*=\s*oi\.version/.test(pick),
+    'order_item peab olema joinitud jooksval versioonil (Medusa v2)').toBe(true)
+  expect(/LEAST\(own\.own_qty,\s*GREATEST\(l\.line_qty\s*-\s*l\.fulfilled_qty/.test(pick),
+    'pick_qty = LEAST(own_qty, remaining) — ainult veel-väljastamata oma kogus').toBe(true)
+  expect(/pick_units_total\s*>\s*0/.test(pick),
+    'ainult tellimused, kus on veel midagi oma laost pakkida').toBe(true)
+
+  // (E) Väljastus võtab items-alamhulga + valideerib ⊆ veel-väljastamata (clamp, mitte üle-väljastus).
+  const dispatch = readFileSync(join(root, 'storefront', 'app', 'api', 'admin', 'orders', 'dispatch', 'route.ts'), 'utf8')
+  expect(/requestedSubset/.test(dispatch), 'dispatch peab toetama items-alamhulka (oma-lao väljastus)').toBe(true)
+  expect(/Math\.min\(r\.quantity,\s*rem\)/.test(dispatch),
+    'alamhulk clampitakse jääki (quantity ≤ remaining) — ei üle-väljasta').toBe(true)
+  expect(/items\?:\s*{\s*id\?:\s*string;\s*quantity\?:\s*number\s*}\[\]/.test(dispatch),
+    'dispatch body tüüp sisaldab items-alamhulka').toBe(true)
+
+  // (F) Tellimuse KOGUSUMMA jääb puutumata — kassa-kuva EI muuda korvi fields-stringi ega summat.
+  const checkout = readFileSync(join(root, 'storefront', 'app', '[locale]', 'tellimus', 'page.tsx'), 'utf8')
+  expect(/data-testid="shipments-breakdown"/.test(checkout), 'kassa peab renderdama split-saadetis kuva').toBe(true)
+  expect(/Lõplik makstav summa on näidatud tellimuse kokkuvõttes/.test(checkout),
+    'kuva peab ütlema, et lõppsumma on kokkuvõttes (kuva on informatiivne, mitte summa)').toBe(true)
+  // €NaN kaitse: kassa EI tohi puutuda /api/cart fields-stringi (completed_at + on load-bearing).
+  const cartRoute = readFileSync(join(root, 'storefront', 'app', 'api', 'cart', 'route.ts'), 'utf8')
+  expect(/\+completed_at/.test(cartRoute),
+    '/api/cart fields peab sisaldama +completed_at (bare completed_at → €NaN) — 2d EI muutnud').toBe(true)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S87 — Järk 2d LIVE: pakkimisnimekiri-proxy vastab (admin JWT) + kassa-leht ei tekita €NaN.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S87: XL Admin 2d — pakkimisnimekiri-proxy vastab 200 ok (admin JWT, oma-lao väljastus)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub — anna test-identiteedi JWT smoke-keskkonda')
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  const r = await page.request.get(`${BASE}/api/admin/warehouse-pick`)
+  expect(r.status(), 'pakkimisnimekiri-proxy peab vastama 200 (admin JWT)').toBe(200)
+  const j = await r.json()
+  expect(j.ok, 'pakkimisnimekiri ok:true').toBe(true)
+  expect(Array.isArray(j.orders), 'orders peab olema massiiv').toBe(true)
+  expect(typeof j.count, 'count peab olema number').toBe('number')
+})

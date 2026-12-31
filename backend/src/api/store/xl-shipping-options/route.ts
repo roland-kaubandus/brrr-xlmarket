@@ -18,14 +18,88 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 import { listShippingOptionsForCartWorkflow } from "@medusajs/core-flows"
+import { Client } from "pg"
 import { deriveSupplierSlug, getSupplierFulfillment } from "../../../lib/supplier-info.js"
 import {
   filterShippingOptions,
   cartIsMixed,
+  ownWarehousePlaceholderShippingCents,
   type ShippingOptionLike,
 } from "../../../lib/fulfillment-config.js"
+import { ownStockBySku } from "../../../lib/own-stock.js"
+import { splitLines, type SplitLineInput } from "../../../lib/fulfillment-split.js"
+import { activeWarehouseLocationId } from "../../../lib/site-profile.js"
 
 type ShippingOptionOut = ShippingOptionLike & { amount?: number; [k: string]: any }
+
+type ShipmentOut = {
+  kind: "own" | "dropship"
+  label_et: string
+  line_count: number
+  units: number
+  items: { sku: string | null; quantity: number }[]
+  shipping_price_cents: number | null
+  placeholder: boolean
+}
+
+/**
+ * 2d split-saadetis kuva: jaga korv oma-lao ja dropship saadetisteks (routeLine, 2c).
+ * TÄIESTI fail-safe — ei tohi KUNAGI murda shipping_options vastust (kassa-värav).
+ * Viga / oma ladu puudub / 0 oma laoseisu → null (kassa kuvab praeguse ühe-saadetise voo).
+ * Oma-lao hind = KUVA-only placeholder (Tarmo 2d, Montonio asendab). Dropship = valitav option.
+ */
+async function computeShipments(
+  lines: { variant_sku?: string | null; quantity?: number; id?: string }[],
+  dropshipPriceCents: number | null
+): Promise<{ shipments: ShipmentOut[]; mixed: boolean } | null> {
+  const locationId = activeWarehouseLocationId()
+  if (!locationId) return null // oma ladu puudub → ei jaga
+  const skuLines = (lines || [])
+    .map((l) => ({
+      lineId: String(l.id || ""),
+      sku: (l.variant_sku ? String(l.variant_sku).trim() : "") || null,
+      quantity: Math.max(0, Math.floor(Number(l.quantity) || 0)),
+    }))
+    .filter((l) => l.sku && l.quantity > 0)
+  if (!skuLines.length) return null
+
+  const client = new Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    const input: SplitLineInput[] = []
+    for (const l of skuLines) {
+      const { qty } = await ownStockBySku(client, l.sku as string, locationId)
+      input.push({ lineId: l.lineId, sku: l.sku, quantity: l.quantity, ownQty: qty })
+    }
+    const split = splitLines(input)
+    if (!split.own.length) return null // kõik dropship → praegune voog, ei näita split-kuva
+
+    const shipments: ShipmentOut[] = []
+    if (split.dropship.length) {
+      shipments.push({
+        kind: "dropship",
+        label_et: "Tarnija otsesaadetis (kuller)",
+        line_count: split.dropship.length,
+        units: split.dropshipUnits,
+        items: split.dropship.map((i) => ({ sku: i.sku, quantity: i.quantity })),
+        shipping_price_cents: Number.isFinite(dropshipPriceCents as number) ? dropshipPriceCents : null,
+        placeholder: false,
+      })
+    }
+    shipments.push({
+      kind: "own",
+      label_et: "Meie laost",
+      line_count: split.own.length,
+      units: split.ownUnits,
+      items: split.own.map((i) => ({ sku: i.sku, quantity: i.quantity })),
+      shipping_price_cents: ownWarehousePlaceholderShippingCents(),
+      placeholder: true,
+    })
+    return { shipments, mixed: split.mixed }
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const cartId = String((req.query?.cart_id ?? "") || "").trim()
@@ -39,7 +113,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   // (1) Korvi read → product_id'd.
   const lines = await cartModule.listLineItems(
     { cart_id: cartId },
-    { select: ["id", "product_id", "quantity"] },
+    { select: ["id", "product_id", "quantity", "variant_sku"] },
   )
   const productIds = [
     ...new Set(
@@ -92,6 +166,29 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const { options, failOpen } = filterShippingOptions(rawOptions, modes)
   const mixed = cartIsMixed(modes)
 
+  // (5) 2d split-saadetis kuva — TÄIESTI fail-safe, ei tohi murda ülalolevat vastust.
+  //     Dropship-saadetise kuva-hind = esimene saadaolev (filtered) option amount.
+  let shipments: ShipmentOut[] | null = null
+  let shipmentsMixed = false
+  try {
+    const dropshipPrice =
+      options
+        .map((o) => Number((o as ShippingOptionOut).amount))
+        .find((a) => Number.isFinite(a)) ?? null
+    const split = await computeShipments(
+      lines as { variant_sku?: string | null; quantity?: number; id?: string }[],
+      Number.isFinite(dropshipPrice as number) ? (dropshipPrice as number) : null,
+    )
+    if (split && split.shipments.length > 1) {
+      shipments = split.shipments
+      shipmentsMixed = split.mixed
+    }
+  } catch (e) {
+    // fail-open: split-kuva maha, kassa jätkab ühe-saadetise vooga (HARD RULE #6)
+    shipments = null
+    shipmentsMixed = false
+  }
+
   return res.json({
     shipping_options: options,
     modes: [...modes],
@@ -100,5 +197,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       ? "Korvis on tooteid eri ladudest — osa tooteid tuleb eraldi pakis kulleriga. Iga paki tarne arvestatakse eraldi."
       : null,
     fail_open: failOpen,
+    shipments,
+    shipments_mixed: shipmentsMixed,
   })
 }

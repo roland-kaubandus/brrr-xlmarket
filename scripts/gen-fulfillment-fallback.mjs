@@ -48,10 +48,20 @@ function build() {
   if (!Object.keys(methods).length) {
     throw new Error("[gen-fulfillment-fallback] vigane yaml: 0 tarneviisi")
   }
+  // Oma-lao tarnehind KUVA-only placeholder (2d) — kanna top-level väli konteinerisse.
+  const phRaw = Number(doc.own_warehouse_placeholder_shipping_cents)
+  const own_warehouse_placeholder_shipping_cents =
+    Number.isFinite(phRaw) && phRaw >= 0 ? Math.round(phRaw) : null
   const header =
     "# GENEREERITUD — ÄRA MUUDA KÄSITSI. Allikas: config/fulfillment.yaml\n" +
     "# Regen: node scripts/gen-fulfillment-fallback.mjs  ·  Guard: --check (smoke)\n"
-  return header + yaml.dump({ version, methods }, { sortKeys: true, lineWidth: -1 })
+  return (
+    header +
+    yaml.dump(
+      { version, own_warehouse_placeholder_shipping_cents, methods },
+      { sortKeys: true, lineWidth: -1 }
+    )
+  )
 }
 
 const next = build()

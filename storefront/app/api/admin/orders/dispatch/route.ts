@@ -30,14 +30,22 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ ok: false, error: "Väljastus: ainult admin või ladu" }, { status: 403 })
   }
 
-  let body: { order_id?: string }
+  let body: { order_id?: string; items?: { id?: string; quantity?: number }[] }
   try {
-    body = (await req.json()) as { order_id?: string }
+    body = (await req.json()) as { order_id?: string; items?: { id?: string; quantity?: number }[] }
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 })
   }
   const orderId = String(body.order_id ?? "").trim()
   if (!orderId) return NextResponse.json({ ok: false, error: "order_id required" }, { status: 400 })
+
+  // 2d: valikuline items-alamhulk (oma-lao väljastus pakkimisnimekirjast) — iga rida
+  // peab olema ⊆ veel-väljastamata kogustest. Puudub → KÕIK veel-väljastamata (senine voog).
+  const requestedSubset = Array.isArray(body.items)
+    ? body.items
+        .map((i) => ({ id: String(i?.id ?? "").trim(), quantity: Math.floor(Number(i?.quantity) || 0) }))
+        .filter((i) => i.id && i.quantity > 0)
+    : null
 
   try {
     // Loe tellimuse read + olemasolevad fulfillment'id → leia veel-väljastamata kogused.
@@ -50,13 +58,32 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
     if (!order) return NextResponse.json({ ok: false, error: "Tellimust ei leitud" }, { status: 404 })
 
-    const items = (order.items || [])
-      .map((i: any) => {
-        const already = Number(i?.detail?.fulfilled_quantity ?? 0)
-        const remaining = Number(i.quantity) - already
-        return remaining > 0 ? { id: i.id, quantity: remaining } : null
-      })
-      .filter(Boolean) as { id: string; quantity: number }[]
+    // Veel-väljastamata kogused rea kohta (id → remaining).
+    const remainingById = new Map<string, number>()
+    for (const i of order.items || []) {
+      const already = Number(i?.detail?.fulfilled_quantity ?? 0)
+      const remaining = Number(i.quantity) - already
+      if (remaining > 0) remainingById.set(String(i.id), remaining)
+    }
+
+    let items: { id: string; quantity: number }[]
+    if (requestedSubset && requestedSubset.length) {
+      // Valideeri alamhulk: iga id olemas + quantity ≤ remaining (clamp ohutuks).
+      items = []
+      for (const r of requestedSubset) {
+        const rem = remainingById.get(r.id) ?? 0
+        if (rem <= 0) continue
+        items.push({ id: r.id, quantity: Math.min(r.quantity, rem) })
+      }
+      if (!items.length) {
+        return NextResponse.json(
+          { ok: false, error: "Valitud read on juba väljastatud või ei kuulu sellele tellimusele" },
+          { status: 409 }
+        )
+      }
+    } else {
+      items = [...remainingById.entries()].map(([id, quantity]) => ({ id, quantity }))
+    }
 
     if (!items.length) {
       return NextResponse.json({ ok: false, error: "Kõik read on juba väljastatud" }, { status: 409 })

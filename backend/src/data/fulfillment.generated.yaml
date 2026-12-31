@@ -70,4 +70,5 @@ methods:
     requires:
       address_full: false
       phone: true
+own_warehouse_placeholder_shipping_cents: 399
 version: '1'

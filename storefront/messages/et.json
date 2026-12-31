@@ -372,7 +372,23 @@
       "errorHint": "Kontrolli backend-ühendust + et migratsioon 022 on rakendatud.",
       "tabQueue": "Tagastuste järjekord",
       "tabStock": "Oma laoseis",
-      "tabPurchase": "Ostutellimused"
+      "tabPurchase": "Ostutellimused",
+      "tabPick": "Pakkimine (oma ladu)"
+    },
+    "pakkimine": {
+      "title": "Pakkimine — oma lao väljastus",
+      "subtitle": "Tellimused, mille tooteid müüdi OMA laost ja mis ootavad pakkimist/väljastust. Dropship-osa (tarnija otsesaadetis) täidab tarnija eraldi. Pakitud → märgi oma read väljastatuks (saadab kliendile saatmiskinnituse).",
+      "errorRead": "Ei saanud pakkimisnimekirja lugeda:",
+      "errorHint": "Kontrolli backend-ühendust + et oma-lao müük (2c) on kirjas.",
+      "empty": "Ühtegi oma-lao väljastust ei oota.",
+      "colOrder": "Tellimus",
+      "colItems": "Oma read (pakkida)",
+      "colPickUnits": "Ühikuid",
+      "colAction": "Tegevus",
+      "pickBtn": "Pakitud & välja saadetud",
+      "picking": "Väljastan...",
+      "done": "Väljastatud ✓",
+      "failed": "Väljastus ebaõnnestus"
     },
     "laoseis": {
       "title": "Oma laoseis",

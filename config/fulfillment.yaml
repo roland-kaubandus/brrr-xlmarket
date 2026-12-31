@@ -19,6 +19,12 @@
 
 version: 1
 
+# Oma-lao tarnehind KUVA-only PLACEHOLDER (Tarmo 2d — "placeholder config kuni Montonio vastab").
+# Kassa kuvab segaostukorvi oma-lao saadetise juures selle esialgse hinna (märgistatud "esialgne").
+# Montonio liitub hiljem → päris oma-lao Medusa shipping_option asendab (eelistus Medusa > config),
+# 0 marsruudiloogika koodimuudatust (HARD #14). null → kuva "täpsustub". Sentides (399 = 3.99 €).
+own_warehouse_placeholder_shipping_cents: 399
+
 methods:
   # ── AKTIIVNE (VEVOR dropship vajab ainult kullerit) ──────────────────────
   kuller:
@@ -35,10 +41,11 @@ methods:
     medusa_option_names: ["Kulleriga ukseni", "Tavaline tarne"]
     active: true
 
-  # ── OMA-LAO VIISID (ehitamata — struktuur valmis, active:false kuni oma ladu olemas) ──
-  # Oma lao lisamisel: tooted saavad supplier_slug mille fulfillment_model=stock →
-  # need viisid avanevad automaatselt (andmed, mitte kood). Liidesed (automaatide
-  # nimekiri + sildid) lisatakse kulleri-integratsiooni faasis.
+  # ── OMA-LAO VIISID (oma ladu OLEMAS 2a–2c; automaat-liidesed+hinnad = Montonio-faas) ──
+  # Oma laost saadetavatel toodetel (xl_stock_cost qty>0) avaneb kassas 2d split-saadetis:
+  # oma-lao saadetis + dropship saadetis eraldi. Need parcel_machine/pickup viisid jäävad
+  # active:false kuni Montonio seob päris carrier-liidese + hinna (Medusa shipping_option).
+  # Aktiveerimine = andmed (active:true + Medusa option), 0 koodimuudatust (HARD #14).
   pakiautomaat_omniva:
     label_et: "Omniva pakiautomaat"
     mode: parcel_machine
