@@ -2622,11 +2622,13 @@ test('S84: XL Admin LADU — müük (sale) vähendab + tagastus (return) taastab
   expect(ret.ok, 'return ok:true').toBe(true)
   expect(Number(ret.state.qty_on_hand), 'tagastus taastab koguse receive-tasemele').toBe(qtyRecv)
 
-  // Koristus: undo kõik 3 liikumist (ref=batchId; igaüks eraldi movement_id puudub batchina → undo movement_id kaupa).
-  for (const mv of [recv, sale, ret]) {
-    await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
+  // Koristus: undo PÖÖRDJÄRJEKORRAS (return→sale→receive) — muidu receive-undo replay viiks
+  // koguse negatiivseks (sale -2 jääks üksi) ja viskaks. Tagantpoolt kustutades jääk ≥ 0.
+  for (const mv of [ret, sale, recv]) {
+    const u = await page.request.post(`${BASE}/api/admin/xl-stock/undo`, {
       data: { movement_id: mv.movement_id }, headers: { 'content-type': 'application/json' },
     })
+    expect(u.status(), 'koristus-undo peab õnnestuma (pöördjärjekord väldib negatiivset replay-d)').toBe(200)
   }
   const final = await (await page.request.get(`${BASE}/api/admin/xl-stock/history?variant_id=${encodeURIComponent(variantId)}`)).json()
   const live = (final.movements || []).filter((m: any) => m.ref === batchId && !m.undone_at)
