@@ -41,7 +41,18 @@
 | 2a algseisu CSV | mall + import + undo ehitatakse; Tarmo **olemasoleva laokauba sisestamine** = hiljem eraldi (andmetöö, mitte tööriist) | Tarmo |
 | Käsitsi-korrigeerimise UI (põhjus+ajalugu+undo) | JÄÄB 2a-sse | Tarmo |
 | Stock-puhver | N=0 (müü kõik); feed 1–2 → "Viimased tükid" badge | Tarmo |
-| **Järk 2 "valmis" lävi** | AINULT kui kliendivaade on **päris poe kaudu** tõendatud (mitte backend-funktsiooniga) — stsenaariumid a–e rohelised. Kuni siis = **POOLELI** (HARD #16) | Tarmo 2026-12-31 |
+| **Järk 2 "valmis" lävi** | AINULT kui kliendivaade on **päris poe kaudu** tõendatud (mitte backend-funktsiooniga) — stsenaariumid a–e rohelised (HARD #16) | Tarmo 2026-12-31 |
+| **Järk 2 staatus** | ✅ **ROHELINE (2026-12-31)** — a–e kõik päris poe kaudu tõendatud (vt allpool "Acceptance a–e"). Smoke 104/104. Ootab: Tarmo enda proov. | Claude Code 2026-12-31 |
+
+### Acceptance a–e (päris poe kaudu, test-identiteet `claude-code-test`, staging)
+
+| Stsenaarium | Tulemus | Tõend |
+|---|---|---|
+| **(a)** oma-lao toode (ka VEVOR feedis) | ✅ PDP "Meie laost" + "Tarne 1–3 päeva (meie laost)"; tellimus läheb laost (–1 sale) | brauseri-render (badge nähtav) + tellimus #72/#76 own-rida `-1 sale` pearaamatus |
+| **(b)** segaostukorv (oma + dropship) | ✅ checkout 2 saadetist: `own` "Meie laost" 399¢ (placeholder) + `dropship` "Tarnija otsesaadetis (kuller)" 499¢; oma-rida → laomüük, dropship-rida → tarnija-queue (pärast makse-capture); kinnitusmeil-voog käivitub (3 kirja: klient+müük+arve, väravatud); XL Admin: pakkimine (pick-list) + telli-tarnijalt (tarnija-tellimus) | `/api/cart/shipping` 2 saadetist + #76 own `-1 sale` + worker emailGate-logi + XL Admin vaated olemas |
+| **(c)** oversell + samaaegne viimane tükk | ✅ korv > laos → HTTP 409 `own_stock_exceeded` selge teade; 2 samaaegset ostu viimasele tükile → üks saab laost (`-1 sale`), teine → dropship; laoseis EI lähe miinusesse (advisory lock) | 409-vastus + 2 paralleelset test-checkout'i: lõpp-laoseis 0, täpselt ÜKS `-1 sale` |
+| **(d)** tühistus enne väljasaatmist | ✅ kogus tagasi laoseisu (order-canceled-stock subscriber, undo-batch) | #73/#74 tühistus → `-1 sale` `undone_by=order-canceled-stock`, laoseis taastus |
+| **(e)** VEVOR lõpetab (feed OOS) | ✅ oma laoseis > 0 → jääb müügis (force-true, Meili-sõltumatu); laoseis = 0 → `in_stock:false` (reindeksi järel) → kaob/tellimisel | own=6: `in_stock:true`; own=0 + feed OOS: `in_stock:false` (cache-buster) |
 
 ### Test-makseviis (gated — acceptance jaoks)
 
