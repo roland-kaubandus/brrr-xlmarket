@@ -42,7 +42,9 @@
 | Käsitsi-korrigeerimise UI (põhjus+ajalugu+undo) | JÄÄB 2a-sse | Tarmo |
 | Stock-puhver | N=0 (müü kõik); feed 1–2 → "Viimased tükid" badge | Tarmo |
 | **Järk 2 "valmis" lävi** | AINULT kui kliendivaade on **päris poe kaudu** tõendatud (mitte backend-funktsiooniga) — stsenaariumid a–e rohelised (HARD #16) | Tarmo 2026-12-31 |
-| **Järk 2 staatus** | ✅ **ROHELINE (2026-12-31)** — a–e kõik päris poe kaudu tõendatud (vt allpool "Acceptance a–e"). Smoke 104/104. Ootab: Tarmo enda proov. | Claude Code 2026-12-31 |
+| **Järk 2 staatus** | ✅ **ROHELINE (2026-12-31)** — a–e kõik päris poe kaudu tõendatud (vt allpool "Acceptance a–e"). Lävi täidetud ALLES pärast lõpetamise-punkte 1–2 (allpool). Smoke **105/105**. Ootab: Tarmo enda proov. | Claude Code 2026-12-31 |
+| **Järk 2 lõpetamise-punktid (eeltingimus "valmis"-le)** | **(1)** `EMAIL_DISABLED=false` + allowlist taastatud + redeploy + smoke — ✅ TEHTUD. **(2)** OOS-dropship-värav: oma=0 + feed OTSAS → **409** (xl-complete, EI vaikset dropshipi) — ✅ TEHTUD (commit `ac214472`). **Märkus:** staatus floobiti POOLELI→ROHELINE varem (commit `28c98b35`) enne punkte 1–2; nüüd on punktid 1–2 päriselt valmis → ROHELINE on õigustatud. | Claude Code 2026-12-31 |
+| **Spec-kaal (neto) parandus** | `specs.kaal.v` AINULT feedi "Net Weight" väljast (mitte pealkirja numbritest); hook uutele (spec-extract). Tootelehel **"Kaal (neto)"** + oluline bruto-vahe → **"Pakendiga kaal"** (ET+EN). Backfill 566 muudetud, 325+111 kahtlast eraldi nimekirjas (`reports/kaalu-kahtlased-2026-12-31.md`); päris-lekke jääk = 0. `weight_kg` (bruto, hinnastus+Google feed) PUUTUMATA. Undo: `xl_kaal_undo`. Commit `28438503`/main `aa405515`. | Claude Code 2026-12-31 |
 
 ### Acceptance a–e (päris poe kaudu, test-identiteet `claude-code-test`, staging)
 
