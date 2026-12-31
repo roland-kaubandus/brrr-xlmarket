@@ -41,6 +41,14 @@
 | 2a algseisu CSV | mall + import + undo ehitatakse; Tarmo **olemasoleva laokauba sisestamine** = hiljem eraldi (andmetöö, mitte tööriist) | Tarmo |
 | Käsitsi-korrigeerimise UI (põhjus+ajalugu+undo) | JÄÄB 2a-sse | Tarmo |
 | Stock-puhver | N=0 (müü kõik); feed 1–2 → "Viimased tükid" badge | Tarmo |
+| **Järk 2 "valmis" lävi** | AINULT kui kliendivaade on **päris poe kaudu** tõendatud (mitte backend-funktsiooniga) — stsenaariumid a–e rohelised. Kuni siis = **POOLELI** (HARD #16) | Tarmo 2026-12-31 |
+
+### Test-makseviis (gated — acceptance jaoks)
+
+| Kokkulepe | Otsus | Kinnitatud |
+|---|---|---|
+| Test-makse route (`POST /api/test-checkout`, `pp_system_default`) | Töötab **AINULT** kui **3 väravat korraga**: (1) env-lipp `XL_TEST_PAYMENT_ENABLED=true` · (2) staging-host (`staging.`) · (3) test-identiteet `claude-code-test@xlmarket.ee`. Ükski puudu → **404** (route "ei eksisteeri"). Prod-is env-lipp puudu + host ≠ staging → 404. | Tarmo 2026-12-31 |
+| Tõend | smoke S91 (LIVE: ilma identiteedita → 404; KOOD: 3 väravat + 404 allikas) | — |
 
 ## Tagastused & Outlet
 

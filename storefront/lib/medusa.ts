@@ -235,6 +235,26 @@ export async function getOutletStock(handle: string): Promise<{ available: boole
   }
 }
 
+// OMA-LAO ELUS KOGUS (Järk 2, Tarmo 2026-12-31). Feed-toode, millel on OMA laoseisu
+// (xl_stock_cost qty_on_hand>0), müüakse laost: tootelehel "Meie laost" + lühem tarneaeg (a),
+// jääb müügis ka feed-churnil (e), korvi-värav blokeerib oversell'i (c). SSoT = backend
+// /store/xl-own-stock (ownStockBySku). EI cache'i (laoseis peab olema värske, nagu getOutletStock).
+// Bränd-/tarnija-agnostiline. Viga/puudu → {} (ohutu vaikimisi: käitub nagu dropship, feed-tõde).
+export async function getOwnStock(skus: string[]): Promise<Record<string, number>> {
+  const clean = Array.from(new Set((skus || []).map((s) => (s || "").trim()).filter(Boolean)))
+  if (clean.length === 0) return {}
+  try {
+    const res = await medusaFetch<{ stock?: Record<string, number> }>(
+      `/store/xl-own-stock?skus=${encodeURIComponent(clean.join(","))}`,
+      { revalidate: 0 }
+    )
+    return res.stock && typeof res.stock === "object" ? res.stock : {}
+  } catch (err) {
+    console.error(`[getOwnStock] fetch failed:`, err instanceof Error ? err.message : err)
+    return {}
+  }
+}
+
 // --- Categories ---
 
 type CategoriesResponse = {
