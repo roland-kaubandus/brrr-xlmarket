@@ -17,7 +17,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const res = await medusaProxy(`/store/carts/${cart_id}/complete`, {
+    // xl-complete = oma-lao-teadlik lõpetamine (Järk 2c): oma=0 + feed otsas → 409, muidu identne /complete.
+    const res = await medusaProxy(`/store/carts/${cart_id}/xl-complete`, {
       method: "POST",
       timeoutMs: 10000, // payment completion needs more time
     })
