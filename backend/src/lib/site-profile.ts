@@ -64,3 +64,8 @@ export function shopCurrencyUpper(): string {
 export function activeRegionId(): string {
   return activeSite().regionId || process.env.REGION_ID || ""
 }
+
+/** Aktiivse site lao-lokatsiooni id (oma ladu). Tühi string kui profiilil puudub. */
+export function activeWarehouseLocationId(): string {
+  return activeSite().warehouse?.stockLocationId || ""
+}

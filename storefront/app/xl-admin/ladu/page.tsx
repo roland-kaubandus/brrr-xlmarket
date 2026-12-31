@@ -12,6 +12,7 @@ import { medusaAdminFetch } from "@/lib/medusa-admin"
 import { getTranslations, t } from "@/lib/i18n"
 import { getAdminLocale } from "@/lib/admin-locale"
 import LaduClient, { type WarehouseQueueData } from "./LaduClient"
+import LaduTabs from "./LaduTabs"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -33,6 +34,8 @@ export default async function LaduPage() {
         <h1 className="text-2xl font-bold">{t(dict, "admin.ladu.title")}</h1>
         <p className="text-sm text-[#64748B] mt-1">{t(dict, "admin.ladu.subtitle")}</p>
       </div>
+
+      <LaduTabs locale={locale} active="queue" />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 mb-6 text-sm text-red-700">

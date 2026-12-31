@@ -28,7 +28,7 @@ import {
   outletConditionFeedCondition,
   type OutletConditionCode,
 } from "../../../lib/return-taxonomy.js"
-import { shopCurrency } from "../../../lib/site-profile.js"
+import { shopCurrency, activeWarehouseLocationId } from "../../../lib/site-profile.js"
 
 function slugify(s: string): string {
   return String(s || "")
@@ -421,9 +421,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     // inventory_level (workflow loob inventory_item'i, AGA MITTE level'it) — kogus = qty
     try {
       const inventoryModule = req.scope.resolve(Modules.INVENTORY)
+      // Lao-lokatsioon site-profiilist (HARD #14) — mitmikuga ei eelda enam "count==1".
+      // Fallback: kui profiilil puudub VÕI ei ole DB-s → ainus olemas-lokatsioon (vana käitumine).
       const locRows = await knex("stock_location").whereNull("deleted_at").select("id")
-      if (locRows.length === 1) {
-        const locationId = locRows[0].id
+      const profileLoc = activeWarehouseLocationId()
+      const locationId =
+        (profileLoc && locRows.some((r: any) => r.id === profileLoc) && profileLoc) ||
+        (locRows.length === 1 ? locRows[0].id : null)
+      if (locationId) {
         const iiRow = await knex("product_variant as v")
           .join("product_variant_inventory_item as pvii", "pvii.variant_id", "v.id")
           .join("inventory_item as ii", "ii.id", "pvii.inventory_item_id")
