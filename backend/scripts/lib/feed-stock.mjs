@@ -33,8 +33,12 @@ export function stockBuffer() {
  * @param {number} [buffer]     turvapuhver (reserveeri N tükki); vaikimisi env STOCK_SAFETY_BUFFER
  * @returns {boolean}           true = OOS (Meili in_stock=false / Medusa stocked=0)
  */
-export function isOosFromFeed(sku, meta, bySku, buffer = stockBuffer()) {
+export function isOosFromFeed(sku, meta, bySku, buffer = stockBuffer(), ownQty = 0) {
   if (!sku) return false
+  // 📦 OMA LADU ENNE DROPSHIPPI (Järk 2c): oma laoseis > 0 → EI ole kunagi otsas, ka kui feed
+  // churnis toote (tarnija lõpetas). Toode jääb müüki kuni oma laoseis > 0. ownQty=0 (vaikimisi) →
+  // endine käitumine muutumatult (tagasi-ühilduv). Oma-lao kaart laeb kutsuja (sünk-skript).
+  if (Number(ownQty) > 0) return false
   // SAFETY-GUARD: tühi/puuduv cache → ÄRA OOS'i kõike (churned-loogika vajab TÖÖTAVAT cache't).
   // Ilma selleta: cache puudub → iga toode "pole feedis" → kõik OOS. Tühi → vana ohutu (laos).
   if (!bySku || Object.keys(bySku).length === 0) return false
@@ -67,15 +71,19 @@ export function isOosFromFeed(sku, meta, bySku, buffer = stockBuffer()) {
  * @param {string} sku
  * @param {object} meta             product.metadata (vevor_sku churned-tuvastuseks)
  * @param {object} bySku            feed-cache bySku map
- * @param {{defaultInStock?:number, buffer?:number}} [opts]  buffer = reserveeri N (vaik: env STOCK_SAFETY_BUFFER)
+ * @param {{defaultInStock?:number, buffer?:number, ownQty?:number}} [opts]  buffer = reserveeri N (vaik: env STOCK_SAFETY_BUFFER); ownQty = oma laoseis (Järk 2c)
  * @returns {number} mittenegatiivne täisarv
  */
-export function deriveStockedQty(sku, meta, bySku, { defaultInStock = 100, buffer = stockBuffer() } = {}) {
-  if (isOosFromFeed(sku, meta, bySku, buffer)) return 0
+export function deriveStockedQty(sku, meta, bySku, { defaultInStock = 100, buffer = stockBuffer(), ownQty = 0 } = {}) {
+  const own = Math.max(0, Math.floor(Number(ownQty) || 0))
+  // 📦 Feed otsas/churned (PUHAS feed-otsus, ilma omata) → müügiks jääb AINULT oma laoseis (Järk 2c).
+  // own=0 (vaikimisi) → 0 nagu enne (tagasi-ühilduv).
+  if (isOosFromFeed(sku, meta, bySku, buffer)) return own
   const entry = bySku ? bySku[String(sku).trim()] : null
   const q = entry ? Number(entry.inventoryQuantity) : NaN
   // PÄRIS kogus feedist (number > 0) → kasuta seda MIINUS turvapuhver (isOos tagas juba 0, kui ≤N →
   // siin floor(q) > N → floor(q)−N ≥ 1). Muidu platshoidja (boolean-in-stock, puhver mõttetu).
+  // Feed laos → feed-kogus katab (dropship); oma laoseis ei liideta peale (müük langetab oma ladu eraldi).
   if (Number.isFinite(q) && q > 0) return Math.max(0, Math.floor(q) - buffer)
   return Math.max(0, Math.floor(defaultInStock))
 }

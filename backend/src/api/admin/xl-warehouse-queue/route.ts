@@ -13,6 +13,8 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { DISPOSITION_CODES } from "../../../lib/return-taxonomy.js"
 import { deriveCostNetCents } from "../../../lib/cost-estimate.js"
+import { insertMovement, undoBatch } from "../../../lib/stock-ledger.js"
+import { activeWarehouseLocationId } from "../../../lib/site-profile.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -50,6 +52,7 @@ type QueueRow = {
   product_title: string | null
   line_title: string | null
   sku: string | null
+  variant_id: string | null
   title_et: string | null
   title_en_clean: string | null
   quantity: string | number
@@ -69,7 +72,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
                 r.display_id AS return_display_id, r.received_at,
                 o.display_id AS order_display_id,
                 oli.product_title, oli.title AS line_title,
-                oli.variant_sku AS sku,
+                oli.variant_sku AS sku, oli.variant_id AS variant_id,
                 p.metadata->>'title_et' AS title_et,
                 p.metadata->>'title_en_clean' AS title_en_clean,
                 ri.quantity, oli.unit_price AS gross_cents
@@ -168,23 +171,82 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
   const done = body.done === true // vaikimisi false (undo), true = käideldud
   try {
-    const row = await withPg(async (c) => {
-      const { rows } = await c.query(
-        `UPDATE xl_return_review
-            SET disposition_done = $2,
-                disposition_done_at = CASE WHEN $2 THEN now() ELSE NULL END,
-                updated_at = now()
-          WHERE return_id = $1 AND disposition IS NOT NULL
-        RETURNING return_id, disposition, disposition_done, disposition_done_at`,
-        [returnId, done]
-      )
-      return rows[0] || null
+    const result = await withPg(async (c) => {
+      await c.query("BEGIN")
+      try {
+        const { rows } = await c.query(
+          `UPDATE xl_return_review
+              SET disposition_done = $2,
+                  disposition_done_at = CASE WHEN $2 THEN now() ELSE NULL END,
+                  updated_at = now()
+            WHERE return_id = $1 AND disposition IS NOT NULL
+          RETURNING return_id, disposition, disposition_done, disposition_done_at`,
+          [returnId, done]
+        )
+        const row = rows[0] || null
+        if (!row) {
+          await c.query("ROLLBACK")
+          return { row: null, restocked: 0 }
+        }
+
+        // RESTOCK → OMA LADU (Järk 2c): disposition='restock' + done=true → kaup füüsiliselt
+        // tagasi riiulil → POSITIIVNE 'return' liikumine pearaamatusse (qty_on_hand tõuseb).
+        // done=false (undo "käideldud") → undo return batch (kaup riiulilt maha). Idempotentne.
+        // Hind null: tagastatud kaup, avg jääb muutmata (müük oli juba — ei re-kuluta). HARD #5.
+        let restocked = 0
+        if (row.disposition === "restock") {
+          const locationId = activeWarehouseLocationId()
+          if (!locationId) throw new Error("oma ladu seadistamata (site-profile warehouse puudub)")
+          if (done) {
+            // Idempotentsus: kas sellele tagastusele juba mitte-undone 'return' liikumine?
+            const { rows: ex } = await c.query<{ n: string }>(
+              `SELECT COUNT(*) AS n FROM xl_stock_movement
+                WHERE batch_id = $1 AND reason = 'return' AND undone_at IS NULL`,
+              [returnId]
+            )
+            if (Number(ex[0]?.n ?? 0) === 0) {
+              const { rows: lines } = await c.query<{ variant_id: string | null; sku: string | null; quantity: string | number }>(
+                `SELECT oli.variant_id, oli.variant_sku AS sku, ri.quantity
+                   FROM return_item ri
+                   JOIN order_line_item oli ON oli.id = ri.item_id
+                  WHERE ri.return_id = $1 AND ri.deleted_at IS NULL`,
+                [returnId]
+              )
+              for (const l of lines) {
+                const qty = Math.max(0, Math.floor(Number(l.quantity) || 0))
+                if (!l.variant_id || qty <= 0) continue
+                await insertMovement(c, {
+                  variantId: String(l.variant_id),
+                  sku: l.sku ? String(l.sku) : null,
+                  locationId,
+                  delta: qty,
+                  reason: "return",
+                  ref: returnId,
+                  batchId: returnId,
+                  unitCostNetCents: null,
+                  actor: "warehouse-queue-restock",
+                  note: `Tagastus ${returnId} müüki tagasi (${qty} tk)`,
+                })
+                restocked += qty
+              }
+            }
+          } else {
+            restocked = -(await undoBatch(c, returnId, "warehouse-queue-restock-undo"))
+          }
+        }
+
+        await c.query("COMMIT")
+        return { row, restocked }
+      } catch (e) {
+        await c.query("ROLLBACK").catch(() => {})
+        throw e
+      }
     })
-    if (!row) {
+    if (!result.row) {
       res.status(404).json({ ok: false, error: "Tagastust ei leitud või saatus puudub" })
       return
     }
-    res.json({ ok: true, review: row })
+    res.json({ ok: true, review: result.row, restocked: result.restocked })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "write failed" })
   }

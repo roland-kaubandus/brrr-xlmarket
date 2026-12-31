@@ -33,6 +33,7 @@
 import pg from "pg"
 import fs from "fs"
 import { isOosFromFeed, deriveStockedQty } from "./lib/feed-stock.mjs"
+import { loadOwnStockMap } from "./lib/own-stock-map.mjs"
 
 const DRY = process.argv.includes("--dry-run")
 const DEFAULT_INSTOCK = Number(process.env.INSTOCK_QTY || 100)   // platshoidja AINULT boolean-in-stock jaoks
@@ -73,6 +74,11 @@ console.log(`📦 feed-cache: ${cacheSize} SKU · ${DRY ? "DRY-RUN" : "EXECUTE"}
 const c = new pg.Client({ connectionString: DB_URL })
 await c.connect()
 
+// 📦 OMA LADU ENNE DROPSHIPPI (Järk 2c): oma laoseis (xl_stock_cost) → churned/OOS feed-toode
+// jääb müüki kuni oma laoseis > 0. Kaart laetud ÜKS kord; sama kaart ka index-meilisearch.mjs-s.
+const ownMap = await loadOwnStockMap(c)
+if (ownMap.size) console.log(`📦 oma-lao kaart: ${ownMap.size} SKU (oma enne dropshippi)`)
+
 // Ladu-asukoht (peab olema seotud müügikanaliga — cart loeb selle kaudu).
 // HARD #14: mitme lao korral vali env SITE_WAREHOUSE_LOCATION_ID järgi (site-profiili ladu).
 // Täna 1 ladu → env tühi → vana käitumine (ainus lokatsioon). Inert-safe, 0 käitumise-muutust.
@@ -103,38 +109,39 @@ const { rows } = await c.query(`
 `)
 
 const toCreate = []   // level puudub → loo
-const toZero = []     // level olemas, churned/OOS, cur>0 → 0
-const toRestore = []  // level olemas, in-feed, cur=0 → feed-kogus
-let skipCustom = 0, alreadyOk = 0
+const toSet = []      // level olemas + published + cur != target → sea target (0 / feed-kogus / oma laoseis)
+let skipCustom = 0, alreadyOk = 0, ownSurvive = 0
 for (const r of rows) {
   const meta = r.meta || {}
   const vevorSku = meta.vevor_sku ? String(meta.vevor_sku).trim() : null
   const feedManaged = vevorSku && r.sku && vevorSku === String(r.sku).trim()
   if (!feedManaged) { skipCustom++; continue }   // custom/Outlet → puutumata
+  const ownQty = ownMap.get(String(r.sku).trim()) || 0
   if (!r.level_id) {
-    // Puuduv level: loo feed-koguse (või 0 kui OOS) alusel — ka draft'ile (avaldamis-auk).
-    toCreate.push({ ...r, qty: deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK }) })
+    // Puuduv level: loo feed-koguse (või oma laoseisu kui churned, või 0) alusel — ka draft'ile.
+    toCreate.push({ ...r, qty: deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK, ownQty }) })
     continue
   }
   if (r.status !== "published") { alreadyOk++; continue }   // draft koguse-muutust ei puutu
-  const oos = isOosFromFeed(r.sku, meta, bySku)
   const cur = Number(r.stocked_quantity)
-  if (oos && cur > 0) toZero.push(r)
-  else if (!oos && cur === 0) toRestore.push({ ...r, qty: deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK }) })
+  // target = ÜKS otsus (feed-tõde + oma laoseis): churned/OOS → oma laoseis (0 kui pole), in-feed → feed-kogus.
+  const target = deriveStockedQty(r.sku, meta, bySku, { defaultInStock: DEFAULT_INSTOCK, ownQty })
+  if (ownQty > 0 && isOosFromFeed(r.sku, meta, bySku) && target > 0) ownSurvive++
+  if (cur !== target) toSet.push({ ...r, qty: target })
   else alreadyOk++
 }
 
 console.log(`  feed-managed: ${rows.length - skipCustom} · custom vahele: ${skipCustom}`)
 console.log(`  → LOO puuduv level: ${toCreate.length}  (neist 0-kogusega: ${toCreate.filter(r => r.qty === 0).length})`)
-console.log(`  → 0 (churned/OOS blokeeri): ${toZero.length}`)
-console.log(`  → restore feed-kogus (tagasitulek): ${toRestore.length}`)
+console.log(`  → SEA target (churn→0/oma, tagasitulek→feed): ${toSet.length}  (neist 0: ${toSet.filter(r => r.qty === 0).length})`)
+console.log(`  → oma-lao üleelab feed-churni (churned aga oma>0): ${ownSurvive}`)
 console.log(`  muutmata (juba õige): ${alreadyOk}`)
 
 if (DRY) {
   console.log("DRY-RUN — ei kirjutanud. Näidised LOO (kuni 5):")
   for (const r of toCreate.slice(0, 5)) console.log(`    ${r.sku}: (level puudub) → ${r.qty}`)
-  console.log("Näidised churned→0 (kuni 5):")
-  for (const r of toZero.slice(0, 5)) console.log(`    ${r.sku}: ${r.stocked_quantity} → 0`)
+  console.log("Näidised SEA (kuni 8):")
+  for (const r of toSet.slice(0, 8)) console.log(`    ${r.sku}: ${r.stocked_quantity} → ${r.qty}`)
   await c.end()
   process.exit(0)
 }
@@ -193,11 +200,10 @@ async function bulkCreate(list) {
 }
 
 await bulkCreate(toCreate)
-await bulkSet(toZero, 0)
-await bulkSet(toRestore)
+await bulkSet(toSet)
 if (UNDO_FILE && createdIds.length) {
   fs.writeFileSync(UNDO_FILE, createdIds.join("\n") + "\n")
   console.log(`  undo: ${createdIds.length} loodud level-id → ${UNDO_FILE}`)
 }
-console.log(`✅ Loodud: ${createdIds.length} · 0 (churn): ${toZero.length} · restore: ${toRestore.length}`)
+console.log(`✅ Loodud: ${createdIds.length} · sea target: ${toSet.length} (oma üleelab churni: ${ownSurvive})`)
 await c.end()
