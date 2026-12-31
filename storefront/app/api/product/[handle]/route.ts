@@ -305,7 +305,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     // KAAL: neto (metadata.specs.kaal.v, kirjelduse "Net Weight"-ist) vs bruto (metadata.weight_kg, feed pakendiga).
     //   Klient näeb neto esmajärjekorras; bruto AINULT kui oluliselt erineb (raske kaup: pakendi-kaal loeb tarnel).
-    //   Sildid keele-profiilist (HARD RULE #14). Neto puudu → tagasilangus bruto-le "Kaal" all (regressioonivaba).
+    //   Sildid keele-profiilist (HARD RULE #14). Neto puudu → kuvatav kaal ON pakendiga (bruto) →
+    //   silt "Pakendiga kaal"/"Packaged weight" (weightGross), MITTE aus "Kaal" (Tarmo 2026-12-31:
+    //   bruto-silt kahtlastel toodetel — ära esita pakendiga kaalu neto-na).
     const kaalCanon = (metadata.specs as Record<string, { v?: number } | null> | undefined)?.kaal
     const netKg = kaalCanon && typeof kaalCanon === "object" && typeof kaalCanon.v === "number" && kaalCanon.v > 0 ? kaalCanon.v : null
     const wkg = metadata.weight_kg
@@ -316,7 +318,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         structuredSpecs.push({ key: specLabels.weightGross, value: `${grossKg} kg` })
       }
     } else if (grossKg != null) {
-      structuredSpecs.push({ key: specLabels.weight, value: `${grossKg} kg` })
+      structuredSpecs.push({ key: specLabels.weightGross, value: `${grossKg} kg` })
     }
     if (structuredSpecs.length > 0) specs = [...structuredSpecs, ...specs]
 
