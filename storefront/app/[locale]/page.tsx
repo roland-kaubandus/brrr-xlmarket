@@ -11,7 +11,9 @@ export const revalidate = 3600
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
   return {
-    title: "XLmarket — Professional Tools, Half the Price",
+    // S2: bränd juhib pealkirja → `absolute`, et layout template EI lisaks " | XLmarket"
+    //     (muidu "XLmarket … | XLmarket" = topelt-bränd). (Keele-teadlikkus = 4.3.)
+    title: { absolute: "XLmarket — Professional Tools, Half the Price" },
     description: "Over 16,000 products: tools, equipment, kitchen, automotive. Affordable prices, 2-year legal right of claim, delivery across Estonia.",
     alternates: {
       canonical: `https://xlmarket.ee/${locale}`,

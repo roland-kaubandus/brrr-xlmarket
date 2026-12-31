@@ -8,10 +8,19 @@ import {
   ArrowRight,
   Mail,
 } from "lucide-react"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
+import { pageAlternates } from "@/lib/seo-meta"
 
-export const metadata: Metadata = {
-  title: "Business Customers — Volume Pricing & Personal Quotes | XLmarket",
-  description: "B2B desk for Estonian and EU businesses. Volume pricing, custom equipment bundles, Estonian-language quotes, VAT invoices and a statutory 2-year right of claim.",
+// S2+S3+S4: oli täies-inglise staatiline (ET-kliendile vale) + topelt-saba
+// (" | XLmarket" + template). Nüüd locale-teadlik dict'ist + hreflang/canonical.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = (await params).locale
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  return {
+    title: t(dict, "meta.b2bTitle"),
+    description: t(dict, "meta.b2bDesc"),
+    alternates: pageAlternates(locale, "arikliendile"),
+  }
 }
 
 const BENEFITS = [

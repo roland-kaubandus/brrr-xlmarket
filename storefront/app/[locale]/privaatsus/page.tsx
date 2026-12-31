@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
+import { pageAlternates } from "@/lib/seo-meta"
 import Link from "@/components/SafeLink"
 import { CmsMarkdown } from "@/components/CmsMarkdown"
 import { getLegalPage } from "@/lib/cms"
@@ -9,7 +10,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const locale = (await params).locale
   const page = (await getLegalPage("privacy", locale)) ?? (fallback as unknown as typeof fallback)
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
-  return { title: `${page.title} — XLmarket`, description: t(dict, "legalPage.privacyDesc") }
+  // S2: title ILMA "— XLmarket" (layout template lisab " | XLmarket" → väldi topelt-saba). S4: hreflang/canonical.
+  return { title: page.title, description: t(dict, "legalPage.privacyDesc"), alternates: pageAlternates(locale, "privaatsus") }
 }
 
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: string }> }) {

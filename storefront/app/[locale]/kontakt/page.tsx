@@ -5,10 +5,18 @@ import { CompanyInfoBlock } from "@/components/CompanyInfoBlock"
 import { getPlainPage, getGlobalCms, type GlobalContent } from "@/lib/cms"
 import fallback from "@/lib/cms-fallback/contact.json"
 import globalFallback from "@/lib/cms-fallback/global.json"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
+import { pageAlternates } from "@/lib/seo-meta"
 
-export const metadata: Metadata = {
-  title: "Kontakt — XLmarket",
-  description: "Võta XLmarketiga ühendust. Roland Kaubandus OÜ — vastame tavaliselt ühe tööpäeva jooksul.",
+// S2+S3+S4: locale-teadlik meta dict'ist; title ILMA saba-dublikaadita; hreflang/canonical.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = (await params).locale
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  return {
+    title: t(dict, "meta.contactTitle"),
+    description: t(dict, "meta.contactDesc"),
+    alternates: pageAlternates(locale, "kontakt"),
+  }
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {

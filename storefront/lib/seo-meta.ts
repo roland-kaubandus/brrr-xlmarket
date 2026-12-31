@@ -74,3 +74,20 @@ export function clampTitle(name: string, templateTail = " | XLmarket"): string {
   const base = lastSpace >= Math.floor(budget / 2) ? slice.slice(0, lastSpace) : slice
   return base.trim() + "…"
 }
+
+/**
+ * hreflang + self-canonical info-/staatilistele + haru-lehtedele (S4). Marsruudi-slug
+ * on KEELE-ÜLENE (kaustanimi = path mõlemas keeles) → sama slug et/en. SSoT, et iga
+ * leht ei korda alternates-blokki (toode/kategooria/home etalon). Kõva prod-domeen
+ * https://xlmarket.ee nagu etalon-lehtedel. slug="" → juur-locale (kasuta home-l).
+ */
+export function pageAlternates(locale: string, slug: string) {
+  const path = slug ? `/${slug}` : ""
+  return {
+    canonical: `https://xlmarket.ee/${locale}${path}`,
+    languages: {
+      et: `https://xlmarket.ee/et${path}`,
+      en: `https://xlmarket.ee/en${path}`,
+    },
+  }
+}
