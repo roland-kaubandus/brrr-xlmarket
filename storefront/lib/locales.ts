@@ -23,3 +23,19 @@ export function isValidLocale(locale: string): locale is Locale {
 // Keele-prefiksi regex (nt /^\/(et|en)(?=\/|$)/) — ehitatakse locales-listist,
 // et uus keel lisanduks automaatselt. Kasutab translateLocalePath jt.
 export const LOCALE_PREFIX_RE = new RegExp(`^/(${locales.join('|')})(?=/|$)`)
+
+// Lüli-sildid (LocaleSwitcher) — lühike suurtäht-kood, üks kirje keele kohta.
+// Uus keel = lisa üks rida (nt ru: 'RU'). Fallback = locale suurtähtedega.
+export const LOCALE_LABELS: Record<string, string> = {
+  et: 'ET',
+  en: 'EN',
+}
+export function localeLabel(locale: string): string {
+  return LOCALE_LABELS[locale] || locale.toUpperCase()
+}
+
+// Inim-loetav keele-nimi (aria-label "Switch to …"). Uus keel = lisa rida.
+export const LOCALE_ARIA: Record<string, string> = {
+  et: 'Estonian',
+  en: 'English',
+}

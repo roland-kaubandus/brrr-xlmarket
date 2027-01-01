@@ -1,3 +1,5 @@
+import { locales, defaultLocale } from "./locales"
+
 // SEO meta-tekstide SSoT (HARD RULE #5: üks transform, kõik kutsujad).
 // Kategooria- JA tootelehe generateMetadata läbivad sama masina → iga UUS leht
 // saab õige-pikkusega meta automaatselt (render-aegne tuletus = backfill+hook ühes
@@ -75,19 +77,26 @@ export function clampTitle(name: string, templateTail = " | XLmarket"): string {
   return base.trim() + "…"
 }
 
+export const SITE_ORIGIN = "https://xlmarket.ee"
+
 /**
- * hreflang + self-canonical info-/staatilistele + haru-lehtedele (S4). Marsruudi-slug
- * on KEELE-ÜLENE (kaustanimi = path mõlemas keeles) → sama slug et/en. SSoT, et iga
- * leht ei korda alternates-blokki (toode/kategooria/home etalon). Kõva prod-domeen
- * https://xlmarket.ee nagu etalon-lehtedel. slug="" → juur-locale (kasuta home-l).
+ * hreflang + self-canonical KÕIGILE lehtedele (S4). Marsruudi-slug on KEELE-ÜLENE
+ * (kaustanimi = path igas keeles) → sama slug kõigis keeltes. SSoT, et iga leht ei
+ * korda alternates-blokki (home/layout/toode/kategooria/haru etalon). slug="" →
+ * juur-locale (home).
+ *
+ * HARD RULE #14: `languages` luuakse `locales`-SSoT peale — uus keel = 0 koodimuudatust
+ * (ilmub hreflangi ise). `x-default` → `defaultLocale` (puudus varem — lisatud WP3).
+ * Kutsuja annab slug = KOGU path ilma juht-/-ta, nt "toode/abc", "kategooriad/x",
+ * "alustajale/y". Kõva prod-domeen nagu etalon-lehtedel.
  */
 export function pageAlternates(locale: string, slug: string) {
   const path = slug ? `/${slug}` : ""
+  const languages: Record<string, string> = {}
+  for (const l of locales) languages[l] = `${SITE_ORIGIN}/${l}${path}`
+  languages["x-default"] = `${SITE_ORIGIN}/${defaultLocale}${path}`
   return {
-    canonical: `https://xlmarket.ee/${locale}${path}`,
-    languages: {
-      et: `https://xlmarket.ee/et${path}`,
-      en: `https://xlmarket.ee/en${path}`,
-    },
+    canonical: `${SITE_ORIGIN}/${locale}${path}`,
+    languages,
   }
 }

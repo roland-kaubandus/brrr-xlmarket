@@ -16,7 +16,7 @@ import { categoryPath, getTranslations, isValidLocale, defaultLocale, locales, t
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
-import { metaDescription, clampTitle, truncateAtSentence } from "@/lib/seo-meta"
+import { metaDescription, clampTitle, truncateAtSentence, pageAlternates } from "@/lib/seo-meta"
 import { getOutletCategorySeo } from "@/lib/outlet-labels"
 import {
   getNode,
@@ -117,14 +117,8 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: clampedName,
     description: desc,
-    // A2: hreflang alternate'id (nagu toode/layout) — kategooria-lehel puudusid.
-    alternates: {
-      canonical: `https://xlmarket.ee/${locale}/kategooriad/${handle}`,
-      languages: {
-        et: `https://xlmarket.ee/et/kategooriad/${handle}`,
-        en: `https://xlmarket.ee/en/kategooriad/${handle}`,
-      },
-    },
+    // A2: hreflang alternate'id (nagu toode/layout). WP3: pageAlternates SSoT + x-default.
+    alternates: pageAlternates(locale, `kategooriad/${handle}`),
     openGraph: { title: `${clampedName} | XLmarket`, description: desc, type: "website" },
     robots: shouldNoindex ? { index: false, follow: false } : undefined,
   }
