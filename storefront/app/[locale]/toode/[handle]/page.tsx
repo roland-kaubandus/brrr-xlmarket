@@ -7,7 +7,7 @@ import JsonLdBreadcrumb from "@/components/JsonLdBreadcrumb"
 import ProductPageClient from "./ProductPageClient"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 import { categoryPath } from "@/lib/i18n"
-import { truncateAtSentence, stripHtml } from "@/lib/seo-meta"
+import { truncateAtSentence, stripHtml, pageAlternates } from "@/lib/seo-meta"
 
 export const revalidate = 3600
 
@@ -65,13 +65,7 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: metaTitle,
     description: desc,
-    alternates: {
-      canonical: `https://xlmarket.ee/${locale}/toode/${handle}`,
-      languages: {
-        et: `https://xlmarket.ee/et/toode/${handle}`,
-        en: `https://xlmarket.ee/en/toode/${handle}`,
-      },
-    },
+    alternates: pageAlternates(locale, `toode/${handle}`),
     openGraph: {
       title: title,
       description: desc,

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { isValidLocale, getTranslations, localePath, locales } from "@/lib/i18n"
 import type { Locale } from "@/lib/i18n"
+import { pageAlternates } from "@/lib/seo-meta"
+import { intlLocale } from "@/lib/medusa"
 import CookieConsent from "@/components/CookieConsent"
 import CartSlideOver from "@/components/CartSlideOver"
 import MetaPixel from "@/components/MetaPixel"
@@ -34,19 +36,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     openGraph: {
       title: t.meta.ogTitle,
       description: t.meta.ogDescription,
-      locale: "en_US",
+      // HARD #14: og:locale keele-teadlik (et_EE/en_IE) intl-profiilist, mitte kõva "en_US".
+      locale: intlLocale(locale).replace("-", "_"),
       type: "website",
       siteName: "XLmarket",
       url: "https://xlmarket.ee",
       images: [{ url: "https://xlmarket.ee/og-image.png", width: 1200, height: 630, alt: "XLmarket" }],
     },
-    alternates: {
-      canonical: `https://xlmarket.ee/${locale}`,
-      languages: {
-        et: "https://xlmarket.ee/et",
-        en: "https://xlmarket.ee/en",
-      },
-    },
+    alternates: pageAlternates(locale, ""),
     metadataBase: new URL("https://xlmarket.ee"),
     icons: { icon: "/favicon.svg" },
     verification: {

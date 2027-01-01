@@ -5,6 +5,7 @@ import { getHomepageCms, type HomepageContent } from "@/lib/cms"
 import homepageFallback from "@/lib/cms-fallback/homepage.json"
 import { getHomepageSettings } from "@/lib/homepage-settings"
 import { getBrands } from "@/lib/brands"
+import { pageAlternates } from "@/lib/seo-meta"
 
 export const revalidate = 3600
 
@@ -15,13 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     //     (muidu "XLmarket … | XLmarket" = topelt-bränd). (Keele-teadlikkus = 4.3.)
     title: { absolute: "XLmarket — Professional Tools, Half the Price" },
     description: "Over 16,000 products: tools, equipment, kitchen, automotive. Affordable prices, 2-year legal right of claim, delivery across Estonia.",
-    alternates: {
-      canonical: `https://xlmarket.ee/${locale}`,
-      languages: {
-        et: "https://xlmarket.ee/et",
-        en: "https://xlmarket.ee/en",
-      },
-    },
+    alternates: pageAlternates(locale, ""),
   }
 }
 
