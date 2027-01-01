@@ -50,8 +50,14 @@ const DOC = labelsDoc as {
 const MAINS: Record<string, MainLabel> = DOC.mains || {}
 const LABELS: Record<string, L2Label> = DOC.labels || {}
 
-const pick = (l: { et: string; en: string }, locale?: string): string =>
-  locale === "et" ? l.et : l.en
+// HARD #14: võtme-põhine locale-valik sildi-andmetest (et/en/ru/…); EN = fallback.
+const pick = (l: { et: string; en: string }, locale?: string): string => {
+  if (locale && locale !== "en") {
+    const v = (l as Record<string, string | undefined>)[locale]
+    if (typeof v === "string" && v) return v
+  }
+  return l.en
+}
 
 export interface OutletBadges {
   /** Generic SEISUND label ("Outlet toode") — present on every outlet product. */
@@ -111,12 +117,17 @@ export function getOutletCategorySeo(
   if (!entry) return null
   const name = pick(entry, locale)
   const seo = entry.seo
-  const description = seo
-    ? (locale === "et" ? (seo.description_et || seo.description_en) : seo.description_en)
-    : null
-  const tagline = seo
-    ? (locale === "et" ? (seo.tagline_et || seo.tagline_en) : seo.tagline_en)
-    : null
+  const seoPick = (base: "description" | "tagline"): string | null => {
+    if (!seo) return null
+    const s = seo as unknown as Record<string, string | undefined>
+    if (locale && locale !== "en") {
+      const v = s[`${base}_${locale}`]
+      if (typeof v === "string" && v) return v
+    }
+    return s[`${base}_en`] || null
+  }
+  const description = seoPick("description")
+  const tagline = seoPick("tagline")
   return { name, description: description || null, tagline: tagline || null }
 }
 

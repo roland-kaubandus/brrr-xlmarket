@@ -17,6 +17,11 @@ export function categoryName(
   node: { name_en: string; name_et?: string | null },
   locale: string,
 ): string {
-  if (locale === "et" && node.name_et) return node.name_et
+  // HARD #14: võtme-põhine locale-valik (name_et, name_ru, …); EN = baseliin.
+  // Uus keel = uus name_<locale> väli sõlmel, 0 koodimuudatust.
+  if (locale && locale !== "en") {
+    const loc = (node as Record<string, unknown>)[`name_${locale}`]
+    if (typeof loc === "string" && loc) return loc
+  }
   return node.name_en
 }

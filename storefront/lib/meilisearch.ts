@@ -75,12 +75,21 @@ export type LocalizableTitle = {
 }
 
 export function getProductTitle(hit: LocalizableTitle, locale: string = 'en'): string {
-  if (locale === 'et' && hit.title_et) return hit.title_et
+  // HARD #14: võtme-põhine locale-valik. Iga mitte-EN locale loeb oma `title_<locale>`
+  // välja (title_et, title_ru, …); uus keel = uus väli indeksis, 0 koodimuudatust.
+  // EN = baseliin (puhastatud clean eelistatud) → ei loe `title_en` suffiksit üle.
+  if (locale !== 'en') {
+    const loc = (hit as Record<string, unknown>)[`title_${locale}`]
+    if (typeof loc === 'string' && loc) return loc
+  }
   return hit.title_en_clean || hit.title || hit.title_en || ''
 }
 
 export function getProductDescription(hit: MeiliHit, locale: string = 'en'): string {
-  if (locale === 'et' && hit.description_et) return hit.description_et
+  if (locale !== 'en') {
+    const loc = (hit as Record<string, unknown>)[`description_${locale}`]
+    if (typeof loc === 'string' && loc) return loc
+  }
   return hit.description_en_clean || hit.description || hit.description_en || ''
 }
 

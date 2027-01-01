@@ -86,8 +86,12 @@ export async function generateMetadata({ params }: Props) {
   // A1: loe SEO-tekst LOCALE-teadlikult (nagu nodeName). ET → _et (fallback _en), EN → _en.
   // P5 (Variant 1): meta-description = KÄRBITUD kirjeldus lause-piiril ≤155 (metaDescription);
   // enne läks toores description_et (~330 tähte) otse → Google kärbib. Tagline EI kasutata.
+  // HARD #14: võtme-põhine locale-valik (description_et, description_ru, …); EN = fallback.
+  const nodeDescLoc = node && locale !== "en"
+    ? ((node as unknown as Record<string, unknown>)[`description_${locale}`] as string | null | undefined)
+    : undefined
   const descriptionField = node
-    ? (locale === "et" ? (node.description_et ?? node.description_en) : node.description_en)
+    ? (nodeDescLoc ?? node.description_en)
     : (outletSeo?.description ?? undefined)
   // NEUTRAALNE fallback (Tarmo 2026-12-31): ei ühtegi lubadust (hind/kvaliteet/tarne) —
   // neid ei saa garanteerida iga kategooria igale tootele. Ainult faktiline nimi.

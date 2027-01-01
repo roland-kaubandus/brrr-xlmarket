@@ -210,7 +210,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // Locale-aware title: prefer ET (if locale=et and title_et present), else EN baseline.
     // meta.title_et is written by translate-worker.mjs; Meili reindex picks it up.
-    const metaTitleEt = locale === "et" ? (typeof metadata.title_et === "string" && metadata.title_et.trim() ? metadata.title_et : null) : null
+    // HARD #14: võtme-põhine locale-valik (title_et, title_ru, …); EN = baseliin.
+    const metaTitleLoc = locale !== "en" ? (typeof metadata[`title_${locale}`] === "string" && (metadata[`title_${locale}`] as string).trim() ? (metadata[`title_${locale}`] as string) : null) : null
     // EN-master puhastatud baseliin (sama eelistus kui getProductTitle): kui Meili-hit puudub,
     // loe title_en_clean otse metadata'st; fallback toorele (product.title), kui puhastust pole.
     // 🔒 EN_MASTER_INDEX-värav (sama semantika kui backend/scripts/index-meilisearch.mjs): kuni lipp
@@ -220,12 +221,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const metaTitleEnClean = EN_MASTER_ON && typeof metadata.title_en_clean === "string" && metadata.title_en_clean.trim() ? metadata.title_en_clean : null
     const localizedTitle = meiliHit
       ? getProductTitle(meiliHit, locale)
-      : (metaTitleEt || metaTitleEnClean || product.title)
-    const metaDescEt = locale === "et" ? (typeof metadata.description_et === "string" && metadata.description_et.trim() ? metadata.description_et : null) : null
+      : (metaTitleLoc || metaTitleEnClean || product.title)
+    const metaDescLoc = locale !== "en" ? (typeof metadata[`description_${locale}`] === "string" && (metadata[`description_${locale}`] as string).trim() ? (metadata[`description_${locale}`] as string) : null) : null
     const metaDescEnClean = EN_MASTER_ON && typeof metadata.description_en_clean === "string" && metadata.description_en_clean.trim() ? metadata.description_en_clean : null
     const localizedDescription = meiliHit
       ? getProductDescription(meiliHit, locale)
-      : (metaDescEt || metaDescEnClean || product.description || "")
+      : (metaDescLoc || metaDescEnClean || product.description || "")
     const variant = product.variants?.[0]
     // Hind Meili'st (kõik tooted 1-variant, Meili price === Medusa calc_price).
     // Väldib Medusa `calculated_price` pricing-moodul query.graph-laiendust mis
@@ -440,11 +441,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const defaultSellingPoints: string[] = Array.isArray(metadata.selling_points) && metadata.selling_points.length > 0
       ? (metadata.selling_points as string[])
       : feedEntry?.sellingPoints || []
-    const sellingPoints: string[] = locale === "et"
+    const sellingPoints: string[] = locale !== "en"
       ? [1, 2, 3, 4, 5]
           .map((i) => {
-            const et = metadata[`selling_point_${i}_et`]
-            return typeof et === "string" && et.trim() ? et : defaultSellingPoints[i - 1] || ""
+            const loc = metadata[`selling_point_${i}_${locale}`]
+            return typeof loc === "string" && loc.trim() ? loc : defaultSellingPoints[i - 1] || ""
           })
           .filter(Boolean)
       : defaultSellingPoints
@@ -452,8 +453,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     let richDescription: string | null = null
     // Locale-aware: eelista ET rich-description'i kui locale=et ja tõlge olemas
     // (tõlke-pipeline kirjutab metadata.sanitized_rich_description_et). Fallback EN.
-    const richEt = locale === "et" && typeof metadata.sanitized_rich_description_et === "string" && metadata.sanitized_rich_description_et.length > 50
-      ? metadata.sanitized_rich_description_et : null
+    const richEt = locale !== "en" && typeof metadata[`sanitized_rich_description_${locale}`] === "string" && (metadata[`sanitized_rich_description_${locale}`] as string).length > 50
+      ? (metadata[`sanitized_rich_description_${locale}`] as string) : null
     if (richEt) {
       richDescription = beautifyRichDescription(sanitizeHtml(richEt))
     } else if (typeof metadata.sanitized_rich_description === "string" && metadata.sanitized_rich_description.length > 50) {

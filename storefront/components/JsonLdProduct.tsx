@@ -73,12 +73,13 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
     product.id
 
   const m = ((product as any).metadata || {}) as Record<string, any>
-  const titleEt = typeof m.title_et === "string" && m.title_et.trim() ? m.title_et : null
-  const descEt = typeof m.description_et === "string" && m.description_et.trim() ? m.description_et : null
-  const name = locale === "et" && titleEt ? titleEt : product.title
+  // HARD #14: võtme-põhine locale-valik (title_et, title_ru, …); EN = baseliin.
+  const titleLoc = locale !== "en" && typeof m[`title_${locale}`] === "string" && m[`title_${locale}`].trim() ? m[`title_${locale}`] as string : null
+  const descLoc = locale !== "en" && typeof m[`description_${locale}`] === "string" && m[`description_${locale}`].trim() ? m[`description_${locale}`] as string : null
+  const name = titleLoc || product.title
   const description =
-    locale === "et" && descEt
-      ? descEt.replace(/<[^>]*>/g, "").substring(0, 500)
+    descLoc
+      ? descLoc.replace(/<[^>]*>/g, "").substring(0, 500)
       : product.description
       ? product.description.replace(/<[^>]*>/g, "").substring(0, 500)
       : product.title

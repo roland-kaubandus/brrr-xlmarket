@@ -63,7 +63,8 @@ function formatPrice(amount: number, locale: string): string {
 }
 
 export default function SearchBarChat({ locale, initialQuery, onClose }: Props) {
-  const t = locale === "et" ? STRINGS.et : STRINGS.en
+  // HARD #14: võtme-põhine locale-valik (et/en/ru/…); EN = fallback. Uus keel = uus STRINGS-plokk.
+  const t = (STRINGS as unknown as Record<string, typeof STRINGS.en>)[locale] || STRINGS.en
   const [messages, setMessages] = useState<ChatMsg[]>([])
   const [products, setProducts] = useState<ProductSuggestion[]>([])
   const [input, setInput] = useState("")

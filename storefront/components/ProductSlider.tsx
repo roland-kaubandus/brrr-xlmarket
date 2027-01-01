@@ -5,6 +5,7 @@ import SafeLink from "@/components/SafeLink"
 import { intlLocale } from "@/lib/medusa"
 import { DEALS_MIN_VISIBLE } from "@/lib/deals"
 import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
+import { getProductTitle } from "@/lib/meilisearch"
 
 /**
  * ProductSlider — avalehe PÄRIS-kataloogi tooteslaider (asendab SeasonSpecial'i).
@@ -67,9 +68,9 @@ async function meiliSearch(body: Record<string, unknown>): Promise<{ ok: boolean
   }
 }
 
+// HARD #14: jagatud SSoT (getProductTitle) — võtme-põhine locale-valik (title_et, title_ru, …).
 function titleFor(h: SliderHit, locale: string): string {
-  if (locale === "et" && h.title_et) return h.title_et
-  return h.title_en_clean || h.title || h.title_en || ""
+  return getProductTitle(h, locale)
 }
 
 /** Hind eurodes → sentides → locale-teadlik vorming (sentideta avalehe-stiilis). */
