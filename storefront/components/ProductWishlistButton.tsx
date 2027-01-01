@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import type { CompareItem } from "./CompareContext"
 import { safeReadJSON, safeWriteJSON } from "@/lib/safe-storage"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 type Props = {
   item: CompareItem
@@ -12,6 +13,7 @@ type Props = {
 const WISHLIST_KEY = "xlmarket_wishlist"
 
 export default function ProductWishlistButton({ item, locale }: Props) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [wishlisted, setWishlisted] = useState(false)
 
   useEffect(() => {
@@ -28,8 +30,8 @@ export default function ProductWishlistButton({ item, locale }: Props) {
   }
 
   const label = wishlisted
-    ? (locale === "et" ? "Lemmikutes" : "In Favorites")
-    : (locale === "et" ? "Lisa lemmikutesse" : "Add to Favorites")
+    ? t(dict, "j43.product.inFavorites")
+    : t(dict, "j43.product.addToFavorites")
 
   return (
     <button

@@ -4,12 +4,14 @@ import { useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { register, createCustomerProfile, login, setToken } from "@/lib/auth"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import posthog from "posthog-js"
 
 export default function RegisterPage() {
   const router = useRouter()
   const pathname = usePathname()
   const locale = pathname.split("/")[1] || "en"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -24,7 +26,7 @@ export default function RegisterPage() {
     setLoading(true)
 
     try {
-      if (password.length < 8) throw new Error(locale === "et" ? "Parool peab olema vähemalt 8 tähemärki" : "Password must be at least 8 characters")
+      if (password.length < 8) throw new Error(t(dict, "j43.account.passwordMin8"))
 
       const { token } = await register(email, password)
       setToken(token)
@@ -38,7 +40,7 @@ export default function RegisterPage() {
       posthog.capture("user_registered", { email })
       router.push(`/${locale}/account`)
     } catch (err: any) {
-      setError(err.message || (locale === "et" ? "Registreerimine ebaõnnestus" : "Registration failed"))
+      setError(err.message || t(dict, "j43.account.registrationFailed"))
     } finally {
       setLoading(false)
     }
@@ -47,11 +49,11 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-[420px]">
-        <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{locale === "et" ? "Loo konto" : "Create Account"}</h1>
+        <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{t(dict, "j43.account.createAccount")}</h1>
         <p className="text-sm text-[#64748B] mb-8">
-          {locale === "et" ? "Sul on juba konto?" : "Already have an account?"}{" "}
+          {t(dict, "j43.account.alreadyHaveAccount")}{" "}
           <Link href={`/${locale}/login`} className="text-[#0b7d79] font-medium hover:underline">
-            {locale === "et" ? "Logi sisse" : "Sign In"}
+            {t(dict, "j43.account.signIn")}
           </Link>
         </p>
 
@@ -65,7 +67,7 @@ export default function RegisterPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="firstName" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-                {locale === "et" ? "Eesnimi" : "First Name"}
+                {t(dict, "j43.account.firstName")}
               </label>
               <input
                 id="firstName"
@@ -78,7 +80,7 @@ export default function RegisterPage() {
             </div>
             <div>
               <label htmlFor="lastName" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-                {locale === "et" ? "Perekonnanimi" : "Last Name"}
+                {t(dict, "j43.account.lastName")}
               </label>
               <input
                 id="lastName"
@@ -93,7 +95,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-              {locale === "et" ? "E-post" : "Email"}
+              {t(dict, "j43.account.email")}
             </label>
             <input
               id="email"
@@ -108,7 +110,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-              {locale === "et" ? "Parool" : "Password"}
+              {t(dict, "j43.account.password")}
             </label>
             <input
               id="password"
@@ -118,7 +120,7 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-[#E2E8F0] text-[#1a1a2e] text-sm focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30 focus:border-[#0ea5a0] transition-all"
-              placeholder={locale === "et" ? "Vähemalt 8 tähemärki" : "At least 8 characters"}
+              placeholder={t(dict, "j43.account.atLeast8")}
             />
           </div>
 
@@ -127,14 +129,14 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full py-3.5 bg-[#0ea5a0] hover:bg-[#0b7d79] disabled:bg-[#0ea5a0]/50 text-white font-semibold rounded-xl transition-colors text-sm"
           >
-            {loading ? (locale === "et" ? "Loon kontot..." : "Creating account...") : (locale === "et" ? "Loo konto" : "Create Account")}
+            {loading ? t(dict, "j43.account.creatingAccount") : t(dict, "j43.account.createAccount")}
           </button>
 
           <p className="text-xs text-[#94A3B8] text-center">
-            {locale === "et" ? "Konto loomisega nõustud meie" : "By creating an account, you agree to our"}{" "}
-            <Link href={`/${locale}/tingimused`} className="underline">{locale === "et" ? "tingimustega" : "Terms"}</Link>{" "}
-            {locale === "et" ? "ja" : "and"}{" "}
-            <Link href={`/${locale}/privaatsus`} className="underline">{locale === "et" ? "privaatsuspoliitikaga" : "Privacy Policy"}</Link>.
+            {t(dict, "j43.account.agreePrefix")}{" "}
+            <Link href={`/${locale}/tingimused`} className="underline">{t(dict, "j43.account.termsLink")}</Link>{" "}
+            {t(dict, "j43.account.and")}{" "}
+            <Link href={`/${locale}/privaatsus`} className="underline">{t(dict, "j43.account.privacyLink")}</Link>.
           </p>
         </form>
       </div>

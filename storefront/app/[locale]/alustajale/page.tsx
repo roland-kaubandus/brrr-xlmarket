@@ -5,6 +5,7 @@ import { listVerticalsByMode, localisedVertical } from "@/lib/verticals"
 import { getStarterKitsCms, type CmsKit } from "@/lib/cms"
 import starterKitsFallback from "@/lib/cms-fallback/starter-kits.json"
 import { intlLocale } from "@/lib/medusa"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 export const metadata: Metadata = {
   title: "Starter Kits — Everything Your New Business Needs",
@@ -143,6 +144,7 @@ function priceFmt(n: number, locale?: string) {
 export default async function AlustajalePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = (await params).locale
   const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const cms = (await getStarterKitsCms(locale)) ?? (starterKitsFallback as unknown as { kits: CmsKit[] })
   const KITS = cms.kits
 
@@ -162,34 +164,32 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
             aria-label="Breadcrumb"
           >
             <Link href={`/${locale}`} className="hover:text-[#0b7d79] transition-colors">
-              {et ? "Avaleht" : "Home"}
+              {t(dict, "j43.category.breadcrumbHome")}
             </Link>
             <span className="mx-[8px] text-white/30">/</span>
-            <span className="text-white/90">{et ? "Stardikomplektid" : "Starter Kits"}</span>
+            <span className="text-white/90">{t(dict, "j43.category.starterKits")}</span>
           </nav>
           <span className="inline-block bg-[#0ea5a0] text-white text-[11px] font-bold uppercase tracking-[0.12em] px-[10px] py-[4px] mb-[18px]">
-            {et ? "Stardikomplektid" : "Starter Kits"}
+            {t(dict, "j43.category.starterKits")}
           </span>
           <h1 className="text-[36px] sm:text-[48px] lg:text-[56px] font-[800] leading-[1.05] text-white tracking-[-0.025em] max-w-[880px] mb-[18px] font-[family-name:var(--font-dm-sans)]">
-            {et ? "Kõik, mida su uus äri vajab. Üks tellimus." : "Everything your new business needs. One order."}
+            {t(dict, "j43.category.alustajaleHeroTitle")}
           </h1>
           <p className="text-[15px] sm:text-[17px] text-white/70 max-w-[680px] leading-relaxed mb-[28px] font-[family-name:var(--font-dm-sans)]">
-            {et
-              ? "Kuus võtmed-kätte seadmekomplekti, kokku pandud meie 16 000+ toote kataloogist. Üks arve, üks pakkumine, eestikeelne nõustamine. Käibemaks 24% sees — kassas üllatusi ei tule."
-              : "Six turnkey equipment packages, assembled from our 16,000+ product catalogue. One invoice, one quote, Estonian-language guidance. VAT 24% included — no surprises at checkout."}
+            {t(dict, "j43.category.alustajaleHeroSubtitle")}
           </p>
           <div className="flex flex-wrap gap-[10px]">
             <Link
               href={`/${locale}/arikliendile`}
               className="inline-flex items-center gap-[8px] px-[22px] py-[13px] bg-[#0ea5a0] text-white text-[14px] font-[600] hover:bg-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]"
             >
-              {et ? "Küsi kohandatud pakkumist" : "Request a custom quote"} <ArrowRight size={15} strokeWidth={2.5} />
+              {t(dict, "j43.category.requestCustomQuote")} <ArrowRight size={15} strokeWidth={2.5} />
             </Link>
             <a
               href="#kits"
               className="inline-flex items-center gap-[8px] px-[22px] py-[13px] border border-white/25 text-white/90 text-[14px] font-[600] hover:border-white/50 transition-colors font-[family-name:var(--font-dm-sans)]"
             >
-              {et ? "Vaata kõiki kuut komplekti" : "See all six kits"}
+              {t(dict, "j43.category.seeAllSixKits")}
             </a>
           </div>
         </div>
@@ -200,14 +200,14 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
         <div className="flex items-end justify-between mb-[24px] flex-wrap gap-[12px]">
           <div>
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#0b7d79] font-[700] mb-[6px] font-[family-name:var(--font-dm-sans)]">
-              {et ? "Nüüd elus · 3 valdkonda" : "Now live · 3 verticals"}
+              {t(dict, "j43.category.nowLiveVerticals")}
             </p>
             <h2 className="text-[24px] sm:text-[32px] font-[800] text-[#1a1a2e] font-[family-name:var(--font-dm-sans)]">
-              {et ? "Alusta oma äri ühelt lehelt" : "Start your business on a single page"}
+              {t(dict, "j43.category.startBusinessSinglePage")}
             </h2>
           </div>
           <p className="text-[13px] text-[#64748B] max-w-[360px] font-[family-name:var(--font-dm-sans)]">
-            {et ? "Iga valdkond: 3-tasemeline stardikomplekt, KKK, tarne tegelikkus, finantseerimisinfo." : "Every vertical: 3-tier starter kit, FAQ, delivery reality, financing info."}
+            {t(dict, "j43.category.everyVerticalDesc")}
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px]">
@@ -221,7 +221,7 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
               >
                 <div className="flex items-start justify-between mb-[12px]">
                   <span className="inline-block bg-[#0ea5a0] text-white text-[10px] font-bold uppercase tracking-[0.12em] px-[8px] py-[3px]">
-                    {et ? "Valdkond" : "Vertical"}
+                    {t(dict, "j43.category.verticalBadge")}
                   </span>
                   <ArrowRight size={16} strokeWidth={2.2} className="text-white/40 group-hover:text-[#0b7d79] group-hover:translate-x-[2px] transition-all" />
                 </div>
@@ -232,7 +232,7 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
                   {l.tagline}
                 </p>
                 <div className="mt-[16px] pt-[14px] border-t border-white/10 text-[11px] text-white/50 font-[family-name:var(--font-dm-sans)]">
-                  {et ? "3 taset · KKK · Tarne · Finantseerimine" : "3 tiers · FAQ · Delivery · Financing"}
+                  {t(dict, "j43.category.verticalTiersLine")}
                 </div>
               </Link>
             )
@@ -245,14 +245,14 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
         <div className="flex items-end justify-between mb-[28px] flex-wrap gap-[12px]">
           <div>
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#0b7d79] font-[700] mb-[6px] font-[family-name:var(--font-dm-sans)]">
-              {et ? "Kuus valmis komplekti" : "Six ready kits"}
+              {t(dict, "j43.category.sixReadyKits")}
             </p>
             <h2 className="text-[24px] sm:text-[32px] font-[800] text-[#1a1a2e] font-[family-name:var(--font-dm-sans)]">
-              {et ? "Vali see, mis sobib su avatava äriga." : "Pick the one that matches what you are opening."}
+              {t(dict, "j43.category.pickMatchingKit")}
             </h2>
           </div>
           <p className="text-[13px] text-[#64748B] max-w-[360px] font-[family-name:var(--font-dm-sans)]">
-            {et ? "Iga komplekt on lähtepunkt — kohandame konfiguratsiooni sinu ruumi ja eelarve järgi pakkumise käigus." : "Every kit is a starting point — we adjust the configuration to your space and budget during the quote."}
+            {t(dict, "j43.category.kitStartingPoint")}
           </p>
         </div>
 
@@ -291,20 +291,20 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
                   <div className="pt-[14px] border-t border-[#F1F5F9] flex items-end justify-between">
                     <div>
                       <div className="text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] font-[600] font-[family-name:var(--font-dm-sans)]">
-                        {et ? "Alates" : "From"}
+                        {t(dict, "j43.category.fromLabel")}
                       </div>
                       <div className="text-[22px] font-[800] text-[#1a1a2e] tabular-nums font-[family-name:var(--font-dm-sans)]">
                         {priceFmt(kit.priceFrom, locale)}
                       </div>
                       <div className="text-[10px] text-[#94A3B8] font-[family-name:var(--font-dm-sans)]">
-                        {et ? "Käibemaks 24% sees" : "VAT 24% incl."}
+                        {t(dict, "j43.category.vatIncluded")}
                       </div>
                     </div>
                     <Link
                       href={`/${locale}/arikliendile#quote`}
                       className="inline-flex items-center gap-[6px] text-[13px] font-[600] text-[#0b7d79] hover:text-[#0b7d79] font-[family-name:var(--font-dm-sans)]"
                     >
-                      {et ? "Küsi pakkumist" : "Request quote"} <ArrowRight size={13} strokeWidth={2.5} />
+                      {t(dict, "j43.category.requestQuote")} <ArrowRight size={13} strokeWidth={2.5} />
                     </Link>
                   </div>
                 </div>
@@ -350,17 +350,17 @@ export default async function AlustajalePage({ params }: { params: Promise<{ loc
         <div className="border border-[#1a1a2e] bg-[#12121f] text-white p-[32px] sm:p-[48px] flex flex-col lg:flex-row items-start lg:items-center gap-[24px] justify-between">
           <div className="max-w-[620px]">
             <h3 className="text-[22px] sm:text-[28px] font-[800] mb-[10px] tracking-[-0.015em] font-[family-name:var(--font-dm-sans)]">
-              {et ? "Ei sobi täpselt sinu äriga? Ehitame kohandatud komplekti." : "Not exactly your business? Let’s build a custom kit."}
+              {t(dict, "j43.category.ctaNotExactTitle")}
             </h3>
             <p className="text-[14px] text-white/70 font-[family-name:var(--font-dm-sans)]">
-              {et ? "Räägi meile, mida avad, ja saadame seadistatud pakkumise 24 tööpäeva tunni jooksul." : "Tell us what you are opening and we return a configured quote within 24 business hours."}
+              {t(dict, "j43.category.ctaNotExactBody")}
             </p>
           </div>
           <Link
             href={`/${locale}/arikliendile#quote`}
             className="inline-flex items-center gap-[8px] px-[26px] py-[14px] bg-[#0ea5a0] text-white text-[14px] font-[700] hover:bg-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]"
           >
-            {et ? "Küsi pakkumist" : "Request a quote"} <ArrowRight size={15} strokeWidth={2.5} />
+            {t(dict, "j43.category.requestQuoteLong")} <ArrowRight size={15} strokeWidth={2.5} />
           </Link>
         </div>
       </section>

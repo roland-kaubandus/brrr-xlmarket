@@ -3,11 +3,13 @@ import { useCompare } from "@/components/CompareContext"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import Link from "@/components/SafeLink"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 export default function ComparePage() {
   const { items, remove, clear } = useCompare()
   const pathname = usePathname()
   const locale = pathname.split("/")[1] || "en"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   // Robustsus: tõmba VÄRSKED kanoonilised specid toote-API-st. Väldib stale localStorage-
   // snapshot'i (vana/tühi specs) — picker näitab alati jooksvaid compare_specs'e. Fallback =
@@ -46,14 +48,14 @@ export default function ComparePage() {
     return (
       <div className="max-w-[1360px] mx-auto px-4 py-12 text-center">
         <h1 className="text-2xl font-bold text-[#1a1a2e] mb-4">
-          {locale === "et" ? "Toodete võrdlus" : "Product Comparison"}
+          {t(dict, "j43.product.compareHeadingEmpty")}
         </h1>
         <p className="text-[#64748B] mb-6">
-          {locale === "et" ? "Võrdlusesse pole tooteid lisatud. Sirvi tooteid ja vajuta \"Lisa võrdlusse\", et alustada." : "No products added to compare. Browse products and click \"Add to Compare\" to start."}
+          {t(dict, "j43.product.compareEmptyBody")}
         </p>
         <Link href={`/${locale}`}
           className="inline-block px-6 py-3 bg-[#0ea5a0] text-white rounded-lg font-semibold hover:bg-[#0b7d79] transition-colors">
-          {locale === "et" ? "Sirvi tooteid" : "Browse Products"}
+          {t(dict, "j43.product.browseProducts")}
         </Link>
       </div>
     )
@@ -69,22 +71,22 @@ export default function ComparePage() {
       {/* Breadcrumb */}
       <nav className="text-xs text-[#64748B] mb-4 flex items-center">
         <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79]">
-          {locale === "et" ? "Avaleht" : "Home"}
+          {t(dict, "j43.product.home")}
         </Link>
         <span className="mx-1.5 text-[#CBD5E1]">&gt;</span>
         <span className="text-[#1a1a2e] font-medium">
-          {locale === "et" ? "Võrdle tooteid" : "Compare Products"}
+          {t(dict, "j43.product.compareProducts")}
         </span>
       </nav>
 
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-[#1a1a2e]">
-          {locale === "et" ? "Võrdle tooteid" : "Compare Products"}
+          {t(dict, "j43.product.compareProducts")}
           <span className="text-base font-normal text-[#64748B] ml-2">({items.length})</span>
         </h1>
         <button onClick={clear}
           className="text-sm text-[#64748B] hover:text-[#DC2626] transition-colors">
-          {locale === "et" ? "Tühjenda kõik" : "Clear all"}
+          {t(dict, "j43.product.clearAll")}
         </button>
       </div>
 
@@ -95,7 +97,7 @@ export default function ComparePage() {
           <thead>
             <tr className="border-b border-[#E2E8F0]">
               <th className="p-4 text-left text-sm font-medium text-[#64748B] w-[180px] bg-[#F8FAFC]">
-                {locale === "et" ? "Toode" : "Product"}
+                {t(dict, "j43.product.product")}
               </th>
               {items.map(item => (
                 <th key={item.id} className="p-4 text-center align-top">
@@ -120,7 +122,7 @@ export default function ComparePage() {
             {/* Price row */}
             <tr className="border-b border-[#E2E8F0]">
               <th className="p-4 text-left text-sm font-medium text-[#64748B] bg-[#F8FAFC]">
-                {locale === "et" ? "Hind" : "Price"}
+                {t(dict, "j43.product.price")}
               </th>
               {items.map(item => (
                 <td key={item.id} className="p-4 text-center">
@@ -144,7 +146,7 @@ export default function ComparePage() {
             {allSpecKeys.length === 0 && (
               <tr>
                 <td colSpan={items.length + 1} className="p-8 text-center text-sm text-[#64748B]">
-                  {locale === "et" ? "Võrdluseks pole spetsifikatsioone saadaval." : "No specifications available for comparison."}
+                  {t(dict, "j43.product.noSpecsComparison")}
                 </td>
               </tr>
             )}

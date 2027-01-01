@@ -2,11 +2,13 @@
 import { useCompare } from "./CompareContext"
 import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 export default function CompareBar() {
   const { items, remove, clear, count } = useCompare()
   const pathname = usePathname()
   const locale = pathname.split("/")[1] || "en"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   if (count === 0) return null
 
@@ -50,7 +52,7 @@ export default function CompareBar() {
             onClick={clear}
             className="text-xs text-[#64748B] hover:text-[#DC2626] transition-colors"
           >
-            {locale === "et" ? "Tühjenda" : "Clear"}
+            {t(dict, "j43.product.clear")}
           </button>
           <Link
             href={`/${locale}/vordlus`}
@@ -60,7 +62,7 @@ export default function CompareBar() {
                 : "bg-[#E2E8F0] text-[#94A3B8] pointer-events-none"
             }`}
           >
-            {locale === "et" ? `Võrdle (${count})` : `Compare (${count})`}
+            {`${t(dict, "j43.product.compareVerb")} (${count})`}
           </Link>
         </div>
       </div>

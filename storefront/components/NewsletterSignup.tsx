@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { isValidEmail } from "@/lib/validation"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 // Uudiskirja-vorm — SSoT (HARD RULE #5: üks komponent, mitu kutsujat/variant). Kasutatakse
 // jaluse-ribas (variant="band", source="footer") ja päise-ribas (variant="header-bar",
@@ -54,7 +55,7 @@ export default function NewsletterSignup({
   variant?: NewsletterVariant
   onDone?: () => void
 }) {
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [email, setEmail] = useState("")
   const [website, setWebsite] = useState("") // honeypot
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle")
@@ -62,14 +63,14 @@ export default function NewsletterSignup({
   const S = VARIANT[variant]
 
   const T = {
-    placeholder: et ? "Sinu e-post" : "Your email",
-    submit: et ? "Telli" : "Subscribe",
-    sending: et ? "Saadan…" : "Sending…",
-    done: et ? "Aitäh! Oled uudiskirjaga liitunud." : "Thanks! You're subscribed.",
-    error: et ? "Midagi läks valesti. Proovi hiljem uuesti." : "Something went wrong. Please try again later.",
-    invalid: et ? "Sisesta kehtiv e-posti aadress." : "Please enter a valid email address.",
-    aria: et ? "E-posti aadress uudiskirja jaoks" : "Email address for newsletter",
-    coming: et ? "Peagi saadaval." : "Coming soon.",
+    placeholder: t(dict, "j43.site.nlPlaceholder"),
+    submit: t(dict, "j43.site.nlSubmit"),
+    sending: t(dict, "j43.site.nlSending"),
+    done: t(dict, "j43.site.nlDone"),
+    error: t(dict, "j43.site.nlError"),
+    invalid: t(dict, "j43.site.nlInvalid"),
+    aria: t(dict, "j43.site.nlAria"),
+    coming: t(dict, "j43.site.nlComing"),
   }
 
   // Lipp maas → "Peagi saadaval" (ei eksita külastajat katkise vormiga). Hooks on juba kutsutud

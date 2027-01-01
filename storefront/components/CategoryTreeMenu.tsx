@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 import { ListTree } from "lucide-react"
 import CategoryTreeNav from "@/components/category/CategoryTreeNav"
+import { getTranslations, t } from "@/lib/i18n"
 
 /**
  * CategoryTreeMenu — "Kategooriapuu" tekst-link, mis avab AKORDION-dropdowni
@@ -27,6 +28,7 @@ const DEFAULT_TRIGGER =
 
 export default function CategoryTreeMenu({ locale = "en", placement = "down", triggerClassName }: Props) {
   const loc = (locale === "et" ? "et" : "en") as "et" | "en"
+  const dict = getTranslations(loc)
   const pathname = usePathname() ?? ""
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -64,7 +66,7 @@ export default function CategoryTreeMenu({ locale = "en", placement = "down", tr
         className={`${triggerClassName || DEFAULT_TRIGGER} ${open ? "text-[#0ea5a0]" : ""}`}
       >
         <ListTree size={16} strokeWidth={2} className="shrink-0" />
-        <span>{loc === "et" ? "Kategooriapuu" : "Category Tree"}</span>
+        <span>{t(dict, "j43.category.categoryTreeMenuLabel")}</span>
       </button>
 
       {open && <div className="fixed inset-0 bg-black/30 z-40" onClick={() => setOpen(false)} />}

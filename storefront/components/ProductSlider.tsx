@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import SafeLink from "@/components/SafeLink"
 import { intlLocale } from "@/lib/medusa"
 import { DEALS_MIN_VISIBLE } from "@/lib/deals"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 /**
  * ProductSlider — avalehe PÄRIS-kataloogi tooteslaider (asendab SeasonSpecial'i).
@@ -83,6 +84,7 @@ function priceLabel(eur: number | undefined, locale: string): string {
 }
 
 export default function ProductSlider({ locale, pins = [], excludes = [] }: ProductSliderProps) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [items, setItems] = useState<SliderHit[]>([])
   const [meiliDown, setMeiliDown] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -162,7 +164,7 @@ export default function ProductSlider({ locale, pins = [], excludes = [] }: Prod
     el.scrollBy({ left: dir * Math.min(el.clientWidth * 0.8, 600), behavior: "smooth" })
   }
 
-  const heading = locale === "et" ? "Esiletõstetud tooted" : "Featured products"
+  const heading = t(dict, "j43.product.featuredProducts")
 
   // Meili maas + midagi pole → diskreetne taastumis-riba (ei katkesta avalehte).
   if (loaded && meiliDown) {
@@ -174,9 +176,7 @@ export default function ProductSlider({ locale, pins = [], excludes = [] }: Prod
         <div className="ps-recover" role="status" aria-live="polite">
           <span className="ps-recover-dot" aria-hidden="true" />
           <span>
-            {locale === "et"
-              ? "Soovitused laadimisel — proovi hetke pärast uuesti."
-              : "Loading recommendations — please try again shortly."}
+            {t(dict, "j43.product.loadingRecommendations")}
           </span>
         </div>
         <style>{sliderStyles}</style>
@@ -209,10 +209,10 @@ export default function ProductSlider({ locale, pins = [], excludes = [] }: Prod
       <div className="ps-head">
         <h2 className="ps-title">{heading}</h2>
         <div className="ps-arrows">
-          <button type="button" className="ps-arrow" aria-label={locale === "et" ? "Eelmised" : "Previous"} onClick={() => scrollBy(-1)}>
+          <button type="button" className="ps-arrow" aria-label={t(dict, "j43.product.sliderPrevious")} onClick={() => scrollBy(-1)}>
             ‹
           </button>
-          <button type="button" className="ps-arrow" aria-label={locale === "et" ? "Järgmised" : "Next"} onClick={() => scrollBy(1)}>
+          <button type="button" className="ps-arrow" aria-label={t(dict, "j43.product.sliderNext")} onClick={() => scrollBy(1)}>
             ›
           </button>
         </div>

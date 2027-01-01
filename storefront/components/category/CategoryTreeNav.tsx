@@ -9,7 +9,7 @@ import {
   nodeName,
   type CategoryNode,
 } from "@/lib/category-tree"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, t } from "@/lib/i18n"
 
 /**
  * CategoryTreeNav — vasak kategooria-AKORDION KÕIGIL kategooria-lehtedel (L1/L2/L3).
@@ -34,6 +34,7 @@ type Props = {
 
 export default function CategoryTreeNav({ currentHandle, locale, counts = {}, onNavigate }: Props) {
   const loc = (locale === "et" ? "et" : "en") as "et" | "en"
+  const dict = getTranslations(loc)
 
   // Current-haru = ancestors + self. ALATI avatud (arvutatakse igal renderil currentHandle'ist
   // → client-nav järel uus haru avaneb; kasutaja käsitsi-avatud mainid lisanduvad).
@@ -69,7 +70,7 @@ export default function CategoryTreeNav({ currentHandle, locale, counts = {}, on
             <button
               type="button"
               aria-expanded={openNow}
-              aria-label={openNow ? (loc === "et" ? "Sulge" : "Collapse") : (loc === "et" ? "Ava" : "Expand")}
+              aria-label={openNow ? t(dict, "j43.category.collapse") : t(dict, "j43.category.expand")}
               onClick={() => toggle(node.handle)}
               className="shrink-0 flex items-center justify-center w-5 h-7 text-[#94A3B8] hover:text-[#0b7d79]"
               style={{ marginLeft: `${depth * 12}px` }}
@@ -115,7 +116,7 @@ export default function CategoryTreeNav({ currentHandle, locale, counts = {}, on
 
   return (
     <nav
-      aria-label={loc === "et" ? "Kategooriad" : "Categories"}
+      aria-label={t(dict, "j43.category.categoriesHeading")}
       className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-3"
     >
       <Link
@@ -123,7 +124,7 @@ export default function CategoryTreeNav({ currentHandle, locale, counts = {}, on
         onClick={onNavigate}
         className="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 mb-1.5 text-[12px] font-bold uppercase tracking-[1px] text-[#0b7d79] hover:bg-[#f0fdf9] transition-colors border-b border-[#F1F5F9]"
       >
-        {loc === "et" ? "Kõik kategooriad" : "All categories"}
+        {t(dict, "j43.category.allCategoriesHeading")}
         <span aria-hidden className="text-[#94A3B8]">&rsaquo;</span>
       </Link>
       <ul className="space-y-0.5 max-h-[calc(100vh-160px)] overflow-y-auto">
