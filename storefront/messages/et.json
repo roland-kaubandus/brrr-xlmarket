@@ -954,6 +954,47 @@
       "addToCartShortAria": "Lisa korvi",
       "addToCartShort": "Lisa korvi",
       "addingEllipsis": "Lisan…"
+    },
+    "ui": {
+      "similarProducts": "Sarnased tooted",
+      "recentlyViewed": "Viimati vaadatud",
+      "noResults": "Päringule \"{q}\" tulemusi ei leitud.",
+      "lastItemsTitle": "Laos veel {n} tk",
+      "levelHeading": "Tase {level} — {n} kategooriat",
+      "deliveryLeadTime": "{range} päeva"
+    },
+    "returnStatus": {
+      "checking": "Kinnitame makset…",
+      "checkingSub": "Palun oota, see võtab hetke.",
+      "doneTitle": "Tellimus kinnitatud!",
+      "doneSub": "Täname ostu eest. Saadame kinnituse aadressile",
+      "order": "Tellimuse number:",
+      "home": "Tagasi avalehele",
+      "pendingTitle": "Makse on töötlemisel",
+      "pendingSub": "Makse võib veel kinnitamisel olla. Kui raha läks maha, saadame kinnituse e-postiga. Vajadusel kontrolli oma ostukorvi.",
+      "failedTitle": "Makse ei õnnestunud",
+      "failedSub": "Makset ei kinnitatud. Palun proovi uuesti.",
+      "retry": "Tagasi ostukorvi"
+    },
+    "stockNotify": {
+      "prompt": "Teata mulle, kui see toode on taas laos:",
+      "placeholder": "Sinu e-post",
+      "submit": "Teata mulle",
+      "sending": "Saadan…",
+      "done": "Aitäh! Teatame sulle e-postiga, kui toode saabub.",
+      "error": "Midagi läks valesti. Proovi hiljem uuesti.",
+      "aria": "E-posti aadress laoteate jaoks"
+    },
+    "sort": {
+      "bestMatch": "Parim vaste",
+      "priceAsc": "Hind: odavamad ees",
+      "priceDesc": "Hind: kallimad ees",
+      "newest": "Uusimad"
+    },
+    "checkoutStock": {
+      "item": "«{title}» (saadaval {n} tk)",
+      "msg": "Laoseis muutus: {names}. Sinu kontolt ei võetud raha. Palun vähenda kogust või eemalda toode ostukorvist ja proovi uuesti.",
+      "fallbackItem": "toode"
     }
   }
 }

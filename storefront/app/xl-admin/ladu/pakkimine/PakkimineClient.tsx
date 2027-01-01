@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react"
 import { getTranslations, t, type Locale } from "@/lib/i18n"
+import { adminDate } from "@/lib/admin-format"
 
 export interface PickItem {
   line_id: string
@@ -88,7 +89,7 @@ export default function PakkimineClient({ initial, locale }: { initial: PickList
               <tr key={o.order_id} className="border-b border-[#F1F5F9] align-top" data-testid={`pick-order-${o.order_id}`}>
                 <td className="py-3 pr-4">
                   <div className="font-semibold text-[#1a1a2e]">#{o.display_id ?? "—"}</div>
-                  <div className="text-xs text-[#94A3B8]">{new Date(o.created_at).toLocaleDateString(locale === "et" ? "et-EE" : "en-GB")}</div>
+                  <div className="text-xs text-[#94A3B8]">{adminDate(o.created_at)}</div>
                 </td>
                 <td className="py-3 pr-4">
                   <ul className="flex flex-col gap-1">

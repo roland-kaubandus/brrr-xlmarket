@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { outletConditionLabel } from "@/lib/return-taxonomy"
 import type { Locale } from "@/lib/i18n"
+import { adminEur, adminDateTime } from "@/lib/admin-format"
 
 export interface OutletListing {
   outlet_product_id: string
@@ -18,7 +19,7 @@ export interface OutletListing {
 }
 
 function eur(cents: number): string {
-  return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEur(cents)
 }
 
 interface BulkOp {
@@ -33,7 +34,7 @@ interface BulkOp {
 
 function opLabel(o: BulkOp): string {
   const what = o.mode === "fixed" ? `fikseeritud ${(o.value / 100).toFixed(2)} €` : `−${o.value}%`
-  const when = o.created_at ? new Date(o.created_at).toLocaleString("et-EE", { dateStyle: "short", timeStyle: "short" }) : ""
+  const when = adminDateTime(o.created_at)
   return `${what} · ${o.rows} kuulutust · ${when}`
 }
 

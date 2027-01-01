@@ -28,6 +28,8 @@ import {
 import { SUPPLIER_RETURN_STATUSES } from "@/lib/supplier-return-taxonomy"
 import { getProductTitle } from "@/lib/meilisearch"
 import type { Locale } from "@/lib/i18n"
+import { adminDate, adminDateTimeFull } from "@/lib/admin-format"
+import { intlLocaleOf, localeProfile } from "@/lib/locale-profile"
 
 type Role = "admin" | "ladu" | "müük"
 
@@ -47,9 +49,9 @@ function origHint(it: any, enrich: Record<string, any>): string {
   return it.title + (sku ? " · " + sku : "")
 }
 
-const EUR_FMT = new Intl.NumberFormat("et-EE", {
+const EUR_FMT = new Intl.NumberFormat(intlLocaleOf("et"), {
   style: "currency",
-  currency: "EUR",
+  currency: localeProfile("et").currency.code,
   useGrouping: true,
 })
 
@@ -322,7 +324,7 @@ export default function OrderDetailClient({
         <StatusPill {...pay} />
         <StatusPill {...ful} />
         <span className="text-sm text-slate-500">
-          {new Date(order.created_at).toLocaleString("et-EE")}
+          {adminDateTimeFull(order.created_at)}
         </span>
       </div>
 
@@ -438,9 +440,9 @@ export default function OrderDetailClient({
               {fulfillments.map((f) => (
                 <li key={f.id}>
                   {f.shipped_at
-                    ? `Saadetud ${new Date(f.shipped_at).toLocaleDateString("et-EE")}`
+                    ? `Saadetud ${adminDate(f.shipped_at)}`
                     : f.packed_at
-                      ? `${allFulfilled ? "Väljastatud" : "Pakitud"} ${new Date(f.packed_at).toLocaleDateString("et-EE")}`
+                      ? `${allFulfilled ? "Väljastatud" : "Pakitud"} ${adminDate(f.packed_at)}`
                       : "Loodud"}
                 </li>
               ))}
@@ -725,7 +727,7 @@ export default function OrderDetailClient({
                         Vastuvõtt toimub "Märgi saabunuks" nupuga (üleval) või Medusa /app-is — EI ole kast. */}
                     {received ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                        <span aria-hidden>✓</span> Saabunud ({new Date(r.received_at).toLocaleDateString("et-EE")})
+                        <span aria-hidden>✓</span> Saabunud ({adminDate(r.received_at)})
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
@@ -1134,7 +1136,7 @@ function SupplierReturnPanel({
 
           {row?.updated_at && (
             <p className="mt-2 text-xs text-slate-400">
-              Viimati: {new Date(row.updated_at).toLocaleString("et-EE")}
+              Viimati: {adminDateTimeFull(row.updated_at)}
               {row.updated_by ? ` · ${row.updated_by}` : ""}
             </p>
           )}
@@ -1527,7 +1529,7 @@ function SupplierInvoiceSection({ orderId, canEdit }: { orderId: string; canEdit
                   {hasInvoice && (
                     <span className="text-xs text-emerald-700" data-testid="invoice-saved">
                       Arve salvestatud{s.invoice_no ? ` (${s.invoice_no})` : ""}
-                      {s.invoice_received_at ? ` · ${new Date(s.invoice_received_at).toLocaleDateString("et-EE")}` : ""}
+                      {s.invoice_received_at ? ` · ${adminDate(s.invoice_received_at)}` : ""}
                     </span>
                   )}
                 </div>

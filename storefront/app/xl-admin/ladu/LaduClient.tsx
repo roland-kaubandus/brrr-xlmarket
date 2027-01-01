@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { DISPOSITIONS, dispositionLabel, outletConditionLabel } from "@/lib/return-taxonomy"
 import { getProductTitle } from "@/lib/meilisearch"
 import type { Locale } from "@/lib/i18n"
+import { adminEur } from "@/lib/admin-format"
 
 export interface QueueItem {
   return_id: string
@@ -42,7 +43,7 @@ export interface WarehouseQueueData {
 }
 
 function eur(cents: number): string {
-  return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEur(cents)
 }
 
 // Kaardi-värv saatuse järgi (visuaalne eristus, mitte semantiline hoiatus).

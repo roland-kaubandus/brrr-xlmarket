@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { isValidEmail } from "@/lib/validation"
+import { getTranslations, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 // "Teata, kui saabub" vorm — näidatakse AINULT ajutiselt-otsas toote lehel (ProductPurchasePanel,
 // in_stock=false JA EI arhiveeritud). Klient jätab e-posti → POST /api/stock-notify → backend lisab
@@ -16,20 +17,11 @@ export default function StockNotifyForm({
   handle?: string | null
   locale?: string
 }) {
-  const et = locale === "et"
   const [email, setEmail] = useState("")
   const [website, setWebsite] = useState("") // honeypot
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle")
 
-  const T = {
-    prompt: et ? "Teata mulle, kui see toode on taas laos:" : "Notify me when this product is back in stock:",
-    placeholder: et ? "Sinu e-post" : "Your email",
-    submit: et ? "Teata mulle" : "Notify me",
-    sending: et ? "Saadan…" : "Sending…",
-    done: et ? "Aitäh! Teatame sulle e-postiga, kui toode saabub." : "Thanks! We'll email you when it's back.",
-    error: et ? "Midagi läks valesti. Proovi hiljem uuesti." : "Something went wrong. Please try again later.",
-    aria: et ? "E-posti aadress laoteate jaoks" : "Email address for stock notification",
-  }
+  const T = getTranslations(isValidLocale(locale) ? locale : defaultLocale).j43.stockNotify
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()

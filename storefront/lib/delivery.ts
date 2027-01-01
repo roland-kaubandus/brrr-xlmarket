@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/medusa"
+import { getTranslations, tf, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 /**
  * Tarne SSoT (HARD #5: üks tõde kogu poes).
@@ -33,5 +34,6 @@ export function shippingFeeLabel(locale?: string): string {
  */
 export function deliveryLeadTimeLabel(locale?: string): string {
   const range = `${DELIVERY_DAYS_MIN}\u2013${DELIVERY_DAYS_MAX}`
-  return locale === "et" ? `${range} päeva` : `${range} days`
+  const loc = locale && isValidLocale(locale) ? locale : defaultLocale
+  return tf(getTranslations(loc), "j43.ui.deliveryLeadTime", { range })
 }

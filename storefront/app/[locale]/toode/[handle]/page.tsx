@@ -143,7 +143,7 @@ export default async function ProductPage({ params }: Props) {
   ]
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <div className="max-w-[1360px] min-[1440px]:max-w-[1560px] mx-auto px-4 sm:px-6 pt-4 pb-8 sm:pt-5 sm:pb-12">
       <JsonLdProduct product={product} price={price} locale={locale} inStock={inStock} brandName={meiliHit?.brand_name || ""} />
       <JsonLdBreadcrumb items={breadcrumbItems} />
       <ProductPageClient handle={handle} locale={locale} />

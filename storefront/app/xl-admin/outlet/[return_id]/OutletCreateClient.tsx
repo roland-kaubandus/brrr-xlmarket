@@ -9,6 +9,7 @@ import {
 } from "@/lib/return-taxonomy"
 import { suggestOutletPriceCents, isBelowCost } from "@/lib/outlet-pricing"
 import type { Locale } from "@/lib/i18n"
+import { adminEur } from "@/lib/admin-format"
 
 interface SourceUnit {
   return_id: string
@@ -37,7 +38,7 @@ export interface OutletPrefill {
 }
 
 function eur(cents: number): string {
-  return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEur(cents)
 }
 
 export default function OutletCreateClient({

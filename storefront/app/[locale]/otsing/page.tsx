@@ -5,7 +5,7 @@ import ProductGrid from "@/components/ProductGrid"
 import VevorSearchFilters from "@/components/search/VevorSearchFilters"
 import VevorPagination from "@/components/search/VevorPagination"
 import SortSelect from "@/components/search/SortSelect"
-import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, t, tf } from "@/lib/i18n"
 import { intlLocaleOf } from "@/lib/locale-profile"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
@@ -238,7 +238,7 @@ export default async function SearchPage({ searchParams, params }: Props) {
         ) : totalHits === 0 && query ? (
           <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-12 text-center">
             <p className="text-sm text-[#64748B] mb-4">
-              {locale === "et" ? `Päringule "${query}" tulemusi ei leitud.` : `No results found for "${query}".`}
+              {tf(dict, "j43.ui.noResults", { q: query })}
             </p>
             <Link href={categoryPath(locale as "et" | "en")} className="text-[#0b7d79] hover:underline font-medium">
               {t(dict, "j43.filters.browseAllCategories")}

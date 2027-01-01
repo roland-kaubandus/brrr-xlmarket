@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
+import { locales } from "@/lib/locales"
 
 // Browse-cache invalidatsioon (samm 2a). Feed-sync kutsub seda peale hinna/
 // laoseisu/toote-muutust → ISR-cache (revalidate=3600) puhastatakse KOHE
@@ -16,7 +17,7 @@ import { revalidatePath } from "next/cache"
 // NB: see puhastab Next ISR-cache'i. CDN-edge (Cloudflare, Faas 2) vajab eraldi
 // purge-API kutset — lisatakse CDN-sammus.
 
-const LOCALES = ["et", "en"]
+const LOCALES = locales // locale-list SSoT (HARD #14)
 
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET

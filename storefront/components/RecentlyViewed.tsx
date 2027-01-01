@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { safeReadJSON } from "@/lib/safe-storage"
 import { formatPrice } from "@/lib/medusa"
+import { getTranslations, t } from "@/lib/i18n"
 
 type RecentItem = {
   id: string
@@ -53,7 +54,7 @@ export default function RecentlyViewed({ currentId }: Props) {
   return (
     <section className="mt-8 md:mt-12 pt-6 md:pt-8 border-t border-[#E2E8F0]">
       <h2 className="text-[15px] md:text-[20px] font-bold text-[#1a1a2e] mb-3 md:mb-5">
-        {locale === "en" ? "Recently Viewed" : "Viimati vaadatud"}
+        {t(getTranslations(locale), "j43.ui.recentlyViewed")}
       </h2>
       <div className="overflow-x-auto scrollbar-hide -mx-4 px-4 md:-mx-6 md:px-6">
         <div className="flex gap-3" style={{ width: "max-content" }}>

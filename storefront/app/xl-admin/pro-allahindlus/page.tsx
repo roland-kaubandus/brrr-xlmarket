@@ -10,6 +10,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
+import { adminDateTime } from "@/lib/admin-format"
 
 interface HistoryRow {
   id: string
@@ -32,8 +33,7 @@ interface ProData {
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`
-const fmtDate = (s: string) =>
-  new Date(s).toLocaleString("et-EE", { dateStyle: "short", timeStyle: "short" })
+const fmtDate = (s: string) => adminDateTime(s)
 
 export default function ProDiscountPage() {
   const [data, setData] = useState<ProData | null>(null)

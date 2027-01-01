@@ -10,6 +10,7 @@ import { readAdminSession } from "@/lib/admin-session"
 import { medusaAdminFetch } from "@/lib/medusa-admin"
 import { formatPrice } from "@/lib/medusa"
 import { paymentLabel, fulfillmentLabel, StatusPill } from "@/components/admin/order-status"
+import { adminDate } from "@/lib/admin-format"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -84,7 +85,7 @@ export default async function TellimusedPage() {
                 <tr key={o.id} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-2 font-semibold">#{o.display_id}</td>
                   <td className="px-3 py-2 text-slate-600 tabular-nums">
-                    {new Date(o.created_at).toLocaleDateString("et-EE")}
+                    {adminDate(o.created_at)}
                   </td>
                   <td className="px-3 py-2 text-slate-700">{o.email}</td>
                   <td className="px-3 py-2 text-right tabular-nums font-medium">

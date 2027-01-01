@@ -12,7 +12,7 @@ import JsonLdBreadcrumb from "@/components/JsonLdBreadcrumb"
 import SubcategoryCarousel from "@/components/category/SubcategoryCarousel"
 import CategoryTreeNav from "@/components/category/CategoryTreeNav"
 import CategoryBottomRibbons from "@/components/category/CategoryBottomRibbons"
-import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, locales, t } from "@/lib/i18n"
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
@@ -38,7 +38,7 @@ export const revalidate = 3600
  */
 export async function generateStaticParams() {
   const out: { locale: string; handle: string }[] = []
-  for (const locale of ["et", "en"]) {
+  for (const locale of locales) { // locale-list SSoT (HARD #14)
     for (const l1 of getAllL1()) {
       out.push({ locale, handle: l1.handle })
       for (const l2 of getChildren(l1.handle)) {

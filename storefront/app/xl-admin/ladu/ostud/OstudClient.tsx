@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react"
 import { getTranslations, t, type Locale } from "@/lib/i18n"
+import { adminEur, adminDateTime } from "@/lib/admin-format"
 
 export interface PoLine {
   id: string
@@ -51,11 +52,11 @@ interface DraftLine {
 
 function eur(cents: number | null): string {
   if (cents == null) return "—"
-  return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEur(cents)
 }
 function dt(s: string | null): string {
   if (!s) return "—"
-  try { return new Date(s).toLocaleString("et-EE", { dateStyle: "short", timeStyle: "short" }) } catch { return s }
+  return adminDateTime(s) || s
 }
 function toCents(v: string): number | null {
   const t = v.trim()

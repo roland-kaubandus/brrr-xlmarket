@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react"
 import { getTranslations, t, type Locale } from "@/lib/i18n"
+import { adminEur, adminDateTime } from "@/lib/admin-format"
 
 export interface StockRow {
   variant_id: string
@@ -48,11 +49,11 @@ interface Movement {
 }
 
 function eur(cents: number): string {
-  return (cents / 100).toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEur(cents)
 }
 function dt(s: string | null): string {
   if (!s) return "—"
-  try { return new Date(s).toLocaleString("et-EE", { dateStyle: "short", timeStyle: "short" }) } catch { return s }
+  return adminDateTime(s) || s
 }
 
 const REASONS = ["receive", "adjust", "return", "cancel", "sale"] as const

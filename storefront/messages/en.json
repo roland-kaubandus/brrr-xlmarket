@@ -954,6 +954,47 @@
       "addToCartShortAria": "Add to cart",
       "addToCartShort": "Add to Cart",
       "addingEllipsis": "Adding…"
+    },
+    "ui": {
+      "similarProducts": "Similar Products",
+      "recentlyViewed": "Recently Viewed",
+      "noResults": "No results found for \"{q}\".",
+      "lastItemsTitle": "Only {n} left",
+      "levelHeading": "Level {level} — {n} categories",
+      "deliveryLeadTime": "{range} days"
+    },
+    "returnStatus": {
+      "checking": "Confirming your payment…",
+      "checkingSub": "Please wait, this only takes a moment.",
+      "doneTitle": "Order Confirmed!",
+      "doneSub": "Thank you for your purchase. We will send a confirmation to",
+      "order": "Order number:",
+      "home": "Back to Home",
+      "pendingTitle": "Payment is being processed",
+      "pendingSub": "Your payment may still be confirming. If you were charged, we'll email your confirmation. Otherwise, check your cart.",
+      "failedTitle": "Payment failed",
+      "failedSub": "Your payment was not confirmed. Please try again.",
+      "retry": "Back to Cart"
+    },
+    "stockNotify": {
+      "prompt": "Notify me when this product is back in stock:",
+      "placeholder": "Your email",
+      "submit": "Notify me",
+      "sending": "Sending…",
+      "done": "Thanks! We'll email you when it's back.",
+      "error": "Something went wrong. Please try again later.",
+      "aria": "Email address for stock notification"
+    },
+    "sort": {
+      "bestMatch": "Best Match",
+      "priceAsc": "Price: Low to High",
+      "priceDesc": "Price: High to Low",
+      "newest": "Newest"
+    },
+    "checkoutStock": {
+      "item": "\"{title}\" ({n} in stock)",
+      "msg": "Stock changed: {names}. No money was taken from your account. Please reduce the quantity or remove the item from your cart and try again.",
+      "fallbackItem": "item"
     }
   }
 }

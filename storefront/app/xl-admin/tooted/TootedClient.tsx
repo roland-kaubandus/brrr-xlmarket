@@ -9,6 +9,7 @@
 import { useState } from "react"
 import { getProductTitle } from "@/lib/meilisearch"
 import type { Locale } from "@/lib/i18n"
+import { adminEurFromNumber, adminPct } from "@/lib/admin-format"
 
 interface LookupProduct {
   id: string
@@ -43,11 +44,11 @@ const SOURCE_CLASS: Record<string, string> = {
 
 function eur(n: number | null): string {
   if (n == null) return "—"
-  return n.toLocaleString("et-EE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+  return adminEurFromNumber(n)
 }
 function pct(n: number | null): string {
   if (n == null) return "—"
-  return (n * 100).toLocaleString("et-EE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %"
+  return adminPct(n, 1)
 }
 
 function CopyButton({ value }: { value: string }) {
