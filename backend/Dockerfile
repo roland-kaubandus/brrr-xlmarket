@@ -122,6 +122,11 @@ COPY --from=builder --chown=medusa:medusa /app/src/data/fulfillment.generated.ya
 #   (redeploy taastab image-versiooni); püsiv kirjutus = OOTEL (UI: "järgmine faas"). Lugemine töötab.
 COPY --from=builder --chown=medusa:medusa /app/src/taxonomy/rules/l1-l2-overrides.json ./src/taxonomy/rules/l1-l2-overrides.json
 
+# PDF-fondid (Noto Sans, OFL) — invoice/credit-note/withdrawal PDF-id (pdf-font.ts SSoT).
+#   `medusa build` viskab .ttf ära .medusa/server-ist → eksplitsiitne COPY builder-src-ist.
+#   Ilma selleta: runtime registerPdfFonts → "PDF-font puudub" → arve/kreedit PDF kukub.
+COPY --from=builder --chown=medusa:medusa /app/src/lib/fonts ./src/lib/fonts
+
 # Install production deps using the package.json from .medusa/server
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 

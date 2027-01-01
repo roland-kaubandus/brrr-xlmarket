@@ -11,13 +11,15 @@ import {
 } from "./invoice-view.js"
 import { getCompanyInfo } from "./company-info.js"
 import { decimalMark } from "./locale-profile.js"
+import { registerPdfFonts, sanitizePdf as sanitize } from "./pdf-font.js"
 
 // Arve PDF-manus (Tarmo 2026-10-14). Kujundus uuendatud 2026-10-18 (Tarmo #4/#5): päris logo-kuju
 // (bränd-wordmark XL + market), pealkiri ARVE, müüja + ostja plokid kõrvuti, toodete tabel
 // (Toode | Kogus | Ühikuhind | Summa), summad paremal, jalus ettevõtte andmetega (CMS global SSoT).
 //
-// pdfkit standard-font (Helvetica) = WinAnsi/Latin-1 → EI vaja väliseid font-faile (konteineri-ohutu).
-// Latin-1 katab eesti õäöü; väljaspool-kodeeringut märgid (š ž „ " – €) asendatakse ASCII-lähendiga.
+// Font = Noto Sans (pdf-font.ts SSoT — Latin Ext + kürillits; HARD RULE #14: üks font KÕIGILE keeltele,
+// ET/EN/RU, mitte keelepõhine erand). Asendab pdfkit Helvetica (Latin-1), mis clampis ā ē š ł ż ő kürillitsa
+// "?"-ks — LV/LT/PL nimed + kürillits olid katki. sanitize = pdf-font.ts sanitizePdf (ainult kuvamatud märgid).
 // PDF on BEST-EFFORT: kukub → sendInvoice saadab maili ILMA manuseta (arve-tekst on ka HTML-is).
 //
 // LOGO "üks allikas" (Tarmo #4): bränd-wordmark elab storefront/public/logos/xlmarket-wordmark.svg-s
@@ -52,20 +54,8 @@ const COL_UNIT_W = 78
 const COL_SUM_X = 474
 const COL_SUM_W = RIGHT - COL_SUM_X // ends at RIGHT
 
-// Latin-1-väline → lähim ASCII (muidu pdfkit viskab vea tundmatu glüüfi peal).
-function sanitize(s: string | undefined | null): string {
-  if (!s) return ""
-  return String(s)
-    .replace(/[Šš]/g, "s")
-    .replace(/[Žž]/g, "z")
-    .replace(/[‘’‚′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/…/g, "...")
-    .replace(/€/g, "EUR")
-    .replace(/ /g, " ")
-    .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "?")
-}
+// Teksti-puhastus = sanitizePdf SSoT (pdf-font.ts): Noto Sans katab kõik EL + kürillitsa,
+// seega EI Latin-1-clamp'i ega "?"-asendust (endine kadu LV/LT/PL/RU nimedel eemaldatud).
 
 // Kümnendmärk locale-profiilist (HR14 Faas 3): ET/ES="," · EN="." — EI hardcode.
 // locale vaikimisi "et"; renderInvoice annab resolveLocale(order)/opts.locale.
@@ -104,6 +94,7 @@ export async function renderInvoicePdf(
   return new Promise<Buffer>((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: "A4", margin: M })
+      registerPdfFonts(doc) // Noto Sans (Latin Ext + kürillits) — asendab Helvetica (Latin-1)
       const chunks: Buffer[] = []
       doc.on("data", (c: Buffer) => chunks.push(c))
       doc.on("end", () => resolve(Buffer.concat(chunks)))
@@ -112,16 +103,16 @@ export async function renderInvoicePdf(
       // ---------- PÄIS: wordmark (vasak) + ARVE-plokk (parem) ----------
       const topY = M
       // Wordmark "XL" + "market" (sama kuju mis storefront-päis, bränd-SSoT)
-      doc.font("Helvetica-BoldOblique").fontSize(30).fillColor(INK)
+      doc.font("Noto-BoldItalic").fontSize(30).fillColor(INK)
       doc.text("XL", M, topY, { lineBreak: false })
       const xlW = doc.widthOfString("XL")
-      doc.font("Helvetica-Oblique").fontSize(30).fillColor(TEAL)
+      doc.font("Noto-Italic").fontSize(30).fillColor(TEAL)
       doc.text("market", M + xlW + 1, topY, { lineBreak: false })
 
       // Parem: ARVE + number + kuupäev + staatus
-      doc.font("Helvetica-Bold").fontSize(26).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(26).fillColor(INK)
       doc.text(L.invoice, RIGHT - 220, topY, { width: 220, align: "right" })
-      doc.font("Helvetica").fontSize(10).fillColor(GREY)
+      doc.font("Noto").fontSize(10).fillColor(GREY)
       doc.text(sanitize(`${L.invoiceNo}: ${invNo}`), RIGHT - 220, topY + 34, { width: 220, align: "right" })
       doc.text(sanitize(`${L.date}: ${fmtDate(order.created_at)}`), RIGHT - 220, topY + 48, { width: 220, align: "right" })
       doc.fillColor(TEAL).text(sanitize(L.paid), RIGHT - 220, topY + 62, { width: 220, align: "right" })
@@ -138,22 +129,22 @@ export async function renderInvoicePdf(
       const blockTop = y
 
       // Müüja (vasak)
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto-Bold").fontSize(9).fillColor(LIGHT)
       doc.text(L.seller.toUpperCase(), colLeftX, blockTop, { width: colW })
-      doc.font("Helvetica-Bold").fontSize(11).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(11).fillColor(INK)
       doc.text(sanitize(company.name), colLeftX, doc.y + 2, { width: colW })
-      doc.font("Helvetica").fontSize(9).fillColor(GREY)
+      doc.font("Noto").fontSize(9).fillColor(GREY)
       doc.text(sanitize(`${L.regNr}: ${company.reg}   ${L.vat}: ${company.vat}`), colLeftX, doc.y + 1, { width: colW })
       doc.text(sanitize(company.address), colLeftX, doc.y + 1, { width: colW })
       doc.text(sanitize(company.email), colLeftX, doc.y + 1, { width: colW })
       const leftEnd = doc.y
 
       // Ostja (parem)
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto-Bold").fontSize(9).fillColor(LIGHT)
       doc.text(L.buyer.toUpperCase(), colRightX, blockTop, { width: colW })
-      doc.font("Helvetica-Bold").fontSize(11).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(11).fillColor(INK)
       doc.text(sanitize(buyer.name), colRightX, doc.y + 2, { width: colW })
-      doc.font("Helvetica").fontSize(9).fillColor(GREY)
+      doc.font("Noto").fontSize(9).fillColor(GREY)
       if (buyer.regLine) doc.text(sanitize(buyer.regLine), colRightX, doc.y + 1, { width: colW })
       for (const ln of buyer.lines) doc.text(sanitize(ln), colRightX, doc.y + 1, { width: colW })
       if (buyer.email) doc.text(sanitize(buyer.email), colRightX, doc.y + 1, { width: colW })
@@ -165,7 +156,7 @@ export async function renderInvoicePdf(
       // ---------- TOODETE TABEL ----------
       const drawTableHeader = (yy: number): number => {
         doc.rect(M, yy, RIGHT - M, 22).fill(INK)
-        doc.font("Helvetica-Bold").fontSize(9).fillColor("#ffffff")
+        doc.font("Noto-Bold").fontSize(9).fillColor("#ffffff")
         const ty = yy + 7
         doc.text(L.colProduct, COL_PRODUCT_X + 6, ty, { width: COL_PRODUCT_W - 6 })
         doc.text(L.colQty, COL_QTY_X, ty, { width: COL_QTY_W, align: "center" })
@@ -176,7 +167,7 @@ export async function renderInvoicePdf(
 
       y = drawTableHeader(y)
 
-      doc.font("Helvetica").fontSize(9.5).fillColor("#374151")
+      doc.font("Noto").fontSize(9.5).fillColor("#374151")
       for (const it of order.items || []) {
         const title = sanitize(itemTitle(it, locale))
         const lineGross = it.total ?? it.unit_price * it.quantity
@@ -189,7 +180,7 @@ export async function renderInvoicePdf(
           doc.addPage()
           y = M
           y = drawTableHeader(y)
-          doc.font("Helvetica").fontSize(9.5).fillColor("#374151")
+          doc.font("Noto").fontSize(9.5).fillColor("#374151")
         }
 
         const cy = y + 4
@@ -204,7 +195,7 @@ export async function renderInvoicePdf(
       }
 
       // Tabeli-alune märge: hinnad on bruto (KM sees)
-      doc.font("Helvetica").fontSize(8).fillColor(LIGHT)
+      doc.font("Noto").fontSize(8).fillColor(LIGHT)
       doc.text(sanitize(L.pricesInclVat), M, y + 5, { width: COL_PRODUCT_W })
 
       // ---------- SUMMAD (paremal) ----------
@@ -214,7 +205,7 @@ export async function renderInvoicePdf(
       const totalsValX = 455
       const totalsValW = RIGHT - totalsValX
       const totalRow = (label: string, value: string, bold = false, color = GREY) => {
-        doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(bold ? 12 : 10).fillColor(color)
+        doc.font(bold ? "Noto-Bold" : "Noto").fontSize(bold ? 12 : 10).fillColor(color)
         doc.text(sanitize(label), totalsLabelX, y, { width: totalsLabelW, align: "right" })
         doc.text(sanitize(value), totalsValX, y, { width: totalsValW, align: "right" })
         y += bold ? 20 : 15
@@ -229,7 +220,7 @@ export async function renderInvoicePdf(
       // KM-kokkuvõte (KMS § 37: maksustatav väärtus + käibemaksu summa). Read jäävad bruto.
       if (t.vat) {
         y += 8
-        doc.font("Helvetica-Bold").fontSize(7.5).fillColor(LIGHT)
+        doc.font("Noto-Bold").fontSize(7.5).fillColor(LIGHT)
         doc.text(sanitize(L.vatSummaryTitle.toUpperCase()), totalsLabelX, y, {
           width: totalsValW + (totalsValX - totalsLabelX),
           align: "right",
@@ -243,7 +234,7 @@ export async function renderInvoicePdf(
 
       // ---------- JALUS (ettevõtte andmed, CMS global SSoT) ----------
       doc.moveTo(M, FOOTER_Y - 10).lineTo(RIGHT, FOOTER_Y - 10).strokeColor(LINE).lineWidth(0.5).stroke()
-      doc.font("Helvetica").fontSize(8).fillColor(LIGHT)
+      doc.font("Noto").fontSize(8).fillColor(LIGHT)
       const footer = `${company.name}  ·  ${L.regNr}: ${company.reg}  ·  ${L.vat}: ${company.vat}  ·  ${company.address}  ·  ${company.email}  ·  xlmarket.ee`
       doc.text(sanitize(footer), M, FOOTER_Y, { width: RIGHT - M, align: "center" })
 

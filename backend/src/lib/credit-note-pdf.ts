@@ -5,11 +5,12 @@ import { resolveLocale, resolveBuyer, resolveInvoiceNumber, itemTitle, LABELS } 
 import { CREDIT_LABELS, resolveCreditNoteNumber } from "./credit-note-view.js"
 import { getCompanyInfo } from "./company-info.js"
 import { decimalMark } from "./locale-profile.js"
+import { registerPdfFonts, sanitizePdf as sanitize } from "./pdf-font.js"
 
 // KREEDITARVE PDF-manus (Tarmo A3 #4). Peegeldab arve-PDF-i (invoice-pdf.ts) — SAMA bränd/kujundus/
 // müüja-rekvisiidid/jagatud vaade (HARD RULE #5) — AGA: pealkiri KREEDITARVE, viide originaalarvele,
-// NEGATIIVSED summad, staatus "Tagastus vormistatud". pdfkit standard-font (Latin-1) → konteineri-ohutu.
-// BEST-EFFORT: kukub → sendCreditNote saadab maili ILMA manuseta (kreeditarve-tekst on ka HTML-is).
+// NEGATIIVSED summad, staatus "Tagastus vormistatud". Font = Noto Sans (pdf-font.ts SSoT, Latin Ext +
+// kürillits → LV/LT/PL/RU nimed + €). BEST-EFFORT: kukub → sendCreditNote saadab maili ILMA manuseta.
 
 const INK = "#1a1a2e"
 const TEAL = "#0ea5a0"
@@ -34,20 +35,7 @@ const COL_UNIT_W = 78
 const COL_SUM_X = 474
 const COL_SUM_W = RIGHT - COL_SUM_X
 
-function sanitize(s: string | undefined | null): string {
-  if (!s) return ""
-  return String(s)
-    .replace(/[Šš]/g, "s")
-    .replace(/[Žž]/g, "z")
-    .replace(/[‘’‚′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/[−]/g, "-") // U+2212 miinus → ASCII "-" (Latin-1-ohutu)
-    .replace(/…/g, "...")
-    .replace(/€/g, "EUR")
-    .replace(/ /g, " ")
-    .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "?")
-}
+// Teksti-puhastus = sanitizePdf SSoT (pdf-font.ts) — Noto katab kõik, EI Latin-1-clamp'i.
 
 function decMark(locale: string): string {
   return decimalMark(locale)
@@ -90,6 +78,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: "A4", margin: M })
+      registerPdfFonts(doc) // Noto Sans — asendab Helvetica (Latin-1)
       const chunks: Buffer[] = []
       doc.on("data", (c: Buffer) => chunks.push(c))
       doc.on("end", () => resolve(Buffer.concat(chunks)))
@@ -97,15 +86,15 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
 
       // ---------- PÄIS: wordmark (vasak) + KREEDITARVE-plokk (parem) ----------
       const topY = M
-      doc.font("Helvetica-BoldOblique").fontSize(30).fillColor(INK)
+      doc.font("Noto-BoldItalic").fontSize(30).fillColor(INK)
       doc.text("XL", M, topY, { lineBreak: false })
       const xlW = doc.widthOfString("XL")
-      doc.font("Helvetica-Oblique").fontSize(30).fillColor(TEAL)
+      doc.font("Noto-Italic").fontSize(30).fillColor(TEAL)
       doc.text("market", M + xlW + 1, topY, { lineBreak: false })
 
-      doc.font("Helvetica-Bold").fontSize(22).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(22).fillColor(INK)
       doc.text(C.creditNote, RIGHT - 240, topY, { width: 240, align: "right" })
-      doc.font("Helvetica").fontSize(10).fillColor(GREY)
+      doc.font("Noto").fontSize(10).fillColor(GREY)
       doc.text(sanitize(`${C.creditNoteNo}: ${creditNo}`), RIGHT - 240, topY + 32, { width: 240, align: "right" })
       doc.text(sanitize(`${L.date}: ${fmtDate(cn.created_at)}`), RIGHT - 240, topY + 46, { width: 240, align: "right" })
       // Viide originaalarvele (number + kuupäev)
@@ -122,21 +111,21 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
       const colW = 240
       const blockTop = y
 
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto-Bold").fontSize(9).fillColor(LIGHT)
       doc.text(L.seller.toUpperCase(), colLeftX, blockTop, { width: colW })
-      doc.font("Helvetica-Bold").fontSize(11).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(11).fillColor(INK)
       doc.text(sanitize(company.name), colLeftX, doc.y + 2, { width: colW })
-      doc.font("Helvetica").fontSize(9).fillColor(GREY)
+      doc.font("Noto").fontSize(9).fillColor(GREY)
       doc.text(sanitize(`${L.regNr}: ${company.reg}   ${L.vat}: ${company.vat}`), colLeftX, doc.y + 1, { width: colW })
       doc.text(sanitize(company.address), colLeftX, doc.y + 1, { width: colW })
       doc.text(sanitize(company.email), colLeftX, doc.y + 1, { width: colW })
       const leftEnd = doc.y
 
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto-Bold").fontSize(9).fillColor(LIGHT)
       doc.text(L.buyer.toUpperCase(), colRightX, blockTop, { width: colW })
-      doc.font("Helvetica-Bold").fontSize(11).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(11).fillColor(INK)
       doc.text(sanitize(buyer.name), colRightX, doc.y + 2, { width: colW })
-      doc.font("Helvetica").fontSize(9).fillColor(GREY)
+      doc.font("Noto").fontSize(9).fillColor(GREY)
       if (buyer.regLine) doc.text(sanitize(buyer.regLine), colRightX, doc.y + 1, { width: colW })
       for (const ln of buyer.lines) doc.text(sanitize(ln), colRightX, doc.y + 1, { width: colW })
       if (buyer.email) doc.text(sanitize(buyer.email), colRightX, doc.y + 1, { width: colW })
@@ -148,7 +137,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
       // ---------- TAGASTATUD TOODETE TABEL ----------
       const drawTableHeader = (yy: number): number => {
         doc.rect(M, yy, RIGHT - M, 22).fill(INK)
-        doc.font("Helvetica-Bold").fontSize(9).fillColor("#ffffff")
+        doc.font("Noto-Bold").fontSize(9).fillColor("#ffffff")
         const ty = yy + 7
         doc.text(L.colProduct, COL_PRODUCT_X + 6, ty, { width: COL_PRODUCT_W - 6 })
         doc.text(L.colQty, COL_QTY_X, ty, { width: COL_QTY_W, align: "center" })
@@ -159,7 +148,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
 
       y = drawTableHeader(y)
 
-      doc.font("Helvetica").fontSize(9.5).fillColor("#374151")
+      doc.font("Noto").fontSize(9.5).fillColor("#374151")
       for (const it of cn.items || []) {
         const title = sanitize(itemTitle(it, locale))
         const lineGross = it.total ?? it.unit_price * it.quantity
@@ -171,7 +160,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
           doc.addPage()
           y = M
           y = drawTableHeader(y)
-          doc.font("Helvetica").fontSize(9.5).fillColor("#374151")
+          doc.font("Noto").fontSize(9.5).fillColor("#374151")
         }
 
         const cy = y + 4
@@ -185,7 +174,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
         doc.moveTo(M, y).lineTo(RIGHT, y).strokeColor(ROWLINE).lineWidth(0.5).stroke()
       }
 
-      doc.font("Helvetica").fontSize(8).fillColor(LIGHT)
+      doc.font("Noto").fontSize(8).fillColor(LIGHT)
       doc.text(sanitize(C.returnedNote), M, y + 5, { width: COL_PRODUCT_W + 60 })
 
       // ---------- SUMMAD (paremal, negatiivsed) ----------
@@ -195,7 +184,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
       const totalsValX = 455
       const totalsValW = RIGHT - totalsValX
       const totalRow = (label: string, value: string, bold = false, color = GREY) => {
-        doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(bold ? 12 : 10).fillColor(color)
+        doc.font(bold ? "Noto-Bold" : "Noto").fontSize(bold ? 12 : 10).fillColor(color)
         doc.text(sanitize(label), totalsLabelX, y, { width: totalsLabelW, align: "right" })
         doc.text(sanitize(value), totalsValX, y, { width: totalsValW, align: "right" })
         y += bold ? 20 : 15
@@ -210,7 +199,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
       // KM-kokkuvõte (KMS § 37) — read negatiivsed.
       if (t.vat) {
         y += 8
-        doc.font("Helvetica-Bold").fontSize(7.5).fillColor(LIGHT)
+        doc.font("Noto-Bold").fontSize(7.5).fillColor(LIGHT)
         doc.text(sanitize(L.vatSummaryTitle.toUpperCase()), totalsLabelX, y, {
           width: totalsValW + (totalsValX - totalsLabelX),
           align: "right",
@@ -224,7 +213,7 @@ export async function renderCreditNotePdf(cn: CreditNoteData): Promise<Buffer> {
 
       // ---------- JALUS (ettevõtte andmed, CMS global SSoT) ----------
       doc.moveTo(M, FOOTER_Y - 10).lineTo(RIGHT, FOOTER_Y - 10).strokeColor(LINE).lineWidth(0.5).stroke()
-      doc.font("Helvetica").fontSize(8).fillColor(LIGHT)
+      doc.font("Noto").fontSize(8).fillColor(LIGHT)
       const footer = `${company.name}  ·  ${L.regNr}: ${company.reg}  ·  ${L.vat}: ${company.vat}  ·  ${company.address}  ·  ${company.email}  ·  xlmarket.ee`
       doc.text(sanitize(footer), M, FOOTER_Y, { width: RIGHT - M, align: "center" })
 

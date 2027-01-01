@@ -2,6 +2,7 @@ import PDFDocument from "pdfkit"
 import type { OrderData } from "./email.js"
 import { resolveLocale, resolveBuyer, type InvoiceLocale } from "./invoice-view.js"
 import { getCompanyInfo } from "./company-info.js"
+import { registerPdfFonts, sanitizePdf as sanitize } from "./pdf-font.js"
 
 // Taganemisavalduse TÜÜPVORM (VÕS § 56 lg 2¹ / tarbijaõiguste direktiiv 2011/83/EL I lisa B).
 // Manustatakse ERAISIKU tellimuse-kinnituskirjale (äriklient = B2B kesktee, seadusjärgset
@@ -10,7 +11,8 @@ import { getCompanyInfo } from "./company-info.js"
 // Müüja rekvisiidid = getCompanyInfo SSoT (sama allikas mis arve/kreeditarve). Tekst per-locale
 // WITHDRAWAL_LABELS sõnastikust (HARD RULE #14 — uus keel = uus võti, 0 koodi-ternaari).
 //
-// pdfkit standard-font (Helvetica) = WinAnsi/Latin-1 (katab eesti õäöü); väline märk → sanitize.
+// Font = Noto Sans (pdf-font.ts SSoT — Latin Ext + kürillits, HARD RULE #14: üks font kõigile keeltele).
+// sanitize = pdf-font.ts sanitizePdf (eemaldab ainult kuvamatud kontroll/zero-width märgid, EI Latin-1-clamp).
 // BEST-EFFORT: kukub → kinnituskiri läheb ILMA manuseta (link kirjas on niikuinii olemas).
 
 const INK = "#1a1a2e"
@@ -24,19 +26,7 @@ const PAGE_H = 841.89
 const M = 48
 const RIGHT = PAGE_W - M
 
-function sanitize(s: string | undefined | null): string {
-  if (!s) return ""
-  return String(s)
-    .replace(/[Šš]/g, "s")
-    .replace(/[Žž]/g, "z")
-    .replace(/[‘’‚′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/…/g, "...")
-    .replace(/€/g, "EUR")
-    .replace(/\u00a0/g, " ")
-    .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "?")
-}
+// sanitize() → pdf-font.ts sanitizePdf (imporditud alias'ena üleval).
 
 function fmtDate(iso?: string): string {
   const d = iso ? new Date(iso) : new Date()
@@ -110,6 +100,7 @@ export async function renderWithdrawalFormPdf(
   return new Promise<Buffer>((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: "A4", margin: M })
+      registerPdfFonts(doc) // Noto Sans — asendab Helvetica (Latin-1)
       const chunks: Buffer[] = []
       doc.on("data", (c: Buffer) => chunks.push(c))
       doc.on("end", () => resolve(Buffer.concat(chunks)))
@@ -117,40 +108,40 @@ export async function renderWithdrawalFormPdf(
 
       // Päis: wordmark
       const topY = M
-      doc.font("Helvetica-BoldOblique").fontSize(24).fillColor(INK)
+      doc.font("Noto-BoldItalic").fontSize(24).fillColor(INK)
       doc.text("XL", M, topY, { lineBreak: false })
       const xlW = doc.widthOfString("XL")
-      doc.font("Helvetica-Oblique").fontSize(24).fillColor(TEAL)
+      doc.font("Noto-Italic").fontSize(24).fillColor(TEAL)
       doc.text("market", M + xlW + 1, topY, { lineBreak: false })
 
       let y = topY + 46
-      doc.font("Helvetica-Bold").fontSize(16).fillColor(INK)
+      doc.font("Noto-Bold").fontSize(16).fillColor(INK)
       doc.text(sanitize(W.title), M, y, { width: RIGHT - M })
       y = doc.y + 4
-      doc.font("Helvetica").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto").fontSize(9).fillColor(LIGHT)
       doc.text(sanitize(W.subtitle), M, y, { width: RIGHT - M })
       y = doc.y + 14
       doc.moveTo(M, y).lineTo(RIGHT, y).strokeColor(LINE).lineWidth(1).stroke()
       y += 16
 
       // Kellele (müüja — eeltäidetud)
-      doc.font("Helvetica-Bold").fontSize(10).fillColor(GREY)
+      doc.font("Noto-Bold").fontSize(10).fillColor(GREY)
       doc.text(sanitize(`${W.to}:`), M, y, { width: RIGHT - M })
-      doc.font("Helvetica").fontSize(10).fillColor(INK)
+      doc.font("Noto").fontSize(10).fillColor(INK)
       doc.text(sanitize(`${company.name}, ${company.address}, ${company.email}`), M, doc.y + 2, { width: RIGHT - M })
       y = doc.y + 16
 
       // Avaldus-tekst
-      doc.font("Helvetica").fontSize(10).fillColor(INK)
+      doc.font("Noto").fontSize(10).fillColor(INK)
       doc.text(sanitize(W.intro), M, y, { width: RIGHT - M, lineGap: 2 })
       y = doc.y + 14
 
       // Väljad — silt + täidetav joon (müüja täidab tellimuse nr; muu tühi)
       const field = (label: string, value?: string) => {
-        doc.font("Helvetica-Bold").fontSize(9).fillColor(GREY)
+        doc.font("Noto-Bold").fontSize(9).fillColor(GREY)
         doc.text(sanitize(label), M, y, { width: RIGHT - M })
         y = doc.y + 2
-        doc.font("Helvetica").fontSize(11).fillColor(INK)
+        doc.font("Noto").fontSize(11).fillColor(INK)
         if (value && value.trim()) {
           doc.text(sanitize(value), M, y, { width: RIGHT - M })
           y = doc.y + 10
@@ -170,7 +161,7 @@ export async function renderWithdrawalFormPdf(
 
       // Joonealune märkus
       y = Math.max(y, PAGE_H - 90)
-      doc.font("Helvetica-Oblique").fontSize(9).fillColor(LIGHT)
+      doc.font("Noto-Italic").fontSize(9).fillColor(LIGHT)
       doc.text(sanitize(W.footnote), M, y, { width: RIGHT - M })
 
       doc.end()
