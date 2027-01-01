@@ -1,4 +1,9 @@
 import type { NextConfig } from "next"
+import { locales } from "./lib/locales"
+
+// Locale-route-grupp SSoT-ist (HARD #14): "(et|en)" ehitatakse locales-listist,
+// et uus keel lisanduks automaatselt ilma seda regexi puutumata.
+const LOCALE_GROUP = locales.join("|")
 
 // Category slug redirects (legacy -> v3 L1) moved to DB table `slug_redirect`
 // and served by storefront/middleware.ts (Redis-cached).
@@ -28,11 +33,11 @@ const nextConfig: NextConfig = {
   // i18n handled via App Router [locale] segments (WO-XLM-010)
   async redirects() {
     return [
-      { source: "/:locale(et|en)/cart", destination: "/:locale/ostukorv", permanent: true },
-      { source: "/:locale(et|en)/checkout", destination: "/:locale/tellimus", permanent: true },
-      { source: "/:locale(et|en)/tarnetingimused", destination: "/:locale/tarne", permanent: true },
-      { source: "/:locale(et|en)/categories/:handle", destination: "/:locale/kategooriad/:handle", permanent: true },
-      { source: "/:locale(et|en)/categories", destination: "/:locale/kategooriad", permanent: true },
+      { source: `/:locale(${LOCALE_GROUP})/cart`, destination: "/:locale/ostukorv", permanent: true },
+      { source: `/:locale(${LOCALE_GROUP})/checkout`, destination: "/:locale/tellimus", permanent: true },
+      { source: `/:locale(${LOCALE_GROUP})/tarnetingimused`, destination: "/:locale/tarne", permanent: true },
+      { source: `/:locale(${LOCALE_GROUP})/categories/:handle`, destination: "/:locale/kategooriad/:handle", permanent: true },
+      { source: `/:locale(${LOCALE_GROUP})/categories`, destination: "/:locale/kategooriad", permanent: true },
       // Category slug redirects now handled by middleware.ts (DB-backed).
     ]
   },

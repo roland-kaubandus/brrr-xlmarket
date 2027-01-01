@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { matchProductPrefix, productHandleRedirectPath } from './redirect-match.ts'
+import { locales } from './locales.ts'
 
-const LOCALES = ['et', 'en'] as const
+const LOCALES = locales
 const PREFIX = '/toode/'
 const MAP: Record<string, string> = {
   'vevor-old-combo-abc001v0': 'vevor-new-variant-abc001v0',

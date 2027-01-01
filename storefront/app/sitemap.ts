@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { allVerticalSlugs } from "@/lib/verticals"
 import { searchProducts } from "@/lib/meilisearch"
 import { activeRegionId } from "@/lib/site-profile"
+import { locales } from "@/lib/locales"
 
 // DÜNAAMILINE / RUNTIME (Tarmo 2026-10-13): sitemap genereeritakse päringu-ajal medusa pealt,
 // MITTE build-ajal. JUURPÕHJUS: `force-static` prerenderdas build-ajal, kus medusa polnud
@@ -32,7 +33,7 @@ async function medusaFetch<T>(path: string): Promise<T> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const LOCALES = ["en", "et"]
+  const LOCALES = locales // SSoT (HARD #14) — uus keel lisandub automaatselt
   const STATIC_PAGES = [
     { path: "", changeFrequency: "daily" as const, priority: 1.0 },
     { path: "/kategooriad", changeFrequency: "daily" as const, priority: 0.8 },
