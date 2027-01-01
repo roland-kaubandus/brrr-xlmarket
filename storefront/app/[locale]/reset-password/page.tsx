@@ -4,13 +4,14 @@ import { useState, useEffect, Suspense } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { requestPasswordReset, confirmPasswordReset } from "@/lib/auth"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 function ResetPasswordInner() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const locale = pathname.split("/")[1] || "en"
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   const token = searchParams.get("token") || ""
 
@@ -39,11 +40,11 @@ function ResetPasswordInner() {
     e.preventDefault()
     setConfirmError("")
     if (password.length < 8) {
-      setConfirmError(et ? "Parool peab olema vähemalt 8 tähemärki" : "Password must be at least 8 characters")
+      setConfirmError(t(dict, "j43.account.passwordMin8"))
       return
     }
     if (password !== password2) {
-      setConfirmError(et ? "Paroolid ei kattu" : "Passwords do not match")
+      setConfirmError(t(dict, "j43.account.passwordsNoMatch"))
       return
     }
     setConfirmLoading(true)
@@ -53,8 +54,7 @@ function ResetPasswordInner() {
       setTimeout(() => router.push(`/${locale}/login`), 2500)
     } catch (err: any) {
       setConfirmError(
-        err.message ||
-          (et ? "Link on kehtetu või aegunud. Palun küsi uus." : "Link is invalid or expired. Please request a new one.")
+        err.message || t(dict, "j43.account.linkInvalid")
       )
     } finally {
       setConfirmLoading(false)
@@ -73,16 +73,16 @@ function ResetPasswordInner() {
           // === UUE PAROOLI VORM ===
           done ? (
             <div className="text-center">
-              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{et ? "Parool vahetatud" : "Password changed"}</h1>
+              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{t(dict, "j43.account.passwordChanged")}</h1>
               <p className="text-sm text-[#64748B]">
-                {et ? "Suuname sind sisselogimise lehele…" : "Redirecting you to sign in…"}
+                {t(dict, "j43.account.redirectingSignIn")}
               </p>
             </div>
           ) : (
             <>
-              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{et ? "Uus parool" : "New password"}</h1>
+              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{t(dict, "j43.account.newPassword")}</h1>
               <p className="text-sm text-[#64748B] mb-8">
-                {et ? "Sisesta uus parool oma kontole." : "Enter a new password for your account."}
+                {t(dict, "j43.account.enterNewPassword")}
               </p>
 
               {confirmError && (
@@ -92,7 +92,7 @@ function ResetPasswordInner() {
               <form onSubmit={handleConfirm} className="space-y-4">
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-                    {et ? "Uus parool" : "New password"}
+                    {t(dict, "j43.account.newPassword")}
                   </label>
                   <input
                     id="password"
@@ -102,12 +102,12 @@ function ResetPasswordInner() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={inputClass}
-                    placeholder={et ? "Vähemalt 8 tähemärki" : "At least 8 characters"}
+                    placeholder={t(dict, "j43.account.atLeast8")}
                   />
                 </div>
                 <div>
                   <label htmlFor="password2" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-                    {et ? "Korda parooli" : "Repeat password"}
+                    {t(dict, "j43.account.repeatPassword")}
                   </label>
                   <input
                     id="password2"
@@ -117,17 +117,13 @@ function ResetPasswordInner() {
                     value={password2}
                     onChange={(e) => setPassword2(e.target.value)}
                     className={inputClass}
-                    placeholder={et ? "Korda uut parooli" : "Repeat new password"}
+                    placeholder={t(dict, "j43.account.repeatNewPassword")}
                   />
                 </div>
                 <button type="submit" disabled={confirmLoading} className={btnClass}>
                   {confirmLoading
-                    ? et
-                      ? "Salvestan…"
-                      : "Saving…"
-                    : et
-                    ? "Salvesta uus parool"
-                    : "Save new password"}
+                    ? t(dict, "j43.account.saving")
+                    : t(dict, "j43.account.saveNewPassword")}
                 </button>
               </form>
             </>
@@ -136,29 +132,25 @@ function ResetPasswordInner() {
           // === E-POSTI KÜSIMISE VORM ===
           requested ? (
             <div className="text-center">
-              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{et ? "Kontrolli e-posti" : "Check your email"}</h1>
+              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{t(dict, "j43.account.checkEmail")}</h1>
               <p className="text-sm text-[#64748B] mb-6">
-                {et
-                  ? "Kui selle aadressiga konto on olemas, saatsime sulle parooli taastamise lingi. Link kehtib 15 minutit."
-                  : "If an account exists for that address, we've sent you a password reset link. The link is valid for 15 minutes."}
+                {t(dict, "j43.account.resetSentInfo")}
               </p>
               <Link href={`/${locale}/login`} className="text-sm text-[#0b7d79] font-medium hover:underline">
-                {et ? "Tagasi sisselogimisse" : "Back to sign in"}
+                {t(dict, "j43.account.backToSignIn")}
               </Link>
             </div>
           ) : (
             <>
-              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{et ? "Taasta parool" : "Reset password"}</h1>
+              <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-2">{t(dict, "j43.account.resetPassword")}</h1>
               <p className="text-sm text-[#64748B] mb-8">
-                {et
-                  ? "Sisesta oma e-posti aadress ja saadame sulle parooli taastamise lingi."
-                  : "Enter your email address and we'll send you a password reset link."}
+                {t(dict, "j43.account.resetIntro")}
               </p>
 
               <form onSubmit={handleRequest} className="space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-[#1a1a2e] mb-1.5">
-                    {et ? "E-post" : "Email"}
+                    {t(dict, "j43.account.email")}
                   </label>
                   <input
                     id="email"
@@ -171,13 +163,13 @@ function ResetPasswordInner() {
                   />
                 </div>
                 <button type="submit" disabled={reqLoading} className={btnClass}>
-                  {reqLoading ? (et ? "Saadan…" : "Sending…") : et ? "Saada link" : "Send link"}
+                  {reqLoading ? t(dict, "j43.account.sending") : t(dict, "j43.account.sendLink")}
                 </button>
               </form>
 
               <p className="mt-6 text-center text-sm text-[#64748B]">
                 <Link href={`/${locale}/login`} className="text-[#0b7d79] font-medium hover:underline">
-                  {et ? "Tagasi sisselogimisse" : "Back to sign in"}
+                  {t(dict, "j43.account.backToSignIn")}
                 </Link>
               </p>
             </>

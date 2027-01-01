@@ -49,7 +49,7 @@ export default function AccountPage() {
   if (loading) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
-        <p className="text-sm text-[#64748B]">{locale === "et" ? "Laen..." : "Loading..."}</p>
+        <p className="text-sm text-[#64748B]">{tr(dict, "j43.account.loading")}</p>
       </div>
     )
   }
@@ -61,36 +61,36 @@ export default function AccountPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-[28px] font-bold text-[#1a1a2e]">{locale === "et" ? "Minu konto" : "My Account"}</h1>
+          <h1 className="text-[28px] font-bold text-[#1a1a2e]">{tr(dict, "j43.account.myAccount")}</h1>
           <p className="text-sm text-[#64748B] mt-1">
-            {locale === "et" ? "Tere tulemast tagasi, " : "Welcome back, "}{customer.first_name || customer.email}
+            {tr(dict, "j43.account.welcomeBack")}{customer.first_name || customer.email}
           </p>
         </div>
         <button
           onClick={handleLogout}
           className="text-sm text-[#64748B] hover:text-[#DC2626] transition-colors"
         >
-          {locale === "et" ? "Logi välja" : "Sign Out"}
+          {tr(dict, "j43.account.signOut")}
         </button>
       </div>
 
       {/* Profile card */}
       <div className="border border-[#E2E8F0] rounded-xl p-6 mb-6">
-        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Profiil" : "Profile"}</h2>
+        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{tr(dict, "j43.account.profile")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
-            <p className="text-[#94A3B8] text-xs mb-0.5">{locale === "et" ? "Nimi" : "Name"}</p>
+            <p className="text-[#94A3B8] text-xs mb-0.5">{tr(dict, "j43.account.name")}</p>
             <p className="text-[#1a1a2e] font-medium">
               {customer.first_name} {customer.last_name}
             </p>
           </div>
           <div>
-            <p className="text-[#94A3B8] text-xs mb-0.5">{locale === "et" ? "E-post" : "Email"}</p>
+            <p className="text-[#94A3B8] text-xs mb-0.5">{tr(dict, "j43.account.email")}</p>
             <p className="text-[#1a1a2e] font-medium">{customer.email}</p>
           </div>
           {customer.phone && (
             <div>
-              <p className="text-[#94A3B8] text-xs mb-0.5">{locale === "et" ? "Telefon" : "Phone"}</p>
+              <p className="text-[#94A3B8] text-xs mb-0.5">{tr(dict, "j43.account.phone")}</p>
               <p className="text-[#1a1a2e] font-medium">{customer.phone}</p>
             </div>
           )}
@@ -99,7 +99,7 @@ export default function AccountPage() {
 
       {/* Addresses */}
       <div className="border border-[#E2E8F0] rounded-xl p-6 mb-6">
-        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Salvestatud aadressid" : "Saved Addresses"}</h2>
+        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{tr(dict, "j43.account.savedAddresses")}</h2>
         {customer.addresses.length > 0 ? (
           <div className="grid gap-3">
             {customer.addresses.map((addr) => (
@@ -109,26 +109,26 @@ export default function AccountPage() {
                 {addr.address_2 && <p className="text-[#64748B]">{addr.address_2}</p>}
                 <p className="text-[#64748B]">{addr.postal_code} {addr.city}, {addr.country_code?.toUpperCase()}</p>
                 {addr.is_default_shipping && (
-                  <span className="inline-block mt-2 text-xs text-[#0b7d79] font-medium">{locale === "et" ? "Vaikimisi tarneaadress" : "Default shipping address"}</span>
+                  <span className="inline-block mt-2 text-xs text-[#0b7d79] font-medium">{tr(dict, "j43.account.defaultShipping")}</span>
                 )}
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[#94A3B8]">{locale === "et" ? "Salvestatud aadresse pole." : "No saved addresses."}</p>
+          <p className="text-sm text-[#94A3B8]">{tr(dict, "j43.account.noAddresses")}</p>
         )}
       </div>
 
       {/* Orders */}
       <div className="border border-[#E2E8F0] rounded-xl p-6">
-        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tellimuste ajalugu" : "Order History"}</h2>
+        <h2 className="text-lg font-semibold text-[#1a1a2e] mb-4">{tr(dict, "j43.account.orderHistory")}</h2>
         {orders.length > 0 ? (
           <div className="space-y-3">
             {orders.map((order: any) => (
               <div key={order.id} className="flex items-center justify-between p-4 bg-[#F8FAFC] rounded-lg">
                 <div>
                   <p className="font-medium text-sm text-[#1a1a2e]">
-                    {locale === "et" ? "Tellimus nr " : "Order #"}{order.display_id}
+                    {tr(dict, "j43.account.orderNumber")}{order.display_id}
                   </p>
                   <p className="text-xs text-[#64748B]">
                     {new Date(order.created_at).toLocaleDateString("en-IE")}
@@ -138,7 +138,7 @@ export default function AccountPage() {
                   <p className="font-semibold text-sm text-[#1a1a2e]">
                     {formatPrice(order.total, order.currency_code, locale)}
                   </p>
-                  <p className="text-xs text-[#64748B] capitalize">{order.fulfillment_status || (locale === "et" ? "ootel" : "pending")}</p>
+                  <p className="text-xs text-[#64748B] capitalize">{order.fulfillment_status || tr(dict, "j43.account.pending")}</p>
                   <Link
                     href={`/${locale}/tagastus/${order.id}`}
                     className="inline-block mt-1 text-xs text-[#0b7d79] font-medium hover:underline"
@@ -151,12 +151,12 @@ export default function AccountPage() {
           </div>
         ) : (
           <div className="text-center py-8">
-            <p className="text-sm text-[#94A3B8] mb-3">{locale === "et" ? "Tellimusi veel pole." : "No orders yet."}</p>
+            <p className="text-sm text-[#94A3B8] mb-3">{tr(dict, "j43.account.noOrders")}</p>
             <Link
               href={`/${locale}`}
               className="text-sm text-[#0b7d79] font-medium hover:underline"
             >
-              {locale === "et" ? "Alusta ostlemist" : "Start Shopping"}
+              {tr(dict, "j43.account.startShopping")}
             </Link>
           </div>
         )}

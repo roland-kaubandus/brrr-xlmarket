@@ -174,7 +174,7 @@ export default function ProductContent(props: ProductContentProps) {
               HARD RULE #5). BRÄND-AGNOSTILINE: tundmatu bränd (slug/nimi "") → EI renderdu (mitte VEVOR). */}
           {brand && brandName && (
             <p className="text-[13.5px] text-[#64748B] mb-3 -mt-1">
-              {locale === "et" ? "Bränd: " : "Brand: "}
+              {t(dict, "j43.product.brandPrefix")}
               <Link
                 href={`/${locale}/otsing?filters=brand:${encodeURIComponent(brand)}`}
                 className="font-semibold text-[#0b7d79] hover:text-[#0ea5a0] transition-colors duration-200"
@@ -190,22 +190,20 @@ export default function ProductContent(props: ProductContentProps) {
             <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3.5">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-amber-500 px-2.5 py-0.5 text-[12px] font-bold text-white">
-                  {locale === "et" ? "Outlet" : "Outlet"}
+                  Outlet
                 </span>
                 <span className="text-[14px] font-semibold text-amber-900">
-                  {locale === "et" ? "Seisukord: " : "Condition: "}{outlet.conditionLabel}
+                  {t(dict, "j43.product.outletConditionPrefix")}{outlet.conditionLabel}
                 </span>
               </div>
               {outlet.defect && (
                 <p className="mt-2 text-[13.5px] leading-snug text-amber-900">
-                  <span className="font-semibold">{locale === "et" ? "Puudus/kahjustus: " : "Defect/damage: "}</span>
+                  <span className="font-semibold">{t(dict, "j43.product.outletDefectPrefix")}</span>
                   {outlet.defect}
                 </p>
               )}
               <p className="mt-2 text-[12.5px] leading-snug text-amber-800">
-                {locale === "et"
-                  ? "Seadusjärgne 14-päevane taganemisõigus ja pretensiooniõigus kehtivad tavapäraselt, välja arvatud eespool kirjeldatud puuduste osas."
-                  : "The statutory 14-day right of withdrawal and the right to lodge claims apply as usual, except for the defects described above."}
+                {t(dict, "j43.product.outletLegalNotice")}
               </p>
             </div>
           )}
@@ -258,7 +256,7 @@ export default function ProductContent(props: ProductContentProps) {
                   href="#full-specifications"
                   className="inline-block mt-2 text-[13px] text-[#64748B] underline decoration-[#CBD5E1] underline-offset-[3px] hover:text-[#0b7d79] hover:decoration-[#0ea5a0]"
                 >
-                  {locale === "et" ? "Vaata kõiki spetsifikatsioone" : "View all specifications"}
+                  {t(dict, "j43.product.viewAllSpecs")}
                 </a>
               )}
             </dl>
@@ -312,9 +310,9 @@ export default function ProductContent(props: ProductContentProps) {
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
               </svg>
               <span>
-                <span className="font-semibold text-[#334155]">{locale === "et" ? "Klienditugi" : "Customer support"}</span>
+                <span className="font-semibold text-[#334155]">{t(dict, "j43.product.customerSupport")}</span>
                 <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {locale === "et" ? "E–R" : "Mon–Fri"}
+                {t(dict, "j43.product.supportHours")}
               </span>
             </li>
           </ul>
@@ -330,7 +328,7 @@ export default function ProductContent(props: ProductContentProps) {
           return (
             <div className="border-b border-[#E2E8F0] pb-6 mb-0">
               <h2 className="text-[17px] font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
-                {locale === "et" ? "Toote kirjeldus" : "Product Description"}
+                {t(dict, "j43.product.productDescription")}
                 <EditableText
                   productId={product.id}
                   productHandle={product.handle}
@@ -359,7 +357,7 @@ export default function ProductContent(props: ProductContentProps) {
         {sellingPoints.length > 0 && (
           <div className="border-b border-[#E2E8F0] pb-6 mb-0 pt-6">
             <h2 className="text-[17px] font-bold text-[#1a1a2e] mb-4">
-              {locale === "et" ? "Omadused ja üksikasjad" : "Features & Details"}
+              {t(dict, "j43.product.featuresDetails")}
             </h2>
             <ul className="max-w-[800px] space-y-3">
               {sellingPoints.map((point, i) => {
@@ -388,7 +386,7 @@ export default function ProductContent(props: ProductContentProps) {
           <div id="full-specifications" className="scroll-mt-20" />
         )}
         {specs.length > 0 && (
-          <CollapsibleSection title={locale === "et" ? "Spetsifikatsioonid" : "Specifications"} defaultOpen={true}>
+          <CollapsibleSection title={t(dict, "j43.product.specifications")} defaultOpen={true}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[0, 1].map((col) => {
                 const half = Math.ceil(specs.length / 2)
@@ -413,7 +411,7 @@ export default function ProductContent(props: ProductContentProps) {
         )}
 
         {manualLinks.length > 0 && (
-          <CollapsibleSection title={locale === "et" ? "Juhendid ja allalaadimised" : "Manuals & Downloads"} defaultOpen={true}>
+          <CollapsibleSection title={t(dict, "j43.product.manualsDownloads")} defaultOpen={true}>
             <div className="flex flex-wrap gap-3">
               {manualLinks.map((manual, index) => (
                 <a
@@ -432,7 +430,7 @@ export default function ProductContent(props: ProductContentProps) {
           </CollapsibleSection>
         )}
 
-        <CollapsibleSection title={locale === "et" ? "Arvustused" : "Reviews"} defaultOpen={false}>
+        <CollapsibleSection title={t(dict, "j43.product.reviews")} defaultOpen={false}>
           <ProductReviews />
         </CollapsibleSection>
       </div>

@@ -1,4 +1,5 @@
 import SafeLink from "@/components/SafeLink"
+import { getTranslations, t } from "@/lib/i18n"
 
 /**
  * SpecComparisonTable — tüübi-oluliste tehniliste näitajate võrdlustabel kategooria-lehel.
@@ -43,6 +44,7 @@ export default function SpecComparisonTable({
   locale: string
 }) {
   const loc = (locale === "et" ? "et" : "en") as "et" | "en"
+  const dict = getTranslations(loc)
   const withSpecs = products.filter((p) => p.compare_specs && Object.keys(p.compare_specs).length > 0)
   if (withSpecs.length < 2) return null
 
@@ -55,7 +57,7 @@ export default function SpecComparisonTable({
   return (
     <details className="mb-6 group rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden" open>
       <summary className="flex items-center justify-between cursor-pointer px-4 sm:px-5 py-3.5 text-[15px] font-bold text-[#1a1a2e] list-none select-none">
-        <span>{loc === "et" ? "Võrdle tehnilisi andmeid" : "Compare technical specs"}
+        <span>{t(dict, "j43.category.compareSpecs")}
           <span className="ml-2 text-[13px] font-medium text-[#64748B]">({withSpecs.length})</span>
         </span>
         <span aria-hidden className="text-[#94A3B8] group-open:rotate-90 transition-transform text-[18px]">&rsaquo;</span>
@@ -65,7 +67,7 @@ export default function SpecComparisonTable({
           <thead>
             <tr className="bg-[#F8FAFC] text-left">
               <th className="sticky left-0 bg-[#F8FAFC] px-4 py-2.5 font-semibold text-[#475569] min-w-[180px] z-10">
-                {loc === "et" ? "Toode" : "Product"}
+                {t(dict, "j43.category.productColumn")}
               </th>
               {cols.map((k) => (
                 <th key={k} className="px-3 py-2.5 font-semibold text-[#475569] whitespace-nowrap">

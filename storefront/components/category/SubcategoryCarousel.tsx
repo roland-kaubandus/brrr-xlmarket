@@ -3,7 +3,7 @@
 import { useEffect, useRef, useCallback, useState, type ReactElement } from "react"
 import Link from "next/link"
 import CategoryThumb from "@/components/CategoryThumb"
-import { categoryPath, categoryName, type Locale } from "@/lib/i18n"
+import { categoryPath, categoryName, getTranslations, isValidLocale, defaultLocale, t, type Locale } from "@/lib/i18n"
 import { intlLocale } from "@/lib/medusa"
 import type { ChildWithCount } from "@/lib/category-tree"
 
@@ -52,6 +52,7 @@ export default function SubcategoryCarousel({
   previousHandle,
   currentHandle,
 }: SubcategoryCarouselProps): ReactElement | null {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const safeCurrent =
     currentHandle && isSafeHandleToken(currentHandle) ? currentHandle : undefined
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -124,7 +125,7 @@ export default function SubcategoryCarousel({
         id="subcategory-carousel-heading"
         className="text-[13px] font-semibold text-[#64748B] uppercase tracking-wider mb-3 px-4 sm:px-6 max-w-[1360px] mx-auto"
       >
-        {locale === "et" ? "Alamkategooriad" : "Subcategories"}
+        {t(dict, "j43.category.subcategoriesHeading")}
         <span className="font-normal text-[#94A3B8]"> · {children.length}</span>
       </h2>
       <div className="relative max-w-[1360px] mx-auto">
@@ -132,7 +133,7 @@ export default function SubcategoryCarousel({
           <button
             type="button"
             onClick={() => scrollBy(-1)}
-            aria-label={locale === "et" ? "Keri vasakule" : "Scroll left"}
+            aria-label={t(dict, "j43.category.scrollLeft")}
             className="hidden md:flex absolute left-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-[#E2E8F0] shadow-sm hover:border-[#0ea5a0] hover:text-[#0b7d79] transition-colors"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -142,7 +143,7 @@ export default function SubcategoryCarousel({
           <button
             type="button"
             onClick={() => scrollBy(1)}
-            aria-label={locale === "et" ? "Keri paremale" : "Scroll right"}
+            aria-label={t(dict, "j43.category.scrollRight")}
             className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-[#E2E8F0] shadow-sm hover:border-[#0ea5a0] hover:text-[#0b7d79] transition-colors"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -165,7 +166,7 @@ export default function SubcategoryCarousel({
       <div
         ref={trackRef}
         role="list"
-        aria-label={locale === "et" ? "Alamkategooriad" : "Subcategories"}
+        aria-label={t(dict, "j43.category.subcategoriesHeading")}
         className="flex gap-3 overflow-x-auto scroll-smooth snap-x snap-mandatory px-4 sm:px-6 pb-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         style={{ scrollSnapType: "x mandatory" }}
       >
@@ -205,11 +206,11 @@ export default function SubcategoryCarousel({
               </span>
               <span className="text-[11px] tabular-nums text-[#94A3B8]">
                 {child.count.toLocaleString(intlLocale(locale))}{" "}
-                {locale === "et" ? "toodet" : "products"}
+                {t(dict, "j43.category.productsLabel")}
                 {child.soldOutCount > 0 && (
                   <span className="text-[#B45309]">
                     {" "}({child.soldOutCount.toLocaleString(intlLocale(locale))}{" "}
-                    {locale === "et" ? "väljamüüdud" : "sold out"})
+                    {t(dict, "j43.category.soldOut")})
                   </span>
                 )}
               </span>

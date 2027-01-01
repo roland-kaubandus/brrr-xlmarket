@@ -9,6 +9,7 @@
 import { useRef, useState, useEffect, useCallback } from "react"
 import SafeLink from "@/components/SafeLink"
 import type { Brand } from "@/lib/brands"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 interface Props {
   locale: string
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function BrandCarousel({ locale, brands }: Props) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const trackRef = useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -55,13 +57,13 @@ export default function BrandCarousel({ locale, brands }: Props) {
   if (!brands.length) return null
 
   return (
-    <section className="brand-carousel" aria-label={locale === "et" ? "Brändid" : "Brands"}>
+    <section className="brand-carousel" aria-label={t(dict, "j43.product.brands")}>
       <div className="brand-carousel-inner">
         {overflowing && (
           <button
             type="button"
             className="brand-arrow brand-arrow--left"
-            aria-label={locale === "et" ? "Eelmine" : "Previous"}
+            aria-label={t(dict, "j43.product.previous")}
             onClick={() => scrollByPage(-1)}
           >
             &#8249;
@@ -92,7 +94,7 @@ export default function BrandCarousel({ locale, brands }: Props) {
           <button
             type="button"
             className="brand-arrow brand-arrow--right"
-            aria-label={locale === "et" ? "Järgmine" : "Next"}
+            aria-label={t(dict, "j43.product.next")}
             onClick={() => scrollByPage(1)}
           >
             &#8250;

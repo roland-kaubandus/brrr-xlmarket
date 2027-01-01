@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "@/components/SafeLink"
 import { medusaProxy } from "@/lib/medusa-proxy"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 export const metadata: Metadata = {
   title: "Uudiskirjast loobumine",
@@ -19,7 +20,7 @@ export default async function UnsubscribePage({
 }) {
   const locale = (await params).locale === "en" ? "en" : "et"
   const token = (await searchParams).token || ""
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   let state: "ok" | "unknown" | "missing" | "error" = "missing"
   if (token) {
@@ -38,28 +39,20 @@ export default async function UnsubscribePage({
 
   const T = {
     ok: {
-      h: et ? "Oled uudiskirjast loobunud" : "You've been unsubscribed",
-      p: et
-        ? "Sa ei saa meilt enam turunduskirju. Soovi korral saad end alati uuesti liita."
-        : "You will no longer receive marketing emails from us. You can subscribe again anytime.",
+      h: t(dict, "j43.site.nlUnsubOkH"),
+      p: t(dict, "j43.site.nlUnsubOkP"),
     },
     unknown: {
-      h: et ? "Link on aegunud või juba kasutatud" : "Link expired or already used",
-      p: et
-        ? "Tõenäoliselt oled juba loobunud. Kui saad meilt endiselt kirju, kirjuta info@xlmarket.ee."
-        : "You have likely already unsubscribed. If you still receive emails, contact info@xlmarket.ee.",
+      h: t(dict, "j43.site.nlUnsubUnknownH"),
+      p: t(dict, "j43.site.nlUnsubUnknownP"),
     },
     missing: {
-      h: et ? "Loobumise link puudub" : "Missing unsubscribe link",
-      p: et
-        ? "Ava loobumise link otse uudiskirjast. Abi saamiseks kirjuta info@xlmarket.ee."
-        : "Please open the unsubscribe link directly from the newsletter. For help, contact info@xlmarket.ee.",
+      h: t(dict, "j43.site.nlUnsubMissingH"),
+      p: t(dict, "j43.site.nlUnsubMissingP"),
     },
     error: {
-      h: et ? "Midagi läks valesti" : "Something went wrong",
-      p: et
-        ? "Proovi hiljem uuesti või kirjuta info@xlmarket.ee ja loobume sinu eest."
-        : "Please try again later or contact info@xlmarket.ee and we'll unsubscribe you.",
+      h: t(dict, "j43.site.nlUnsubErrorH"),
+      p: t(dict, "j43.site.nlUnsubErrorP"),
     },
   }[state]
 
@@ -75,7 +68,7 @@ export default async function UnsubscribePage({
         href={`/${locale}`}
         className="inline-flex items-center gap-2 text-[13px] font-[600] text-[#0b7d79] hover:text-[#0ea5a0] transition-colors"
       >
-        ← {et ? "Tagasi avalehele" : "Back to homepage"}
+        ← {t(dict, "j43.site.nlUnsubBackHome")}
       </Link>
     </div>
   )

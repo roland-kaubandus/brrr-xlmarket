@@ -6,6 +6,7 @@ import { Search, X, Sparkles } from "lucide-react"
 import Image from "next/image"
 import SearchBarChat from "./SearchBarChat"
 import { intlLocale } from "@/lib/medusa"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 /**
  * Escape HTML special chars in the raw highlighted title from Meili, then
@@ -92,6 +93,7 @@ const AI_HINT_TEXTS_ET = [
 export default function SearchBar({ locale = "en", variant = "dark" }: { locale?: string; variant?: "light" | "dark" }) {
   const PLACEHOLDER_TEXTS = locale === "et" ? PLACEHOLDER_TEXTS_ET : PLACEHOLDER_TEXTS_EN
   const AI_HINT_TEXTS = locale === "et" ? AI_HINT_TEXTS_ET : AI_HINT_TEXTS_EN
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult | null>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -254,9 +256,9 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
               {isAiHint ? (
                 <span className="hidden sm:inline italic">{currentPlaceholder}</span>
               ) : (
-                <span className="hidden sm:inline">{locale === "et" ? "Otsi" : "Search for"} &quot;{currentPlaceholder}&quot;</span>
+                <span className="hidden sm:inline">{t(dict, "j43.filters.searchFor")} &quot;{currentPlaceholder}&quot;</span>
               )}
-              <span className="sm:hidden">{locale === "et" ? "Otsi..." : "Search..."}</span>
+              <span className="sm:hidden">{t(dict, "j43.filters.searchDots")}</span>
             </span>
           )}
         </div>
@@ -265,7 +267,7 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
             type="button"
             onClick={() => { setQuery(""); setResults(null); setIsOpen(false); inputRef.current?.focus() }}
             className={clearBtnCls}
-            aria-label={locale === "et" ? "Tühjenda" : "Clear"}
+            aria-label={t(dict, "j43.filters.clear")}
           >
             <X size={18} strokeWidth={1.5} />
           </button>
@@ -274,8 +276,8 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
           type="button"
           onClick={openChat}
           className={chatBtnCls}
-          aria-label={locale === "et" ? "Küsi Claudialt" : "Ask Claudia"}
-          title={locale === "et" ? "Küsi Claudialt" : "Ask Claudia"}
+          aria-label={t(dict, "j43.filters.askClaudia")}
+          title={t(dict, "j43.filters.askClaudia")}
         >
           <Sparkles size={18} strokeWidth={1.8} className={chatIconCls} />
         </button>
@@ -283,7 +285,7 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
           type="button"
           onClick={goToResults}
           className={searchBtnCls}
-          aria-label={locale === "et" ? "Otsi" : "Search"}
+          aria-label={t(dict, "j43.filters.search")}
         >
           <Search size={20} strokeWidth={2} className={searchIconCls} />
         </button>
@@ -344,7 +346,7 @@ export default function SearchBar({ locale = "en", variant = "dark" }: { locale?
 
       {loading && query && (
         <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-sm z-50 px-4 py-4 text-center">
-          <span className="text-[14px] text-[#64748B]">{locale === "et" ? "Otsin..." : "Searching..."}</span>
+          <span className="text-[14px] text-[#64748B]">{t(dict, "j43.filters.searching")}</span>
         </div>
       )}
     </div>

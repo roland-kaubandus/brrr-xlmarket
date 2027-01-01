@@ -5,6 +5,7 @@ import type { QuickFilter } from "@/lib/quick-filters"
 import type { FilterGroup } from "@/lib/filter-groups"
 import { parseActiveFilters, serializeActiveFilters } from "@/lib/filter-groups"
 import { intlLocaleOf } from "@/lib/locale-profile"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type Props = {
   totalHits: number
@@ -40,6 +41,7 @@ export default function VevorSearchFilters({
   basePath, suppressSubcategoryFacet = false,
 }: Props) {
   const router = useRouter()
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   const [minPrice, setMinPrice] = useState(currentMin || "")
   const [maxPrice, setMaxPrice] = useState(currentMax || "")
@@ -121,7 +123,7 @@ export default function VevorSearchFilters({
         {activeTokens.size > 0 && (
           <div className="py-4 first:pt-0">
             <h3 className="text-xs uppercase tracking-wider text-[#64748B] font-bold mb-2">
-              {locale === "et" ? "Aktiivsed filtrid" : "Active filters"}
+              {t(dict, "j43.filters.activeFilters")}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {[...activeTokens].map((token) => {
@@ -150,7 +152,7 @@ export default function VevorSearchFilters({
         {sortedCategories.length > 0 && !suppressSubcategoryFacet && (
           <div className="py-4 first:pt-0">
             <h3 className="text-xs uppercase tracking-wider text-[#64748B] font-bold mb-3">
-              {locale === "et" ? "Kategooriad" : "Categories"}
+              {t(dict, "j43.filters.categories")}
               {selectedCats.length > 0 && (
                 <span className="ml-1.5 text-[#0b7d79] normal-case tracking-normal">({selectedCats.length})</span>
               )}
@@ -180,8 +182,8 @@ export default function VevorSearchFilters({
                 className="mt-2 text-xs text-[#0b7d79] hover:underline font-medium"
               >
                 {catsExpanded
-                  ? (locale === "et" ? "Näita vähem" : "Show less")
-                  : (locale === "et" ? `Näita kõiki (${sortedCategories.length})` : `Show all (${sortedCategories.length})`)}
+                  ? t(dict, "j43.filters.showLess")
+                  : `${t(dict, "j43.filters.showAll")} (${sortedCategories.length})`}
               </button>
             )}
             {selectedCats.length > 0 && selectedCats.join(",") !== currentCategories.join(",") && (
@@ -189,7 +191,7 @@ export default function VevorSearchFilters({
                 onClick={handleApplyCategories}
                 className="mt-2 w-full py-1.5 bg-[#0ea5a0] text-white text-sm rounded-lg hover:bg-[#0b7d79] transition-colors duration-200 font-medium"
               >
-                {locale === "et" ? "Rakenda" : "Apply"}
+                {t(dict, "j43.filters.apply")}
               </button>
             )}
           </div>
@@ -198,7 +200,7 @@ export default function VevorSearchFilters({
         {/* Price Range */}
         <div className="py-4">
           <h3 className="text-xs uppercase tracking-wider text-[#64748B] font-bold mb-3">
-            {locale === "et" ? "Hinnavahemik" : "Price Range"}
+            {t(dict, "j43.filters.priceRange")}
           </h3>
           <div className="flex items-center gap-2">
             <input
@@ -222,12 +224,12 @@ export default function VevorSearchFilters({
               onClick={handleApplyPrice}
               className="mt-2 w-full py-1.5 bg-[#0ea5a0] text-white text-sm rounded-lg hover:bg-[#0b7d79] transition-colors duration-200 font-medium"
             >
-              {locale === "et" ? "Rakenda" : "Apply"}
+              {t(dict, "j43.filters.apply")}
             </button>
           )}
           {(currentMin || currentMax) && (
             <div className="mt-2 text-xs text-[#64748B]">
-              {locale === "et" ? "Aktiivne:" : "Active:"} {currentMin || "0"}&euro; &ndash; {currentMax || "..."}&euro;
+              {t(dict, "j43.filters.activeColon")} {currentMin || "0"}&euro; &ndash; {currentMax || "..."}&euro;
             </div>
           )}
         </div>
@@ -236,7 +238,7 @@ export default function VevorSearchFilters({
         <div className="py-4">
           <label className="flex items-center justify-between cursor-pointer group">
             <h3 className="text-xs uppercase tracking-wider text-[#64748B] font-bold group-hover:text-[#1a1a2e] transition-colors duration-150">
-              {locale === "et" ? "Ainult laos" : "Only in stock"}
+              {t(dict, "j43.filters.onlyInStock")}
             </h3>
             <button
               onClick={() => router.push(buildUrl({ in_stock: currentInStock ? "" : "1" }))}
@@ -299,7 +301,7 @@ export default function VevorSearchFilters({
         ) : quickFilters.length > 0 ? (
           <div className="py-4">
             <h3 className="text-xs uppercase tracking-wider text-[#64748B] font-bold mb-3">
-              {locale === "et" ? "Kiirfiltrid" : "Quick Filters"}
+              {t(dict, "j43.filters.quickFilters")}
             </h3>
             <div className="space-y-1">
               {(quickExpanded ? quickFilters : quickFilters.slice(0, 8)).map((filter) => {
@@ -331,8 +333,8 @@ export default function VevorSearchFilters({
                 className="mt-2 text-xs text-[#0b7d79] hover:underline font-medium"
               >
                 {quickExpanded
-                  ? (locale === "et" ? "Näita vähem" : "Show less")
-                  : (locale === "et" ? `Näita kõiki (${quickFilters.length})` : `Show all (${quickFilters.length})`)}
+                  ? t(dict, "j43.filters.showLess")
+                  : `${t(dict, "j43.filters.showAll")} (${quickFilters.length})`}
               </button>
             )}
           </div>
@@ -345,7 +347,7 @@ export default function VevorSearchFilters({
               onClick={handleClearAll}
               className="w-full text-sm text-[#0b7d79] hover:text-[#0b7d79] hover:underline font-medium transition-colors duration-150"
             >
-              {locale === "et" ? "Tühista kõik filtrid" : "Clear all filters"}
+              {t(dict, "j43.filters.clearAllFilters")}
             </button>
           </div>
         )}
@@ -365,7 +367,7 @@ export default function VevorSearchFilters({
       {/* Desktop sidebar — hidden on mobile, shown by parent flex layout */}
       <div className="hidden md:block">
         <h2 className="text-[13px] font-semibold text-[#64748B] uppercase tracking-wider pb-3 mb-3 border-b border-[#E2E8F0]">
-          {locale === "et" ? "Filtrid" : "Filters"}
+          {t(dict, "j43.filters.filters")}
         </h2>
         {renderFilterSections()}
       </div>
@@ -379,7 +381,7 @@ export default function VevorSearchFilters({
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="14" y2="12" /><line x1="4" y1="18" x2="10" y2="18" />
           </svg>
-          {locale === "et" ? "Filtrid" : "Filters"}
+          {t(dict, "j43.filters.filters")}
           {activeFilterCount > 0 && (
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#0ea5a0] text-white text-xs font-bold">
               {activeFilterCount}
@@ -406,7 +408,7 @@ export default function VevorSearchFilters({
               <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mb-3" />
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-[#1a1a2e]">
-                  {locale === "et" ? "Filtrid" : "Filters"}
+                  {t(dict, "j43.filters.filters")}
                 </h2>
                 <button
                   onClick={() => setSheetOpen(false)}
@@ -443,9 +445,7 @@ export default function VevorSearchFilters({
                 }}
                 className="w-full py-3 bg-[#0ea5a0] text-white text-sm font-bold rounded-xl hover:bg-[#0b7d79] transition-colors duration-200"
               >
-                {locale === "et"
-                  ? `Näita tulemusi (${totalHits.toLocaleString(intlLocaleOf(locale))})`
-                  : `Show results (${totalHits.toLocaleString(intlLocaleOf(locale))})`}
+                {`${t(dict, "j43.filters.showResults")} (${totalHits.toLocaleString(intlLocaleOf(locale))})`}
               </button>
             </div>
           </div>

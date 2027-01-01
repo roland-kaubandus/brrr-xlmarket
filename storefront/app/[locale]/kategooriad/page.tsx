@@ -5,6 +5,7 @@ import CategoryThumb from "@/components/CategoryThumb"
 import CategoryImageEditor from "@/components/admin/CategoryImageEditor"
 import { isObjectStorageConfigured } from "@/lib/object-storage"
 import countsDoc from "@/lib/category-counts.generated.json"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 export const revalidate = 3600
 
@@ -52,6 +53,7 @@ interface CategoryCardProps {
 }
 
 function CategoryCard({ node, locale, storageDurable }: CategoryCardProps) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const count = countOf(node.handle)
   const name = nodeName(node, locale)
   const l1Handle = findL1Handle(node)
@@ -76,7 +78,7 @@ function CategoryCard({ node, locale, storageDurable }: CategoryCardProps) {
         </span>
         {count > 0 ? (
           <span className="mt-1 text-[11px] text-[#94A3B8] tabular-nums">
-            {count} {locale === "et" ? "toodet" : "products"}
+            {count} {t(dict, "j43.category.productsLabel")}
           </span>
         ) : null}
       </Link>
@@ -124,6 +126,7 @@ function LevelSection({ level, nodes, locale, storageDurable }: LevelSectionProp
 
 export default async function CategoriesIndexPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const l1Nodes = getVisibleL1()
 
   // Kas kategooria-pildi runtime-üleslaadimine on püsiv? Ainult kui Scaleway
@@ -144,15 +147,13 @@ export default async function CategoriesIndexPage({ params }: { params: Promise<
 
   const totalNodes = levels.reduce((sum, l) => sum + l.nodes.length, 0)
 
-  const heading = locale === "et" ? "Kõik kategooriad" : "All categories"
-  const intro = locale === "et"
-    ? `Sirvi peamisi kategooriaid — klõpsa avamiseks ja vaata alamkategooriaid.`
-    : `Browse our main categories — click any to drill into subcategories.`
+  const heading = t(dict, "j43.category.allCategoriesHeading")
+  const intro = t(dict, "j43.category.categoriesIntro")
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 md:px-8 py-8 md:py-12">
       <nav className="text-[14px] text-[#64748B] mb-4" aria-label="Breadcrumb">
-        <Link href={`/${locale}`} className="hover:text-[#0b7d79]">{locale === "et" ? "Avaleht" : "Home"}</Link>
+        <Link href={`/${locale}`} className="hover:text-[#0b7d79]">{t(dict, "j43.category.breadcrumbHome")}</Link>
         <span className="mx-2.5 text-[#CBD5E1]">&rsaquo;</span>
         <span className="text-[#1a1a2e] font-semibold">{heading}</span>
       </nav>

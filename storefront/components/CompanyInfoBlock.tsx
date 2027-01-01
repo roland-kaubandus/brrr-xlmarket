@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { GlobalContent } from "@/lib/cms"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 /**
  * Ettevõtte andmete plokk — ÜKS SSoT-render (CMS "global").
@@ -8,26 +9,26 @@ import type { GlobalContent } from "@/lib/cms"
  * Andmed EI ole siin kõvakodeeritud — tulevad getGlobalCms()-ist (HARD RULE #5: üks allikas, mitu kutsujat).
  */
 export function CompanyInfoBlock({ g, locale }: { g: GlobalContent; locale: string }) {
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const rows: Array<[string, ReactNode]> = []
-  if (g.address) rows.push([et ? "Aadress" : "Address", g.address])
+  if (g.address) rows.push([t(dict, "j43.site.companyAddress"), g.address])
   if (g.phone)
     rows.push([
-      et ? "Telefon" : "Phone",
+      t(dict, "j43.site.companyPhone"),
       <a key="tel" href={`tel:${g.phone.replace(/\s/g, "")}`} className="hover:text-[#0b7d79] transition-colors">{g.phone}</a>,
     ])
   if (g.email_info)
     rows.push([
-      et ? "E-post" : "Email",
+      t(dict, "j43.site.companyEmail"),
       <a key="em" href={`mailto:${g.email_info}`} className="hover:text-[#0b7d79] transition-colors">{g.email_info}</a>,
     ])
   if (g.email_b2b)
     rows.push([
-      et ? "Ärikliendid" : "B2B",
+      t(dict, "j43.site.companyB2b"),
       <a key="b2b" href={`mailto:${g.email_b2b}`} className="hover:text-[#0b7d79] transition-colors">{g.email_b2b}</a>,
     ])
-  if (g.reg_number) rows.push([et ? "Registrikood" : "Reg. no", g.reg_number])
-  if (g.vat_number) rows.push([et ? "KMKR nr" : "VAT no", g.vat_number])
+  if (g.reg_number) rows.push([t(dict, "j43.site.companyRegNo"), g.reg_number])
+  if (g.vat_number) rows.push([t(dict, "j43.site.companyVatNo"), g.vat_number])
 
   return (
     <div className="mt-[32px] max-w-[720px] rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-[20px] sm:p-[24px] font-[family-name:var(--font-dm-sans)]">

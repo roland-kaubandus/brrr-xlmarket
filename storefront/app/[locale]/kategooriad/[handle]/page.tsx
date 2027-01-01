@@ -12,7 +12,7 @@ import JsonLdBreadcrumb from "@/components/JsonLdBreadcrumb"
 import SubcategoryCarousel from "@/components/category/SubcategoryCarousel"
 import CategoryTreeNav from "@/components/category/CategoryTreeNav"
 import CategoryBottomRibbons from "@/components/category/CategoryBottomRibbons"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 import { V3_ICONS } from "@/lib/taxonomy-v3"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
@@ -73,6 +73,7 @@ const NOINDEX_HANDLES = new Set<string>([
 
 export async function generateMetadata({ params }: Props) {
   const { handle, locale } = await params
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const node = getNode(handle)
   // Outlet (DB-only SEISUND-kat) ei ole nav-puus → getNode null. SEO + nimi tulevad
   // outlet-labels SSoT-ist (sama taxonomy_node_seo mis muud kategooriad), MITTE üldisest
@@ -90,9 +91,7 @@ export async function generateMetadata({ params }: Props) {
     : (outletSeo?.description ?? undefined)
   // NEUTRAALNE fallback (Tarmo 2026-12-31): ei ühtegi lubadust (hind/kvaliteet/tarne) —
   // neid ei saa garanteerida iga kategooria igale tootele. Ainult faktiline nimi.
-  const fallback = locale === "et"
-    ? `${displayName} — vaata valikut XLmarket e-poes.`
-    : `${displayName} — browse the selection at XLmarket.`
+  const fallback = `${displayName}${t(dict, "j43.category.metaFallbackSuffix")}`
   const desc = metaDescription(descriptionField, truncateAtSentence(fallback))
   // P5: title = AINULT nimi (clampTitle ≤60 koos template-sabaga); layout.title.template
   // lisab " | XLmarket". Enne tagastas "${name} — XLmarket" → topelt-saba "— XLmarket | XLmarket".
@@ -137,6 +136,7 @@ const SORT_MAP: Record<string, string[]> = {
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { handle, locale } = await params
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   // H5: whitelist-validate route param before using it in any Meili filter
   // string. Hard 404 on malformed handles to avoid filter injection.
   if (!isSafeHandleToken(handle)) notFound()
@@ -366,7 +366,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
             href={`/${locale}`}
             className="text-[#64748B] hover:text-[#0b7d79] transition-colors duration-200"
           >
-            {locale === "et" ? "Avaleht" : "Home"}
+            {t(dict, "j43.category.breadcrumbHome")}
           </Link>
           {trail.map((t, idx) => {
             const isLast = idx === trail.length - 1
@@ -406,9 +406,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           </div>
           {node?.level === 1 && childrenWithCounts.length > 0 ? (
             <p className="mt-2 text-sm text-[#64748B]">
-              {locale === "et"
-                ? `${childrenWithCounts.length} alamkategooriat`
-                : `${childrenWithCounts.length} subcategories`}
+              {childrenWithCounts.length} {t(dict, "j43.category.subcategoriesCount")}
             </p>
           ) : null}
         </div>
@@ -498,7 +496,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
               {/* Mobiil: kategooria-akordion kokkupandavas paneelis (desktopil vasak-sidebaris) */}
               <details className="md:hidden mb-4 group">
                 <summary className="flex items-center justify-between cursor-pointer bg-white rounded-xl border border-[#E2E8F0] px-4 py-3 text-[14px] font-semibold text-[#1a1a2e] list-none">
-                  {locale === "et" ? "Kategooriad" : "Categories"}
+                  {t(dict, "j43.category.categoriesHeading")}
                   <span aria-hidden className="text-[#94A3B8] group-open:rotate-90 transition-transform">&rsaquo;</span>
                 </summary>
                 <div className="mt-2">
@@ -509,7 +507,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                 <span className="font-semibold text-[#1a1a2e]">
                   {totalCount.toLocaleString("et")}
                 </span>{" "}
-                {locale === "et" ? "toodet" : "products"}
+                {t(dict, "j43.category.productsLabel")}
               </div>
               <ProductGrid
                 fetchParams={{
@@ -538,30 +536,28 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           // re-fetch). ET + EN. Defensiivne: staatiline, ei spinnerit.
           <div className="bg-white rounded-xl p-12 text-center" role="status" aria-live="polite">
             <p className="text-base font-semibold text-[#1a1a2e] mb-2">
-              {locale === "et" ? "Otsing on ajutiselt kättesaamatu" : "Search is temporarily unavailable"}
+              {t(dict, "j43.category.searchUnavailableTitle")}
             </p>
             <p className="text-sm text-[#64748B] mb-4">
-              {locale === "et"
-                ? "See kategooria EI ole tühi — otsingumootor taastub. Proovi palun mõne minuti pärast uuesti."
-                : "This category is not empty — the search engine is recovering. Please try again in a few minutes."}
+              {t(dict, "j43.category.searchUnavailableBody")}
             </p>
             <Link
               href={categoryBasePath}
               className="text-[#0b7d79] hover:underline font-medium"
             >
-              {locale === "et" ? "Proovi uuesti" : "Try again"}
+              {t(dict, "j43.category.tryAgain")}
             </Link>
           </div>
         ) : (
           <div className="bg-white rounded-xl p-12 text-center">
             <p className="text-sm text-[#64748B] mb-4">
-              {locale === "et" ? "Selles kategoorias tooteid ei leitud." : "No products found in this category."}
+              {t(dict, "j43.category.noProductsInCategory")}
             </p>
             <Link
               href={`/${locale}`}
               className="text-[#0b7d79] hover:underline font-medium"
             >
-              {locale === "et" ? "Sirvi kõiki kategooriaid" : "Browse all categories"}
+              {t(dict, "j43.category.browseAllCategories")}
             </Link>
           </div>
         )}

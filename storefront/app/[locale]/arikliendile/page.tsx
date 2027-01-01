@@ -81,6 +81,7 @@ const STEPS = [
 export default async function AriklendileePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = (await params).locale
   const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
 
   return (
     <div>
@@ -98,34 +99,32 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
             aria-label="Breadcrumb"
           >
             <Link href={`/${locale}`} className="hover:text-[#0b7d79] transition-colors">
-              {et ? "Avaleht" : "Home"}
+              {t(dict, "j43.site.breadcrumbHome")}
             </Link>
             <span className="mx-[8px] text-white/30">/</span>
-            <span className="text-white/90">{et ? "Ärikliendile" : "Business Customers"}</span>
+            <span className="text-white/90">{t(dict, "j43.site.b2bBreadcrumb")}</span>
           </nav>
           <span className="inline-block bg-[#0ea5a0] text-white text-[11px] font-bold uppercase tracking-[0.12em] px-[10px] py-[4px] mb-[18px]">
-            {et ? "B2B konto" : "B2B Account"}
+            {t(dict, "j43.site.b2bBadge")}
           </span>
           <h1 className="text-[36px] sm:text-[48px] lg:text-[56px] font-[800] leading-[1.05] text-white tracking-[-0.025em] max-w-[880px] mb-[18px] font-[family-name:var(--font-dm-sans)]">
-            {et ? "Mahuhinnad ja isiklik pakkumine." : "Volume pricing and a personal quote."}
+            {t(dict, "j43.site.b2bHeroTitle")}
           </h1>
           <p className="text-[15px] sm:text-[17px] text-white/70 max-w-[680px] leading-relaxed mb-[28px] font-[family-name:var(--font-dm-sans)]">
-            {et
-              ? "Mahuhinnad, kohandatud seadmekomplektid ja eestikeelne pakkumine KMKR-arvega. Nii peakski B2B hanked toimima — räägi vajadusest, saa pakkumine, telli."
-              : "Volume pricing, custom equipment bundles and an Estonian-language quote with a VAT invoice. The way B2B procurement should work — tell us the need, get a quote, order."}
+            {t(dict, "j43.site.b2bHeroLead")}
           </p>
           <div className="flex flex-wrap gap-[10px]">
             <a
               href="#quote"
               className="inline-flex items-center gap-[8px] px-[22px] py-[13px] bg-[#0ea5a0] text-white text-[14px] font-[600] hover:bg-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]"
             >
-              {et ? "Küsi pakkumist" : "Request a quote"} <ArrowRight size={15} strokeWidth={2.5} />
+              {t(dict, "j43.site.b2bRequestQuote")} <ArrowRight size={15} strokeWidth={2.5} />
             </a>
             <Link
               href={`/${locale}/alustajale`}
               className="inline-flex items-center gap-[8px] px-[22px] py-[13px] border border-white/25 text-white/90 text-[14px] font-[600] hover:border-white/50 transition-colors font-[family-name:var(--font-dm-sans)]"
             >
-              {et ? "Stardikomplektid alates €2,799" : "Starter kits from €2,799"}
+              {t(dict, "j43.site.b2bStarterKits")}
             </Link>
           </div>
         </div>
@@ -134,10 +133,10 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
       {/* Benefits grid */}
       <section className="max-w-[1280px] mx-auto px-[16px] sm:px-[24px] py-[56px] sm:py-[72px]">
         <p className="text-[11px] uppercase tracking-[0.14em] text-[#0b7d79] font-[700] mb-[6px] font-[family-name:var(--font-dm-sans)]">
-          {et ? "Miks osta B2B leti kaudu" : "Why buy through the B2B desk"}
+          {t(dict, "j43.site.b2bWhyEyebrow")}
         </p>
         <h2 className="text-[24px] sm:text-[32px] font-[800] text-[#1a1a2e] mb-[32px] font-[family-name:var(--font-dm-sans)] max-w-[680px]">
-          {et ? "Neli asja, mida avalik kassa sulle teha ei suuda." : "Four things the public checkout cannot do for you."}
+          {t(dict, "j43.site.b2bWhyTitle")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px] sm:gap-[24px]">
@@ -165,10 +164,10 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
         <div className="max-w-[1280px] mx-auto px-[16px] sm:px-[24px] py-[40px] sm:py-[56px]">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-[20px]">
             {[
-              { k: et ? "5+ ühikut" : "5+ units", v: "−3%" },
-              { k: et ? "10+ ühikut" : "10+ units", v: "−7%" },
-              { k: et ? "20+ ühikut" : "20+ units", v: et ? "läbiräägitav" : "negotiated" },
-              { k: et ? "Aastaleping" : "Annual contract", v: et ? "liituv soodustus" : "stacked discount" },
+              { k: t(dict, "j43.site.b2bTier5"), v: "−3%" },
+              { k: t(dict, "j43.site.b2bTier10"), v: "−7%" },
+              { k: t(dict, "j43.site.b2bTier20"), v: t(dict, "j43.site.b2bTier20Val") },
+              { k: t(dict, "j43.site.b2bTierAnnual"), v: t(dict, "j43.site.b2bTierAnnualVal") },
             ].map(item => (
               <div key={item.k} className="flex flex-col">
                 <div className="text-[11px] uppercase tracking-[0.12em] text-[#94A3B8] mb-[4px] font-[600] font-[family-name:var(--font-dm-sans)]">
@@ -186,10 +185,10 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
       {/* 3-step process */}
       <section className="max-w-[1280px] mx-auto px-[16px] sm:px-[24px] py-[56px] sm:py-[72px]">
         <p className="text-[11px] uppercase tracking-[0.14em] text-[#0b7d79] font-[700] mb-[6px] font-[family-name:var(--font-dm-sans)]">
-          {et ? "Kuidas see käib" : "How it works"}
+          {t(dict, "j43.site.b2bHowEyebrow")}
         </p>
         <h2 className="text-[24px] sm:text-[32px] font-[800] text-[#1a1a2e] mb-[32px] font-[family-name:var(--font-dm-sans)] max-w-[680px]">
-          {et ? "Kolm sammu. Esimesed kaks on tasuta." : "Three steps. First two are free."}
+          {t(dict, "j43.site.b2bHowTitle")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[20px]">
@@ -215,15 +214,13 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-[32px] lg:gap-[56px]">
             <div className="lg:col-span-2">
               <span className="inline-block bg-[#0ea5a0] text-white text-[11px] font-bold uppercase tracking-[0.12em] px-[10px] py-[4px] mb-[18px]">
-                {et ? "Alusta siit" : "Start here"}
+                {t(dict, "j43.site.b2bFormBadge")}
               </span>
               <h2 className="text-[28px] sm:text-[36px] font-[800] text-white tracking-[-0.02em] mb-[16px] font-[family-name:var(--font-dm-sans)]">
-                {et ? "Räägi meile, mida vajad." : "Tell us what you need."}
+                {t(dict, "j43.site.b2bFormTitle")}
               </h2>
               <p className="text-[14px] text-white/65 leading-relaxed mb-[24px] font-[family-name:var(--font-dm-sans)]">
-                {et
-                  ? "Vastame igale pakkumispäringule alla 24 tööpäeva tunni jooksul. Kui tegu on suurema sisustusprojektiga, lepime kokku 30-minutilise kõne ja vaatame ruumi koos üle."
-                  : "We answer every quote request in under 24 business hours. If it is a bigger fit-out, we book a 30-minute call and walk the space together."}
+                {t(dict, "j43.site.b2bFormLead")}
               </p>
               <div className="flex flex-col gap-[10px]">
                 <a
@@ -236,7 +233,7 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
                   href="/sample-b2b-agreement.pdf"
                   className="inline-flex items-center gap-[10px] text-[14px] text-white/90 hover:text-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]"
                 >
-                  <FileText size={15} strokeWidth={1.8} /> {et ? "Näidis B2B leping (PDF)" : "Sample B2B agreement (PDF)"}
+                  <FileText size={15} strokeWidth={1.8} /> {t(dict, "j43.site.b2bSampleAgreement")}
                 </a>
               </div>
             </div>
@@ -249,48 +246,48 @@ export default async function AriklendileePage({ params }: { params: Promise<{ l
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-[14px]">
                 <label className="flex flex-col gap-[6px]">
-                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "Ettevõte" : "Company"}</span>
+                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelCompany")}</span>
                   <input required name="company" type="text" className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0]" />
                 </label>
                 <label className="flex flex-col gap-[6px]">
-                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "KMKR number" : "VAT number"}</span>
+                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelVat")}</span>
                   <input name="vat" type="text" className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0]" />
                 </label>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-[14px]">
                 <label className="flex flex-col gap-[6px]">
-                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "Kontaktisik" : "Contact name"}</span>
+                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelContact")}</span>
                   <input required name="name" type="text" className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0]" />
                 </label>
                 <label className="flex flex-col gap-[6px]">
-                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "E-post" : "Email"}</span>
+                  <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelEmail")}</span>
                   <input required name="email" type="email" className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0]" />
                 </label>
               </div>
               <label className="flex flex-col gap-[6px]">
-                <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "Mida sa sisustad?" : "What are you setting up?"}</span>
+                <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelIndustry")}</span>
                 <select name="industry" className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0] bg-white">
-                  <option>{et ? "Kohvik / HoReCa" : "Café / HoReCa"}</option>
-                  <option>{et ? "Autoremonditöökoda" : "Auto workshop"}</option>
-                  <option>{et ? "Juuksur / salong" : "Barber / salon"}</option>
-                  <option>{et ? "Trükk / sildid" : "Print / signage"}</option>
-                  <option>{et ? "Pagariäri / toidutootmine" : "Bakery / food production"}</option>
-                  <option>{et ? "Koristus / puhastus" : "Cleaning / janitorial"}</option>
-                  <option>{et ? "Keevitus / metallitööd" : "Welding / metalworking"}</option>
-                  <option>{et ? "Laser / CNC" : "Laser / CNC"}</option>
-                  <option>{et ? "Ehitus" : "Construction"}</option>
-                  <option>{et ? "Muu" : "Other"}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryHoreca")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryAuto")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryBarber")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryPrint")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryBakery")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryCleaning")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryWelding")}</option>
+                  <option>Laser / CNC</option>
+                  <option>{t(dict, "j43.site.b2bIndustryConstruction")}</option>
+                  <option>{t(dict, "j43.site.b2bIndustryOther")}</option>
                 </select>
               </label>
               <label className="flex flex-col gap-[6px]">
-                <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{et ? "Räägi paari lausega" : "Tell us in a few sentences"}</span>
-                <textarea required name="message" rows={4} className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0] resize-y" placeholder={et ? "Ruumi suurus, ligikaudne eelarve, ajakava, juba olemasolevad seadmed." : "Size of space, rough budget, timeline, any equipment you already have."} />
+                <span className="text-[11px] uppercase tracking-[0.08em] font-[600] text-[#64748B] font-[family-name:var(--font-dm-sans)]">{t(dict, "j43.site.b2bLabelMessage")}</span>
+                <textarea required name="message" rows={4} className="border border-[#CBD5E1] px-[12px] py-[10px] text-[14px] font-[family-name:var(--font-dm-sans)] focus:outline-none focus:border-[#0ea5a0] resize-y" placeholder={t(dict, "j43.site.b2bMessagePlaceholder")} />
               </label>
               <button type="submit" className="mt-[6px] inline-flex items-center justify-center gap-[8px] px-[22px] py-[13px] bg-[#0ea5a0] text-white text-[14px] font-[700] hover:bg-[#0b7d79] transition-colors font-[family-name:var(--font-dm-sans)]">
-                {et ? "Saada päring" : "Send request"} <ArrowRight size={15} strokeWidth={2.5} />
+                {t(dict, "j43.site.b2bSendRequest")} <ArrowRight size={15} strokeWidth={2.5} />
               </button>
               <p className="text-[11px] text-[#94A3B8] font-[family-name:var(--font-dm-sans)]">
-                {et ? "Vastame 24 tööpäeva tunni jooksul. Mingit rämpsposti, mingeid müügikõnesid, kui sa ise ei palu." : "We reply within 24 business hours. No spam, no sales calls unless you ask."}
+                {t(dict, "j43.site.b2bFormFooter")}
               </p>
             </form>
           </div>

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { Heart, Trash2 } from "lucide-react"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { formatPrice } from "@/lib/medusa"
 
 type WishItem = {
@@ -21,6 +21,7 @@ type WishItem = {
 export default function WishlistPage() {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [items, setItems] = useState<WishItem[]>([])
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function WishlistPage() {
       <div className="flex items-center gap-[10px] mb-[32px]">
         <Heart size={22} strokeWidth={1.5} className="text-[#E8650A]" />
         <h1 className="text-[28px] font-[700] font-[family-name:var(--font-dm-sans)] text-[#1a1a2e]">
-          {locale === "et" ? "Lemmikud" : "Wishlist"}
+          {t(dict, "j43.product.wishlist")}
         </h1>
         {items.length > 0 && (
           <span className="ml-[4px] text-[15px] font-[family-name:var(--font-dm-sans)] text-[#999999]">
@@ -54,16 +55,16 @@ export default function WishlistPage() {
         <div className="flex flex-col items-center justify-center py-[80px] text-center">
           <Heart size={56} strokeWidth={1} className="text-[#E8E8E8] mb-[20px]" />
           <p className="text-[18px] font-[600] font-[family-name:var(--font-dm-sans)] text-[#1a1a2e] mb-[8px]">
-            {locale === "et" ? "Sinu lemmikute nimekiri on tühi" : "Your wishlist is empty"}
+            {t(dict, "j43.product.wishlistEmpty")}
           </p>
           <p className="text-[14px] font-[family-name:var(--font-dm-sans)] text-[#999999] mb-[24px]">
-            {locale === "et" ? "Vajuta toote südameikoonile, et lisada see lemmikutesse" : "Tap the heart icon on any product to add it to your wishlist"}
+            {t(dict, "j43.product.wishlistEmptyHint")}
           </p>
           <Link
             href={categoryPath(locale as "et" | "en")}
             className="px-[20px] py-[11px] bg-[#E8650A] text-white text-[14px] font-[600] font-[family-name:var(--font-dm-sans)] hover:bg-[#CF5A08] transition-colors"
           >
-            {locale === "et" ? "Sirvi tooteid" : "Browse Products"}
+            {t(dict, "j43.product.browseProducts")}
           </Link>
         </div>
       ) : (

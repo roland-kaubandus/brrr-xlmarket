@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import NewsletterSignup, { NEWSLETTER_ENABLED } from "./NewsletterSignup"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 // Õhuke uudiskirja-riba lehe KÕIGE ÜLEMISES servas (päise kohal). SSoT-vorm (NewsletterSignup)
 // variant="header-bar", source="header". × sulgeb; ei näidata enam, kui suletud VÕI liitunud
@@ -27,7 +28,7 @@ function lsSet(key: string, val: string): void {
 }
 
 export default function NewsletterHeaderBar({ locale = "et" }: { locale?: string }) {
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   // SSR + hüdratsioon: alusta peidetult (localStorage pole serveris) → väldib hydration-mismatchi.
   // useEffect otsustab nähtavuse kliendis.
   const [visible, setVisible] = useState(false)
@@ -50,12 +51,10 @@ export default function NewsletterHeaderBar({ locale = "et" }: { locale?: string
     <div className="w-full bg-[#0f766e] text-white">
       <div className="mx-auto max-w-[1280px] px-3 sm:px-4 py-1.5 flex items-center gap-3">
         <p className="hidden sm:block flex-1 text-[13px] font-medium leading-tight">
-          {et
-            ? "Liitu uudiskirjaga — parimad pakkumised esimesena"
-            : "Join our newsletter — the best deals first"}
+          {t(dict, "j43.site.nlHeaderMsg")}
         </p>
         <p className="sm:hidden flex-1 text-[12px] font-medium leading-tight">
-          {et ? "Parimad pakkumised esimesena" : "Best deals first"}
+          {t(dict, "j43.site.nlHeaderMsgShort")}
         </p>
         <NewsletterSignup
           locale={locale}
@@ -70,7 +69,7 @@ export default function NewsletterHeaderBar({ locale = "et" }: { locale?: string
         <button
           type="button"
           onClick={dismiss}
-          aria-label={et ? "Sulge uudiskirja riba" : "Close newsletter bar"}
+          aria-label={t(dict, "j43.site.nlHeaderClose")}
           className="shrink-0 rounded p-1 text-white/80 hover:text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white transition"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

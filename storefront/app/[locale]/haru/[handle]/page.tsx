@@ -6,7 +6,7 @@ import { BRANCHES, getBranchBySlug } from "@/lib/branches"
 import ProductGrid from "@/components/ProductGrid"
 import BranchFilters from "@/components/BranchFilters"
 import SubcategoryGrid from "@/components/SubcategoryGrid"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 import { getNode, nodeName } from "@/lib/category-tree"
 import { pageAlternates } from "@/lib/seo-meta"
 
@@ -55,6 +55,7 @@ export default async function BranchLandingPage({ params, searchParams }: Props)
   const branch = getBranchBySlug(handle)
   if (!branch) notFound()
 
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const allCategories = await getCategoriesCached()
   const parsedLimit = parseInt(limitParam || "", 10)
   const itemsLimit = VALID_LIMITS.includes(parsedLimit) ? parsedLimit : DEFAULT_LIMIT
@@ -156,7 +157,7 @@ export default async function BranchLandingPage({ params, searchParams }: Props)
 
         <div className="relative z-10 max-w-[1400px] mx-auto px-4 h-full flex flex-col justify-end pb-12 md:pb-16">
           <nav className="text-[12px] text-white/50 mb-6" aria-label="Breadcrumb">
-            <Link href={`/${locale}`} className="hover:text-white transition-colors">{locale === "et" ? "Avaleht" : "Home"}</Link>
+            <Link href={`/${locale}`} className="hover:text-white transition-colors">{t(dict, "j43.category.breadcrumbHome")}</Link>
             <span className="mx-2">/</span>
             <span className="text-white/80">{branch.name}</span>
           </nav>

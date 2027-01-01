@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { intlLocale } from "@/lib/medusa"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 interface ProductItem {
   handle: string
@@ -39,9 +40,9 @@ const PLACEHOLDER = "Search products or ask AI..."
 const SEND_LABEL = "Send"
 
 const QUICK_ACTIONS: Array<{ label: (locale: string) => string; url: (locale: string) => string }> = [
-  { label: (locale: string) => (locale === "et" ? "Päeva pakkumised" : "Today's Deals"), url: (locale: string) => `/${locale}/otsing?filter=deals` },
-  { label: (locale: string) => (locale === "et" ? "Uued tooted" : "New Arrivals"), url: (locale: string) => `/${locale}/otsing?sort=uusimad` },
-  { label: (locale: string) => (locale === "et" ? "Enimmüüdud" : "Best Sellers"), url: (locale: string) => `/${locale}/otsing?sort=bestsellerid` },
+  { label: (locale: string) => t(getTranslations(isValidLocale(locale) ? locale : defaultLocale), "j43.filters.todaysDeals"), url: (locale: string) => `/${locale}/otsing?filter=deals` },
+  { label: (locale: string) => t(getTranslations(isValidLocale(locale) ? locale : defaultLocale), "j43.filters.newArrivals"), url: (locale: string) => `/${locale}/otsing?sort=uusimad` },
+  { label: (locale: string) => t(getTranslations(isValidLocale(locale) ? locale : defaultLocale), "j43.filters.bestSellers"), url: (locale: string) => `/${locale}/otsing?sort=bestsellerid` },
 ]
 
 function AgentAvatar({ agent }: { agent?: "claudia" | "specialist" }) {

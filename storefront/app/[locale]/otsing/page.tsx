@@ -5,7 +5,7 @@ import ProductGrid from "@/components/ProductGrid"
 import VevorSearchFilters from "@/components/search/VevorSearchFilters"
 import VevorPagination from "@/components/search/VevorPagination"
 import SortSelect from "@/components/search/SortSelect"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 import { intlLocaleOf } from "@/lib/locale-profile"
 import { buildQuickFilters } from "@/lib/quick-filters"
 import { buildFilterGroups } from "@/lib/filter-groups"
@@ -67,6 +67,7 @@ function tagTitles(locale: string): Record<string, string> {
 
 export default async function SearchPage({ searchParams, params }: Props) {
   const { locale } = await params
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const { q, page: pageParam, sort, tag, min, max, categories, in_stock, filters } = await searchParams
   const query = q?.trim() || ""
   const rawTag = tag?.trim() || ""
@@ -169,16 +170,16 @@ export default async function SearchPage({ searchParams, params }: Props) {
 
   const SORT_TITLES = sortTitles(locale)
   const TAG_TITLES = tagTitles(locale)
-  const pageTitle = TAG_TITLES[activeTag] || SORT_TITLES[currentSort] || (query ? (locale === "et" ? `Otsing: "${query}"` : `Search: "${query}"`) : (locale === "et" ? "Kõik tooted" : "All Products"))
+  const pageTitle = TAG_TITLES[activeTag] || SORT_TITLES[currentSort] || (query ? `${t(dict, "j43.filters.searchTitlePrefix")}"${query}"` : t(dict, "j43.filters.allProducts"))
 
   return (
     <div className="bg-[#F8FAFC]">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-7 sm:py-10">
         <nav className="text-xs text-[#64748B] mb-4 min-h-[24px] flex items-center">
-          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors duration-200">{locale === "et" ? "Avaleht" : "Home"}</Link>
+          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors duration-200">{t(dict, "j43.filters.home")}</Link>
           <span className="mx-1.5 text-[#CBD5E1]">&gt;</span>
           <span className="text-[#1a1a2e] transition-opacity duration-200">
-            {TAG_TITLES[activeTag] || SORT_TITLES[currentSort] || (locale === "et" ? "Otsingutulemused" : "Search Results")}
+            {TAG_TITLES[activeTag] || SORT_TITLES[currentSort] || t(dict, "j43.filters.searchResults")}
           </span>
         </nav>
 
@@ -189,9 +190,9 @@ export default async function SearchPage({ searchParams, params }: Props) {
               {pageTitle}
             </h1>
             <p className="text-sm text-[#64748B] mt-1">
-              <span className="font-semibold text-[#1a1a2e]">{totalHits.toLocaleString(intlLocaleOf(locale))}</span> {locale === "et" ? "toodet" : "products"}
+              <span className="font-semibold text-[#1a1a2e]">{totalHits.toLocaleString(intlLocaleOf(locale))}</span> {t(dict, "j43.filters.products")}
               {query && (
-                <span> {locale === "et" ? `päringule "${query}"` : `for "${query}"`}</span>
+                <span> {`${t(dict, "j43.filters.forQueryPrefix")}"${query}"`}</span>
               )}
             </p>
           </div>
@@ -231,7 +232,7 @@ export default async function SearchPage({ searchParams, params }: Props) {
         {totalHits === 0 && !query ? (
           <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-12 text-center">
             <p className="text-sm text-[#64748B]">
-              {locale === "et" ? "Tooteid pole veel saadaval." : "No products available yet."}
+              {t(dict, "j43.filters.noProductsYet")}
             </p>
           </div>
         ) : totalHits === 0 && query ? (
@@ -240,7 +241,7 @@ export default async function SearchPage({ searchParams, params }: Props) {
               {locale === "et" ? `Päringule "${query}" tulemusi ei leitud.` : `No results found for "${query}".`}
             </p>
             <Link href={categoryPath(locale as "et" | "en")} className="text-[#0b7d79] hover:underline font-medium">
-              {locale === "et" ? "Sirvi kõiki kategooriaid" : "Browse all categories"}
+              {t(dict, "j43.filters.browseAllCategories")}
             </Link>
           </div>
         ) : (
@@ -273,10 +274,10 @@ export default async function SearchPage({ searchParams, params }: Props) {
                 <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-sm font-semibold text-[#1a1a2e]">
-                      {locale === "et" ? "Populaarsed kategooriad" : "Popular categories"}
+                      {t(dict, "j43.filters.popularCategories")}
                     </h2>
                     <span className="text-xs text-[#94A3B8]">
-                      {locale === "et" ? "Täpsusta kategooria järgi" : "Refine by category"}
+                      {t(dict, "j43.filters.refineByCategory")}
                     </span>
                   </div>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -329,7 +330,7 @@ export default async function SearchPage({ searchParams, params }: Props) {
               {query && Object.keys(categoryFacets).length > 0 && (
                 <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
                   <h2 className="text-sm font-semibold text-[#1a1a2e] mb-3">
-                    {locale === "et" ? "Soovitatud otsingud" : "Recommended searches"}
+                    {t(dict, "j43.filters.recommendedSearches")}
                   </h2>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(categoryFacets)
