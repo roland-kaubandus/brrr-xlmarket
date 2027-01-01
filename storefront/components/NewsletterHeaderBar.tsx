@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import NewsletterSignup, { NEWSLETTER_ENABLED } from "./NewsletterSignup"
 import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
@@ -29,6 +30,10 @@ function lsSet(key: string, val: string): void {
 
 export default function NewsletterHeaderBar({ locale = "et" }: { locale?: string }) {
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  // Toote-lehel (PDP) kompaktsem: õhem riba + lühisõnum ka desktopil (ostu-fookus).
+  // Tarmo 2027-01-01 (fix #1). Peida-pärast-sulgemist loogika jääb muutumatuks.
+  const pathname = usePathname()
+  const compact = /\/toode\//.test(pathname || "")
   // SSR + hüdratsioon: alusta peidetult (localStorage pole serveris) → väldib hydration-mismatchi.
   // useEffect otsustab nähtavuse kliendis.
   const [visible, setVisible] = useState(false)
@@ -49,13 +54,21 @@ export default function NewsletterHeaderBar({ locale = "et" }: { locale?: string
 
   return (
     <div className="w-full bg-[#0f766e] text-white">
-      <div className="mx-auto max-w-[1280px] px-3 sm:px-4 py-1.5 flex items-center gap-3">
-        <p className="hidden sm:block flex-1 text-[13px] font-medium leading-tight">
-          {t(dict, "j43.site.nlHeaderMsg")}
-        </p>
-        <p className="sm:hidden flex-1 text-[12px] font-medium leading-tight">
-          {t(dict, "j43.site.nlHeaderMsgShort")}
-        </p>
+      <div className={"mx-auto max-w-[1280px] px-3 sm:px-4 flex items-center gap-3 " + (compact ? "py-1" : "py-1.5")}>
+        {compact ? (
+          <p className="flex-1 text-[12px] font-medium leading-tight truncate">
+            {t(dict, "j43.site.nlHeaderMsgShort")}
+          </p>
+        ) : (
+          <>
+            <p className="hidden sm:block flex-1 text-[13px] font-medium leading-tight">
+              {t(dict, "j43.site.nlHeaderMsg")}
+            </p>
+            <p className="sm:hidden flex-1 text-[12px] font-medium leading-tight">
+              {t(dict, "j43.site.nlHeaderMsgShort")}
+            </p>
+          </>
+        )}
         <NewsletterSignup
           locale={locale}
           source="header"

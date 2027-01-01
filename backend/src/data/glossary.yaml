@@ -137,6 +137,13 @@ terms:
     freq: 154
     cluster: tehniline
     status: locked
+  - en: "stainless steel"
+    et: "roostevaba teras"
+    freq: 0
+    cluster: materjalid
+    status: locked   # Tarmo 2027-01-01: kanooniline vaste (lukus). Deterministlik jõustus
+                     # scripts/lib/fix-stainless-et.mjs (backfill + öine hook peale [6] spec-extract).
+    aliases: ["stainless", "corrosion-resistant stainless steel", "neostainless"]
   - en: "steel cable"
     et: "terastross"
     freq: 154

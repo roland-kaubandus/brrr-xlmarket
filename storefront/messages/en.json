@@ -653,6 +653,8 @@
       "featuresDetails": "Features & Details",
       "specifications": "Specifications",
       "manualsDownloads": "Manuals & Downloads",
+      "manualSingle": "User manual (PDF)",
+      "manualNumbered": "User manual {n} (PDF)",
       "reviews": "Reviews",
       "compareHeadingEmpty": "Product Comparison",
       "compareEmptyBody": "No products added to compare. Browse products and click \"Add to Compare\" to start.",
