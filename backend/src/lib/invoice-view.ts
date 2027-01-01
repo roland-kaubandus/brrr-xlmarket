@@ -7,8 +7,9 @@ import type { OrderData, OrderItem } from "./email.js"
 export type InvoiceLocale = "et" | "en"
 
 // Tellimuse keel: eelista eksplitsiitset order.locale, siis metadata.locale; fallback "et"
-// (pood on Eesti-primaarne). NB: kassas keelt PRAEGU EI salvestata (storefront ei saada) —
-// seega prod-arve on seni "et". EN-arve nõuab kassa-muudatust (locale metadata'sse). Vt raport.
+// (pood on Eesti-primaarne). Kassa SALVESTAB keele (D2, 2027-01-01): storefront paneb
+// cart.metadata.locale (app/[locale]/tellimus/page.tsx → api/cart/checkout whitelist) →
+// Medusa kopeerib order.metadata'sse complete'il → EN-ostja saab EN-arve + EN-kirjad.
 export function resolveLocale(order: OrderData): InvoiceLocale {
   const raw = (order.locale || (order.metadata?.locale as string) || "").toLowerCase()
   return raw === "en" ? "en" : "et"

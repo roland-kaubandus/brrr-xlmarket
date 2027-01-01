@@ -159,9 +159,9 @@ function fmtDateHtml(iso?: string): string {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
-function emailWrapper(content: string): string {
+function emailWrapper(locale: string, content: string): string {
   return `<!DOCTYPE html>
-<html lang="et">
+<html lang="${locale}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 0; background: #f5f5f5;">
 <div style="max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -409,7 +409,7 @@ export async function sendOrderConfirmation(order: OrderData) {
       ${formNote}
     </div>`
 
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${C.thankYou}</h1>
     <p style="color: #4b5563; margin: 0 0 20px;">${C.greeting(escapeHtml(name))}</p>
     <div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;">
@@ -475,7 +475,7 @@ export async function sendAdminOrderNotification(order: OrderData) {
     ? `<p style="margin-top: 20px;"><a href="${adminBase}/app/orders/${order.id}" style="background: #f59e0b; color: white; padding: 10px 20px; text-decoration: none; font-weight: 600;">Vaata tellimust</a></p>`
     : ""
 
-  const adminHtml = emailWrapper(`
+  const adminHtml = emailWrapper("et", `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">Uus tellimus #${orderNum}</h1>
     <p style="color: #4b5563;">Klient: ${escapeHtml(name)} (${escapeHtml(order.email)})</p>
     <p style="color: #4b5563;">Tooted: ${order.items.length} tk</p>
@@ -828,7 +828,7 @@ export async function sendReturnRejection(
           help: `Kui teil on selle otsuse kohta küsimusi, kirjutage palun %s ja aitame.`,
         }
 
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.heading}</h1>
     <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
     ${note ? `<div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;"><p style="margin: 0;"><strong>${T.reasonLabel}:</strong> ${escapeHtml(note)}</p></div>` : ""}
@@ -895,7 +895,7 @@ export async function sendReturnConfirmation(
     ? `<div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;"><p style="margin: 0;"><strong>${T.reasonLabel}:</strong> ${escapeHtml(reasonText)}${detail ? ` — ${escapeHtml(detail)}` : ""}</p></div>`
     : ""
 
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.heading}</h1>
     <p style="color: #4b5563; margin: 0 0 20px;">${T.body}</p>
     ${reasonBlock}
@@ -916,7 +916,7 @@ export async function sendShippingConfirmation(order: OrderData, trackingNumber?
   const name = order.shipping_address?.first_name || C.customer
   const orderNum = order.display_id || order.id.slice(-8)
 
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${C.shipped}</h1>
     <p style="color: #4b5563; margin: 0 0 20px;">${C.shippedBody(escapeHtml(name), String(orderNum))}</p>
     ${trackingNumber ? `<div style="background: #f9fafb; padding: 15px; margin-bottom: 20px;"><p style="margin: 0;">${C.tracking}: <strong>${escapeHtml(trackingNumber)}</strong></p></div>` : ""}
@@ -1003,7 +1003,7 @@ export async function sendPackageTracking(
     ? `<p style="color: #6b7280; font-size: 13px; margin: 0 0 20px;">${T.multi}</p>`
     : ""
 
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 20px;">${T.h}</h1>
     <p style="color: #4b5563; margin: 0 0 ${pkg.multiItem ? "10px" : "20px"};">${T.body}</p>
     ${multiRow}
@@ -1052,7 +1052,7 @@ export async function sendNewsletterWelcome(
       }
 
   const safeUrl = escapeHtml(unsubscribeUrl)
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
     <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
     <p style="color: #6b7280; font-size: 13px; margin: 0 0 10px;">${T.unsub}</p>
@@ -1100,7 +1100,7 @@ export async function sendAbandonedCartReminder(
 
   const safeCart = escapeHtml(cartUrl)
   const safeUnsub = escapeHtml(unsubscribeUrl)
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
     <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
     <p style="margin: 0 0 28px;">
@@ -1150,7 +1150,7 @@ export async function sendBackInStock(
 
   const safeUrl = escapeHtml(productUrl)
   const safeTitle = escapeHtml(productTitle)
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
     <p style="color: #4b5563; margin: 0 0 12px; line-height: 1.6;">${T.p}</p>
     <p style="color: #111827; font-size: 17px; font-weight: 700; margin: 0 0 24px;">${safeTitle}</p>
@@ -1189,7 +1189,7 @@ export async function sendPasswordReset(email: string, locale: string, resetUrl:
       }
 
   const safeUrl = escapeHtml(resetUrl)
-  const html = emailWrapper(`
+  const html = emailWrapper(locale, `
     <h1 style="font-size: 22px; color: #111827; margin: 0 0 16px;">${T.h}</h1>
     <p style="color: #4b5563; margin: 0 0 24px; line-height: 1.6;">${T.p}</p>
     <p style="margin: 0 0 24px;">
