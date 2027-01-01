@@ -21,7 +21,7 @@ export interface SiteProfile {
   /** KM-reegel RIIGIST (HARD RULE #14). EE: 0.24, reverseChargeEnabled false. */
   vat: { shopCountry: string; rate: number; reverseChargeEnabled: boolean }
   warehouse: { stockLocationId: string; label: string }
-  company: { name: string; reg: string; vat: string; address: string; email: string }
+  company: { name: string; reg: string; vat: string; address: string; email: string; emailB2b: string; phone: string; domain: string }
   timezone: string
   legalKey: string
 }

@@ -5,6 +5,8 @@
  * Types here mirror backend/src/modules/cms/schemas.ts — keep in sync.
  */
 
+import { activeSite } from "./site-profile"
+
 export type CmsSlide = {
   badge: string
   title: string
@@ -86,8 +88,14 @@ async function fetchCmsPage<T>(key: string, locale: string, revalidate = 60): Pr
 }
 
 async function loadFallback<T>(key: string, locale: string = "en"): Promise<T | null> {
-  // Proovi locale-spetsiifilist fallback'i (nt legal-terms.et.json), siis baasi (legal-terms.json).
-  for (const name of [`${key}.${locale}`, key]) {
+  // HARD RULE #14 (riik ≠ keel): fallback skoobitakse AKTIIVSE SITE legalKey järgi (jurisdiktsioon),
+  // SIIS locale (keel). Proovi-järjekord konkreetseimast üldiseimani:
+  //   legal-terms.{legalKey}.{locale} → legal-terms.{legalKey} → legal-terms.{locale} → legal-terms.
+  // EE (legalKey="ee"): ee-failid puuduvad → langeb legal-terms.et.json / legal-terms.json peale
+  // (muutumatu). Uus riik (nt ES) = lisa legal-terms.es.es.json jne → 0 koodimuudatust.
+  const legalKey = activeSite().legalKey
+  const names = [`${key}.${legalKey}.${locale}`, `${key}.${legalKey}`, `${key}.${locale}`, key]
+  for (const name of names) {
     try {
       const mod = await import(`./cms-fallback/${name}.json`)
       return mod.default as T
@@ -113,17 +121,23 @@ export async function getStarterKitsCms(locale: string = "en"): Promise<StarterK
 }
 
 // Ettevõtte-andmete SSoT fallback (kui ei live CMS ega global.*.json ei vasta).
-// Kattub global.et.json-iga; hoitakse siin, et juriidilised lehed ei jääks kunagi tokenitega.
-const COMPANY_FALLBACK: GlobalContent = {
-  company_name: "Roland Kaubandus OÜ",
-  reg_number: "10327682",
-  vat_number: "EE100217007",
-  email_info: "info@xlmarket.ee",
-  email_b2b: "b2b@xlmarket.ee",
-  phone: "+372 53 434 434",
-  address: "Pärnu mnt 211, 11624 Tallinn",
-  domain: "xlmarket.ee",
-  slogan: "Profitööriistad poole hinnaga",
+// HARD RULE #14 (riik ≠ keel): juriidilise isiku rekvisiidid tulevad AKTIIVSE SITE profiilist
+// (config/sites/*.json company-plokk), MITTE kõvakodeeritud EE-konstandist. Uus riik = uus
+// profiil oma juriidilise isikuga → 0 koodimuudatust. (slogan = turundus/keel, EI interpoleerita
+// juriidika-tokenitesse — jääb tühjaks; kasutajad loevad sloganit global.*.json-ist locale järgi.)
+function companyFallback(): GlobalContent {
+  const c = activeSite().company
+  return {
+    company_name: c.name,
+    reg_number: c.reg,
+    vat_number: c.vat,
+    email_info: c.email,
+    email_b2b: c.emailB2b,
+    phone: c.phone,
+    address: c.address,
+    domain: c.domain,
+    slogan: "",
+  }
 }
 
 // Asendab juriidilise teksti {{token}}-id ettevõtte SSoT-andmetega (getGlobalCms).
@@ -146,7 +160,7 @@ export async function getLegalPage(
 ): Promise<LegalPageContent | null> {
   const page = await getPage<LegalPageContent>(`legal-${slug}`, locale)
   if (page === null) return null
-  const g = (await getGlobalCms(locale)) ?? (await getGlobalCms("et")) ?? COMPANY_FALLBACK
+  const g = (await getGlobalCms(locale)) ?? (await getGlobalCms("et")) ?? companyFallback()
   return { ...page, body_md: interpolateCompany(page.body_md, g) }
 }
 

@@ -95,6 +95,22 @@ Ainult **CRITICAL/BLOKEERIJA** ja **"VAJA ÄRA TEHA"**. LOW/MEDIUM ei eksisteeri
 | Töö toimub | k33g = staging; uo28 = PROD (külmutatud, ÄRA puutu ilma Tarmo loata — HARD #12) |
 | Cutover | strateegia A (k33g domeeni-swap samas boxis) + `.eu`→`.ee` 301; runbook enne cutover'it |
 
+## Teise saidi avamise kontroll-loend (KOHUSTUSLIK — mitte backlog)
+
+> **Ilma selle loendi täieliku läbimiseta EI panda teist saiti (nt ES) live'i.** Tarmo 2027-01-01.
+> Järk 4.2 tegi EE juriidika profiilipõhiseks (valik A): ettevõtte-rekvisiidid voolavad
+> `activeSite().company`'st, juriidika/global CMS-**fallback** skoobitakse `legalKey` järgi.
+> See EI kata mitut korraga-live saiti — allolev on enne teise saidi avamist kohustuslik.
+
+| # | Kontroll | Miks / seis |
+|---|---|---|
+| 1 | **Backend CMS legalKey-skoop (valik B)** — lisa backend CMS-salvestusse legalKey-mõõde (migration), et live-CMS juriidika oleks jurisdiktsiooni-skoobitud, kui 2 saiti korraga live | Praegu live-CMS võti ainult locale → kaks live-saiti põrkaksid samal `legal-*`/`global` võtmel. Fallback juba legalKey-skoobitud (4.2), live-CMS EI ole. **BLOKEERIJA.** |
+| 2 | **Juriidika sisufailid uuele legalKey-le** — `legal-{terms,privacy,shipping,returns,cookies}.{legalKey}.{locale}.json` + `global.{legalKey}.{locale}.json` uue riigi jurisdiktsiooni + keele jaoks | Ilma nendeta langeb fallback EE-tekstile → vale jurisdiktsioon. es-test profiil: "EI lisata poodi ilma tõlgete/region/company sisuta". |
+| 3 | **Site-profiil täidetud** — `config/sites/{uus}.json`: regionId, warehouse.stockLocationId, company (name/reg/vat/address/email/emailB2b/phone/domain), vat.rate riigist | es-test praegu tühi (test:true). Region + ladu Medusas loodud. |
+| 4 | **KMKR/VAT-vorming riigi-teadlik** — `b2b-validate.ts` eeldab praegu EE-vormingut (EE+9); uus riik vajab oma vorming-reeglit (+ reverseCharge profiilist) | Praegu EE-hardcode validaatoris. |
+| 5 | **Base-URL / sitemap / robots / metadataBase / JsonLd url'd** uue domeeni peale | Praegu `xlmarket.ee` env-fallback mitmes kohas (robots.ts, sitemap.ts, layout metadataBase, JsonLdWebsite/Category). |
+| 6 | **Täis-smoke + transform-testid uue profiili peal** (HARD #14 tõestus: keel/riik lisandub failiga, mitte koodiga) | HARD #14 §4: "töötab ilma koodita" ILMA uue-profiili testita = tõestamata. |
+
 ---
 
 *Register, mitte spec. Iga rida = kokkulepe + (võimalusel) kinnitaja/kuupäev. Vastuolu koodiga → koodi-/mälu-kontroll (HARD #16).*

@@ -20,7 +20,10 @@
     "reg": "",
     "vat": "",
     "address": "",
-    "email": ""
+    "email": "",
+    "emailB2b": "",
+    "phone": "",
+    "domain": ""
   },
   "timezone": "Atlantic/Canary",
   "legalKey": "es",

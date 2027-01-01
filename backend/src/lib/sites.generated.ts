@@ -28,7 +28,10 @@ const SITES = {
       "reg": "10327682",
       "vat": "EE100217007",
       "address": "Pärnu mnt 211, 11624 Tallinn",
-      "email": "info@xlmarket.ee"
+      "email": "info@xlmarket.ee",
+      "emailB2b": "b2b@xlmarket.ee",
+      "phone": "+372 53 434 434",
+      "domain": "xlmarket.ee"
     },
     "timezone": "Europe/Tallinn",
     "legalKey": "ee"
@@ -58,7 +61,10 @@ const SITES = {
       "reg": "",
       "vat": "",
       "address": "",
-      "email": ""
+      "email": "",
+      "emailB2b": "",
+      "phone": "",
+      "domain": ""
     },
     "timezone": "Atlantic/Canary",
     "legalKey": "es",
