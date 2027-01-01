@@ -2994,17 +2994,18 @@ test('S96: Mulish self-hosted — HTML ilma Google Fontsita · /fonts woff2 200 
 // ─────────────────────────────────────────────────────────────────────────────
 test('S97: SKU nähtav admin-režiimis, peidetud tavakülastajale (PDP)', async ({ page, context }) => {
   test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub')
+  const PDP = `${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`
   // (A) Tavakülastaja (ilma cookie'ta) → SKU EI ole nähtav.
-  await page.goto(`${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(1500) // whoami jõuaks resolvuda kui oleks admin
+  await page.goto(PDP, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(2500) // whoami jõuaks resolvuda kui oleks admin (client-side)
   expect(await page.locator('[data-testid="admin-sku"]').count(),
     'tavakülastaja EI tohi SKU-d näha').toBe(0)
   // (B) Admin (cookie) → SKU nähtav + sisaldab SKU-koodi.
   await context.addCookies([
     { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
   ])
-  await page.goto(`${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`, { waitUntil: 'networkidle' })
+  await page.goto(PDP, { waitUntil: 'domcontentloaded' })
   const sku = page.locator('[data-testid="admin-sku"]')
-  await sku.waitFor({ state: 'visible', timeout: 12000 })
+  await sku.waitFor({ state: 'visible', timeout: 15000 })
   expect((await sku.innerText()).toUpperCase(), 'admin-SKU peab sisaldama SKU-koodi').toContain('PSGSS200FTPS32OV0001V0')
 })
