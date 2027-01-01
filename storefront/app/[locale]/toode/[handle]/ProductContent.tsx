@@ -16,6 +16,7 @@ import CategoryPicker from "@/components/admin/CategoryPicker"
 import { useAdmin } from "@/components/admin/AdminProvider"
 import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { getOutletBadges } from "@/lib/outlet-labels"
+import { nbspUnits } from "@/lib/nbsp-units"
 
 export type ProductContentProps = {
   locale: string
@@ -134,7 +135,7 @@ export default function ProductContent(props: ProductContentProps) {
         />
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6 lg:gap-10 lg:items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[11fr_9fr] gap-6 lg:gap-10 lg:items-start">
         <ProductGallery images={images} title={localizedTitle} locale={locale} />
 
         <div>
@@ -173,7 +174,7 @@ export default function ProductContent(props: ProductContentProps) {
             onSaved={() => window.location.reload()}
           >
             <h1 className="text-lg md:text-xl font-bold text-[#1a1a2e] leading-tight tracking-tight mb-3">
-              {localizedTitle}
+              {nbspUnits(localizedTitle)}
             </h1>
           </EditableText>
 
@@ -262,7 +263,7 @@ export default function ProductContent(props: ProductContentProps) {
               {specs.slice(0, 4).map((spec, i) => (
                 <div key={spec.key + i} className="flex leading-[1.5]">
                   <dt className="flex-[0_0_45%] font-normal">{spec.key}</dt>
-                  <dd className="m-0 text-[#334155] font-medium">{spec.value}</dd>
+                  <dd className="m-0 text-[#334155] font-medium">{nbspUnits(spec.value)}</dd>
                 </div>
               ))}
               {specs.length > 4 && (
@@ -357,7 +358,7 @@ export default function ProductContent(props: ProductContentProps) {
               </h2>
               <div className="max-w-[800px]">
                 <CollapsibleDescription
-                  html={descHtml}
+                  html={nbspUnits(descHtml)}
                   defaultExpanded={true}
                   collapsedHeight={999999}
                 />
@@ -386,8 +387,8 @@ export default function ProductContent(props: ProductContentProps) {
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
                     <span>
-                      {title && <span className="font-semibold text-[#1a1a2e]">{title}: </span>}
-                      {body}
+                      {title && <span className="font-semibold text-[#1a1a2e]">{nbspUnits(title)}: </span>}
+                      {nbspUnits(body)}
                     </span>
                   </li>
                 )
@@ -413,7 +414,7 @@ export default function ProductContent(props: ProductContentProps) {
                           <span className="text-xs font-medium text-[#64748B]">{spec.key}</span>
                         </div>
                         <div className="flex-1 px-4 py-3">
-                          <span className="text-xs text-[#1a1a2e]">{spec.value}</span>
+                          <span className="text-xs text-[#1a1a2e]">{nbspUnits(spec.value)}</span>
                         </div>
                       </div>
                     ))}

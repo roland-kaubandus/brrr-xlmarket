@@ -7,6 +7,7 @@ import { Product, formatPrice } from "@/lib/medusa"
 import { useCompare } from "./CompareContext"
 import { safeReadJSON, safeWriteJSON } from "@/lib/safe-storage"
 import { getOutletBadges } from "@/lib/outlet-labels"
+import { nbspUnits } from "@/lib/nbsp-units"
 import CardBuyButton from "./CardBuyButton"
 
 // TODO: add Stars component back when real ratings are available (see Huly XLM-???)
@@ -181,7 +182,7 @@ export default function VevorProductCard({ product, locale }: { product: Product
         {/* Product info */}
         <div className="p-3 sm:p-3.5 md:p-5 pt-2.5 sm:pt-3 md:pt-4">
           <h3 className="text-[13px] md:text-[16px] text-[#334155] line-clamp-2 leading-snug group-hover:text-[#1a1a2e] transition-colors">
-            {product.title}
+            {nbspUnits(product.title)}
           </h3>
 
           {/* Price */}
