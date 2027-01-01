@@ -13,6 +13,7 @@ import RecentlyViewed from "@/components/RecentlyViewed"
 import RelatedProducts from "./RelatedProducts"
 import EditableText from "@/components/admin/EditableText"
 import CategoryPicker from "@/components/admin/CategoryPicker"
+import { useAdmin } from "@/components/admin/AdminProvider"
 import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { getOutletBadges } from "@/lib/outlet-labels"
 
@@ -86,6 +87,12 @@ export default function ProductContent(props: ProductContentProps) {
   // HARD #14: PDP staatiline sisu sõnastikust (uus keel = sõnastiku-kirje, 0 koodimuudatust).
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const isOutlet = !!outlet
+  // SKU nähtav AINULT admin-režiimis (Tarmo 2027-01-01) — klient ei näe tehnilist koodi.
+  const { isAdmin } = useAdmin()
+  const adminSku: string | null =
+    (Array.isArray(product.variants)
+      ? (product.variants.find((v: any) => v?.sku)?.sku ?? product.variants[0]?.sku)
+      : null) || null
   // OMA-LAO lipp (Järk 2): qty>0 → "Meie laost" badge + lühem tarneaeg. Bränd-agnostiline.
   const hasOwnStock = !!product.ownStock && product.ownStock.qty > 0
 
@@ -181,6 +188,13 @@ export default function ProductContent(props: ProductContentProps) {
               >
                 {brandName}
               </Link>
+            </p>
+          )}
+
+          {/* SKU — AINULT admin-režiimis nähtav (Tarmo 2027-01-01). Klient ei näe. */}
+          {isAdmin && adminSku && (
+            <p data-testid="admin-sku" className="text-[12.5px] text-[#94A3B8] mb-3 -mt-1 font-mono">
+              SKU: {adminSku}
             </p>
           )}
 
