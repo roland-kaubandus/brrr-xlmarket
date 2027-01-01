@@ -342,7 +342,7 @@ container_files_gate() {
   med="$(resolve_medusa_container)"; sf="$(resolve_storefront_container)"
   missing=""
   # medusa (cwd=/app): repo-failid, mida build EI emiteeri → vajavad eksplitsiitset COPY-rida.
-  local med_files="src/data/pricing-rules.generated.yaml src/data/suppliers.generated.yaml src/data/filter-profiles.yaml src/taxonomy/rules/l1-l2-overrides.json scripts/sql/newsletter-stats.sql"
+  local med_files="src/data/pricing-rules.generated.yaml src/data/suppliers.generated.yaml src/data/filter-profiles.yaml src/taxonomy/rules/l1-l2-overrides.json scripts/sql/newsletter-stats.sql src/lib/fonts/NotoSans-Regular.ttf src/lib/fonts/NotoSans-Bold.ttf src/lib/fonts/NotoSans-Italic.ttf src/lib/fonts/NotoSans-BoldItalic.ttf"
   if [ -n "$med" ]; then
     local f
     for f in $med_files; do
