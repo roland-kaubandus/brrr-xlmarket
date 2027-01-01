@@ -5,6 +5,7 @@ import Link from "@/components/SafeLink"
 import { ShoppingCart, Check } from "lucide-react"
 import { addToCart } from "@/lib/add-to-cart"
 import type { Product } from "@/lib/medusa"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 /**
  * Tootekaardi ostunupp (kategooria/otsing/sarnased/viimati-vaadatud/avaleht).
@@ -29,7 +30,7 @@ export default function CardBuyButton({
   locale: string
   className?: string
 }) {
-  const et = locale === "et"
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [state, setState] = useState<"idle" | "adding" | "added" | "error">("idle")
   const busyRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -55,7 +56,7 @@ export default function CardBuyButton({
           className
         }
       >
-        {et ? "Vali" : "Choose"}
+        {t(dict, "j43.buy.choose")}
       </Link>
     )
   }
@@ -120,7 +121,7 @@ export default function CardBuyButton({
     return (
       <button type="button" disabled className={base + "bg-[#059669] text-white " + className}>
         <Check size={16} strokeWidth={2.5} />
-        <span className="@max-[91px]/buy:hidden">{et ? "Lisatud korvi" : "Added"}</span>
+        <span className="@max-[91px]/buy:hidden">{t(dict, "j43.buy.addedToCart")}</span>
       </button>
     )
   }
@@ -130,11 +131,11 @@ export default function CardBuyButton({
       <button
         type="button"
         onClick={handleAdd}
-        aria-label={et ? "Viga — proovi uuesti" : "Error — try again"}
-        title={et ? "Viga — proovi uuesti" : "Error — try again"}
+        aria-label={t(dict, "j43.buy.errorTryAgain")}
+        title={t(dict, "j43.buy.errorTryAgain")}
         className={base + "bg-[#DC2626] text-white hover:bg-[#b91c1c] " + className}
       >
-        <span className="@max-[91px]/buy:hidden">{et ? "Viga — proovi uuesti" : "Error — try again"}</span>
+        <span className="@max-[91px]/buy:hidden">{t(dict, "j43.buy.errorTryAgain")}</span>
         <span className="hidden @max-[91px]/buy:inline">!</span>
       </button>
     )
@@ -145,12 +146,12 @@ export default function CardBuyButton({
       type="button"
       onClick={handleAdd}
       disabled={state === "adding"}
-      aria-label={et ? "Lisa korvi" : "Add to cart"}
+      aria-label={t(dict, "j43.buy.addToCartShortAria")}
       className={base + "bg-[#1a1a2e] text-white hover:bg-[#0b7d79] disabled:opacity-70 " + className}
     >
       <ShoppingCart size={16} strokeWidth={2} />
       <span className="@max-[91px]/buy:hidden">
-        {state === "adding" ? (et ? "Lisan…" : "Adding…") : et ? "Lisa korvi" : "Add to Cart"}
+        {state === "adding" ? t(dict, "j43.buy.addingEllipsis") : t(dict, "j43.buy.addToCartShort")}
       </span>
     </button>
   )

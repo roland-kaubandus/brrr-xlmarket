@@ -19,6 +19,7 @@ import Link from "@/components/SafeLink"
 import { ShoppingCart, Trash2, Clock } from "lucide-react"
 import { readSaved, removeSaved, type SavedItem } from "@/lib/saved-for-later"
 import { addToCart } from "@/lib/add-to-cart"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type Fresh = {
   priceFormatted: string
@@ -37,6 +38,7 @@ export default function SavedForLaterSection({
   version: number
   onCartChanged: () => void
 }) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [items, setItems] = useState<SavedItem[]>([])
   const [fresh, setFresh] = useState<Record<string, Fresh>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -101,7 +103,7 @@ export default function SavedForLaterSection({
     const f = fresh[it.handle]
     const variantId = f?.variantId ?? it.variant_id
     if (!variantId) {
-      setError(locale === "et" ? "Toodet ei saa korvi lisada" : "Cannot add product to cart")
+      setError(t(dict, "j43.cart.cannotAdd"))
       return
     }
     setBusy(it.handle)
@@ -111,8 +113,8 @@ export default function SavedForLaterSection({
       if (!result.ok) {
         setError(
           result.kind === "cart_create_failed"
-            ? locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart"
-            : locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart"
+            ? t(dict, "j43.cart.cartCreateFailed")
+            : t(dict, "j43.cart.addFailed")
         )
         return
       }
@@ -121,7 +123,7 @@ export default function SavedForLaterSection({
       setItems(next)
       onCartChanged()
     } catch {
-      setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
+      setError(t(dict, "j43.cart.addFailed"))
     } finally {
       setBusy(null)
     }
@@ -140,7 +142,7 @@ export default function SavedForLaterSection({
       <div className="flex items-center gap-2 mb-4">
         <Clock size={18} strokeWidth={1.5} className="text-[#0b7d79]" />
         <h2 id="saved-for-later-heading" className="text-[18px] font-semibold text-[#1a1a2e]">
-          {locale === "et" ? "Salvestatud hiljemaks" : "Saved for later"}{" "}
+          {t(dict, "j43.cart.savedForLaterHeading")}{" "}
           <span className="text-[#64748B] font-normal">({items.length})</span>
         </h2>
       </div>
@@ -195,8 +197,8 @@ export default function SavedForLaterSection({
                         data-testid="saved-oos"
                       >
                         {archived
-                          ? locale === "et" ? "Väljamüüdud" : "Sold out"
-                          : locale === "et" ? "Laost otsas" : "Out of stock"}
+                          ? t(dict, "j43.cart.soldOut")
+                          : t(dict, "j43.cart.outOfStock")}
                       </span>
                     )}
                   </div>
@@ -210,17 +212,17 @@ export default function SavedForLaterSection({
                     className="inline-flex items-center justify-center gap-1.5 px-3 h-9 text-[13px] font-semibold rounded-lg bg-[#0ea5a0] text-white hover:bg-[#0b7d79] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
                   >
                     <ShoppingCart size={15} strokeWidth={1.5} />
-                    {locale === "et" ? "Lisa korvi" : "Add to cart"}
+                    {t(dict, "j43.cart.addToCart")}
                   </button>
                   <button
                     onClick={() => handleDelete(it)}
                     disabled={!!busy}
                     data-testid="saved-delete"
-                    aria-label={(locale === "et" ? "Kustuta: " : "Delete: ") + it.title}
+                    aria-label={t(dict, "j43.cart.deletePrefix") + it.title}
                     className="inline-flex items-center justify-center gap-1.5 px-3 h-9 text-[13px] font-medium rounded-lg text-[#64748B] border border-[#E2E8F0] hover:text-[#DC2626] hover:border-red-200 hover:bg-red-50 disabled:opacity-40 transition-colors whitespace-nowrap"
                   >
                     <Trash2 size={15} strokeWidth={1.5} />
-                    {locale === "et" ? "Kustuta" : "Delete"}
+                    {t(dict, "j43.cart.delete")}
                   </button>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { ShoppingCart, Check } from "lucide-react"
 import posthog from "posthog-js"
 import { addToCart } from "@/lib/add-to-cart"
 import { trackAddToCart } from "@/lib/track"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type TrackProduct = { id: string; name?: string; price?: number; currency?: string }
 
@@ -14,6 +15,7 @@ type TrackProduct = { id: string; name?: string; price?: number; currency?: stri
 export default function AddToCartButton({ variantId, qty, setQty, product }: { variantId: string; qty: number; setQty: (n: number) => void; product?: TrackProduct }) {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [loading, setLoading] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,8 +33,8 @@ export default function AddToCartButton({ variantId, qty, setQty, product }: { v
         // Korv säilib kõigi vigade korral peale "cart not found" (mille helper ise lahendab).
         setError(
           result.kind === "cart_create_failed"
-            ? locale === "et" ? "Ostukorvi loomine ebaõnnestus" : "Failed to create cart"
-            : locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart"
+            ? t(dict, "j43.buy.cartCreateFailed")
+            : t(dict, "j43.buy.addFailed")
         )
         return
       }
@@ -47,7 +49,7 @@ export default function AddToCartButton({ variantId, qty, setQty, product }: { v
       trackAddToCart({ id: product?.id ?? variantId, name: product?.name, price: product?.price, quantity: qty }, product?.currency || "EUR")
       window.dispatchEvent(new CustomEvent("cart:open"))
     } catch {
-      setError(locale === "et" ? "Toote lisamine ebaõnnestus" : "Failed to add product to cart")
+      setError(t(dict, "j43.buy.addFailed"))
     } finally {
       setLoading(false)
       addingRef.current = false
@@ -92,17 +94,17 @@ export default function AddToCartButton({ variantId, qty, setQty, product }: { v
           {loading ? (
             <>
               <span className="w-[18px] h-[18px] border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              {locale === "et" ? "Lisan..." : "Adding..."}
+              {t(dict, "j43.buy.adding")}
             </>
           ) : added ? (
             <>
               <Check size={18} strokeWidth={2} />
-              {locale === "et" ? "Lisatud!" : "Added!"}
+              {t(dict, "j43.buy.added")}
             </>
           ) : (
             <>
               <ShoppingCart size={18} strokeWidth={1.5} />
-              {locale === "et" ? "Lisa ostukorvi" : "Add to Cart"}
+              {t(dict, "j43.buy.addToCart")}
             </>
           )}
         </button>
@@ -110,12 +112,12 @@ export default function AddToCartButton({ variantId, qty, setQty, product }: { v
 
       {added && (
         <p className="mt-3 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg">
-          {locale === "et" ? "Toode lisatud!" : "Product added!"}{" "}
+          {t(dict, "j43.buy.productAdded")}{" "}
           <Link
             href={`/${locale}/ostukorv`}
             className="font-medium underline underline-offset-2 hover:text-green-900"
           >
-            {locale === "et" ? "Vaata ostukorvi" : "View Cart"}
+            {t(dict, "j43.buy.viewCart")}
           </Link>
         </p>
       )}

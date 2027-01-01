@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import Link from "@/components/SafeLink"
 import { X, ShoppingCart, Trash2 } from "lucide-react"
 import { formatPrice } from "@/lib/medusa"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type CartItem = {
   id: string
@@ -25,6 +26,7 @@ type CartData = {
 // Hinnavorming: SSoT lib/medusa.formatPrice (locale-teadlik, jagab 100-ga).
 
 export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [open, setOpen] = useState(false)
   const [cart, setCart] = useState<CartData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -95,7 +97,7 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
           <div className="flex items-center gap-2.5">
             <ShoppingCart size={20} strokeWidth={1.5} className="text-[#0b7d79]" />
             <h2 className="text-[17px] font-semibold text-[#1a1a2e]">
-              {locale === "et" ? "Ostukorv" : "Shopping Cart"}
+              {t(dict, "j43.cart.title")}
             </h2>
             {itemCount > 0 && (
               <span className="w-[22px] h-[22px] rounded-full bg-[#0ea5a0] text-white text-xs font-bold flex items-center justify-center">
@@ -124,16 +126,16 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <ShoppingCart size={48} strokeWidth={1} className="text-[#E2E8F0] mb-4" />
               <p className="text-[15px] font-semibold text-[#1a1a2e] mb-1.5">
-                {locale === "et" ? "Sinu ostukorv on tühi" : "Your cart is empty"}
+                {t(dict, "j43.cart.empty")}
               </p>
               <p className="text-[13px] text-[#64748B]">
-                {locale === "et" ? "Lisa tooteid, et alustada ostlemist" : "Add products to start shopping"}
+                {t(dict, "j43.cart.emptyHint")}
               </p>
               <button
                 onClick={close}
                 className="mt-5 px-5 py-2.5 bg-[#0ea5a0] text-white text-[13px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
               >
-                {locale === "et" ? "Jätka ostlemist" : "Continue Shopping"}
+                {t(dict, "j43.cart.continueShopping")}
               </button>
             </div>
           )}
@@ -159,7 +161,7 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
                     <div className="flex items-center gap-2 mt-2">
                       <div className="flex items-center border border-[#E2E8F0] rounded-lg overflow-hidden">
                         <span className="w-8 text-center text-[13px] font-medium px-2 py-1">
-                          {item.quantity} {locale === "et" ? "tk" : "pcs"}
+                          {item.quantity} {t(dict, "j43.cart.pcs")}
                         </span>
                       </div>
                     </div>
@@ -174,7 +176,7 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
         {!loading && cart && cart.items?.length > 0 && (
           <div className="px-5 py-5 border-t border-[#E2E8F0] bg-[#FAFAFA]">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[14px] text-[#64748B]">{locale === "et" ? "Kokku" : "Total"}</span>
+              <span className="text-[14px] text-[#64748B]">{t(dict, "j43.cart.total")}</span>
               <span className="text-lg font-bold text-[#1a1a2e]">
                 {formatPrice(cart.total, cart.currency_code, locale)}
               </span>
@@ -185,13 +187,13 @@ export default function CartSlideOver({ locale = "en" }: { locale?: string }) {
               className="block w-full text-center py-3.5 bg-[#0ea5a0] text-white text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
               style={{ boxShadow: "0 4px 16px rgba(255,106,0,0.25)" }}
             >
-              {locale === "et" ? "Vaata ostukorvi" : "View Cart"}
+              {t(dict, "j43.cart.viewCart")}
             </Link>
             <button
               onClick={close}
               className="block w-full text-center mt-2 py-2.5 text-[13px] font-medium text-[#64748B] hover:text-[#1a1a2e] transition-colors"
             >
-              {locale === "et" ? "Jätka ostlemist" : "Continue Shopping"}
+              {t(dict, "j43.cart.continueShopping")}
             </button>
           </div>
         )}

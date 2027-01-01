@@ -6,6 +6,7 @@ import { ShoppingCart } from "lucide-react"
 import { addToCart } from "@/lib/add-to-cart"
 import posthog from "posthog-js"
 import { trackAddToCart } from "@/lib/track"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type Props = {
   variantId: string
@@ -17,6 +18,7 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [visible, setVisible] = useState(false)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -95,7 +97,7 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
             href={`/${locale}/ostukorv`}
             className="hidden sm:inline-flex items-center px-4 py-2.5 border border-[#0ea5a0] text-[#0b7d79] text-sm font-semibold hover:bg-[#f0fdf9] rounded-lg transition-colors duration-200 shrink-0"
           >
-            {locale === "et" ? "Ostukorv" : "Cart"}
+            {t(dict, "j43.buy.cart")}
           </a>
           <button
             onClick={handleAdd}
@@ -106,7 +108,7 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
             }
           >
             <ShoppingCart size={16} strokeWidth={1.5} />
-            <span className="whitespace-nowrap">{added ? (locale === "et" ? "Lisatud!" : "Added!") : adding ? (locale === "et" ? "Lisan..." : "Adding...") : (locale === "et" ? "Lisa ostukorvi" : "Add to Cart")}</span>
+            <span className="whitespace-nowrap">{added ? t(dict, "j43.buy.added") : adding ? t(dict, "j43.buy.adding") : t(dict, "j43.buy.addToCart")}</span>
           </button>
           <button
             onClick={handleBuyNow}
@@ -117,10 +119,10 @@ export default function StickyBuyBar({ variantId, title, price }: Props) {
             }
           >
             {buyError
-              ? (locale === "et" ? "Viga — proovi uuesti" : "Error — try again")
+              ? t(dict, "j43.buy.errorTryAgain")
               : buying
-              ? (locale === "et" ? "Suunan kassasse..." : "Going to checkout...")
-              : (locale === "et" ? "Osta kohe" : "Buy Now")}
+              ? t(dict, "j43.buy.goingToCheckout")
+              : t(dict, "j43.buy.buyNow")}
           </button>
         </div>
       </div>
