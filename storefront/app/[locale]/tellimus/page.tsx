@@ -10,6 +10,7 @@ import { parseVatNumber, EU_COUNTRY_CODES, companyNamesMatch } from "@/lib/b2b-v
 import { b2bMessage } from "@/lib/b2b-messages"
 import posthog from "posthog-js"
 import { trackBeginCheckout, trackPurchase, type TrackItem } from "@/lib/track"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type CartItem = {
   id: string
@@ -109,6 +110,7 @@ const labelClass = "block text-[12px] font-medium text-[#64748B] mb-1.5"
 export default function CheckoutPage() {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [cart, setCart] = useState<Cart | null>(null)
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([])
   const [selectedShipping, setSelectedShipping] = useState<string>("")
@@ -158,10 +160,10 @@ export default function CheckoutPage() {
         )
         if (options.length > 0) setSelectedShipping(options[0].id)
       } else {
-        setError(locale === "et" ? "Tarneviiside laadimine ebaõnnestus. Palun proovi lehte värskendada." : "Failed to load shipping options. Please try refreshing the page.")
+        setError(t(dict, "j43.checkout.shippingLoadError"))
       }
     } catch {
-      setError(locale === "et" ? "Ostukorvi laadimine ebaõnnestus" : "Failed to load cart")
+      setError(t(dict, "j43.checkout.cartLoadError"))
     } finally {
       setLoading(false)
     }
@@ -286,20 +288,20 @@ export default function CheckoutPage() {
   const nameEditable = !nameLocked // ostja saab nime sisestada, kuni allikas selle lukustab
 
   function validateForm(): string | null {
-    if (!form.first_name.trim()) return locale === "et" ? "Eesnimi on kohustuslik" : "First name is required"
-    if (!form.last_name.trim()) return locale === "et" ? "Perekonnanimi on kohustuslik" : "Last name is required"
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return locale === "et" ? "Sisesta kehtiv e-post" : "A valid email address is required"
-    if (!form.phone.trim() || !/^[\d\s+()-]{7,20}$/.test(form.phone.trim())) return locale === "et" ? "Sisesta kehtiv telefoninumber" : "Please enter a valid phone number"
-    if (!form.address_1.trim()) return locale === "et" ? "Aadress on kohustuslik" : "Address is required"
-    if (!form.city.trim()) return locale === "et" ? "Linn on kohustuslik" : "City is required"
-    if (!form.postal_code.trim() || !/^\d{5}$/.test(form.postal_code.trim())) return locale === "et" ? "Postiindeks peab olema 5-kohaline number" : "Postal code must be a 5-digit number"
+    if (!form.first_name.trim()) return t(dict, "j43.checkout.firstNameRequired")
+    if (!form.last_name.trim()) return t(dict, "j43.checkout.lastNameRequired")
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return t(dict, "j43.checkout.emailInvalid")
+    if (!form.phone.trim() || !/^[\d\s+()-]{7,20}$/.test(form.phone.trim())) return t(dict, "j43.checkout.phoneInvalid")
+    if (!form.address_1.trim()) return t(dict, "j43.checkout.addressRequired")
+    if (!form.city.trim()) return t(dict, "j43.checkout.cityRequired")
+    if (!form.postal_code.trim() || !/^\d{5}$/.test(form.postal_code.trim())) return t(dict, "j43.checkout.postalInvalid")
     // D1/B2B ettevõtte-ostja. KM-i EI muuda — kõigile 24% Eesti KM (ka välisfirmale).
     // EE-firma: registrikood (8 numbrit) kohustuslik + äriregistrist nimi. Välisfirma (mitte-EE KMKR
     // antud): registrikood valikuline. KMKR lubatud iga EL riigi oma; kontrollitakse VIES-ist andmete
     // õigsuseks. Definitiivne VIES-invalid / äriregistrist-puudu (teenus üleval) → blokeeri selge teatega.
     // Teenus maas (regCheck/vatCheck "unchecked") → EI blokeeri (tellimus läheb läbi, märge XL Adminis).
     if (form.is_company) {
-      if (!form.company_name.trim()) return locale === "et" ? "Ettevõtte nimi on kohustuslik" : "Company name is required"
+      if (!form.company_name.trim()) return t(dict, "j43.checkout.companyNameRequired")
       const vatRaw = form.company_vat.trim()
       const parsedVat = vatRaw ? parseVatNumber(vatRaw, "EE") : null
       const isForeign = !!parsedVat && parsedVat.countryCode !== "EE"
@@ -308,7 +310,7 @@ export default function CheckoutPage() {
         // EE-firma: registrikood kohustuslik. Puudub/vigane → ei saa firmana tellida (osta eraisikuna).
         if (!/^\d{8}$/.test(reg)) return b2bMessage(locale, "regRequired")
       } else if (reg && !/^\d{8}$/.test(reg)) {
-        return locale === "et" ? "Registrikood peab olema 8-kohaline number" : "Registry code must be an 8-digit number"
+        return t(dict, "j43.checkout.regCodeInvalid")
       }
       if (vatRaw) {
         if (!parsedVat || !EU_COUNTRY_CODES.includes(parsedVat.countryCode as (typeof EU_COUNTRY_CODES)[number])) {
@@ -362,13 +364,9 @@ export default function CheckoutPage() {
       setSubmitting(false)
       if (newId) {
         await fetchCart()
-        setError(locale === "et"
-          ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita ja maksa»."
-          : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm and pay» again.")
+        setError(t(dict, "j43.checkout.cartAlreadyCompleted"))
       } else {
-        setError(locale === "et"
-          ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
-          : "Failed to create a new cart. Please refresh the page.")
+        setError(t(dict, "j43.checkout.cartCreateFailed"))
       }
       return
     }
@@ -448,7 +446,7 @@ export default function CheckoutPage() {
 
       if (!checkoutRes.ok) {
         posthog.capture("checkout_failed", { step: "customer_info", cart_id: cart.id })
-        setError(locale === "et" ? "Kliendiandmete salvestamine ebaõnnestus" : "Failed to save customer details")
+        setError(t(dict, "j43.checkout.customerSaveError"))
         setSubmitting(false)
         return
       }
@@ -481,7 +479,7 @@ export default function CheckoutPage() {
 
         if (!shipRes.ok) {
           posthog.capture("checkout_failed", { step: "shipping", cart_id: cart.id })
-          setError(locale === "et" ? "Tarneviisi valimine ebaõnnestus" : "Failed to select shipping method")
+          setError(t(dict, "j43.checkout.shippingSelectError"))
           setSubmitting(false)
           return
         }
@@ -517,9 +515,7 @@ export default function CheckoutPage() {
         // /api/cart/payment loob AINULT makse-kollektsiooni + sessiooni, EI liiguta
         // raha) → "raha EI võetud" on korrektne. Korv säilib (localStorage.removeItem
         // ainult õnnestumisel) → klient saab kohe uuesti proovida.
-        setError(stockMsg || (locale === "et"
-          ? "Makset EI algatatud — sinu kontolt ei võetud raha. Palun proovi uuesti mõne minuti pärast või vali teine makseviis."
-          : "Payment was not started — no money was taken from your account. Please try again in a few minutes or choose another payment method."))
+        setError(stockMsg || t(dict, "j43.checkout.paymentNotStarted"))
         setSubmitting(false)
         return
       }
@@ -538,13 +534,9 @@ export default function CheckoutPage() {
         setSubmitting(false)
         if (newId) {
           await fetchCart()
-          setError(locale === "et"
-            ? "See korv oli juba vormistatud. Valmistasime sama sisuga uue korvi — palun vajuta uuesti «Kinnita ja maksa»."
-            : "This cart was already completed. We prepared a new cart with the same items — please click «Confirm and pay» again.")
+          setError(t(dict, "j43.checkout.cartAlreadyCompleted"))
         } else {
-          setError(locale === "et"
-            ? "Uue korvi loomine ebaõnnestus. Palun värskenda lehte."
-            : "Failed to create a new cart. Please refresh the page.")
+          setError(t(dict, "j43.checkout.cartCreateFailed"))
         }
         return
       }
@@ -569,7 +561,7 @@ export default function CheckoutPage() {
 
       if (!completeRes.ok) {
         posthog.capture("checkout_failed", { step: "complete", cart_id: cart.id })
-        setError(locale === "et" ? "Tellimuse vormistamine ebaõnnestus" : "Checkout failed")
+        setError(t(dict, "j43.checkout.checkoutFailed"))
         setSubmitting(false)
         return
       }
@@ -579,7 +571,7 @@ export default function CheckoutPage() {
       // Medusa returns type:"order" on success, type:"cart" on failure
       if (orderData.type === "cart" || (!orderData.order && !orderData.id)) {
         posthog.capture("checkout_failed", { step: "complete_type_cart", cart_id: cart.id })
-        setError(locale === "et" ? "Tellimuse kinnitamine ebaõnnestus. Palun proovi uuesti." : "Order confirmation failed. Please try again.")
+        setError(t(dict, "j43.checkout.orderConfirmFailed"))
         setSubmitting(false)
         return
       }
@@ -608,7 +600,7 @@ export default function CheckoutPage() {
       setStep("done")
     } catch (err) {
       posthog.captureException(err)
-      setError(locale === "et" ? "Tellimuse vormistamine ebaõnnestus. Palun proovi uuesti." : "Checkout failed. Please try again.")
+      setError(t(dict, "j43.checkout.checkoutFailedRetry"))
     } finally {
       setSubmitting(false)
     }
@@ -619,7 +611,7 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-screen bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-12">
-          <h1 className="text-xl font-semibold text-[#1a1a2e] mb-6">{locale === "et" ? "Kassa" : "Checkout"}</h1>
+          <h1 className="text-xl font-semibold text-[#1a1a2e] mb-6">{t(dict, "j43.checkout.checkoutTitle")}</h1>
           <div className="flex items-center justify-center py-20">
             <div className="w-8 h-8 border-2 border-[#E2E8F0] border-t-[#0ea5a0] rounded-full animate-spin" />
           </div>
@@ -633,14 +625,14 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-screen bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-12">
-          <h1 className="text-xl font-semibold text-[#1a1a2e] mb-6">{locale === "et" ? "Kassa" : "Checkout"}</h1>
+          <h1 className="text-xl font-semibold text-[#1a1a2e] mb-6">{t(dict, "j43.checkout.checkoutTitle")}</h1>
           <div className="flex flex-col items-center justify-center py-16 bg-white border border-[#E2E8F0] rounded-lg">
-            <p className="text-[14px] text-[#64748B] mb-7">{locale === "et" ? "Sinu ostukorv on tühi." : "Your cart is empty."}</p>
+            <p className="text-[14px] text-[#64748B] mb-7">{t(dict, "j43.checkout.cartEmpty")}</p>
             <Link
               href={`/${locale}`}
               className="inline-flex items-center bg-[#0ea5a0] text-white px-6 py-3 text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
             >
-              {locale === "et" ? "Sirvi tooteid" : "Browse Products"}
+              {t(dict, "j43.checkout.browseProducts")}
             </Link>
           </div>
         </div>
@@ -657,21 +649,21 @@ export default function CheckoutPage() {
             <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-5">
               <span className="text-[#059669] text-[28px]">&#10003;</span>
             </div>
-            <h1 className="text-xl font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tellimus kinnitatud!" : "Order Confirmed!"}</h1>
+            <h1 className="text-xl font-semibold text-[#1a1a2e] mb-4">{t(dict, "j43.checkout.orderConfirmed")}</h1>
             <p className="text-[14px] text-[#64748B] mb-2">
-              {locale === "et" ? "Täname ostu eest. Saadame kinnituse aadressile" : "Thank you for your purchase. We will send a confirmation to"}{" "}
+              {t(dict, "j43.checkout.thankYouConfirmTo")}{" "}
               <strong className="text-[#1a1a2e]">{form.email}</strong>.
             </p>
             {orderId && (
               <p className="text-[14px] text-[#64748B] mb-8">
-                {locale === "et" ? "Tellimuse number:" : "Order number:"} <span className="font-medium text-[#1a1a2e]">{orderId}</span>
+                {t(dict, "j43.checkout.orderNumberLabel")} <span className="font-medium text-[#1a1a2e]">{orderId}</span>
               </p>
             )}
             <Link
               href={`/${locale}`}
               className="inline-flex items-center bg-[#0ea5a0] text-white px-6 py-3 text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
             >
-              {locale === "et" ? "Tagasi avalehele" : "Back to Home"}
+              {t(dict, "j43.checkout.backToHome")}
             </Link>
           </div>
         </div>
@@ -686,14 +678,14 @@ export default function CheckoutPage() {
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Breadcrumb */}
         <nav className="text-[12px] text-[#64748B] mb-7 flex items-center" aria-label="Breadcrumb">
-          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{locale === "et" ? "Avaleht" : "Home"}</Link>
+          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{t(dict, "j43.checkout.breadcrumbHome")}</Link>
           <span className="mx-2 text-[#CBD5E1]">/</span>
-          <Link href={`/${locale}/ostukorv`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{locale === "et" ? "Ostukorv" : "Cart"}</Link>
+          <Link href={`/${locale}/ostukorv`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{t(dict, "j43.checkout.breadcrumbCart")}</Link>
           <span className="mx-2 text-[#CBD5E1]">/</span>
-          <span className="text-[#1a1a2e] font-medium">{locale === "et" ? "Kassa" : "Checkout"}</span>
+          <span className="text-[#1a1a2e] font-medium">{t(dict, "j43.checkout.checkoutTitle")}</span>
         </nav>
 
-        <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-6">{locale === "et" ? "Kassa" : "Checkout"}</h1>
+        <h1 className="text-[28px] font-bold text-[#1a1a2e] mb-6">{t(dict, "j43.checkout.checkoutTitle")}</h1>
 
         {error && (
           <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[#DC2626] text-[13px]" role="alert" data-checkout-error="1">
@@ -707,11 +699,11 @@ export default function CheckoutPage() {
             <div className="lg:col-span-2 flex flex-col gap-5">
               {/* Personal info */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
-                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Kliendiandmed" : "Customer Details"}</h2>
+                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{t(dict, "j43.checkout.customerDetails")}</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="first_name" className={labelClass}>
-                      {locale === "et" ? "Eesnimi *" : "First Name *"}
+                      {t(dict, "j43.checkout.firstNameLabel")}
                     </label>
                     <input
                       id="first_name"
@@ -724,7 +716,7 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <label htmlFor="last_name" className={labelClass}>
-                      {locale === "et" ? "Perekonnanimi *" : "Last Name *"}
+                      {t(dict, "j43.checkout.lastNameLabel")}
                     </label>
                     <input
                       id="last_name"
@@ -737,7 +729,7 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <label htmlFor="email" className={labelClass}>
-                      {locale === "et" ? "E-post *" : "Email *"}
+                      {t(dict, "j43.checkout.emailLabel")}
                     </label>
                     <input
                       id="email"
@@ -749,15 +741,13 @@ export default function CheckoutPage() {
                     />
                     {NEWSLETTER_ENABLED && (
                       <p className="mt-1 text-[11px] text-[#94A3B8] leading-snug">
-                        {locale === "et"
-                          ? "Kasutame aadressi tellimuse info ja ostukorvi meeldetuletuse saatmiseks."
-                          : "We use your address to send order information and a cart reminder."}
+                        {t(dict, "j43.checkout.emailHelp")}
                       </p>
                     )}
                   </div>
                   <div>
                     <label htmlFor="phone" className={labelClass}>
-                      {locale === "et" ? "Telefon *" : "Phone *"}
+                      {t(dict, "j43.checkout.phoneLabel")}
                     </label>
                     <input
                       id="phone"
@@ -781,13 +771,13 @@ export default function CheckoutPage() {
                     onChange={(e) => { setForm((prev) => ({ ...prev, is_company: e.target.checked })); setError(null) }}
                     className="h-4 w-4 rounded border-[#CBD5E1] text-[#0ea5a0] focus:ring-[#0ea5a0]/30"
                   />
-                  <span className="text-base font-semibold text-[#1a1a2e]">{locale === "et" ? "Ostan ettevõttena" : "Buying as a company"}</span>
+                  <span className="text-base font-semibold text-[#1a1a2e]">{t(dict, "j43.checkout.buyAsCompany")}</span>
                 </label>
                 {form.is_company && (
                   <div className="mt-4 flex flex-col gap-4">
                     <div>
                       <label htmlFor="company_name" className={labelClass}>
-                        {locale === "et" ? "Ettevõtte nimi *" : "Company name *"}
+                        {t(dict, "j43.checkout.companyNameLabel")}
                       </label>
                       <input
                         id="company_name"
@@ -808,21 +798,19 @@ export default function CheckoutPage() {
                           ? b2bMessage(locale, isForeignForm ? "nameLockedVies" : "nameLockedReg")
                           : nameSourceDown
                             ? b2bMessage(locale, "nameManualDown")
-                            : locale === "et"
-                              ? "Nimi täidetakse automaatselt registrikoodi või KMKR-numbri järgi."
-                              : "The name is filled in automatically from the registry code or VAT number."}
+                            : t(dict, "j43.checkout.companyNameAutoFill")}
                       </p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label htmlFor="company_reg" className={labelClass}>
-                          {locale === "et" ? "Registrikood *" : "Registry code *"}
+                          {t(dict, "j43.checkout.regCodeLabel")}
                         </label>
                         <input
                           id="company_reg"
                           type="text"
                           inputMode="numeric"
-                          placeholder={locale === "et" ? "8 numbrit" : "8 digits"}
+                          placeholder={t(dict, "j43.checkout.regCodePlaceholder")}
                           value={form.company_reg}
                           onChange={(e) => updateField("company_reg", e.target.value)}
                           className={inputClass}
@@ -831,7 +819,7 @@ export default function CheckoutPage() {
                       </div>
                       <div>
                         <label htmlFor="company_vat" className={labelClass}>
-                          {locale === "et" ? "KMKR number" : "VAT number"}
+                          {t(dict, "j43.checkout.vatLabel")}
                         </label>
                         <input
                           id="company_vat"
@@ -842,7 +830,7 @@ export default function CheckoutPage() {
                           className={inputClass}
                         />
                         <p className="mt-1 text-[11px] text-[#94A3B8]">
-                          {locale === "et" ? "Valikuline — täida, kui ettevõte on KM-kohustuslane" : "Optional — fill in if the company is VAT-registered"}
+                          {t(dict, "j43.checkout.vatHelp")}
                         </p>
                         {renderCheckFeedback("vat")}
                       </div>
@@ -853,17 +841,17 @@ export default function CheckoutPage() {
 
               {/* Address */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
-                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tarneaadress" : "Shipping Address"}</h2>
+                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{t(dict, "j43.checkout.shippingAddress")}</h2>
                 <div className="flex flex-col gap-4">
                   <div>
                     <label htmlFor="address_1" className={labelClass}>
-                      {locale === "et" ? "Aadress *" : "Address *"}
+                      {t(dict, "j43.checkout.addressLabel")}
                     </label>
                     <input
                       id="address_1"
                       type="text"
                       required
-                      placeholder={locale === "et" ? "Tänav, hoone, korter" : "Street, building, apartment"}
+                      placeholder={t(dict, "j43.checkout.addressPlaceholder")}
                       value={form.address_1}
                       onChange={(e) => updateField("address_1", e.target.value)}
                       className={inputClass}
@@ -871,12 +859,12 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <label htmlFor="address_2" className={labelClass}>
-                      {locale === "et" ? "Korter / korruse nr" : "Apartment / floor"}
+                      {t(dict, "j43.checkout.address2Label")}
                     </label>
                     <input
                       id="address_2"
                       type="text"
-                      placeholder={locale === "et" ? "Valikuline" : "Optional"}
+                      placeholder={t(dict, "j43.checkout.optionalPlaceholder")}
                       value={form.address_2}
                       onChange={(e) => updateField("address_2", e.target.value)}
                       className={inputClass}
@@ -885,7 +873,7 @@ export default function CheckoutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
                       <label htmlFor="city" className={labelClass}>
-                        {locale === "et" ? "Linn *" : "City *"}
+                        {t(dict, "j43.checkout.cityLabel")}
                       </label>
                       <input
                         id="city"
@@ -898,7 +886,7 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <label htmlFor="postal_code" className={labelClass}>
-                        {locale === "et" ? "Postiindeks *" : "Postal Code *"}
+                        {t(dict, "j43.checkout.postalLabel")}
                       </label>
                       <input
                         id="postal_code"
@@ -912,7 +900,7 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <label htmlFor="country" className={labelClass}>
-                      {locale === "et" ? "Riik" : "Country"}
+                      {t(dict, "j43.checkout.countryLabel")}
                     </label>
                     <select
                       id="country"
@@ -920,17 +908,17 @@ export default function CheckoutPage() {
                       onChange={(e) => updateField("country_code", e.target.value)}
                       className={inputClass}
                     >
-                      <option value="ee">{locale === "et" ? "Eesti" : "Estonia"}</option>
+                      <option value="ee">{t(dict, "j43.checkout.countryEstonia")}</option>
                     </select>
                   </div>
                   <div>
                     <label htmlFor="delivery_note" className={labelClass}>
-                      {locale === "et" ? "Märkus kullerile" : "Note for the courier"}
+                      {t(dict, "j43.checkout.courierNoteLabel")}
                     </label>
                     <textarea
                       id="delivery_note"
                       rows={2}
-                      placeholder={locale === "et" ? "Valikuline — nt ukse kood, kuidas leida" : "Optional — e.g. door code, how to find"}
+                      placeholder={t(dict, "j43.checkout.courierNotePlaceholder")}
                       value={form.delivery_note}
                       onChange={(e) => updateField("delivery_note", e.target.value)}
                       className={inputClass}
@@ -941,7 +929,7 @@ export default function CheckoutPage() {
 
               {/* Shipping */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
-                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tarneviis" : "Shipping Method"}</h2>
+                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{t(dict, "j43.checkout.shippingMethod")}</h2>
                 {mixedMessage && (
                   <div data-testid="mixed-shipping-note" className="mb-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[12px] text-[#92400E]">
                     {mixedMessage}
@@ -967,9 +955,7 @@ export default function CheckoutPage() {
                               className="text-[12px] font-bold text-[#1a1a2e]"
                             >
                               {s.shipping_price_cents === 0
-                                ? locale === "et"
-                                  ? "Tasuta"
-                                  : "Free"
+                                ? t(dict, "j43.checkout.free")
                                 : formatPrice(s.shipping_price_cents, cart.currency_code, locale)}
                             </span>
                           )}
@@ -981,22 +967,18 @@ export default function CheckoutPage() {
                         </div>
                         {s.placeholder && (
                           <div className="mt-1 text-[11px] text-[#92400E]">
-                            {locale === "et"
-                              ? "Oma lao tarnehind on esialgne — täpsustub kullerilahenduse liitumisel."
-                              : "Own-warehouse shipping price is preliminary — finalized once courier integration is live."}
+                            {t(dict, "j43.checkout.ownWarehousePreliminary")}
                           </div>
                         )}
                       </div>
                     ))}
                     <p className="text-[11px] text-[#64748B]">
-                      {locale === "et"
-                        ? "Lõplik makstav summa on näidatud tellimuse kokkuvõttes."
-                        : "The final payable total is shown in the order summary."}
+                      {t(dict, "j43.checkout.finalTotalInSummary")}
                     </p>
                   </div>
                 )}
                 {shippingOptions.length === 0 ? (
-                  <p className="text-[12px] text-[#64748B]">{locale === "et" ? "Laen tarneviise..." : "Loading shipping options..."}</p>
+                  <p className="text-[12px] text-[#64748B]">{t(dict, "j43.checkout.loadingShipping")}</p>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {shippingOptions.map((opt) => (
@@ -1021,7 +1003,7 @@ export default function CheckoutPage() {
                         </div>
                         {typeof opt.amount === "number" && (
                           <span className="text-[13px] font-bold text-[#1a1a2e]">
-                            {opt.amount === 0 ? (locale === "et" ? "Tasuta" : "Free") : formatPrice(opt.amount, cart.currency_code, locale)}
+                            {opt.amount === 0 ? t(dict, "j43.checkout.free") : formatPrice(opt.amount, cart.currency_code, locale)}
                           </span>
                         )}
                       </label>
@@ -1034,7 +1016,7 @@ export default function CheckoutPage() {
             {/* Right: Order summary */}
             <div className="lg:col-span-1">
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 sticky top-20">
-                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{locale === "et" ? "Tellimuse kokkuvõte" : "Order Summary"}</h2>
+                <h2 className="text-base font-semibold text-[#1a1a2e] mb-4">{t(dict, "j43.checkout.orderSummary")}</h2>
 
                 {/* Items */}
                 <div className="flex flex-col gap-2.5 mb-4">
@@ -1060,7 +1042,7 @@ export default function CheckoutPage() {
                           {getProductTitle(item, locale) || item.product_title || item.title}
                         </p>
                         <p className="text-[12px] text-[#64748B]">
-                          {item.quantity} {locale === "et" ? "tk" : "pcs"} &times; {formatPrice(item.unit_price, cart.currency_code, locale)}
+                          {item.quantity} {t(dict, "j43.checkout.pcs")} &times; {formatPrice(item.unit_price, cart.currency_code, locale)}
                         </p>
                       </div>
                       <p className="text-[13px] font-bold text-[#1a1a2e] shrink-0">
@@ -1073,18 +1055,18 @@ export default function CheckoutPage() {
                 {/* Totals */}
                 <div className="border-t border-[#E2E8F0] pt-3 flex flex-col gap-2">
                   <div className="flex justify-between text-[13px]">
-                    <span className="text-[#64748B]">{locale === "et" ? "Vahesumma" : "Subtotal"}</span>
+                    <span className="text-[#64748B]">{t(dict, "j43.checkout.subtotal")}</span>
                     <span className="text-[#1a1a2e]">{formatPrice(cart.subtotal, cart.currency_code, locale)}</span>
                   </div>
                   {cart.shipping_total > 0 && (
                     <div className="flex justify-between text-[13px]">
-                      <span className="text-[#64748B]">{locale === "et" ? "Tarne" : "Shipping"}</span>
+                      <span className="text-[#64748B]">{t(dict, "j43.checkout.shippingLabel")}</span>
                       <span className="text-[#1a1a2e]">{formatPrice(cart.shipping_total, cart.currency_code, locale)}</span>
                     </div>
                   )}
                   {cart.tax_total > 0 && (
                     <div className="flex justify-between text-[13px]">
-                      <span className="text-[#64748B]">{locale === "et" ? "Käibemaks" : "VAT"}</span>
+                      <span className="text-[#64748B]">{t(dict, "j43.checkout.vat")}</span>
                       <span className="text-[#1a1a2e]">{formatPrice(cart.tax_total, cart.currency_code, locale)}</span>
                     </div>
                   )}
@@ -1092,7 +1074,7 @@ export default function CheckoutPage() {
 
                 <div className="border-t border-[#E2E8F0] mt-4 pt-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[15px] font-semibold text-[#1a1a2e]">{locale === "et" ? "Kokku" : "Total"}</span>
+                    <span className="text-[15px] font-semibold text-[#1a1a2e]">{t(dict, "j43.checkout.total")}</span>
                     <span className="text-xl font-bold text-[#0b7d79]">
                       {formatPrice(cart.total, cart.currency_code, locale)}
                     </span>
@@ -1105,9 +1087,7 @@ export default function CheckoutPage() {
                 {NEWSLETTER_ENABLED && (
                   <div className="mt-5">
                     <p className="text-[13px] text-[#475569] leading-snug">
-                      {locale === "et"
-                        ? "Saadame sulle aeg-ajalt pakkumisi sarnaste toodete kohta. Saad igal ajal tasuta loobuda."
-                        : "We'll occasionally send you offers about similar products. You can unsubscribe at any time, free of charge."}
+                      {t(dict, "j43.checkout.marketingOffer")}
                       {" "}
                       <Link
                         href={`/${locale}/privaatsus`}
@@ -1115,7 +1095,7 @@ export default function CheckoutPage() {
                         rel="noopener noreferrer"
                         className="underline text-[#0ea5a0] hover:text-[#0c8a86]"
                       >
-                        {locale === "et" ? "Loe lähemalt" : "Read more"}
+                        {t(dict, "j43.checkout.readMore")}
                       </Link>
                     </p>
                     <label htmlFor="marketing_opt_out" className="flex items-start gap-2.5 mt-2.5 cursor-pointer select-none">
@@ -1127,9 +1107,7 @@ export default function CheckoutPage() {
                         className="h-4 w-4 mt-0.5 rounded border-[#CBD5E1] text-[#0ea5a0] focus:ring-[#0ea5a0]/30 shrink-0"
                       />
                       <span className="text-[13px] text-[#475569] leading-snug">
-                        {locale === "et"
-                          ? "Ei soovi pakkumisi saada"
-                          : "I don't want to receive offers"}
+                        {t(dict, "j43.checkout.marketingOptOut")}
                       </span>
                     </label>
                   </div>
@@ -1141,23 +1119,23 @@ export default function CheckoutPage() {
                   className="w-full mt-5 py-3.5 bg-[#0ea5a0] text-white text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   style={{ boxShadow: "0 4px 16px rgba(255,106,0,0.25)" }}
                 >
-                  {submitting ? (locale === "et" ? "Töötlen..." : "Processing...") : (locale === "et" ? "Kinnita ja maksa" : "Confirm and pay")}
+                  {submitting ? t(dict, "j43.checkout.processing") : t(dict, "j43.checkout.confirmAndPay")}
                 </button>
 
                 {/* Tingimuste-nõustumine = kaudne (nupu-all tekst, Tarmo otsus 28.12) — EI eraldi kasti. */}
                 <p className="text-[12px] text-[#64748B] text-center mt-2.5 leading-snug">
-                  {locale === "et" ? "Kinnitades nõustud " : "By confirming, you agree to our "}
+                  {t(dict, "j43.checkout.byConfirmingAgree")}
                   <Link href={`/${locale}/tingimused`} target="_blank" rel="noopener noreferrer" className="underline text-[#0ea5a0] hover:text-[#0c8a86]">
-                    {locale === "et" ? "müügitingimuste" : "Terms of Sale"}
+                    {t(dict, "j43.checkout.termsOfSale")}
                   </Link>
-                  {locale === "et" ? " ja " : " and "}
+                  {t(dict, "j43.checkout.and")}
                   <Link href={`/${locale}/privaatsus`} target="_blank" rel="noopener noreferrer" className="underline text-[#0ea5a0] hover:text-[#0c8a86]">
-                    {locale === "et" ? "privaatsuspoliitikaga" : "Privacy Policy"}
+                    {t(dict, "j43.checkout.privacyPolicy")}
                   </Link>
-                  {locale === "et" ? "." : "."}
+                  .
                 </p>
                 <p className="text-[12px] text-[#64748B] text-center mt-1.5">
-                  {locale === "et" ? "Turvaline makse pangalingi või kaardiga (Montonio)" : "Secure payment by bank link or card (Montonio)"}
+                  {t(dict, "j43.checkout.securePayment")}
                 </p>
               </div>
             </div>

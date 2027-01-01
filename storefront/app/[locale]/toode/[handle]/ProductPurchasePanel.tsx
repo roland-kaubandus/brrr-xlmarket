@@ -9,6 +9,7 @@ import { formatPrice, type ProductOption, type ProductVariant } from "@/lib/medu
 import { useAdmin } from "@/components/admin/AdminProvider"
 import posthog from "posthog-js"
 import { trackViewItem } from "@/lib/track"
+import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 
 type Props = {
   locale: string
@@ -62,6 +63,7 @@ function hasInventory(variant: ProductVariant): boolean {
 }
 
 export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty, isOutlet }: Props) {
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const usableOptions = useMemo(
     () => options.filter((option) => optionValues(option).length > 1 || normalizeValue(option.title) !== "default"),
     [options]
@@ -135,7 +137,7 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
               </>
             )}
           </div>
-          <p className="text-xs text-[#64748B] mb-5">{locale === "et" ? "Hind sisaldab käibemaksu" : "Price includes VAT"}</p>
+          <p className="text-xs text-[#64748B] mb-5">{t(dict, "j43.buy.priceInclVat")}</p>
         </>
       )}
 
@@ -144,32 +146,32 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
           <>
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#059669]">
               <span className="w-2 h-2 rounded-full bg-[#059669]" />
-              {locale === "et" ? "Laos" : "In Stock"}
+              {t(dict, "j43.buy.inStock")}
             </span>
             {typeof lowStockQty === "number" && lowStockQty > 0 && (
               <span
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D97706] bg-[#FEF3C7] border border-[#FCD34D] rounded px-2 py-0.5"
                 title={locale === "et" ? `Laos veel ${lowStockQty} tk` : `Only ${lowStockQty} left`}
               >
-                {locale === "et" ? "Viimased tükid" : "Last items"}
+                {t(dict, "j43.buy.lastItems")}
               </span>
             )}
           </>
         ) : archived ? (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]">
             <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
-            {locale === "et" ? "Väljamüüdud" : "Sold out"}
+            {t(dict, "j43.buy.soldOut")}
           </span>
         ) : isOutlet ? (
           // BUG 2: Outlet = 1 unikaalne ühik. Otsas → "Müüdud" (lõplik), MITTE "Ajutiselt otsas".
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]">
             <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
-            {locale === "et" ? "Müüdud" : "Sold"}
+            {t(dict, "j43.buy.sold")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D97706]">
             <span className="w-2 h-2 rounded-full bg-[#D97706]" />
-            {locale === "et" ? "Ajutiselt otsas" : "Temporarily out of stock"}
+            {t(dict, "j43.buy.tempOutOfStock")}
           </span>
         )}
         {adminQty !== null && (
@@ -226,8 +228,8 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
         <>
           <p className="text-sm text-[#64748B]">
             {isOutlet
-              ? (locale === "et" ? "See Outlet-toode on müüdud." : "This Outlet item has been sold.")
-              : (locale === "et" ? "See toode pole hetkel saadaval." : "This product is currently unavailable.")}
+              ? t(dict, "j43.buy.outletSoldMsg")
+              : t(dict, "j43.buy.unavailableMsg")}
           </p>
           {/* Moodul 10: "Teata, kui saabub" AINULT ajutiselt-otsas (¬archived) — arhiveeritud toode
               EI tule tagasi, seega teadet pole mõtet pakkuda. BUG 2: Outlet = unikaalne müüdud ühik,

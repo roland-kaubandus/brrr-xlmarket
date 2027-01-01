@@ -6,7 +6,7 @@ import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { getProductTitle } from "@/lib/meilisearch"
-import { categoryPath } from "@/lib/i18n"
+import { categoryPath, getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
 import { shippingFeeLabel, deliveryLeadTimeLabel, SHIPPING_FEE_CENTS } from "@/lib/delivery"
 import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, Truck, Clock } from "lucide-react"
 import posthog from "posthog-js"
@@ -46,6 +46,7 @@ type Cart = {
 export default function CartPage() {
   const pathname = usePathname()
   const locale = pathname.split('/')[1] === 'en' ? 'en' : 'et'
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [cart, setCart] = useState<Cart | null>(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState<string | null>(null)
@@ -66,7 +67,7 @@ export default function CartPage() {
         localStorage.setItem("xlmarket_cart_count", String(cnt))
       }
     } catch {
-      setError(locale === "et" ? "Ostukorvi laadimine ebaõnnestus" : "Failed to load cart")
+      setError(t(dict, "j43.cart.loadFailed"))
     } finally {
       setLoading(false)
     }
@@ -89,10 +90,10 @@ export default function CartPage() {
         // the cart so line totals render correctly (not as €NaN).
         await fetchCart()
       } else {
-        setError(locale === "et" ? "Koguse muutmine ebaõnnestus" : "Failed to update quantity")
+        setError(t(dict, "j43.cart.quantityUpdateFailed"))
       }
     } catch {
-      setError(locale === "et" ? "Koguse muutmine ebaõnnestus" : "Failed to update quantity")
+      setError(t(dict, "j43.cart.quantityUpdateFailed"))
     } finally {
       setUpdating(null)
     }
@@ -118,10 +119,10 @@ export default function CartPage() {
         })
         setCart(data.cart)
       } else {
-        setError(locale === "et" ? "Toote eemaldamine ebaõnnestus" : "Failed to remove item")
+        setError(t(dict, "j43.cart.removeFailed"))
       }
     } catch {
-      setError(locale === "et" ? "Toote eemaldamine ebaõnnestus" : "Failed to remove item")
+      setError(t(dict, "j43.cart.removeFailed"))
     } finally {
       setUpdating(null)
     }
@@ -163,18 +164,18 @@ export default function CartPage() {
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Breadcrumb */}
         <nav className="text-[12px] text-[#64748B] mb-7 flex items-center" aria-label="Breadcrumb">
-          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{locale === "et" ? "Avaleht" : "Home"}</Link>
+          <Link href={`/${locale}`} className="text-[#64748B] hover:text-[#0b7d79] transition-colors">{t(dict, "j43.cart.breadcrumbHome")}</Link>
           <span className="mx-2 text-[#CBD5E1]">/</span>
-          <span className="text-[#1a1a2e] font-medium">{locale === "et" ? "Ostukorv" : "Cart"}</span>
+          <span className="text-[#1a1a2e] font-medium">{t(dict, "j43.cart.breadcrumbCart")}</span>
         </nav>
 
         <div className="flex items-center gap-3 mb-8">
           <h1 className="text-[28px] font-bold text-[#1a1a2e]">
-            {locale === "et" ? "Ostukorv" : "Shopping Cart"}
+            {t(dict, "j43.cart.title")}
           </h1>
           {!isEmpty && (
             <span className="text-base text-[#64748B]">
-              ({items.reduce((s, i) => s + i.quantity, 0)} {locale === "et" ? "toodet" : "items"})
+              ({items.reduce((s, i) => s + i.quantity, 0)} {t(dict, "j43.cart.itemsLabel")})
             </span>
           )}
         </div>
@@ -189,16 +190,16 @@ export default function CartPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center bg-white border border-[#E2E8F0] rounded-lg">
             <ShoppingCart size={56} strokeWidth={1} className="text-[#E2E8F0] mb-5" />
             <p className="text-lg font-semibold text-[#1a1a2e] mb-1.5">
-              {locale === "et" ? "Sinu ostukorv on tühi" : "Your cart is empty"}
+              {t(dict, "j43.cart.empty")}
             </p>
             <p className="text-[14px] text-[#64748B] mb-7">
-              {locale === "et" ? "Lisa tooteid, et alustada ostlemist" : "Add products to start shopping"}
+              {t(dict, "j43.cart.emptyHint")}
             </p>
             <Link
               href={categoryPath(locale as "et" | "en")}
               className="inline-flex items-center gap-2 px-6 py-3 bg-[#0ea5a0] text-white text-[14px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
             >
-              {locale === "et" ? "Sirvi tooteid" : "Browse Products"}
+              {t(dict, "j43.cart.browseProducts")}
               <ArrowRight size={16} strokeWidth={1.5} />
             </Link>
           </div>
@@ -211,18 +212,16 @@ export default function CartPage() {
               <div className="flex items-center gap-2 p-3 bg-[#f8fafc] border border-[#E2E8F0] rounded-lg mb-1">
                 <Truck size={14} strokeWidth={1.5} className="text-[#0b7d79] shrink-0" />
                 <span className="text-[13px] text-[#64748B]">
-                  {locale === "et"
-                    ? <>Tarne <strong className="text-[#1a1a2e]">{shippingFeeLabel(locale)}</strong> · {deliveryLeadTimeLabel(locale)}</>
-                    : <>Delivery <strong className="text-[#1a1a2e]">{shippingFeeLabel(locale)}</strong> · {deliveryLeadTimeLabel(locale)}</>}
+                  <>{t(dict, "j43.cart.deliveryWord")} <strong className="text-[#1a1a2e]">{shippingFeeLabel(locale)}</strong> · {deliveryLeadTimeLabel(locale)}</>
                 </span>
               </div>
 
               {/* Table header (desktop) */}
               <div className="hidden sm:grid grid-cols-[1fr_100px_140px_100px_40px] gap-4 px-4 py-3 bg-white border border-[#E2E8F0] rounded-lg text-[12px] font-semibold text-[#64748B] uppercase tracking-wide">
-                <span>{locale === "et" ? "Toode" : "Product"}</span>
-                <span className="text-center">{locale === "et" ? "Hind" : "Price"}</span>
-                <span className="text-center">{locale === "et" ? "Kogus" : "Quantity"}</span>
-                <span className="text-right">{locale === "et" ? "Kokku" : "Total"}</span>
+                <span>{t(dict, "j43.cart.colProduct")}</span>
+                <span className="text-center">{t(dict, "j43.cart.colPrice")}</span>
+                <span className="text-center">{t(dict, "j43.cart.colQuantity")}</span>
+                <span className="text-right">{t(dict, "j43.cart.total")}</span>
                 <span></span>
               </div>
 
@@ -262,7 +261,7 @@ export default function CartPage() {
                             className="inline-flex items-center gap-1 mt-1.5 text-[12px] font-medium text-[#64748B] hover:text-[#0b7d79] disabled:opacity-40 transition-colors"
                           >
                             <Clock size={13} strokeWidth={1.5} />
-                            {locale === "et" ? "Salvesta hiljemaks" : "Save for later"}
+                            {t(dict, "j43.cart.saveForLater")}
                           </button>
                         )}
                       </div>
@@ -373,7 +372,7 @@ export default function CartPage() {
                           aria-label={"Remove " + (item.product_title ?? item.title)}
                         >
                           <Trash2 size={14} strokeWidth={1.5} />
-                          {locale === "et" ? "Eemalda" : "Remove"}
+                          {t(dict, "j43.cart.remove")}
                         </button>
                       </div>
                       {item.product_handle && (
@@ -384,7 +383,7 @@ export default function CartPage() {
                           className="inline-flex items-center gap-1 mt-2.5 text-[12px] font-medium text-[#64748B] hover:text-[#0b7d79] disabled:opacity-40 transition-colors"
                         >
                           <Clock size={13} strokeWidth={1.5} />
-                          {locale === "et" ? "Salvesta hiljemaks" : "Save for later"}
+                          {t(dict, "j43.cart.saveForLater")}
                         </button>
                       )}
                     </div>
@@ -396,7 +395,7 @@ export default function CartPage() {
                 href={categoryPath(locale as "et" | "en")}
                 className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0b7d79] hover:text-[#0b7d79] mt-1 self-start transition-colors"
               >
-                ← {locale === "et" ? "Jätka ostlemist" : "Continue Shopping"}
+                ← {t(dict, "j43.cart.continueShopping")}
               </Link>
             </div>
 
@@ -405,25 +404,25 @@ export default function CartPage() {
               <div className="lg:col-span-1">
                 <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 sticky top-20">
                   <h2 className="text-[17px] font-semibold text-[#1a1a2e] mb-5">
-                    {locale === "et" ? "Tellimuse kokkuvõte" : "Order Summary"}
+                    {t(dict, "j43.cart.orderSummary")}
                   </h2>
 
                   <div className="flex flex-col gap-2.5 mb-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Vahesumma" : "Subtotal"}</span>
+                      <span className="text-[13px] text-[#64748B]">{t(dict, "j43.cart.subtotal")}</span>
                       <span className="text-[13px] text-[#1a1a2e]">
                         {formatPrice(cart.subtotal ?? cart.item_total, cart.currency_code, locale)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Tarne" : "Shipping"}</span>
+                      <span className="text-[13px] text-[#64748B]">{t(dict, "j43.cart.shippingLabel")}</span>
                       <span className="text-[13px] text-[#1a1a2e]">
                         {shippingFeeLabel(locale)}
                       </span>
                     </div>
                     {cart.tax_total > 0 && (
                       <div className="flex items-center justify-between">
-                        <span className="text-[13px] text-[#64748B]">{locale === "et" ? "Käibemaks (24%)" : "VAT (24%)"}</span>
+                        <span className="text-[13px] text-[#64748B]">{t(dict, "j43.cart.vat")}</span>
                         <span className="text-[13px] text-[#1a1a2e]">
                           {formatPrice(cart.tax_total, cart.currency_code, locale)}
                         </span>
@@ -433,13 +432,13 @@ export default function CartPage() {
 
                   <div className="border-t border-[#E2E8F0] pt-4 mb-5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[15px] font-semibold text-[#1a1a2e]">{locale === "et" ? "Kokku" : "Total"}</span>
+                      <span className="text-[15px] font-semibold text-[#1a1a2e]">{t(dict, "j43.cart.total")}</span>
                       <span className="text-xl font-bold text-[#0b7d79]">
                         {formatPrice(cart.total + ((cart.shipping_total ?? 0) > 0 ? 0 : SHIPPING_FEE_CENTS), cart.currency_code, locale)}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-1">
-                      {locale === "et" ? "Sisaldab käibemaksu" : "Includes VAT"}
+                      {t(dict, "j43.cart.includesVat")}
                     </p>
                   </div>
 
@@ -448,11 +447,11 @@ export default function CartPage() {
                     className="block w-full text-center py-3.5 bg-[#0ea5a0] text-white text-[15px] font-semibold rounded-lg hover:bg-[#0b7d79] transition-colors"
                     style={{ boxShadow: "0 4px 16px rgba(255,106,0,0.25)" }}
                   >
-                    {locale === "et" ? "Vormista tellimus" : "Proceed to Checkout"}
+                    {t(dict, "j43.cart.checkout")}
                   </Link>
 
                   <p className="text-[11px] text-[#64748B] text-center mt-2.5">
-                    {locale === "et" ? "Turvaline makse · SSL krüpteeritud" : "Secure payment · SSL encrypted"}
+                    {t(dict, "j43.cart.securePayment")}
                   </p>
                 </div>
               </div>
