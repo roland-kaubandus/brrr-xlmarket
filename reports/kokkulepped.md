@@ -70,6 +70,8 @@
 | B2B (firmaost) tagastus | 14 p heast tahtest tingimustega (kasutamata/originaalpakend/müügikõlblik; tagasisaatmise kulu ostja); kasutatud/paigaldatud → ainult garantii | Tarmo |
 | Eraisik tagastus | seadusjärgne täisplokk (14 p) | seadus |
 | Tagastatud ühik → Outlet | vaba hind (soovitus 15/30/40%, alla-kulu = kollane hoiatus); Omnibus EI -% silti ("Uue toote hind") | Tarmo (outlet-looja plaan) |
+| **Outlet-looja staatus** | ✅ **EHITATUD + DEPLOYED + tõendatud 2026-12-31** (`/xl-admin/outlet`, loome-vorm, foto-upload, bulk-hind + undo, müügi-hook→resaleRevenue aruanne). Osa 105/105 smoke'ist. "OOTAB GO" oli AINULT vananenud auto-mälu indeks-rida (29.12 plaani-seis) — GO anti, ehitati, bug-fix 30.12. | Claude Code 2026-12-31 |
+| Outleti ainus lahtine (EI outlet-defekt) | oma-lao tarneviiside **päris kulleri-hinnad** (praegu placeholder 399¢) kuni Montonio vastab → **Tarmo-sõltuvus** (vt rida "Oma lao tarneviisid/hinnad") | — |
 
 ## Uudiskiri & nõusolek
 
