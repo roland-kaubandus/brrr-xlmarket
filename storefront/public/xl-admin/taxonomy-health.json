@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T17:43:21.287Z",
+  "generated_at": "2027-01-01T22:54:45.550Z",
   "invariants": [
     {
       "id": "INV-01",
@@ -29,9 +29,9 @@
       "id": "INV-04",
       "title": "category-tree.generated.json matches taxonomy.yaml",
       "severity": "CRIT",
-      "pass": true,
+      "pass": false,
       "deprecated": false,
-      "detail": "OK: /opt/xlmarket-github/storefront/lib/category-tree.generated.json matches taxonomy.yaml"
+      "detail": "Threw: Command failed: node /opt/xlmarket-github/scripts/gen-category-tree.mjs --check\nDRIFT: /opt/xlmarket-github/storefront/lib/category-tree.generated.json out of sync with /opt/xlmarket-github/backend/src/data/taxonomy.yaml\n"
     },
     {
       "id": "INV-05",
@@ -263,9 +263,9 @@
       "id": "INV-04",
       "title": "category-tree.generated.json matches taxonomy.yaml",
       "severity": "CRIT",
-      "pass": true,
+      "pass": false,
       "deprecated": false,
-      "detail": "OK: /opt/xlmarket-github/storefront/lib/category-tree.generated.json matches taxonomy.yaml"
+      "detail": "Threw: Command failed: node /opt/xlmarket-github/scripts/gen-category-tree.mjs --check\nDRIFT: /opt/xlmarket-github/storefront/lib/category-tree.generated.json out of sync with /opt/xlmarket-github/backend/src/data/taxonomy.yaml\n"
     },
     {
       "id": "INV-05",
