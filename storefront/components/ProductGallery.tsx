@@ -103,8 +103,7 @@ export default function ProductGallery({ images, title }: Props) {
         )}
         <div
           ref={mainRef}
-          className="group relative flex-1 aspect-square bg-white rounded-2xl border border-soft-border overflow-hidden cursor-zoom-in"
-          style={{ maxHeight: "calc(100dvh - 18rem)", maxWidth: "calc(100dvh - 18rem)" }}
+          className="group relative flex-1 aspect-square max-h-[70vh] bg-white rounded-2xl border border-soft-border overflow-hidden cursor-zoom-in"
           onClick={() => setLightbox(true)}
           role="button"
           tabIndex={0}
