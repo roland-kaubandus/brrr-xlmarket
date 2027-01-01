@@ -2,10 +2,12 @@
 /**
  * Google Merchant Center (Shopping) XML tootefeed — xlmarket.ee
  *
- * Väljund: data/feeds/google-feed.xml  (OUTPUT_PATH env kirjutab üle → Coolifys /data/google-feed.xml)
+ * Väljund: data/feeds/google-feed-{locale}.xml  (OUTPUT_PATH env kirjutab üle → Coolifys /data/...)
  * Allikas + kõlblikkus + kategooria: scripts/lib/feed-common.mjs (JAGATUD SSoT, HARD RULE #5).
  *
- * ET-ONLY (Tarmo 2026-12-26): AINULT metadata.title_et JA description_et. Tõlkimata → VÄLJA (EI EN).
+ * LOCALE-PARAMETER (Tarmo 2027-01-01, HARD RULE #14): FEED_LOCALE env (et|en|ru) valib profiili
+ * (feed-common FEED_LOCALES). Iga keel emititakse OMA keele tekstiga, tõlkimata → VÄLJA SELLEST
+ * feedist. Uus keel = profiili-rida + tõlked, 0 koodi. RU sama generaatoriga ilma koodita.
  * g:gtin = metadata.vevor_upc · g:mpn = metadata.vevor_sku · g:google_product_category = L1-kaart.
  *
  * HARD RULE #6: skaleerub 100× ilma inimeseta. HARD RULE #5: feed-gen = pipeline-hook (fail-loud).
@@ -19,11 +21,13 @@ import { STORE_URL } from "./lib/site-config.mjs"
 import {
   PROJECT_ROOT, MEDUSA_URL, requireEnv, escapeXml, truncate, formatPrice,
   loadCategoryMap, googleCategoryForProduct, fetchCategoryTree, fetchAllProducts,
-  collectEligible, failIfTooSmall,
+  collectEligible, failIfTooSmall, feedLocaleProfile,
 } from "./lib/feed-common.mjs"
 
 const { API_KEY } = requireEnv()
-const OUTPUT_PATH = process.env.OUTPUT_PATH || join(PROJECT_ROOT, "data", "feeds", "google-feed.xml")
+const FEED_LOCALE = process.env.FEED_LOCALE || "et"
+const PROFILE = feedLocaleProfile(FEED_LOCALE)
+const OUTPUT_PATH = process.env.OUTPUT_PATH || join(PROJECT_ROOT, "data", "feeds", `google-feed-${FEED_LOCALE}.xml`)
 const CATEGORY_MAP = loadCategoryMap()
 
 function generateXml(records, catTree) {
@@ -31,19 +35,19 @@ function generateXml(records, catTree) {
   lines.push('<?xml version="1.0" encoding="UTF-8"?>')
   lines.push('<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">')
   lines.push("<channel>")
-  lines.push("  <title>XLMARKET</title>")
-  lines.push(`  <link>${STORE_URL}</link>`)
-  lines.push("  <description>Kvaliteetsed tööriistad, seadmed ja kodukaup soodsa hinnaga.</description>")
+  lines.push(`  <title>${escapeXml(PROFILE.channelTitle)}</title>`)
+  lines.push(`  <link>${STORE_URL}${PROFILE.urlPrefix}</link>`)
+  lines.push(`  <description>${escapeXml(PROFILE.channelDesc)}</description>`)
 
   let gcatCount = 0
   for (const r of records) {
-    const title = truncate(r.titleEt, 150)
-    // Outlet (used) → lisa seisukord + puudus kirjeldusse, et ostja seda feedis näeks.
+    const title = truncate(r.title, 150)
+    // Outlet (used) → lisa seisukord + puudus kirjeldusse, et ostja seda feedis näeks (keele-profiil).
     const condSuffix = r.condition === "used"
-      ? ` Seisukord: ${r.conditionLabelEt}.${r.defect ? " " + r.defect : ""}`
+      ? ` ${PROFILE.conditionSuffixLabel}: ${r.conditionLabel}.${r.defect ? " " + r.defect : ""}`
       : ""
-    const description = truncate(r.descEt + condSuffix, 5000)
-    const url = `${STORE_URL}/toode/${r.handle}`
+    const description = truncate(r.desc + condSuffix, 5000)
+    const url = `${STORE_URL}${PROFILE.urlPrefix}/toode/${r.handle}`
     const gcat = googleCategoryForProduct(r.product, catTree, CATEGORY_MAP)
     const productType = r.categories[0] || ""
 
@@ -77,6 +81,7 @@ function generateXml(records, catTree) {
 async function main() {
   console.log("Google Merchant XML feed generator")
   console.log("==================================")
+  console.log(`Locale:     ${FEED_LOCALE} (title=${PROFILE.titleKey}, desc=${PROFILE.descKey}, url${PROFILE.urlPrefix})`)
   console.log(`Medusa API: ${MEDUSA_URL}`)
   console.log(`Store URL:  ${STORE_URL}`)
   console.log(`Output:     ${OUTPUT_PATH}`)
@@ -89,15 +94,15 @@ async function main() {
   const inStockIds = await fetchInStockIds()
   console.log(`In-stock products (Meili): ${inStockIds.size}`)
 
-  const { records, stats } = collectEligible(products, inStockIds)
+  const { records, stats } = collectEligible(products, inStockIds, FEED_LOCALE)
   const { xml, gcatCount } = generateXml(records, catTree)
 
   console.log(`  Feedis (emitted): ${stats.emitted}`)
-  console.log(`  Välja: väljamüüdud=${stats.oos} · hinnata=${stats.noPrice} · tõlkimata=${stats.notEt} · pildita=${stats.noImage}`)
+  console.log(`  Välja: väljamüüdud=${stats.oos} · hinnata=${stats.noPrice} · tõlkimata=${stats.notTranslated} · pildita=${stats.noImage}`)
   console.log(`  GTIN puudu (identifier_exists=no): ${stats.noGtin}`)
   console.log(`  google_product_category: ${gcatCount}/${stats.emitted}`)
 
-  failIfTooSmall(stats.emitted, 1000, "Google feed")
+  failIfTooSmall(stats.emitted, 1000, `Google feed (${FEED_LOCALE})`)
 
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true })
   writeFileSync(OUTPUT_PATH, xml, "utf-8")
