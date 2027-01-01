@@ -1,0 +1,256 @@
+# EN-jääk skänn (sõnastiku-põhine) — ET spec-väärtused + müügipunktid — 2027-01-01
+
+Tooteid skännitud: 20352 | tooteid ≥1 EN-tabamusega: 1035
+
+## Lekkivad spec-väljad (field-key · tabamusi)
+
+- materjal: 644
+- konnektori_tyyp: 18
+- katte_materjaL: 12
+- toiteallikas: 7
+- tyyp: 6
+- nema_rating: 5
+- mesh_arv: 5
+- serva_materjal: 4
+- paigalduskoht: 4
+- kasutuskoht: 3
+- lens_color: 3
+- pordid: 3
+- kaniistri_tyyp: 3
+- design_tyyp: 3
+- maarimine: 3
+- varv: 3
+- pohja_materjal: 2
+- veekindlus: 2
+- valgustus: 2
+- usb_otsikud: 2
+- kinnitus_tyyp: 2
+- sõiduki_ühilduvus: 2
+- yhilduvus_mudel: 2
+- pohja_tyyp: 2
+- reguleerimismehanism: 2
+- mittelijumine: 2
+- lisavarustus: 2
+- ohutusstandard: 2
+- alus_materjal: 1
+- voimsus: 1
+- display_type: 1
+- sopivad_paberi_suurused: 1
+- kujundus_tyyp: 1
+- kaasas_tarvikud: 1
+- katte_materaal: 1
+- paigaldamine: 1
+- varvus: 1
+- vesi_kaitse: 1
+- komplekteeritus: 1
+- usb_laadimise_port: 1
+- libisemiskindlus: 1
+- funktsioonid: 1
+- klapilukk_tyyp: 1
+- materjaal: 1
+- torx_vahemik: 1
+- kota_power: 1
+- jahvatus_peensus: 1
+- vooluhulk: 1
+- pakkekohver: 1
+- padding_tyyp: 1
+- lisa_funktsioonid: 1
+- auto_mudel: 1
+- vari: 1
+- suurus_kategooria: 1
+- kael_tüüp: 1
+- iste_kuju: 1
+- paigaldus_tyyp: 1
+- yhilduv_automudel: 1
+- protsessid: 1
+- katte_materjai: 1
+- sisekate: 1
+- pind_tekstuur: 1
+- sobivus: 1
+- uhilduvus: 1
+- portaablus: 1
+- katetud_tyyp: 1
+
+## EN-terminid (termin · kokku · spec/sp · näited)
+
+- **oxford** · 942 · spec=512 sp=430
+    - [spec:materjal] Oxford kangad + klaaskiud toetuspostid
+    - [sp] Vastupidav Oxford kangas koos klaaskiust tugipostidega
+    - [spec:materjal] Oxford-kangas, kudumine ja soojusülekande trükk
+    - [spec:materjal] 210D Oxford-kangas, nailon lukk
+- **type** · 127 · spec=39 sp=88
+    - [sp] Kõrge ühilduvus IEC62196 Type 2 pistikuga elektriautodele ja pistikhübriididele
+    - [sp] Lai ühilduvus IEC62196 Type 2 pistikutega elektri- ja pistikhübriidautodele
+    - [spec:konnektori_tyyp] IEC 62196-2 (Type 2)
+    - [sp] Lai ühilduvus Type 2 pistikuga elektriautode ja pistikhübriididega
+- **mesh** · 108 · spec=51 sp=57
+    - [spec:pohja_materjal] MD kumm ja sisikud (Mesh + HI-POLY)
+    - [sp] Tihe 160 mesh nailonvõrk tagab ühtlase ja täpse trükipildi
+    - [sp] 110 mesh tagab ühtlase ja täpse trükipildi
+    - [sp] Tihe 355 mesh nailonvõrk tagab ühtlase ja täpse trükipildi
+- **premium** · 74 · spec=72 sp=2
+    - [spec:materjal] Premium klaaskiud kootud kangad
+    - [spec:materjal] Premium klaaskiud kudumatud kangad
+    - [spec:materjal] premium voolik
+    - [spec:materjal] Premium
+- **foam** · 29 · spec=25 sp=4
+    - [spec:materjal] 28D High-Resilience Foam, polüester kangas
+    - [sp] Sobib erinevate madratsitüüpidega – vedru-, memory foam- ja lateksmadratsitele
+    - [spec:materjal] Plush Memory Foam + kiudtäidis
+    - [spec:materjal] Lina + Memory Foam, MDF laud, kummipuujalad
+- **model** · 25 · spec=6 sp=19
+    - [sp] Sobib täpselt Tesla Model Y (2025) 20-tollistele veljedele
+    - [sp] Täpne sobivus Tesla Model Y mudeliga
+    - [sp] Sobib täpselt Tesla Model 3 kere kontuuridega
+    - [sp] Sobivus kontrollitud spetsiaalselt 2025. aasta Tesla Model Y 19" veljele
+- **power** · 22 · spec=12 sp=10
+    - [spec:voimsus] 250 W (heating power)
+    - [spec:toiteallikas] dual power
+    - [sp] Laadimisvõimalusi mitu – vooluvõrk, USB, power bank või patareikarp – sobib sise- ja välitingimustesse
+    - [spec:toiteallikas] Power Adapter
+- **and** · 17 · spec=5 sp=12
+    - [spec:display_type] Speed and temperature control
+    - [sp] Lihtne paigaldus M12×30 mm kruvidega ja plug-and-play alusega
+    - [sp] Lihtne plug-and-play paigaldus M12×30 mm kinnitusega
+    - [sp] Kaks toiteühendust – lihtne plug-and-play paigaldus
+- **pink** · 17 · spec=4 sp=13
+    - [sp] Komplektis sustain-pedaal, kahekohaline pink ja kõrvaklapid
+    - [sp] Eemaldatav pink laiendab treeningvõimalusi
+    - [sp] Kõik-ühes treeningpink: kükiraam, tõmbekäepidemed ja lame pink
+    - [sp] Kõik-ühes jõupink: kükirest, tõmbekäepidemed ja lame pink ühes seadmes
+- **size** · 12 · spec=4 sp=8
+    - [sp] Sobib standardsele 53.34 x 33.53 cm (Full-Size) anumale
+    - [spec:sopivad_paberi_suurused] Letter Size, A4, A5
+    - [sp] Eraldi jalatsitasku sobib jalatsitele kuni US Men Size 16
+    - [sp] Sobib Full Size madratsiga, mõõdud 1905x1371x(152-254) mm
+- **velvet** · 9 · spec=1 sp=8
+    - [sp] Pehme teddy velvet kate on nahasõbralik ja meeldiv katsuda
+    - [sp] Eemaldatav ja pestav velvet-kate, mis lihtsustab hooldust
+    - [sp] Pehme ja nahasõbralik peach skin velvet kangas tagab mugavuse ja kaitse
+    - [sp] Pehme, hingav ja pestav velvet-kangast kate
+- **with** · 8 · spec=8 sp=0
+    - [spec:tyyp] Briefs with Adhesive Tabs
+    - [spec:materjal] Electrolytically kaetud rust-resistant teras with PU belt drive
+    - [spec:materjal] süsinikteras with pulbervärvitud Finish
+    - [spec:materjal] Rust-resistant metall with hammock
+- **material** · 7 · spec=7 sp=0
+    - [spec:materjal] Oxford-kangas + Transparent Material + Filter puuvill
+    - [spec:materjal] Oxford-kangas, Clear Material, Filter puuvill
+    - [spec:materjal] Premium material
+    - [spec:materjal] Oxford-kangas + Clear Material + Filter puuvill
+- **blue** · 6 · spec=2 sp=4
+    - [spec:valgustus] Blue LED
+    - [sp] Blue Revo kate vähendab lume peegeldust ja kaitseb silmi eredas päikeses
+    - [sp] Läikiv Caribbean Blue toon lisab sära
+    - [sp] Läikiv Caribbean Blue toon annab säravsinise aktsendi
+- **zinc** · 6 · spec=0 sp=6
+    - [sp] Roostekindel Alu-Zinc konstruktsioon suurele mahutavusele (490 L)
+    - [sp] Tugev tsingitud (Alu-Zinc) metallkonstruktsioon, mis peab vastu aastaringsele õues kasutamisele
+    - [sp] Roostekindel Alu-Zinc kaetud paneel, vastupidav ilmastikule
+    - [sp] Roostekindel Alu-Zinc pinnakate pikendab kasutusiga
+- **design** · 6 · spec=6 sp=0
+    - [spec:design_tyyp] Sleek design
+    - [spec:design_tyyp] Sleek Design
+    - [spec:iste_kuju] Saddle Seat Design
+    - [spec:pind_tekstuur] Karedus (pitted design)
+- **universal** · 5 · spec=4 sp=1
+    - [spec:kujundus_tyyp] universal tool-ümbrise kattekomplekt
+    - [spec:kinnitus_tyyp] Universal Skid Steer Quick Attach
+    - [spec:kael_tüüp] Universal Shank
+    - [sp] Universaalne kael (Universal Shank) sobib enamikule magnettrellidele
+- **duty** · 5 · spec=2 sp=3
+    - [spec:sõiduki_ühilduvus] Ford F250/F350 Super Duty 2008-2016
+    - [sp] Täpselt Ford F250/F350 Super Duty (2008-2016) mudelitele sobitatud, kruvidega otse paigaldatav
+    - [spec:sõiduki_ühilduvus] Ford F250/F350 Super Duty 1999-2007
+    - [sp] Sobib täpselt Ford F250/F350 Super Duty (1999-2007) mudelitele, otse originaalkinnituste külge
+- **resistant** · 4 · spec=4 sp=0
+    - [spec:materjal] võrgumaterjalARM-resistant võrk
+    - [spec:materjal] Puncture-Resistant PVC
+    - [spec:materjal] Electrolytically kaetud rust-resistant teras with PU belt drive
+    - [spec:materjal] Rust-resistant metall with hammock
+- **steel** · 3 · spec=0 sp=3
+    - [sp] Vastupidav 50 Grade Steel materjal, kulumis- ja deformatsioonikindel
+    - [sp] Roostevabast terasest (403 Stainless Steel) punker on vastupidav ja hügieeniline
+    - [sp] Tugev alloy steel (Q195) raam, kandevõime kuni 453,59 kg
+- **fiberglass** · 3 · spec=0 sp=3
+    - [sp] Fiberglass-postid ja topeltteravikvaiad tagavad stabiilsuse ka tugeva tuulega
+    - [sp] Stabiilne tugikonstruktsioon fiberglass-postidega tagab kindla püstitamise
+    - [sp] Vastupidav 420D Oxford-riie ja fiberglass-postid
+- **outdoor** · 3 · spec=2 sp=1
+    - [spec:kasutuskoht] Indoor and outdoor
+    - [spec:sobivus] Heatilator, Heat & Glo, Quadra-Fire, Outdoor Lifestyles, Majestic
+    - [sp] Tuulekindel ja veekindel väliskate outdoor-tegevusteks
+- **portable** · 3 · spec=2 sp=1
+    - [spec:paigaldus_tyyp] Portable
+    - [sp] Portable ja kokkupandav, sobib nii täiskasvanutele kui teismelistele
+    - [spec:portaablus] Portable
+- **cast** · 2 · spec=0 sp=2
+    - [sp] Sobib cast/bulldog tüüpi sidurile suurusega 58.6 mm
+    - [sp] Sobib 50,6 mm ja 58,6 mm Demco cast head sidurühikutega
+- **non slip** · 2 · spec=1 sp=1
+    - [sp] Non-slip toetuspea tagab stabiilse ja turvalise tõstmise
+    - [spec:mittelijumine] jah (Non-Slip Backing)
+- **non-slip** · 2 · spec=1 sp=1
+    - [sp] Non-slip toetuspea tagab stabiilse ja turvalise tõstmise
+    - [spec:mittelijumine] jah (Non-Slip Backing)
+- **nylon** · 2 · spec=1 sp=1
+    - [sp] Veekindel TPU840D Nylon materjal ja lekkekindel tõmblukk
+    - [spec:komplekteeritus] Nylon keeled, kott, rihm, häälestaja, lisakeeled, plektrid, kapo
+- **color** · 2 · spec=1 sp=1
+    - [sp] Dual-color TPR käepidemed vähendavad käte väsimust ja parandavad haardekindlust
+    - [spec:varvus] Speckled kollane (Color Code R5055)
+- **polyester** · 2 · spec=1 sp=1
+    - [spec:veekindlus] Veekindel (Polyester PU kate)
+    - [sp] Vastupidav 1680D ballistic weave väliskest ja 600D polyester oxford sisematerjal
+- **anti-slip** · 2 · spec=2 sp=0
+    - [spec:libisemiskindlus] Strong Anti-Slip
+    - [spec:materjal] PVC harjatud antislip kangal, trampoline võrk, PVC
+- **aluminum** · 2 · spec=1 sp=1
+    - [sp] Vastupidav alumiiniumist (Aluminum 6061) konstruktsioon
+    - [spec:protsessid] Gas MIG, Gasless Flux Core, AC/DC TIG, AC/DC Pulse TIG, Stick, Aluminum Welding
+- **height** · 2 · spec=2 sp=0
+    - [spec:reguleerimismehanism] Electric Height Adjustment
+    - [spec:reguleerimismehanism] Manual Height Adjustment
+- **golden** · 2 · spec=0 sp=2
+    - [sp] Sobib enamikule Golden, Drive ja Pride mobiiliskuutritele
+    - [sp] Sobib enamiku Golden, Drive ja Pride liikuritega, 1-tolline haakeliides
+- **canvas** · 2 · spec=2 sp=0
+    - [spec:maarimine] Canvas Storage Bag
+- **iron** · 1 · spec=0 sp=1
+    - [sp] Kerge ja vastupidav Iron & PA6 korpus
+- **plastic** · 1 · spec=0 sp=1
+    - [sp] Valmistatud vastupidavast TPR-materjalist (Thermo-Plastic-Rubber)
+- **rubber** · 1 · spec=0 sp=1
+    - [sp] Valmistatud vastupidavast TPR-materjalist (Thermo-Plastic-Rubber)
+- **waterproof** · 1 · spec=1 sp=0
+    - [spec:veekindlus] Waterproof
+- **stainless steel** · 1 · spec=0 sp=1
+    - [sp] Roostevabast terasest (403 Stainless Steel) punker on vastupidav ja hügieeniline
+- **stainless** · 1 · spec=0 sp=1
+    - [sp] Roostevabast terasest (403 Stainless Steel) punker on vastupidav ja hügieeniline
+- **indoor** · 1 · spec=1 sp=0
+    - [spec:kasutuskoht] Indoor and outdoor
+- **wood** · 1 · spec=0 sp=1
+    - [sp] Peletiküte tagab autentse suitsuse wood-fired maitse
+- **spring** · 1 · spec=1 sp=0
+    - [spec:funktsioonid] Sinuous Spring, Soft Cushions, Sturdy Frame
+- **green** · 1 · spec=0 sp=1
+    - [sp] Stiilne mündiroheline (mint green) disain
+- **polyethylene** · 1 · spec=0 sp=1
+    - [sp] Valmistatud vastupidavast Ultra-High Molecular Polyethylene materjalist
+- **coating** · 1 · spec=0 sp=1
+    - [sp] Vastupidav pihustusvärviga (spray coating) kaetud metallkorpus
+- **heavy** · 1 · spec=1 sp=0
+    - [spec:kota_power] Medium-Heavy
+- **silver** · 1 · spec=1 sp=0
+    - [spec:varv] kroom Silver
+- **width** · 1 · spec=1 sp=0
+    - [spec:vooluhulk] 2,6 m (spray width)
+- **adjustable** · 1 · spec=1 sp=0
+    - [spec:lisa_funktsioonid] Soft-Close hinged, Touchscreen Control, Memory Function, 2 Adjustable Shelves, Outlets & USBs
+- **cotton** · 1 · spec=0 sp=1
+    - [sp] Hingav segusegust (poly-cotton) kangas ja PVC-põrandakate koos B3-võrguga
+- **orange** · 1 · spec=1 sp=0
+    - [spec:materjal] 600D Orange Oxford-kangas, klaaskiud rod, square raud bar
+- **alloy** · 1 · spec=0 sp=1
+    - [sp] Tugev alloy steel (Q195) raam, kandevõime kuni 453,59 kg

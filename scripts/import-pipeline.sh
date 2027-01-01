@@ -345,6 +345,28 @@ else
   echo "  spec-deficit tühi → stainless-fix vahele"
 fi
 
+# ── [6.37] MATERJALI-TÕLKEPARANDUS (host) — HARD RULE #5 HOOK (materjali-glossary, PÄRAST [6] spec) ─
+# SAMA transform (scripts/lib/translate-materials.mjs, material-glossary.yaml) + SAMA runner kui backfill
+# (material-translate-backfill-2027-01-01.mjs --skus = delta). specs.materjal/värv/kate jne inglise
+# materjali-terminid (Die-cast Aluminum/Plastic/PP/Carbon Steel/Rubber/Surface Coating/ABS/Nylon jne)
+# → kanooniline eesti (142 lukus glossary-vormi). DELTA-peal (deficit-spec.txt = selle öö äsja-specitud).
+# DETERMINISTLIK, $0, --no-llm (öös EI LLM → krediit-degrade EI mõjuta; LLM-jääk = ühekordne backfill,
+# harv uus garble → HOIATUS → inimene). SKOOP: ainult material-key väljad (materjal/värv/kate/tüüp) —
+# prosa-väljadel glossary teeb hübriide, seega EI --all-spec. FAIL-LOUD: süsteemne viga → rc!=0 →
+# HOIATUS (slack), EI blokeeri reindeksit (sama kui [6.3]/[6.35]). Stack-lukk sees (re-entrant no-op,
+# pipeline hoiab juba). Undo: xl_material_translate_undo.
+echo "[6.37/7] materjali-tõlkeparandus (turvavõrk, delta, deterministlik \$0)"
+if [ -s /tmp/deficit-spec.txt ]; then
+  MT_OUT=$(node "$ROOT/scripts/material-translate-backfill-2027-01-01.mjs" --skus /tmp/deficit-spec.txt --no-llm $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) && MT_RC=0 || MT_RC=$?
+  echo "$MT_OUT" | sed 's/^/  /'
+  if [ "$MT_RC" != "0" ]; then
+    echo "  ⚠️ [6.37] material-translate rc=$MT_RC — HOIATUS (ei blokeeri): [6.4]+ JÄTKUB"
+    slack "⚠️ XLM material-translate [6.37] rc=$MT_RC (HOIATUS, mitte FAIL): materjali-tõlge kukkus. Reindeks JÄTKUS. Parandab järgmine öö / backfill."
+  fi
+else
+  echo "  spec-deficit tühi → material-translate vahele"
+fi
+
 # ── [6.4] GLOSSARY-TERMID (host) — HARD RULE #5 HOOK (uued EN→ET terminid, ENNE sisu-gen) ─
 # SAMA otsustusahel (glossary-term-chain.mjs) kui backfill (glossary-term-backfill.mjs). DELTA-peal
 # (classify-skus.txt). ASUKOHT: PÄRAST [6] spec, ENNE [6.5] sisu-gen → uued glossary-terminid lukus
