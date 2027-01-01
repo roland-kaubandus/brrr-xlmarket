@@ -325,6 +325,26 @@ else
   echo "  spec-deficit tühi → reconcile vahele"
 fi
 
+# ── [6.35] STAINLESS-TÕLKEPARANDUS (host) — HARD RULE #5 HOOK (roostevaba teras, PÄRAST [6] spec) ─
+# SAMA transform (scripts/lib/fix-stainless-et.mjs) + SAMA runner kui backfill
+# (fix-stainless-backfill-2027-01-01.mjs --skus = delta). specs.materjal garbled/inglise stainless-viited
+# (nerts*/neostainless/"stainless steel"/pasupüütu) → kanooniline "roostevaba teras". DELTA-peal
+# (deficit-spec.txt = selle öö äsja-specitud). DETERMINISTLIK, $0 (EI LLM) → krediit-degrade EI mõjuta.
+# EI puutu roostekindel/rooste-resistentne (võib olla tsingitud) ega muid materjale. FAIL-LOUD: süsteemne
+# viga → rc!=0 → HOIATUS (slack), EI blokeeri reindeksit (sama põhimõte kui [6.3]/[6.4]). Stack-lukk sees
+# (re-entrant no-op, pipeline hoiab juba). Undo: xl_stainless_undo.
+echo "[6.35/7] stainless-tõlkeparandus (turvavõrk, delta, deterministlik \$0)"
+if [ -s /tmp/deficit-spec.txt ]; then
+  ST_OUT=$(node "$ROOT/scripts/fix-stainless-backfill-2027-01-01.mjs" --skus /tmp/deficit-spec.txt $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) && ST_RC=0 || ST_RC=$?
+  echo "$ST_OUT" | sed 's/^/  /'
+  if [ "$ST_RC" != "0" ]; then
+    echo "  ⚠️ [6.35] stainless-fix rc=$ST_RC — HOIATUS (ei blokeeri): [6.4]+ JÄTKUB"
+    slack "⚠️ XLM stainless-fix [6.35] rc=$ST_RC (HOIATUS, mitte FAIL): roostevaba-terase parandus kukkus. Reindeks JÄTKUS. Parandab järgmine öö / backfill."
+  fi
+else
+  echo "  spec-deficit tühi → stainless-fix vahele"
+fi
+
 # ── [6.4] GLOSSARY-TERMID (host) — HARD RULE #5 HOOK (uued EN→ET terminid, ENNE sisu-gen) ─
 # SAMA otsustusahel (glossary-term-chain.mjs) kui backfill (glossary-term-backfill.mjs). DELTA-peal
 # (classify-skus.txt). ASUKOHT: PÄRAST [6] spec, ENNE [6.5] sisu-gen → uued glossary-terminid lukus

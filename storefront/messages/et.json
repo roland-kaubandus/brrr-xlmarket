@@ -653,6 +653,8 @@
       "featuresDetails": "Omadused ja üksikasjad",
       "specifications": "Spetsifikatsioonid",
       "manualsDownloads": "Juhendid ja allalaadimised",
+      "manualSingle": "Kasutusjuhend (PDF)",
+      "manualNumbered": "Kasutusjuhend {n} (PDF)",
       "reviews": "Arvustused",
       "compareHeadingEmpty": "Toodete võrdlus",
       "compareEmptyBody": "Võrdlusesse pole tooteid lisatud. Sirvi tooteid ja vajuta \"Lisa võrdlusse\", et alustada.",

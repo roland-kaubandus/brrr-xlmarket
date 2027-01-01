@@ -3,7 +3,6 @@
 import Link from "@/components/SafeLink"
 import ProductGallery from "@/components/ProductGallery"
 import ProductPurchasePanel from "./ProductPurchasePanel"
-import ProductReviews from "@/components/ProductReviews"
 import CollapsibleDescription from "@/components/CollapsibleDescription"
 import CollapsibleSection from "@/components/CollapsibleSection"
 import ProductCompareActions from "@/components/ProductCompareActions"
@@ -17,6 +16,7 @@ import { useAdmin } from "@/components/admin/AdminProvider"
 import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { getOutletBadges } from "@/lib/outlet-labels"
 import { nbspUnits } from "@/lib/nbsp-units"
+import { capitalizeSpecLabel } from "@/lib/spec-label"
 
 export type ProductContentProps = {
   locale: string
@@ -97,6 +97,15 @@ export default function ProductContent(props: ProductContentProps) {
   // OMA-LAO lipp (Järk 2): qty>0 → "Meie laost" badge + lühem tarneaeg. Bränd-agnostiline.
   const hasOwnStock = !!product.ownStock && product.ownStock.qty > 0
 
+  // Tarneaeg — SISU identne (BUG 3 + Järk 2 loogika), kuvatakse nüüd ostukastis hinna juures
+  // (VEVOR.de muster; nõue: üle voldi 1366×768). Outlet/oma-ladu → lühem oma-lao tarne.
+  const deliveryLabel = t(dict, "pdpTrust.deliveryLabel")
+  const deliveryValue = isOutlet
+    ? t(dict, "pdpTrust.deliveryValueOutlet")
+    : hasOwnStock
+      ? t(dict, "pdpTrust.deliveryValueOwnStock")
+      : t(dict, "pdpTrust.deliveryValue")
+
   return (
     <>
       <TrackProductView
@@ -110,16 +119,16 @@ export default function ProductContent(props: ProductContentProps) {
 
       {/* Breadcrumb — SSoT from category-tree.generated.json (spec §3.5.3 + INV-31).
           Never renders VEVOR productType path. */}
-      <nav className="text-[15px] text-[#64748B] mb-6 min-h-[28px] flex items-center flex-wrap gap-y-1 transition-opacity duration-200" aria-label="Breadcrumb">
+      <nav className="text-[15px] text-[#64748B] mb-4 min-h-[28px] flex items-center flex-nowrap min-w-0 gap-y-1 transition-opacity duration-200" aria-label="Breadcrumb">
         {breadcrumbItems.map((seg, index) => {
           const isLast = index === breadcrumbItems.length - 1
           return (
-            <span key={`bc-${index}-${seg.url}`} className="inline-flex items-center">
-              {index > 0 && <span className="mx-2.5 text-[#CBD5E1]">&rsaquo;</span>}
+            <span key={`bc-${index}-${seg.url}`} className={"inline-flex items-center " + (isLast ? "min-w-0 shrink" : "shrink-0")}>
+              {index > 0 && <span className="mx-2.5 text-[#CBD5E1] shrink-0">&rsaquo;</span>}
               {isLast ? (
-                <span aria-current="page" className="text-[#1a1a2e] font-semibold">{seg.name}</span>
+                <span aria-current="page" title={seg.name} className="text-[#1a1a2e] font-semibold truncate">{seg.name}</span>
               ) : (
-                <Link href={seg.url} className="text-[#64748B] hover:text-[#0b7d79] transition-colors duration-200">
+                <Link href={seg.url} className="text-[#64748B] hover:text-[#0b7d79] transition-colors duration-200 whitespace-nowrap shrink-0">
                   {seg.name}
                 </Link>
               )}
@@ -135,10 +144,17 @@ export default function ProductContent(props: ProductContentProps) {
         />
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[11fr_9fr] gap-6 lg:gap-10 lg:items-start">
-        <ProductGallery images={images} title={localizedTitle} locale={locale} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[11fr_9fr] lg:gap-10 lg:items-start min-[1440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_340px] min-[1440px]:gap-x-8 min-[1440px]:items-start">
+        {/* Galerii — vasak veerg (col1) */}
+        <div className="min-[1440px]:col-start-1">
+          <ProductGallery images={images} title={localizedTitle} locale={locale} />
+        </div>
 
-        <div>
+        {/* Parem pool: lg (1024–1439px) = 2 veergu (info+lühiinfo → ostukast virnas);
+            ≥1440px = wrapper kaob (display:contents) → 3 veergu (galerii | info+lühiinfo | ostukast). */}
+        <div className="flex flex-col min-[1440px]:contents">
+          {/* INFO: pealkiri + bränd + sildid + lühiinfo (3-4 põhiomadust) — keskmine veerg (col2) */}
+          <div className="min-[1440px]:col-start-2">
           {/* SEISUND-sildid (Outlet): 2 silti, tuletatud toote kategooria-handle'itest
               (SSoT). ÜLDINE "Outlet toode" + SPETSIIFILINE L2 ("Kahjustatud pakend").
               Reisivad tootega — kui outlet-toode on ka oma tüübi-kategoorias
@@ -237,8 +253,34 @@ export default function ProductContent(props: ProductContentProps) {
             </div>
           )}
 
+          {/* LÜHIINFO — 3-4 põhiomadust, col2 (pealkirja/brändi juures). Narrow: virnas info all. */}
+          {specs.length > 0 && (
+            <dl className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-1.5 text-[13.5px] text-[#64748B]">
+              {specs.slice(0, 4).map((spec, i) => (
+                <div key={spec.key + i} className="flex leading-[1.5]">
+                  <dt className="flex-[0_0_45%] font-normal">{capitalizeSpecLabel(spec.key)}</dt>
+                  <dd className="m-0 text-[#334155] font-medium">{nbspUnits(spec.value)}</dd>
+                </div>
+              ))}
+              {specs.length > 4 && (
+                <a
+                  href="#full-specifications"
+                  className="inline-block mt-2 text-[13px] text-[#64748B] underline decoration-[#CBD5E1] underline-offset-[3px] hover:text-[#0b7d79] hover:decoration-[#0ea5a0]"
+                >
+                  {t(dict, "j43.product.viewAllSpecs")}
+                </a>
+              )}
+            </dl>
+          )}
+          </div>
+
+          {/* OSTUKAST: lg = info all virnas; ≥1440px = parem veerg (col3), kaart + sticky kerimisel.
+              Sisaldab: hind, km-märge, laoseis, tarneaeg, kogus, Lisa ostukorvi, Osta kohe, lemmik/võrdlus. */}
+          <div className="mt-6 min-[1440px]:mt-0 min-[1440px]:col-start-3 min-[1440px]:self-start min-[1440px]:sticky min-[1440px]:top-4 min-[1440px]:rounded-2xl min-[1440px]:border min-[1440px]:border-soft-border min-[1440px]:bg-white min-[1440px]:p-5 min-[1440px]:shadow-sm">
           <ProductPurchasePanel
             locale={locale}
+            deliveryLabel={deliveryLabel}
+            deliveryValue={deliveryValue}
             title={localizedTitle}
             productId={product.id}
             handle={product.handle}
@@ -257,44 +299,8 @@ export default function ProductContent(props: ProductContentProps) {
             <ProductCompareActions item={compareItem} locale={locale} />
           </div>
 
-          {/* Quiet key specs — top 4 rows + muted "View all" link */}
-          {specs.length > 0 && (
-            <dl className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-1.5 text-[13.5px] text-[#64748B]">
-              {specs.slice(0, 4).map((spec, i) => (
-                <div key={spec.key + i} className="flex leading-[1.5]">
-                  <dt className="flex-[0_0_45%] font-normal">{spec.key}</dt>
-                  <dd className="m-0 text-[#334155] font-medium">{nbspUnits(spec.value)}</dd>
-                </div>
-              ))}
-              {specs.length > 4 && (
-                <a
-                  href="#full-specifications"
-                  className="inline-block mt-2 text-[13px] text-[#64748B] underline decoration-[#CBD5E1] underline-offset-[3px] hover:text-[#0b7d79] hover:decoration-[#0ea5a0]"
-                >
-                  {t(dict, "j43.product.viewAllSpecs")}
-                </a>
-              )}
-            </dl>
-          )}
-
-          {/* Trust list — Delivery, Warranty, Returns, Support */}
+          {/* Trust list — Warranty, Returns, Support (tarne on nüüd ostupaneelis hinna juures) */}
           <ul className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2.5 text-[13.5px] text-[#64748B]">
-            <li className="flex items-start gap-2.5 leading-[1.45]">
-              <svg className="shrink-0 mt-[1px]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0ea5a0" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
-              </svg>
-              <span>
-                <span className="font-semibold text-[#334155]">{t(dict, "pdpTrust.deliveryLabel")}</span>
-                <span className="mx-1.5 text-[#CBD5E1]">·</span>
-                {/* BUG 3: Outlet = oma ladu → oma-lao tarne, MITTE feed-tarnija 3–15 päeva.
-                    Järk 2 (a): oma laoseis → sama lühem oma-lao tarneaeg kui Outletil. */}
-                {isOutlet
-                  ? t(dict, "pdpTrust.deliveryValueOutlet")
-                  : hasOwnStock
-                    ? t(dict, "pdpTrust.deliveryValueOwnStock")
-                    : t(dict, "pdpTrust.deliveryValue")}
-              </span>
-            </li>
             <li className="flex items-start gap-2.5 leading-[1.45]">
               <svg className="shrink-0 mt-[1px]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0ea5a0" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
@@ -331,6 +337,7 @@ export default function ProductContent(props: ProductContentProps) {
               </span>
             </li>
           </ul>
+          </div>
         </div>
       </div>
 
@@ -411,7 +418,7 @@ export default function ProductContent(props: ProductContentProps) {
                     {colSpecs.map((spec, i) => (
                       <div key={spec.key + i} className={"flex " + (i % 2 === 0 ? "bg-[#F1F5F9]" : "bg-white")}>
                         <div className="w-[45%] shrink-0 px-4 py-3 border-r border-[#E2E8F0]">
-                          <span className="text-xs font-medium text-[#64748B]">{spec.key}</span>
+                          <span className="text-xs font-medium text-[#64748B]">{capitalizeSpecLabel(spec.key)}</span>
                         </div>
                         <div className="flex-1 px-4 py-3">
                           <span className="text-xs text-[#1a1a2e]">{nbspUnits(spec.value)}</span>
@@ -428,26 +435,32 @@ export default function ProductContent(props: ProductContentProps) {
         {manualLinks.length > 0 && (
           <CollapsibleSection title={t(dict, "j43.product.manualsDownloads")} defaultOpen={true}>
             <div className="flex flex-wrap gap-3">
-              {manualLinks.map((manual, index) => (
-                <a
-                  key={`${manual.href}-${index}`}
-                  href={manual.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3 text-sm font-medium text-[#1a1a2e] hover:border-[#0ea5a0]/40 hover:text-[#0b7d79] transition-colors duration-200"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0ea5a0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span className="text-[#0b7d79] font-bold">PDF</span>
-                  <span>{manual.label}</span>
-                </a>
-              ))}
+              {manualLinks.map((manual, index) => {
+                // Silt sõnastikust (HARD RULE #14): üks juhend → "Kasutusjuhend (PDF)";
+                // mitu → nummerdatud "Kasutusjuhend N (PDF)". Feed'i geneeriline "Manual N" ei kuvata.
+                const manualLabel =
+                  manualLinks.length === 1
+                    ? t(dict, "j43.product.manualSingle")
+                    : t(dict, "j43.product.manualNumbered").replace("{n}", String(index + 1))
+                return (
+                  <a
+                    key={`${manual.href}-${index}`}
+                    href={manual.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3 text-sm font-medium text-[#1a1a2e] hover:border-[#0ea5a0]/40 hover:text-[#0b7d79] transition-colors duration-200"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0ea5a0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>{manualLabel}</span>
+                  </a>
+                )
+              })}
             </div>
           </CollapsibleSection>
         )}
 
-        <CollapsibleSection title={t(dict, "j43.product.reviews")} defaultOpen={false}>
-          <ProductReviews />
-        </CollapsibleSection>
+        {/* Arvustused: peidetud kuni arvustusi 0 (andmeallikat pole veel). Kui arvustus-voog
+            läheb live'i, taasta sektsioon koos count>0 tingimusega. Tarmo 2027-01-01 (fix #6). */}
       </div>
 
       <RelatedProducts
