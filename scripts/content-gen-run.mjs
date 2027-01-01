@@ -19,13 +19,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { loadGlossary, buildGlossaryAssets, generateContent, buildRequestBody, parseMessage, detectSourceMode, DEFAULT_MODEL, isTruncated, RETRY_MAX_TOKENS } from './lib/content-gen.mjs';
+import { loadGlossary, buildGlossaryAssets, generateContent, buildRequestBody, parseMessage, detectSourceMode, DEFAULT_MODEL, isTruncated, RETRY_MAX_TOKENS, CG_DEFAULT } from './lib/content-gen.mjs';
 import { filterNeedsGen, writeRecords, dbContainer, psqlJSON } from './lib/content-write.mjs';
 import { submitBatch, pollBatch, retrieveResults, chunk as chunkArr } from './lib/content-batch.mjs';
 
 const ROOT = '/opt/xlmarket-github';
 const GLOSSARY = path.join(ROOT, 'backend/src/data/glossary.yaml');
 const OUT_DIR = path.join(ROOT, 'reports');
+
+// HARD RULE #14: sihtkeel. --locale et (vaikimisi) → muutumatu ET-käitumine. Keele-spetsiifiline
+// prompti-config (cg) tuleb locale-profiilist config/locales/<loc>.json → contentGen; puudub → CG_DEFAULT (ET).
+function loadContentGenCfg(locale) {
+  if (locale === 'et') return CG_DEFAULT;  // ET ALATI lib-vaikimisi (byte-identical garantii)
+  const profPath = path.join(ROOT, 'config/locales', `${locale}.json`);
+  if (!fs.existsSync(profPath)) {
+    console.error(`ERR: locale-profiil puudub: ${profPath} (HARD #14 — uus keel = profiili-fail)`); process.exit(1);
+  }
+  const prof = JSON.parse(fs.readFileSync(profPath, 'utf8'));
+  if (!prof.contentGen) {
+    console.error(`ERR: ${profPath} puudub "contentGen" plokk (vaja sisu-generaatorile)`); process.exit(1);
+  }
+  return prof.contentGen;
+}
 
 const args = process.argv.slice(2);
 const getFlag = (name) => { const i = args.indexOf(name); return i >= 0 ? (args[i + 1] || true) : null; };
@@ -40,6 +55,8 @@ const useVision = args.includes('--vision');
 const CONCURRENCY = parseInt(getFlag('--conc') || '4', 10);
 const OUT_LABEL = getFlag('--out') || 'content-pilot-latest';
 const carbonN = args.includes('--carbon') ? Math.max(1, parseInt(getFlag('--carbon') !== true ? getFlag('--carbon') : '2', 10)) : 0;
+const locale = (getFlag('--locale') || 'et').toString();
+const cg = loadContentGenCfg(locale);
 
 const KEY = process.env.ANTHROPIC_API_KEY;
 if (!KEY) { console.error('ERR: ANTHROPIC_API_KEY puudub (set -a; . /opt/eumotors-tasks/.env; set +a)'); process.exit(1); }
@@ -117,11 +134,12 @@ function renderMd(records, meta) {
     L.push(`\`${r.product.sku || r.product.id}\` · tüüp: ${r.product.ptype || '—'} · režiim: **${r.mode}**${r.ok ? '' : ' · **VIGA**'}`);
     if (!r.ok) { L.push(`\n> ⛔ ${r.error || r.parseErr}\n`); return; }
     const c = r.content;
-    L.push(`\n**title_et:** ${c.title_et}`);
-    L.push(`\n**description_et:** ${c.description_et}`);
-    L.push(`\n**selling_points_et:**`);
-    (c.selling_points_et || []).forEach(sp => L.push(`- ${sp}`));
-    L.push(`\n**sanitized_rich_description_et:**\n\n\`\`\`html\n${c.sanitized_rich_description_et}\n\`\`\``);
+    const loc = meta.locale || 'et';
+    L.push(`\n**title_${loc}:** ${c[`title_${loc}`]}`);
+    L.push(`\n**description_${loc}:** ${c[`description_${loc}`]}`);
+    L.push(`\n**selling_points_${loc}:**`);
+    (c[`selling_points_${loc}`] || []).forEach(sp => L.push(`- ${sp}`));
+    L.push(`\n**sanitized_rich_description_${loc}:**\n\n\`\`\`html\n${c[`sanitized_rich_description_${loc}`]}\n\`\`\``);
     if (c.qc_notes && c.qc_notes.length) L.push(`\n_qc_notes:_ ${c.qc_notes.join(' · ')}`);
     L.push(`\n---\n`);
   });
@@ -131,8 +149,9 @@ function renderMd(records, meta) {
 async function main() {
   if (!pilotN && !skusFile && !doAll) { console.error('Kasuta üks: --pilot N | --skus FILE | --all'); process.exit(1); }
 
-  console.log(`[glossary] laadin ${GLOSSARY}`);
-  const entries = loadGlossary(GLOSSARY);
+  console.log(`[locale] sihtkeel=${locale} (cg: ${cg.langCode})`);
+  console.log(`[glossary] laadin ${GLOSSARY} (sihtkeel=${locale})`);
+  const entries = loadGlossary(GLOSSARY, locale);
   const { termBlock, matchList, lockedCount } = buildGlossaryAssets(entries);
   console.log(`[glossary] ${entries.length} kirjet, ${lockedCount} locked → term-blokk ${termBlock.length} ch, match ${matchList.length}`);
 
@@ -163,7 +182,7 @@ async function main() {
   // IDEMPOTENT SKIP (ainult write-režiimis: jäta juba-genereeritud vahele)
   let idemSkip = 0;
   if (doWrite) {
-    const f = filterNeedsGen(picked);
+    const f = filterNeedsGen(picked, locale);
     idemSkip = f.skipped;
     picked = f.toWrite;
     console.log(`[idempotent] ${idemSkip} juba genereeritud (hash sama) → vahele; ${picked.length} genereerida`);
@@ -188,7 +207,7 @@ async function main() {
       console.log(`[batch] ${products.length} toodet → ${chunks.length} chunk(i) × ~${chunkSize} — esitan KÕIK…`);
       for (let ci = 0; ci < chunks.length; ci++) {
         const part = chunks[ci];
-        const reqs = part.map(p => ({ custom_id: p.id, params: buildRequestBody(p, { model, termBlock, useVision }).body }));
+        const reqs = part.map(p => ({ custom_id: p.id, params: buildRequestBody(p, { model, termBlock, useVision, locale, cg }).body }));
         const batch = await submitBatch(reqs, KEY);
         submitted.push({ ci, batchId: batch.id, ids: part.map(p => p.id) });
         fs.writeFileSync(statePath, JSON.stringify(submitted));  // persist iga submit järel
@@ -222,14 +241,14 @@ async function main() {
       if (truncated.length) {
         console.log(`  [poll ${s.ci + 1}] ${truncated.length} truncatud → heal generateContent (lagi ${RETRY_MAX_TOKENS})…`);
         for (const p of truncated) {
-          const hr = await generateContent(p, { apiKey: KEY, model, termBlock, useVision, maxTokens: RETRY_MAX_TOKENS });
+          const hr = await generateContent(p, { apiKey: KEY, model, termBlock, useVision, maxTokens: RETRY_MAX_TOKENS, locale, cg });
           const rec = { product: p, mode: hr.mode, ok: hr.ok, error: hr.error, parseErr: hr.parseErr, content: hr.content, usage: hr.usage || {} };
           pushRec(rec); if (rec.ok) chunkRecs.push(rec);
           console.log(`    heal ${p.sku || p.id} ok=${hr.ok} out=${hr.usage?.output_tokens}${hr.ok ? '' : ' ERR=' + (hr.error || hr.parseErr)}`);
         }
       }
       if (doWrite && chunkRecs.length) {
-        const w = writeRecords(chunkRecs, { execute: true });
+        const w = writeRecords(chunkRecs, { execute: true, locale });
         batchApplied += w.applied; batchBacked += w.backedUp;
         console.log(`  [poll ${s.ci + 1}] valmis (${JSON.stringify(ended.request_counts || {})}) · DB applied=${w.applied} backup=${w.backedUp} (kumulatiiv applied=${batchApplied})`);
       } else {
@@ -240,7 +259,7 @@ async function main() {
   } else {
     // ---- REALTIME pool ----
     await runPool(products, async (p) => {
-      const r = await generateContent(p, { apiKey: KEY, model, termBlock, useVision });
+      const r = await generateContent(p, { apiKey: KEY, model, termBlock, useVision, locale, cg });
       const u = r.usage || {};
       pushRec({ product: p, mode: r.mode, ms: r.ms, ok: r.ok, error: r.error, parseErr: r.parseErr, content: r.content, usage: u });
       done++;
@@ -248,7 +267,7 @@ async function main() {
     }, CONCURRENCY);
     if (doWrite) {
       const okRecs = records.filter(r => r.ok && r.content);
-      const w = writeRecords(okRecs, { execute: true });
+      const w = writeRecords(okRecs, { execute: true, locale });
       console.log(`[write] DB: applied=${w.applied} backup=${w.backedUp} considered=${w.considered}`);
       main._w = w;
     }
@@ -269,7 +288,7 @@ async function main() {
 
   const mdPath = path.join(OUT_DIR, `${OUT_LABEL}.md`);
   fs.writeFileSync(mdPath, renderMd(records, {
-    label: doAll ? 'BACKFILL' : (skusFile ? 'DELTA' : 'PILOOT'), model, useVision, useBatch, doWrite,
+    label: doAll ? 'BACKFILL' : (skusFile ? 'DELTA' : 'PILOOT'), model, useVision, useBatch, doWrite, locale,
     inTok, outTok, cacheRead, modeRich, modeComposed, costUsd, costFull, corpusN,
     applied: w.applied || 0, backedUp: w.backedUp || 0, idemSkip,
   }));

@@ -29,7 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { loadGlossary, buildGlossaryAssets, generateContent, DEFAULT_MODEL } from "./lib/content-gen.mjs";
+import { loadGlossary, buildGlossaryAssets, generateContent, DEFAULT_MODEL, CG_DEFAULT } from "./lib/content-gen.mjs";
 import { filterNeedsGen, writeRecords, dbContainer } from "./lib/content-write.mjs";
 import { isDegradeError, alertDegradeOnce } from "./lib/credit-guard.mjs"; // ÜKS SSoT — jagatud [4]/[6]/[6.5]/probe (DRY). isDegradeError = krediit VÕI usage-cap (Fix 1)
 
@@ -49,6 +49,17 @@ if (EXECUTE) {
 const SKUS_FILE = val("--skus");
 const CONC = parseInt(val("--conc") || "4", 10);
 const MODEL = val("--model") || DEFAULT_MODEL;
+// HARD RULE #14: sihtkeel (vaikimisi et → muutumatu öine käitumine). Uue keele lisamine = profiili-fail + orkestraatori --locale, 0 koodi.
+const LOCALE = (val("--locale") || "et").toString();
+function loadContentGenCfg(locale) {
+  if (locale === "et") return CG_DEFAULT; // ET ALATI lib-vaikimisi (byte-identical)
+  const profPath = path.join(ROOT, "config/locales", `${locale}.json`);
+  if (!fs.existsSync(profPath)) { console.error(`❌ locale-profiil puudub: ${profPath} (HARD #14) — SÜSTEEMNE`); process.exit(1); }
+  const prof = JSON.parse(fs.readFileSync(profPath, "utf8"));
+  if (!prof.contentGen) { console.error(`❌ ${profPath} puudub "contentGen" plokk — SÜSTEEMNE`); process.exit(1); }
+  return prof.contentGen;
+}
+const CG = loadContentGenCfg(LOCALE);
 const FAIL_RATIO = 0.5; // >50% partiist kukub → süsteemne → exit 1
 const CREDIT_DOMINANT = 0.8; // ≥80% kukkumistest = krediit → DEGRADE (exit 3), mitte API-maas (exit 1)
 // isCreditError → scripts/lib/credit-guard.mjs (jagatud SSoT, DRY — [4]/[6]/[6.5]/probe sama definitsioon).
@@ -105,14 +116,14 @@ async function main() {
   if (rows.length === 0) { console.log("GENERATED=0\nSKIPPED=0\nFAILED=0\nIDEMPOTENT=0"); return; }
 
   // ── idempotent: jäta juba-genereeritud (hash sama) vahele ──
-  const { toWrite, skipped: idempotent } = filterNeedsGen(rows);
+  const { toWrite, skipped: idempotent } = filterNeedsGen(rows, LOCALE);
   console.log(`  idempotent (hash sama): ${idempotent} vahele · genereerida: ${toWrite.length}`);
   if (toWrite.length === 0) { console.log(`GENERATED=0\nSKIPPED=0\nFAILED=0\nIDEMPOTENT=${idempotent}`); return; }
 
   // ── glossary (SSoT prompt-blokk) ──
-  const entries = loadGlossary(GLOSSARY);
+  const entries = loadGlossary(GLOSSARY, LOCALE);
   const { termBlock, lockedCount } = buildGlossaryAssets(entries);
-  console.log(`  glossary: ${entries.length} kirjet (${lockedCount} locked)`);
+  console.log(`  glossary: ${entries.length} kirjet (${lockedCount} locked) · sihtkeel=${LOCALE}`);
 
   // ── genereeri (realtime pool) — üksik-fail = skip+count ──
   const records = [];
@@ -120,7 +131,7 @@ async function main() {
   let done = 0;
   await runPool(toWrite, async (p) => {
     try {
-      const r = await generateContent(p, { apiKey: KEY, model: MODEL, termBlock });
+      const r = await generateContent(p, { apiKey: KEY, model: MODEL, termBlock, locale: LOCALE, cg: CG });
       done++;
       if (r.ok && r.content) records.push({ product: p, content: r.content });
       else { failedItems.push({ id: p.id, sku: p.sku, err: r.error || r.parseErr }); }
@@ -161,7 +172,7 @@ async function main() {
     console.log(`  [DRY] EI kirjuta. (--execute kirjutaks ${records.length} toodet)`);
   } else if (records.length) {
     let w;
-    try { w = writeRecords(records, { execute: true }); }
+    try { w = writeRecords(records, { execute: true, locale: LOCALE }); }
     catch (e) { console.error(`❌ writeRecords nurjus (SÜSTEEMNE): ${String(e.message).slice(0, 300)}`); process.exit(1); }
     applied = w.applied;
     console.log(`  ✅ DB: applied=${w.applied} backup=${w.backedUp} considered=${w.considered}`);
