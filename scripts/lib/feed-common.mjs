@@ -9,8 +9,15 @@
  * Iga feed erineb AINULT XML-vormingus (emit-funktsioon). Nii ei lahkne feedid kunagi
  * kõlblikkuse ega hinna/laoseisu osas — üks tõde, kolm vormingut.
  *
- * ET-ONLY (Tarmo 2026-12-26): feedi läheb AINULT tõlgitud toode (metadata.title_et JA
- * description_et). EN-fallback EI OLE — tõlkimata toode jääb feedist välja, kuni tõlgitud.
+ * LOCALE-PARAMETRISEERITUD (Tarmo 2027-01-01, HARD RULE #14 — kõik keeled kõikjal, ka feedid):
+ * üks SSoT-generaator, locale-parameeter (FEED_LOCALES profiil). Iga keel emititakse OMA
+ * keele tekstidega (et→title_et, en→title_en_clean, ru→title_ru) eraldi feed-faili
+ * (google-feed-{locale}.xml jne). Uus keel = üks profiili-rida + tõlked, 0 koodimuudatust.
+ * RU tuleb sama generaatoriga ilma koodita (profiili-rida juba olemas).
+ *
+ * KEELE-ISOLATSIOON (26.12 otsus jääb kehtima PER FEED): ühe keele feedi läheb AINULT selle
+ * keele tekstiga toode (title+description MÕLEMAD olemas). Tõlkimata → VÄLJA SELLEST feedist,
+ * kuni tõlgitud. Keeltevahelist fallback'i EI OLE (ET-feedis pole EN-fallback'i jne).
  */
 
 import { readFileSync } from "node:fs"
@@ -169,61 +176,90 @@ export async function fetchAllProducts(apiKey) {
   return products
 }
 
-// ── Outlet-seisundi ET-sildid (HARD RULE #5: peegeldab SSoT-i
-//    storefront/lib/return-taxonomy.ts → OUTLET_CONDITIONS { code, et }).
-//    Feed-skriptid (.mjs) EI SAA importida storefront/-ist → kood siin inline'itud.
-//    Koodi muutes uuenda MÕLEMAT (koodid = ainus kattuv osa). Tarnija-agnostiline. ──
-const OUTLET_CONDITION_ET = {
-  avatud_pakend: "Avatud pakend",
-  rikutud_pakend: "Rikutud pakend",
-  kasutatud: "Kasutatud",
-  kahjustatud: "Defektiga toode",
+// ── LOCALE-PROFIIL SSoT (HARD RULE #14 — uus keel = üks rida, 0 koodimuudatust) ──
+//    titleKey/descKey = millistelt metadata-väljadelt selle keele tekst tuleb (EN-master =
+//    title_en_clean/description_en_clean). urlPrefix = storefront locale-segment (otse-200,
+//    väldib 307). channelTitle/Desc = feed-kanali päis selles keeles. conditionSuffixLabel +
+//    outletCondition = Outlet-seisundi sildid selles keeles (peegeldab storefront
+//    return-taxonomy.ts → OUTLET_CONDITIONS; koode muutes uuenda mõlemat). Tarnija-agnostiline.
+export const FEED_LOCALES = {
+  et: {
+    titleKey: "title_et", descKey: "description_et", urlPrefix: "/et",
+    channelTitle: "XLMARKET",
+    channelDesc: "Kvaliteetsed tööriistad, seadmed ja kodukaup soodsa hinnaga.",
+    conditionSuffixLabel: "Seisukord",
+    outletCondition: { avatud_pakend: "Avatud pakend", rikutud_pakend: "Rikutud pakend", kasutatud: "Kasutatud", kahjustatud: "Defektiga toode" },
+  },
+  en: {
+    titleKey: "title_en_clean", descKey: "description_en_clean", urlPrefix: "/en",
+    channelTitle: "XLMARKET",
+    channelDesc: "Quality tools, equipment and home goods at affordable prices.",
+    conditionSuffixLabel: "Condition",
+    outletCondition: { avatud_pakend: "Open box", rikutud_pakend: "Damaged packaging", kasutatud: "Used", kahjustatud: "Defective item" },
+  },
+  ru: {
+    titleKey: "title_ru", descKey: "description_ru", urlPrefix: "/ru",
+    channelTitle: "XLMARKET",
+    channelDesc: "Качественные инструменты, оборудование и товары для дома по доступным ценам.",
+    conditionSuffixLabel: "Состояние",
+    outletCondition: { avatud_pakend: "Вскрытая упаковка", rikutud_pakend: "Повреждённая упаковка", kasutatud: "Б/у", kahjustatud: "Товар с дефектом" },
+  },
+}
+
+// Fail-loud kui tundmatu locale (HARD RULE #5 — vigane sisend ei tohi vaikselt läbi lipsata).
+export function feedLocaleProfile(locale) {
+  const p = FEED_LOCALES[locale]
+  if (!p) { console.error(`FATAL: tundmatu feed-locale "${locale}" (lubatud: ${Object.keys(FEED_LOCALES).join(", ")})`); process.exit(1) }
+  return p
 }
 
 /**
  * KÕLBLIKKUS-VÄRAV (SSoT) — iga feed kasutab SAMA filtrit, samas järjekorras:
- *   laos (Meili in_stock) → hind > 0 → ET-tõlge (title_et JA description_et) → pilt.
- * Tagastab normaliseeritud kirjete massiivi + stats (miks väljas).
- * Iga kirje sisaldab KÕIKE, mida ükski vorming vajab (STORE_URL lisab iga generaator ise).
+ *   laos (Meili in_stock) → hind > 0 → selle KEELE tõlge (title JA description) → pilt.
+ * `locale` valib profiili (millised metadata-väljad loetakse). Tagastab normaliseeritud
+ * kirjete massiivi + stats (miks väljas). Kirje väljad on keele-neutraalsed (title/desc/
+ * conditionLabel) — vorming lisab STORE_URL + urlPrefix ise profiilist (HARD RULE #14).
  */
-export function collectEligible(products, inStockIds) {
+export function collectEligible(products, inStockIds, locale = "et") {
+  const profile = feedLocaleProfile(locale)
   const records = []
-  const stats = { total: products.length, emitted: 0, oos: 0, noPrice: 0, notEt: 0, noImage: 0, noGtin: 0 }
+  const stats = { total: products.length, emitted: 0, oos: 0, noPrice: 0, notTranslated: 0, noImage: 0, noGtin: 0 }
 
   for (const product of products) {
     const variant = product.variants?.[0]
     const price = variant?.calculated_price?.calculated_amount
     const meta = product.metadata || {}
-    const titleEt = (meta.title_et || "").toString().trim()
-    const descEt = (meta.description_et || "").toString().trim()
+    const titleLoc = (meta[profile.titleKey] || "").toString().trim()
+    const descLoc = (meta[profile.descKey] || "").toString().trim()
     const thumbnail = product.thumbnail || ""
 
     // KÕLBLIKKUS-VÄRAV — SSoT reegel scripts/lib/eligibility-core.mjs (HARD RULE #5).
-    // stripHtml = feed-common oma strip (indeks kasutab stripTagsBasic) → sama reegel, sama strip siin.
+    // eligibility-core väljanimed titleEt/descEt on geneerilised "selle keele title/desc" —
+    // anname siin valitud keele teksti. "notEt" → stats.notTranslated (keele-neutraalne).
     const reason = eligibilityReason(
-      { inStock: inStockIds.has(String(product.id)), priceCents: price, titleEt, descEt, thumbnail },
+      { inStock: inStockIds.has(String(product.id)), priceCents: price, titleEt: titleLoc, descEt: descLoc, thumbnail },
       stripHtml,
     )
-    if (reason) { stats[reason]++; continue }
+    if (reason) { stats[reason === "notEt" ? "notTranslated" : reason]++; continue }
 
-    const cleanTitle = stripHtml(titleEt)
-    const cleanDesc = stripHtml(descEt)
+    const cleanTitle = stripHtml(titleLoc)
+    const cleanDesc = stripHtml(descLoc)
 
     const gtin = validGtin(meta.vevor_upc)
     if (!gtin) stats.noGtin++
 
-    // Outlet (tagastatud ühik) → "used"; muidu "new". Tarnija-agnostiline.
+    // Outlet (tagastatud ühik) → "used"; muidu "new". Silt selle keele profiilist. Tarnija-agnostiline.
     const isOutlet = !!meta.outlet || meta.condition_feed === "used"
     const condition = isOutlet ? "used" : "new"
-    const conditionLabelEt = isOutlet ? (OUTLET_CONDITION_ET[meta.outlet_condition] || "") : ""
+    const conditionLabel = isOutlet ? (profile.outletCondition[meta.outlet_condition] || "") : ""
     const defect = String(meta.outlet_defect || "")
 
     records.push({
       product,
       sku: variant.sku || meta.vevor_sku || product.id,
       handle: product.handle,
-      titleEt: cleanTitle,
-      descEt: cleanDesc,
+      title: cleanTitle,
+      desc: cleanDesc,
       price,
       thumbnail,
       gallery: galleryImages(meta, thumbnail),
@@ -232,7 +268,7 @@ export function collectEligible(products, inStockIds) {
       weightKg: parseFloat(meta.weight_kg),
       categories: (product.categories || []).map((c) => c?.name).filter(Boolean),
       condition,
-      conditionLabelEt,
+      conditionLabel,
       defect,
     })
     stats.emitted++

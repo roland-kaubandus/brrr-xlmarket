@@ -674,34 +674,40 @@ else
   node "$ROOT/scripts/check-handle-drift.mjs" --db "$DB_NAME" 2>&1 | sed 's/^/  /' || echo "  ⚠️ [DRY] handle-drift kontroll rc!=0 (mitte-fataalne)"
 fi
 
-# ── [7.8/7] väljaminevad feedid: Google Merchant + osta.ee + Meta/Facebook (kõik ET-only) ─────
-# Feed-gen = EKSPORT (kogu ostetav ET-korpus, MITTE delta — feed peab iga kord loetlema KÕIK
+# ── [7.8/7] väljaminevad feedid: Google Merchant + osta.ee + Meta/Facebook (locale-parametriseeritud) ─
+# Feed-gen = EKSPORT (kogu ostetav korpus SELLES keeles, MITTE delta — feed loetleb iga kord KÕIK
 # sobivad tooted). Jookseb peale [7] reindeks (feed-instock loeb Meili in_stock tõe). HOST-run
 # (nagu [4][5][6]) → OUTPUT /tmp → docker cp medusa:/data (volume püsib recreate'il) → backend
 # route /store/<x>-feed serveerib, storefront proxy /feeds/<x>.xml annab avaliku URL-i.
-# KÕIK KOLM = SAMA SSoT (scripts/lib/feed-common.mjs: sama kõlblikkus + hind + laoseis + kategooria).
-# FAIL-LOUD WARN (nagu [7.7]): generaator ise fail-loud (emitted<1000 → exit!=0); import ei abordi
-# (DB-töö juba tehtud) — Telegram HOIATUS, feed jääb vana kuni järgmine jooks. Kanalite ühendamine = cutover.
-echo "[7.8/7] väljaminevad feedid (Google Merchant + osta.ee + Meta, kõik ET-only)"
+# KÕIK = SAMA SSoT (scripts/lib/feed-common.mjs: sama kõlblikkus + hind + laoseis + kategooria).
+# LOCALE (Tarmo 2027-01-01, HARD RULE #14): FEED_LOCALE env (et|en) valib keele — iga keel OMA
+# keele tekstiga eraldi feed-faili. ET = legacy failinimi (google-feed.xml), muu keel = -LOCALE
+# suffiks (google-feed-en.xml). RU lisandub = lisa rida "en"→"ru" (0 koodimuudatust generaatoris).
+# osta.ee = ET-only (Eesti turg). FAIL-LOUD WARN (nagu [7.7]): generaator fail-loud (emitted<1000 →
+# exit!=0); import ei abordi — Telegram HOIATUS, feed jääb vana kuni järgmine jooks. Kanalid = cutover.
+echo "[7.8/7] väljaminevad feedid (Google + osta.ee + Meta · et+en locale-parametriseeritud)"
 if [ "$EXECUTE" = "1" ]; then
-  # script|tmp-fail|/data-failinimi — üks tsükkel, kolm vormingut (DRY, HARD RULE #5)
+  # locale|script|tmp-fail|/data-failinimi — üks tsükkel, kõik keeled+vormingud (HARD RULE #5/#14)
   for FEED_SPEC in \
-    "generate-google-feed.mjs|/tmp/google-feed.xml|google-feed.xml" \
-    "generate-osta-feed.mjs|/tmp/osta-ee.xml|osta-ee.xml" \
-    "generate-facebook-feed.mjs|/tmp/facebook-feed.xml|facebook-feed.xml"; do
-    FEED_SCRIPT="${FEED_SPEC%%|*}"; FEED_REST="${FEED_SPEC#*|}"
+    "et|generate-google-feed.mjs|/tmp/google-feed-et.xml|google-feed.xml" \
+    "en|generate-google-feed.mjs|/tmp/google-feed-en.xml|google-feed-en.xml" \
+    "et|generate-osta-feed.mjs|/tmp/osta-ee.xml|osta-ee.xml" \
+    "et|generate-facebook-feed.mjs|/tmp/facebook-feed-et.xml|facebook-feed.xml" \
+    "en|generate-facebook-feed.mjs|/tmp/facebook-feed-en.xml|facebook-feed-en.xml"; do
+    FEED_LOC="${FEED_SPEC%%|*}"; FEED_REST="${FEED_SPEC#*|}"
+    FEED_SCRIPT="${FEED_REST%%|*}"; FEED_REST="${FEED_REST#*|}"
     FEED_TMP="${FEED_REST%%|*}"; FEED_DATA="${FEED_REST#*|}"
-    if MEDUSA_URL="${FEED_MEDUSA_URL:-}" MEDUSA_API_KEY="${FEED_MEDUSA_PUBLISHABLE_KEY:-}" \
+    if FEED_LOCALE="$FEED_LOC" MEDUSA_URL="${FEED_MEDUSA_URL:-}" MEDUSA_API_KEY="${FEED_MEDUSA_PUBLISHABLE_KEY:-}" \
        MEDUSA_REGION_ID="${FEED_MEDUSA_REGION_ID:-}" MEILISEARCH_HOST="${FEED_MEILI_HOST:-}" \
        MEILISEARCH_KEY="${FEED_MEILI_KEY:-}" OUTPUT_PATH="$FEED_TMP" \
        node "$ROOT/scripts/$FEED_SCRIPT" 2>&1 | sed 's/^/  /'; then
       if docker cp "$FEED_TMP" "$MEDUSA_NAME":/data/"$FEED_DATA" 2>&1 | sed 's/^/  /'; then
-        echo "  ✅ $FEED_DATA → /data (serveeritav /feeds/$FEED_DATA)"
+        echo "  ✅ $FEED_DATA ($FEED_LOC) → /data (serveeritav /feeds/$FEED_DATA)"
       else
         slack "⚠️ XLM feeds [7.8] docker cp nurjus: $FEED_DATA ei jõudnud /data-sse. Feed jääb vana. Käsitsi: docker cp $FEED_TMP <medusa>:/data/$FEED_DATA"
       fi
     else
-      slack "⚠️ XLM feeds [7.8] rc!=0 (HOIATUS, mitte FAIL): $FEED_SCRIPT kukkus (Meili maas / ET-korpus katki / API?). Import OK, feed jääb vana. Käsitsi: FEED_* env + node scripts/$FEED_SCRIPT"
+      slack "⚠️ XLM feeds [7.8] rc!=0 (HOIATUS, mitte FAIL): $FEED_SCRIPT ($FEED_LOC) kukkus (Meili maas / korpus katki / API?). Import OK, feed jääb vana. Käsitsi: FEED_LOCALE=$FEED_LOC FEED_* env + node scripts/$FEED_SCRIPT"
     fi
   done
 else
