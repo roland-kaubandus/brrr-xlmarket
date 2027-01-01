@@ -144,17 +144,19 @@ export default function ProductContent(props: ProductContentProps) {
         />
       </nav>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[11fr_9fr] lg:gap-10 lg:items-start min-[1440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_340px] min-[1440px]:gap-x-8 min-[1440px]:items-start">
-        {/* Galerii — vasak veerg (col1) */}
-        <div className="min-[1440px]:col-start-1">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[11fr_9fr] lg:gap-10 lg:items-start">
+        {/* Galerii — vasak veerg */}
+        <div>
           <ProductGallery images={images} title={localizedTitle} locale={locale} />
         </div>
 
-        {/* Parem pool: lg (1024–1439px) = 2 veergu (info+lühiinfo → ostukast virnas);
-            ≥1440px = wrapper kaob (display:contents) → 3 veergu (galerii | info+lühiinfo | ostukast). */}
-        <div className="flex flex-col min-[1440px]:contents">
-          {/* INFO: pealkiri + bränd + sildid + lühiinfo (3-4 põhiomadust) — keskmine veerg (col2) */}
-          <div className="min-[1440px]:col-start-2">
+        {/* Parem pool: 2-veeruline kõigil laiustel (Tarmo 2027-01-01) — galerii | (info → ostukast
+            virnas). Varasem 3-veeruline ≥1440px jättis keskmise veeru (pelk pealkiri+bränd) liiga
+            tühjaks (LÜHIINFO-ploki eemaldamise järel) → naasesime "nagu enne" 2-veerulise voo juurde:
+            pealkiri+bränd järel kohe hind/ostukast. */}
+        <div className="flex flex-col">
+          {/* INFO: pealkiri + bränd + sildid */}
+          <div>
           {/* SEISUND-sildid (Outlet): 2 silti, tuletatud toote kategooria-handle'itest
               (SSoT). ÜLDINE "Outlet toode" + SPETSIIFILINE L2 ("Kahjustatud pakend").
               Reisivad tootega — kui outlet-toode on ka oma tüübi-kategoorias
@@ -253,30 +255,14 @@ export default function ProductContent(props: ProductContentProps) {
             </div>
           )}
 
-          {/* LÜHIINFO — 3-4 põhiomadust, col2 (pealkirja/brändi juures). Narrow: virnas info all. */}
-          {specs.length > 0 && (
-            <dl className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-1.5 text-[13.5px] text-[#64748B]">
-              {specs.slice(0, 4).map((spec, i) => (
-                <div key={spec.key + i} className="flex leading-[1.5]">
-                  <dt className="flex-[0_0_45%] font-normal">{capitalizeSpecLabel(spec.key)}</dt>
-                  <dd className="m-0 text-[#334155] font-medium">{nbspUnits(spec.value)}</dd>
-                </div>
-              ))}
-              {specs.length > 4 && (
-                <a
-                  href="#full-specifications"
-                  className="inline-block mt-2 text-[13px] text-[#64748B] underline decoration-[#CBD5E1] underline-offset-[3px] hover:text-[#0b7d79] hover:decoration-[#0ea5a0]"
-                >
-                  {t(dict, "j43.product.viewAllSpecs")}
-                </a>
-              )}
-            </dl>
-          )}
+          {/* LÜHIINFO eemaldatud (Tarmo 2027-01-01): pealkirja/brändi alt spec-plokk (mõõdud/kaal/
+              materjal) oli Claude'i lisandus, mida ei tellitud. Pealkiri+bränd → kohe ostukast.
+              Mõõdud/kaal/materjal jäävad AINULT allpool "Spetsifikatsioonid" sektsioonis. */}
           </div>
 
-          {/* OSTUKAST: lg = info all virnas; ≥1440px = parem veerg (col3), kaart + sticky kerimisel.
+          {/* OSTUKAST: info all virnas paremas veerus (2-veeruline kõigil laiustel).
               Sisaldab: hind, km-märge, laoseis, tarneaeg, kogus, Lisa ostukorvi, Osta kohe, lemmik/võrdlus. */}
-          <div className="mt-6 min-[1440px]:mt-0 min-[1440px]:col-start-3 min-[1440px]:self-start min-[1440px]:sticky min-[1440px]:top-4 min-[1440px]:rounded-2xl min-[1440px]:border min-[1440px]:border-soft-border min-[1440px]:bg-white min-[1440px]:p-5 min-[1440px]:shadow-sm">
+          <div className="mt-6">
           <ProductPurchasePanel
             locale={locale}
             deliveryLabel={deliveryLabel}
