@@ -9,7 +9,7 @@ import { formatPrice, type ProductOption, type ProductVariant } from "@/lib/medu
 import { useAdmin } from "@/components/admin/AdminProvider"
 import posthog from "posthog-js"
 import { trackViewItem } from "@/lib/track"
-import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
+import { getTranslations, isValidLocale, defaultLocale, t, tf } from "@/lib/i18n"
 
 type Props = {
   locale: string
@@ -154,7 +154,7 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
             {typeof lowStockQty === "number" && lowStockQty > 0 && (
               <span
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D97706] bg-[#FEF3C7] border border-[#FCD34D] rounded px-2 py-0.5"
-                title={locale === "et" ? `Laos veel ${lowStockQty} tk` : `Only ${lowStockQty} left`}
+                title={tf(dict, "j43.ui.lastItemsTitle", { n: lowStockQty })}
               >
                 {t(dict, "j43.buy.lastItems")}
               </span>

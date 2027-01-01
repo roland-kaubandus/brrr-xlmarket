@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { adminDate } from "@/lib/admin-format"
 
 type Line = {
   title: string
@@ -146,7 +147,7 @@ export default function TelliTarnijaltClient() {
                 <div key={o.order_id} className="px-4 py-4" data-testid="queue-order">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <span className="font-semibold">#{o.display_id}</span>
-                    <span className="text-xs text-slate-500">{new Date(o.created_at).toLocaleDateString("et-EE")}</span>
+                    <span className="text-xs text-slate-500">{adminDate(o.created_at)}</span>
                     <span className="text-xs text-slate-500">{o.email}</span>
                   </div>
 

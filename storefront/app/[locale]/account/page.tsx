@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "@/components/SafeLink"
 import { getToken, clearToken, getCustomer, getOrders, type Customer } from "@/lib/auth"
-import { formatPrice } from "@/lib/medusa"
+import { formatPrice, intlLocale } from "@/lib/medusa"
 import { getTranslations, t as tr, isValidLocale, defaultLocale } from "@/lib/i18n"
 import posthog from "posthog-js"
 
@@ -131,7 +131,7 @@ export default function AccountPage() {
                     {tr(dict, "j43.account.orderNumber")}{order.display_id}
                   </p>
                   <p className="text-xs text-[#64748B]">
-                    {new Date(order.created_at).toLocaleDateString("en-IE")}
+                    {new Date(order.created_at).toLocaleDateString(intlLocale(locale))}
                   </p>
                 </div>
                 <div className="text-right">

@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react"
 import { usePathname } from "next/navigation"
 import posthog from "posthog-js"
 import { trackPurchase, type TrackItem } from "@/lib/track"
+import { getTranslations, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 /**
  * Montonio (vm muu redirect-provideri) tagasi-leht.
@@ -28,36 +29,7 @@ export default function PaymentReturnPage() {
   const [email, setEmail] = useState<string | null>(null)
   const started = useRef(false)
 
-  const t =
-    locale === "et"
-      ? {
-          checking: "Kinnitame makset…",
-          checkingSub: "Palun oota, see võtab hetke.",
-          doneTitle: "Tellimus kinnitatud!",
-          doneSub: "Täname ostu eest. Saadame kinnituse aadressile",
-          order: "Tellimuse number:",
-          home: "Tagasi avalehele",
-          pendingTitle: "Makse on töötlemisel",
-          pendingSub:
-            "Makse võib veel kinnitamisel olla. Kui raha läks maha, saadame kinnituse e-postiga. Vajadusel kontrolli oma ostukorvi.",
-          failedTitle: "Makse ei õnnestunud",
-          failedSub: "Makset ei kinnitatud. Palun proovi uuesti.",
-          retry: "Tagasi ostukorvi",
-        }
-      : {
-          checking: "Confirming your payment…",
-          checkingSub: "Please wait, this only takes a moment.",
-          doneTitle: "Order Confirmed!",
-          doneSub: "Thank you for your purchase. We will send a confirmation to",
-          order: "Order number:",
-          home: "Back to Home",
-          pendingTitle: "Payment is being processed",
-          pendingSub:
-            "Your payment may still be confirming. If you were charged, we'll email your confirmation. Otherwise, check your cart.",
-          failedTitle: "Payment failed",
-          failedSub: "Your payment was not confirmed. Please try again.",
-          retry: "Back to Cart",
-        }
+  const t = getTranslations(isValidLocale(locale) ? locale : defaultLocale).j43.returnStatus
 
   useEffect(() => {
     if (started.current) return

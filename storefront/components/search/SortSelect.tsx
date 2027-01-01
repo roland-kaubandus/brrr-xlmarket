@@ -1,14 +1,15 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { useCallback } from "react"
+import { getTranslations, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 function sortOptions(locale: string) {
-  const et = locale === "et"
+  const s = getTranslations(isValidLocale(locale) ? locale : defaultLocale).j43.sort
   return [
-    { value: "", label: et ? "Parim vaste" : "Best Match" },
-    { value: "price_asc", label: et ? "Hind: odavamad ees" : "Price: Low to High" },
-    { value: "price_desc", label: et ? "Hind: kallimad ees" : "Price: High to Low" },
-    { value: "newest", label: et ? "Uusimad" : "Newest" },
+    { value: "", label: s.bestMatch },
+    { value: "price_asc", label: s.priceAsc },
+    { value: "price_desc", label: s.priceDesc },
+    { value: "newest", label: s.newest },
   ]
 }
 

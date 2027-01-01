@@ -2,6 +2,7 @@
  * JsonLdWebsite — WebSite schema with SearchAction for sitelinks search box.
  * Spec F5.4. Render once on the site root (layout.tsx).
  */
+import { locales } from "@/lib/locales"
 
 export default function JsonLdWebsite() {
   const jsonLd = {
@@ -9,7 +10,7 @@ export default function JsonLdWebsite() {
     "@type": "WebSite",
     name: "XLmarket",
     url: "https://xlmarket.ee",
-    inLanguage: ["et", "en"],
+    inLanguage: [...locales], // locale-list SSoT (HARD #14) — uus keel lisandub ise
     potentialAction: {
       "@type": "SearchAction",
       target: {

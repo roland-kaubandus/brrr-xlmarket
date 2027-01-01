@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation"
 import { formatPrice } from "@/lib/medusa"
 import { FailedRefundRow } from "@/components/admin/FailedRefundResolve"
+import { adminDateTimeFull, adminPctValue } from "@/lib/admin-format"
 
 export interface MonthlyReport {
   period: { from: string; to: string }
@@ -225,7 +226,7 @@ export default function AruanneClient({
                 />
               )}
               <Row label="Marginaal €" value={eur(report.sales.marginEur, C)} strong />
-              <Row label="Marginaal %" value={`${String(report.sales.marginPct).replace(".", ",")}%`} strong />
+              <Row label="Marginaal %" value={adminPctValue(report.sales.marginPct)} strong />
               <p className="mt-2 text-xs text-slate-400">
                 Kuluread — ⤓ feed {report.sales.costSource.feed} · ✓ arve {report.sales.costSource.invoice} · ≈ hinnang{" "}
                 {report.sales.costSource.estimated}
@@ -236,7 +237,7 @@ export default function AruanneClient({
             <Card title="Tagastused">
               <Row label="Tagastusi" value={String(report.returns.count)} />
               <Row label="Väärtus (KM-ga)" value={eur(report.returns.valueGross, C)} />
-              <Row label="% müügist" value={`${String(report.returns.pctOfSales).replace(".", ",")}%`} muted />
+              <Row label="% müügist" value={adminPctValue(report.returns.pctOfSales)} muted />
               <Row label="Kreeditarveid" value={String(report.returns.creditNotes)} />
               <Row label="Raha tagastatud" value={eur(report.returns.refunded, C)} strong />
               {report.returns.refundPending > 0 && (
@@ -355,7 +356,7 @@ export default function AruanneClient({
           </div>
 
           <p className="mt-5 text-xs text-slate-400">
-            Koostatud {new Date(report.generatedAt).toLocaleString("et-EE")} · vana-tellimuste ostuhind võib olla ≈
+            Koostatud {adminDateTimeFull(report.generatedAt)} · vana-tellimuste ostuhind võib olla ≈
             hinnanguline (vt kuluridade jaotus).
           </p>
         </>

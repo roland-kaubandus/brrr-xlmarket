@@ -5,7 +5,7 @@ import CategoryThumb from "@/components/CategoryThumb"
 import CategoryImageEditor from "@/components/admin/CategoryImageEditor"
 import { isObjectStorageConfigured } from "@/lib/object-storage"
 import countsDoc from "@/lib/category-counts.generated.json"
-import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
+import { getTranslations, isValidLocale, defaultLocale, t, tf } from "@/lib/i18n"
 
 export const revalidate = 3600
 
@@ -102,9 +102,8 @@ interface LevelSectionProps {
 
 function LevelSection({ level, nodes, locale, storageDurable }: LevelSectionProps) {
   if (nodes.length === 0) return null
-  const heading = locale === "et"
-    ? `Tase ${level} — ${nodes.length} kategooriat`
-    : `Level ${level} — ${nodes.length} categories`
+  const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
+  const heading = tf(dict, "j43.ui.levelHeading", { level, n: nodes.length })
   return (
     <section className="mb-12 md:mb-16" aria-labelledby={`level-${level}-heading`}>
       <header className="mb-5 md:mb-6 pb-3 border-b border-[#E2E8F0]">

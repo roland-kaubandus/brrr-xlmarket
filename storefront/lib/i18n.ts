@@ -1,14 +1,15 @@
-export const locales = ['et', 'en'] as const
-export type Locale = (typeof locales)[number]
-export const defaultLocale: Locale = 'et'
-
-export function isValidLocale(locale: string): locale is Locale {
-  return locales.includes(locale as Locale)
-}
+// locale-list SSoT elab lib/locales.ts-s (sõltuvusvaba, Edge-ohutu) — vt sealset
+// kommentaari. i18n.ts re-ekspordib need import-ergonoomika huvides.
+import { locales, defaultLocale, isValidLocale, LOCALE_PREFIX_RE } from './locales'
+import type { Locale } from './locales'
+export { locales, defaultLocale, isValidLocale }
+export type { Locale }
 
 import etMessages from '@/messages/et.json'
 import enMessages from '@/messages/en.json'
 
+// Record<Locale,…> → kui locales-listi lisandub keel (nt 'ru') ilma dictionary'ta,
+// annab TS build-vea siin (kohustuslik ru.json). Kaitse HARD #14 vastu.
 const dictionaries: Record<Locale, Record<string, any>> = {
   et: etMessages,
   en: enMessages,
@@ -29,6 +30,18 @@ export function t(translations: Record<string, any>, key: string): string {
   return typeof current === 'string' ? current : key
 }
 
+// Nagu t(), aga asendab {placeholder}'id. t()-l endal pole interpolatsiooni,
+// seega ühes kohas siin (mitte hajutatud .replace'id call-site'ides).
+export function tf(
+  translations: Record<string, any>,
+  key: string,
+  vars: Record<string, string | number>,
+): string {
+  let s = t(translations, key)
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v))
+  return s
+}
+
 // Build localized href - prepends /{locale} to path
 export function localePath(locale: Locale, path: string): string {
   const clean = translateLocalePath(path, locale)
@@ -42,13 +55,12 @@ export function localePath(locale: Locale, path: string): string {
 // inbound links. Generating `/en/categories/...` from internal links would
 // force every clicked link through that redirect hop and inflate redirect
 // chains in crawlers, so we always emit `/kategooriad/`.
-const CATEGORY_SEGMENT: Record<Locale, string> = {
-  et: "kategooriad",
-  en: "kategooriad",
-}
+// Kõik keeled kasutavad EE-marsruuti `kategooriad` (vt ülal). Üks konstant →
+// uus keel ei vaja siin kirjet (RU-ohutu automaatselt).
+const CATEGORY_SEGMENT = "kategooriad"
 
 export function categoryPath(locale: Locale, handle?: string): string {
-  return `/${locale}/${CATEGORY_SEGMENT[locale]}${handle ? `/${handle}` : ""}`
+  return `/${locale}/${CATEGORY_SEGMENT}${handle ? `/${handle}` : ""}`
 }
 
 export function branchPath(locale: Locale, slug: string): string {
@@ -60,9 +72,9 @@ export function branchPath(locale: Locale, slug: string): string {
 export { categoryName } from "./category-name"
 
 export function translateLocalePath(path: string, locale: Locale): string {
-  const withoutLocale = path.replace(/^\/(et|en)(?=\/|$)/, "")
+  const withoutLocale = path.replace(LOCALE_PREFIX_RE, "")
   const translated = withoutLocale
-    .replace(/^\/categories(?=\/|$)/, `/${CATEGORY_SEGMENT[locale]}`)
-    .replace(/^\/kategooriad(?=\/|$)/, `/${CATEGORY_SEGMENT[locale]}`)
+    .replace(/^\/categories(?=\/|$)/, `/${CATEGORY_SEGMENT}`)
+    .replace(/^\/kategooriad(?=\/|$)/, `/${CATEGORY_SEGMENT}`)
   return `/${locale}${translated || ""}`
 }

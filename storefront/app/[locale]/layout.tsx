@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { isValidLocale, getTranslations, localePath } from "@/lib/i18n"
+import { isValidLocale, getTranslations, localePath, locales } from "@/lib/i18n"
 import type { Locale } from "@/lib/i18n"
 import CookieConsent from "@/components/CookieConsent"
 import CartSlideOver from "@/components/CartSlideOver"
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export function generateStaticParams() {
-  return [{ locale: "et" }, { locale: "en" }]
+  return locales.map((locale) => ({ locale })) // locale-list SSoT (HARD #14)
 }
 
 export default async function LocaleLayout({ children, params }: Props) {

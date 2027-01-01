@@ -10,7 +10,7 @@ import { parseVatNumber, EU_COUNTRY_CODES, companyNamesMatch } from "@/lib/b2b-v
 import { b2bMessage } from "@/lib/b2b-messages"
 import posthog from "posthog-js"
 import { trackBeginCheckout, trackPurchase, type TrackItem } from "@/lib/track"
-import { getTranslations, isValidLocale, defaultLocale, t } from "@/lib/i18n"
+import { getTranslations, isValidLocale, defaultLocale, t, tf } from "@/lib/i18n"
 
 type CartItem = {
   id: string
@@ -501,13 +501,12 @@ export default function CheckoutPage() {
           const errData = await paymentRes.json()
           if (errData?.error === "insufficient_stock" && Array.isArray(errData.items) && errData.items.length) {
             const names = (errData.items as { title?: string; available?: number }[])
-              .map((it) => locale === "et"
-                ? `«${it.title || "toode"}» (saadaval ${it.available ?? 0} tk)`
-                : `"${it.title || "item"}" (${it.available ?? 0} in stock)`)
+              .map((it) => tf(dict, "j43.checkoutStock.item", {
+                title: it.title || t(dict, "j43.checkoutStock.fallbackItem"),
+                n: it.available ?? 0,
+              }))
               .join(", ")
-            stockMsg = locale === "et"
-              ? `Laoseis muutus: ${names}. Sinu kontolt ei võetud raha. Palun vähenda kogust või eemalda toode ostukorvist ja proovi uuesti.`
-              : `Stock changed: ${names}. No money was taken from your account. Please reduce the quantity or remove the item from your cart and try again.`
+            stockMsg = tf(dict, "j43.checkoutStock.msg", { names })
             await fetchCart()
           }
         } catch { /* keha puudub / mitte-JSON → üldine teade */ }

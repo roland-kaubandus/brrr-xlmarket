@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import slugRedirectsData from './lib/slug-redirects.generated.json'
 import { productHandleRedirectPath } from './lib/redirect-match'
-
-const locales = ['et', 'en']
-const defaultLocale = 'et'
+// locale-list SSoT (HARD #14) — lib/locales.ts on sõltuvusvaba (Edge-ohutu).
+import { locales, defaultLocale } from './lib/locales'
 
 // Paths that should NOT be locale-prefixed
 const PUBLIC_FILE = /\.(.*)$/
@@ -212,7 +211,7 @@ export function middleware(request: NextRequest) {
 
   // Determine locale: cookie > default
   const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value
-  const locale = (cookieLocale && locales.includes(cookieLocale))
+  const locale = (cookieLocale && (locales as readonly string[]).includes(cookieLocale))
     ? cookieLocale
     : defaultLocale
 

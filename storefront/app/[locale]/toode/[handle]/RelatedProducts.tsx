@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import VevorProductCard from "@/components/VevorProductCard"
+import { getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 
 type RelatedProduct = {
   id: string
@@ -88,7 +89,7 @@ export default function RelatedProducts({
   return (
     <>
       <HorizontalRow
-        title={locale === "en" ? "Similar Products" : "Sarnased tooted"}
+        title={t(getTranslations(isValidLocale(locale) ? locale : defaultLocale), "j43.ui.similarProducts")}
         products={similar}
         locale={locale}
       />
