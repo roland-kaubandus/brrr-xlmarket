@@ -2753,8 +2753,12 @@ test('S86: KOOD — 2d SSoT: splitLines(routeLine) üks jaotus · kassa-kuva fai
   // (F) Tellimuse KOGUSUMMA jääb puutumata — kassa-kuva EI muuda korvi fields-stringi ega summat.
   const checkout = readFileSync(join(root, 'storefront', 'app', '[locale]', 'tellimus', 'page.tsx'), 'utf8')
   expect(/data-testid="shipments-breakdown"/.test(checkout), 'kassa peab renderdama split-saadetis kuva').toBe(true)
-  expect(/Lõplik makstav summa on näidatud tellimuse kokkuvõttes/.test(checkout),
-    'kuva peab ütlema, et lõppsumma on kokkuvõttes (kuva on informatiivne, mitte summa)').toBe(true)
+  // Järk 4.3: string kolis dict'i (HARD #14) — kontrolli võtme-viidet koodis + ET-teksti dict'is.
+  expect(/j43\.checkout\.finalTotalInSummary/.test(checkout),
+    'kuva peab viitama lõppsumma-teate dict-võtmele (kuva on informatiivne, mitte summa)').toBe(true)
+  const etDict = readFileSync(join(root, 'storefront', 'messages', 'et.json'), 'utf8')
+  expect(/Lõplik makstav summa on näidatud tellimuse kokkuvõttes/.test(etDict),
+    'ET dict peab sisaldama lõppsumma-teadet (finalTotalInSummary)').toBe(true)
   // €NaN kaitse: kassa EI tohi puutuda /api/cart fields-stringi (completed_at + on load-bearing).
   const cartRoute = readFileSync(join(root, 'storefront', 'app', 'api', 'cart', 'route.ts'), 'utf8')
   expect(/\+completed_at/.test(cartRoute),
