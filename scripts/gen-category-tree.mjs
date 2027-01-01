@@ -40,6 +40,7 @@ import { resolve, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { execSync } from "node:child_process"
 import yaml from "js-yaml"
+import { seoPivotSelectSql, flattenSeoRow } from "./lib/seo-i18n.mjs"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const YAML_PATH = resolve(ROOT, "backend/src/data/taxonomy.yaml")
@@ -195,10 +196,10 @@ function buildTree(doc) {
     // seisund_label (Osa 48): üldine SEISUND-toote-silt (per fixed_l2 main).
     if (isObj && node.seisund_label_et != null) attrs.seisund_label_et = node.seisund_label_et
     if (isObj && node.seisund_label_en != null) attrs.seisund_label_en = node.seisund_label_en
-    if (isObj && node.description_en != null) attrs.description_en = node.description_en
-    if (isObj && node.description_et != null) attrs.description_et = node.description_et
-    if (isObj && node.tagline_en != null) attrs.tagline_en = node.tagline_en
-    if (isObj && node.tagline_et != null) attrs.tagline_et = node.tagline_et
+    // HARD #14: kanna üle KÕIK description_<loc>/tagline_<loc> võtmed (et/en/ru/…), 0 hardcode.
+    if (isObj) for (const k of Object.keys(node)) {
+      if (/^(?:description|tagline)_[a-z]{2,3}$/.test(k) && node[k] != null) attrs[k] = node[k]
+    }
     add(handle, attrs)
 
     for (const child of subs) walk(child, level + 1, handle, isConcept)
@@ -392,22 +393,25 @@ function main() {
       const DB = execSync("docker ps --format '{{.Names}}' | grep '^db-k33g' | grep -v worker | head -1", { encoding: "utf8" }).trim()
       if (DB) {
         const inList = seoHandles.map((h) => `'${String(h).replace(/'/g, "''")}'`).join(",")
-        const sql = `SELECT coalesce(json_agg(t),'[]') FROM (SELECT pc.handle, s.description_et, s.description_en, s.tagline_et, s.tagline_en FROM taxonomy_node_seo s JOIN product_category pc ON pc.id=s.node_id WHERE pc.handle IN (${inList})) t;`
+        const sql = seoPivotSelectSql(inList)
         const raw = execSync(`docker exec -i ${DB} psql -U xlmarket -d xlmarket -At`, { input: sql, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).trim()
         const rows = raw ? JSON.parse(raw) : []
         const seoByHandle = {}
-        for (const r of rows) seoByHandle[r.handle] = r
+        for (const r of rows) seoByHandle[r.handle] = flattenSeoRow(r)
         let enriched = 0
         for (const map of [outletMains, outletLabels]) {
           for (const h of Object.keys(map)) {
             const s = seoByHandle[h]
             if (s && (s.description_et || s.description_en)) {
-              map[h].seo = {
+              // HARD #14: et/en (tüübitud) + kõik lisa-locale'd (ru…) dünaamiliselt.
+              const seo = {
                 description_et: s.description_et || null,
                 description_en: s.description_en || null,
                 tagline_et: s.tagline_et || null,
                 tagline_en: s.tagline_en || null,
               }
+              for (const k of Object.keys(s)) if (/^(?:description|tagline)_[a-z]{2,3}$/.test(k) && !(k in seo)) seo[k] = s[k]
+              map[h].seo = seo
               enriched++
             }
           }

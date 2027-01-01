@@ -32,6 +32,7 @@ import { granularityGate } from "./granularity-gate.mjs";
 import { ensureShadowSchema, recordShadowProposal } from "./shadow-ledger.mjs";
 import { acquireStackLock } from "./stack-lock.mjs";
 import { carryRenamedThumbs, parseRenameRows, reconcileAliasesAfterCarry } from "./carry-renamed-thumbs.mjs";
+import { seoValueTuples, SEO_INSERT_COLS, SEO_CONFLICT_UPDATE, SEO_CONFLICT_NOTHING } from "./seo-i18n.mjs";
 
 const REPO = "/opt/xlmarket-github";
 const sh = (cmd, opts = {}) => execSync(cmd, { encoding: "utf8", stdio: opts.capture ? "pipe" : "inherit", ...opts });
@@ -348,26 +349,26 @@ export async function createL3Batch({
     //   («nimi» — tooted.) päris Fable-SEO asemel (tõestus: a2-b1-2026-11-18 L3-d = EI-SEO|EI-EN).
     //   Nüüd: kirjuta plaani assets-ist SAMAS [1b] transaktsioonis (atomaarne → rollback puhastab).
     //   defs[i] ↔ plans[i].assets (LOODAVAD: DO UPDATE). routedPlans (olemas-live, SEO võib puududa): DO NOTHING (ära kirjuta head üle).
-    const sqN = (s) => (s == null || s === "") ? "NULL" : sqlStr(s);
     // GUARD (HARD RULE #5 — ära regresseeri assets-ita kutsujaid): kirjuta SEO-rida AINULT kui description_et olemas.
     //   Kutsuja ilma assets-ita (nt öine chain, mis veel SEO-d ei genereeri) → 0 rida → genyM stub (muutumatu käitumine).
-    const seoCreateVals = defs.map((d, i) => {
+    // ROW-PER-LOCALE (HARD #14): seoValueTuples → üks rida per locale (et/en/ru…). SSoT = seo-i18n.mjs.
+    const seoCreateVals = defs.flatMap((d, i) => {
       const a = (plans[i] && plans[i].assets) || {};
-      if (!a.description_et) return null;
-      return `(${sqlStr(d.id)}, ${sqN(a.description_et)}, ${sqN(a.description_en)}, ${sqN(a.tagline_et)}, ${sqN(a.tagline_en)}, ${sqlStr(BATCH)}, true)`;
-    }).filter(Boolean);
+      if (!a.description_et) return [];
+      return seoValueTuples(d.id, a, BATCH, true);
+    });
     const transCreateVals = defs.map((d, i) => {
       const a = (plans[i] && plans[i].assets) || {};
       return a.name_en ? `(${sqlStr(d.id)}, 'en', ${sqlStr(a.name_en)})` : null;
     }).filter(Boolean);
     const seoRoutedVals = routedPlans.filter(m => m._routedTo && m.assets && m.assets.description_et)
-      .map(m => `(${sqlStr(m._routedTo)}, ${sqN(m.assets.description_et)}, ${sqN(m.assets.description_en)}, ${sqN(m.assets.tagline_et)}, ${sqN(m.assets.tagline_en)}, ${sqlStr(BATCH)}, true)`);
+      .flatMap(m => seoValueTuples(m._routedTo, m.assets, BATCH, true));
     const transRoutedVals = routedPlans.filter(m => m._routedTo && m.assets && m.assets.name_en)
       .map(m => `(${sqlStr(m._routedTo)}, 'en', ${sqlStr(m.assets.name_en)})`);
     const seoSql = [
-      seoCreateVals.length ? `INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES ${seoCreateVals.join(", ")} ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, seo_gate_pass=true, updated_at=now();` : "",
+      seoCreateVals.length ? `INSERT INTO taxonomy_node_seo (${SEO_INSERT_COLS}) VALUES ${seoCreateVals.join(", ")} ${SEO_CONFLICT_UPDATE};` : "",
       transCreateVals.length ? `INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES ${transCreateVals.join(", ")} ON CONFLICT (node_id, locale) DO UPDATE SET name=EXCLUDED.name, updated_at=now();` : "",
-      seoRoutedVals.length ? `INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES ${seoRoutedVals.join(", ")} ON CONFLICT (node_id) DO NOTHING;` : "",
+      seoRoutedVals.length ? `INSERT INTO taxonomy_node_seo (${SEO_INSERT_COLS}) VALUES ${seoRoutedVals.join(", ")} ${SEO_CONFLICT_NOTHING};` : "",
       transRoutedVals.length ? `INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES ${transRoutedVals.join(", ")} ON CONFLICT (node_id, locale) DO NOTHING;` : "",
     ].filter(Boolean).join("\n      ");
     const seoSqlBlock = seoSql ? seoSql + "\n      " : "";
