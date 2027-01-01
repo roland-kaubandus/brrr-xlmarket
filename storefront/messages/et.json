@@ -889,7 +889,15 @@
       "termsOfSale": "müügitingimuste",
       "and": " ja ",
       "privacyPolicy": "privaatsuspoliitikaga",
-      "securePayment": "Turvaline makse pangalingi või kaardiga (Montonio)"
+      "securePayment": "Turvaline makse pangalingi või kaardiga (Montonio)",
+      "shipmentTitle": "Saadetis {n}: {label}",
+      "shipmentOwn": "meie laost",
+      "shipmentDropship": "tarnija otse (kuller)",
+      "shipmentUnitsLine": "{units} {unitWord} · {lines} {lineWord}",
+      "unitOne": "ühik",
+      "unitOther": "ühikut",
+      "lineOne": "rida",
+      "lineOther": "rida"
     },
     "cart": {
       "loadFailed": "Ostukorvi laadimine ebaõnnestus",

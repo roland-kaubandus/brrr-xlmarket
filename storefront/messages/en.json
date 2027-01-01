@@ -889,7 +889,15 @@
       "termsOfSale": "Terms of Sale",
       "and": " and ",
       "privacyPolicy": "Privacy Policy",
-      "securePayment": "Secure payment by bank link or card (Montonio)"
+      "securePayment": "Secure payment by bank link or card (Montonio)",
+      "shipmentTitle": "Shipment {n}: {label}",
+      "shipmentOwn": "From our warehouse",
+      "shipmentDropship": "Supplier direct (courier)",
+      "shipmentUnitsLine": "{units} {unitWord} · {lines} {lineWord}",
+      "unitOne": "item",
+      "unitOther": "items",
+      "lineOne": "line",
+      "lineOther": "lines"
     },
     "cart": {
       "loadFailed": "Failed to load cart",

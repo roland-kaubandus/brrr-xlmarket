@@ -90,9 +90,13 @@ const AI_HINT_TEXTS_ET = [
   "Küsi Claudialt: 'Milline kompressor sobib väiksele autoremondi töökojale?'",
 ]
 
+// HARD #14: võtme-põhine locale-valik (et/en/ru/…); EN = fallback. Uus keel = uus massiiv.
+const PLACEHOLDER_TEXTS_BY_LOCALE: Record<string, string[]> = { en: PLACEHOLDER_TEXTS_EN, et: PLACEHOLDER_TEXTS_ET }
+const AI_HINT_TEXTS_BY_LOCALE: Record<string, string[]> = { en: AI_HINT_TEXTS_EN, et: AI_HINT_TEXTS_ET }
+
 export default function SearchBar({ locale = "en", variant = "dark" }: { locale?: string; variant?: "light" | "dark" }) {
-  const PLACEHOLDER_TEXTS = locale === "et" ? PLACEHOLDER_TEXTS_ET : PLACEHOLDER_TEXTS_EN
-  const AI_HINT_TEXTS = locale === "et" ? AI_HINT_TEXTS_ET : AI_HINT_TEXTS_EN
+  const PLACEHOLDER_TEXTS = PLACEHOLDER_TEXTS_BY_LOCALE[locale] || PLACEHOLDER_TEXTS_EN
+  const AI_HINT_TEXTS = AI_HINT_TEXTS_BY_LOCALE[locale] || AI_HINT_TEXTS_EN
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult | null>(null)

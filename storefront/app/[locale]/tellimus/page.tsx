@@ -4,7 +4,7 @@ import Image from "next/image"
 import Link from "@/components/SafeLink"
 import { useEffect, useState, useCallback } from "react"
 import { usePathname } from "next/navigation"
-import { formatPrice } from "@/lib/medusa"
+import { formatPrice, intlLocale } from "@/lib/medusa"
 import { getProductTitle } from "@/lib/meilisearch"
 import { parseVatNumber, EU_COUNTRY_CODES, companyNamesMatch } from "@/lib/b2b-validate"
 import { b2bMessage } from "@/lib/b2b-messages"
@@ -944,9 +944,11 @@ export default function CheckoutPage() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[12px] font-semibold text-[#1a1a2e]">
-                            {locale === "et"
-                              ? `Saadetis ${i + 1}: ${s.label_et}`
-                              : `Shipment ${i + 1}: ${s.kind === "own" ? "From our warehouse" : "Supplier direct (courier)"}`}
+                            {/* HARD #14: silt dictionary'st s.kind järgi; uus keel = dict-kirje, 0 koodi. */}
+                            {tf(dict, "j43.checkout.shipmentTitle", {
+                              n: i + 1,
+                              label: t(dict, s.kind === "own" ? "j43.checkout.shipmentOwn" : "j43.checkout.shipmentDropship"),
+                            })}
                           </span>
                           {typeof s.shipping_price_cents === "number" && (
                             <span
@@ -960,9 +962,13 @@ export default function CheckoutPage() {
                           )}
                         </div>
                         <div className="mt-0.5 text-[11px] text-[#64748B]">
-                          {locale === "et"
-                            ? `${s.units} ühik${s.units === 1 ? "" : "ut"} · ${s.line_count} rida`
-                            : `${s.units} item${s.units === 1 ? "" : "s"} · ${s.line_count} line${s.line_count === 1 ? "" : "s"}`}
+                          {/* HARD #14: mitmus Intl.PluralRules-ist (locale-profiil); sõnavormid dict'ist. */}
+                          {tf(dict, "j43.checkout.shipmentUnitsLine", {
+                            units: s.units,
+                            unitWord: t(dict, `j43.checkout.unit${new Intl.PluralRules(intlLocale(locale)).select(s.units) === "one" ? "One" : "Other"}`),
+                            lines: s.line_count,
+                            lineWord: t(dict, `j43.checkout.line${new Intl.PluralRules(intlLocale(locale)).select(s.line_count) === "one" ? "One" : "Other"}`),
+                          })}
                         </div>
                         {s.placeholder && (
                           <div className="mt-1 text-[11px] text-[#92400E]">
