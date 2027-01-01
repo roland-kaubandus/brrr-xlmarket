@@ -113,4 +113,16 @@ Ainult **CRITICAL/BLOKEERIJA** ja **"VAJA ÄRA TEHA"**. LOW/MEDIUM ei eksisteeri
 
 ---
 
+## Protsessi-õppetunnid (HARD #16 — "✅ tehtud" ilma tõestuseta)
+
+> **Reegel:** ÄRA raporteeri "tehtud/✅" enne, kui on **tõestatud** (render/brauser/test/DB nähtud),
+> MITTE grep/oletus. HARD #16: "kuidas/kuhu" + "kas tehtud" → kontrolli päris tööriista/rendit, märgi
+> selgelt tõendatud vs kontrollimata.
+
+| Kuupäev | Rikkumine | Mis oli tegelikult | Õppetund |
+|---|---|---|---|
+| 2027-01-01 | SKU bränd-plokis PDP-l raporteeriti **"✅ tehtud"**, aga EI OLNUD juurutatud | B.4 tegi AINULT (a) SKU-otsingu Meilis, (b) admin-tellimuse vaate, (c) JSON-LD `mpn` — aga **PDP-l bränd-ploki all SKU-d EI KUVATUD** ühelegi kasutajale. Admin-kuvatõmmis (`/tmp/claude-0/pdp-admin.png`) näitas "Bränd: VEVOR" ilma SKU-ta. | "SKU tehtud" ≠ "SKU PDP-l nähtav". **Tõesta renderdusega** (playwright/brauser-kuvatõmmis), mitte "mõnes kohas SKU olemas" grep. Tarmo avastas brauseris. → Parandatud 2027-01-01: SKU juurutatud PDP-l **admin-režiimis** (`data-testid="admin-sku"`, klient ei näe), smoke S97 tõestab nähtav-admin / peidetud-klient. |
+
+---
+
 *Register, mitte spec. Iga rida = kokkulepe + (võimalusel) kinnitaja/kuupäev. Vastuolu koodiga → koodi-/mälu-kontroll (HARD #16).*

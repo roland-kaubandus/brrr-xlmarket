@@ -2936,3 +2936,75 @@ test('S94: KOOD — 2c lõpetamise-värav: oma=0 + feed OTSAS → 409 (xl-comple
   expect(/\/xl-complete/.test(cartComplete), '/api/cart/complete peab kutsuma xl-complete').toBe(true)
   expect(/\/xl-complete/.test(testCheckout), '/api/test-checkout peab kutsuma xl-complete').toBe(true)
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S95 — CUTOVER: deploy-järgne stale-cache CSS-404 kaitse (Tarmo 2027-01-01).
+// Iga deploy pöörab chunk-räsid + kustutab vanad. Kaitse: (a) kogu HTML no-store →
+// värske laadimine toob elusad chunkid; (b) static chunkid immutable; (c) DeployRecovery
+// auto-reload chunk-404-l (tab lahti üle deploy'd → kliendipoolne nav → 404 → reload).
+// ─────────────────────────────────────────────────────────────────────────────
+test('S95: CUTOVER — HTML no-store igal lehel · static immutable · DeployRecovery auto-reload', async ({ page }) => {
+  // (A) Kogu HTML no-store → brauser/proxy ei hoia vananenud HTML-i (vana chunk-viide).
+  for (const path of ['/et', '/et/kategooriad/tooriistad-ja-tarvikud', '/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0']) {
+    const r = await page.request.get(`${BASE}${path}`)
+    expect(r.status(), `${path} peab vastama 200`).toBe(200)
+    const cc = (r.headers()['cache-control'] || '').toLowerCase()
+    expect(/no-store/.test(cc), `${path} HTML peab olema no-store (stale-chunk kaitse), oli: "${cc}"`).toBe(true)
+  }
+  // (B) Static CSS-chunk immutable (hashitud → pikk cache ohutu).
+  const html = await (await page.request.get(`${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`)).text()
+  const chunk = (html.match(/\/_next\/static\/[^"']+\.css/) || [])[0]
+  expect(!!chunk, 'PDP peab viitama vähemalt ühele CSS-chunkile').toBe(true)
+  const cr = await page.request.get(`${BASE}${chunk}`)
+  expect(cr.status(), 'CSS-chunk peab vastama 200').toBe(200)
+  expect(/immutable/.test((cr.headers()['cache-control'] || '').toLowerCase()),
+    'static chunk peab olema immutable').toBe(true)
+  // (C) KOOD: DeployRecovery isetervenev auto-reload + mount layout'is.
+  const rec = readFileSync(join(process.cwd(), 'components', 'DeployRecovery.tsx'), 'utf8')
+  expect(/addEventListener\(\s*["']error["']\s*,[^,]+,\s*true\s*\)/.test(rec),
+    'DeployRecovery peab kuulama resource-error capture-faasis (chunk-404)').toBe(true)
+  expect(/location\.reload\(\)/.test(rec), 'DeployRecovery peab tegema reload').toBe(true)
+  expect(/_next\/static/.test(rec), 'DeployRecovery peab filtreerima _next/static asset-404').toBe(true)
+  const layout = readFileSync(join(process.cwd(), 'app', 'layout.tsx'), 'utf8')
+  expect(/<DeployRecovery\s*\/>/.test(layout), 'layout peab mountima <DeployRecovery />').toBe(true)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S96 — Mulish self-hosted (Tarmo 2027-01-01): GDPR (Google Fonts → külastaja IP Google'ile)
+// + CSS-404/stiilitu risk kui CDN blokeeritud. Font vendoritud public/fonts/, @font-face globals.css.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S96: Mulish self-hosted — HTML ilma Google Fontsita · /fonts woff2 200 · @font-face koodis', async ({ page }) => {
+  // (A) HTML ei tohi enam viidata Google Fonts CDN-ile (GDPR).
+  const html = await (await page.request.get(`${BASE}/et`)).text()
+  expect(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(html),
+    'HTML EI tohi laadida Google Fontsist (GDPR + CSS-404 risk)').toBe(false)
+  // (B) Vendoritud woff2 serveeritakse (200 + woff2 magic wOF2).
+  const fr = await page.request.get(`${BASE}/fonts/mulish-latin.woff2`)
+  expect(fr.status(), '/fonts/mulish-latin.woff2 peab vastama 200').toBe(200)
+  const buf = await fr.body()
+  expect(buf.slice(0, 4).toString('hex'), 'woff2 magic peab olema wOF2 (774f4632)').toBe('774f4632')
+  // (C) KOOD: @font-face 'Mulish' globals.css-is + lokaalne src.
+  const css = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8')
+  expect(/@font-face[\s\S]*?font-family:\s*'Mulish'/.test(css), "globals.css peab defineerima @font-face 'Mulish'").toBe(true)
+  expect(/\/fonts\/mulish-latin\.woff2/.test(css), 'Mulish src peab olema lokaalne (/fonts/)').toBe(true)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S97 — SKU AINULT admin-režiimis PDP-l (Tarmo 2027-01-01). Klient ei näe tehnilist koodi.
+// ─────────────────────────────────────────────────────────────────────────────
+test('S97: SKU nähtav admin-režiimis, peidetud tavakülastajale (PDP)', async ({ page, context }) => {
+  test.skip(!ADMIN_JWT, 'XL_ADMIN_SMOKE_JWT puudub')
+  // (A) Tavakülastaja (ilma cookie'ta) → SKU EI ole nähtav.
+  await page.goto(`${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1500) // whoami jõuaks resolvuda kui oleks admin
+  expect(await page.locator('[data-testid="admin-sku"]').count(),
+    'tavakülastaja EI tohi SKU-d näha').toBe(0)
+  // (B) Admin (cookie) → SKU nähtav + sisaldab SKU-koodi.
+  await context.addCookies([
+    { name: 'xlm_admin_session', value: ADMIN_JWT, domain: new URL(BASE).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+  ])
+  await page.goto(`${BASE}/et/toode/vevor-4-76-mm-wire-rope-kit-61-m-length-304-stainless-steel-wire-cable-psgss200ftps32ov0001v0`, { waitUntil: 'networkidle' })
+  const sku = page.locator('[data-testid="admin-sku"]')
+  await sku.waitFor({ state: 'visible', timeout: 12000 })
+  expect((await sku.innerText()).toUpperCase(), 'admin-SKU peab sisaldama SKU-koodi').toContain('PSGSS200FTPS32OV0001V0')
+})

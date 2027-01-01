@@ -5,6 +5,7 @@ import PostHogProvider from "@/components/PostHogProvider"
 import ConsentMode from "@/components/ConsentMode"
 import { AdminProvider } from "@/components/admin/AdminProvider"
 import AdminBar from "@/components/admin/AdminBar"
+import DeployRecovery from "@/components/DeployRecovery"
 import "./globals.css"
 
 // Vendoritud fondid (next/font/local) — build EI tõmba Google'i fondiserverist (launch-päeva
@@ -34,19 +35,18 @@ export const metadata = {
   verification: { google: "7CAn8vXu2SXJONPYZqctcHXWLFfRulKeyXy5" },
 }
 
-// Mulish — locked as the category-module body font (2026-04-19).
-const CATEGORY_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Mulish:wght@500;600;700&display=swap"
+// Mulish — locked as the category-module body font (2026-04-19). Vendoritud lokaalseks
+// 2027-01-01 (@font-face globals.css, public/fonts/) — EI laeta enam Google Fonts CDN-ist
+// (CSS-404/stiilitu risk + GDPR: Google Fonts saadab külastaja IP Google'ile).
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html className="scroll-smooth" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={CATEGORY_FONTS_URL} />
+        <link rel="preload" href="/fonts/mulish-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className={dmSans.variable + " " + playfair.variable + " min-h-screen flex flex-col font-[family-name:var(--font-dm-sans)] antialiased bg-off-white text-off-black"}>
+        <DeployRecovery />
         <ConsentMode />
         <JsonLdOrganization />
         <JsonLdWebsite />
