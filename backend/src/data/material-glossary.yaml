@@ -1,0 +1,530 @@
+# material-glossary.yaml — MATERJALI/VÄRVI/PINNA terminite SSoT (et / en / ru)
+# Loodud 2027-01-01 (Tarmo: materjalide pooliktõlge). RU tuleb niikuinii → 3 veergu kohe.
+#
+# KASUTUS: deterministlik asendus ET spec-väljades (materjal/material/varv/kate/pind/tüüp).
+#   Longest-match-first, case-insensitive, sõna-piiriga. Rakendaja: scripts/lib/translate-materials.mjs
+#
+# status: locked = kinnitatud, kasutatakse; review = pakutud, vajab kinnitust
+# KOODID EI tõlgita (jäävad): 600D, 210D, Q235, Q195, N42, TPU, PP, PE, PU, PVC, ABS, EPP, MDF, WPC, SECC, SUS, PET, EVA, TPR
+# VALEPOSITIIVSED (EI lisata — eesti sõna / kept-termin / mudeli-nimi):
+#   pink (=treeningpink), model (=Tesla Model), "Type 2" (IEC-standard), plug-and-play, memory foam, power bank, "N mesh" (ühik)
+
+version: 1
+updated: 2027-01-01
+
+terms:
+  # --- liit-terasrühm (longest-match enne "steel") ---
+  - en: "stainless steel"
+    et: "roostevaba teras"
+    ru: "нержавеющая сталь"
+    aliases: ["stainless", "corrosion-resistant stainless steel", "neostainless"]
+    status: locked
+  - en: "carbon steel"
+    et: "süsinikteras"
+    ru: "углеродистая сталь"
+    status: locked
+  - en: "spring steel"
+    et: "vedruteras"
+    ru: "пружинная сталь"
+    status: locked
+  - en: "alloy steel"
+    et: "legeerteras"
+    ru: "легированная сталь"
+    status: locked
+  - en: "corten steel"
+    et: "Corten-teras"
+    ru: "кортеновская сталь"
+    status: locked
+  - en: "chrome vanadium steel"
+    et: "kroomvanaadiumteras"
+    ru: "хром-ванадиевая сталь"
+    status: locked
+  - en: "flat steel wire"
+    et: "lame terastraat"
+    ru: "плоская стальная проволока"
+    status: locked
+  - en: "steel"
+    et: "teras"
+    ru: "сталь"
+    status: locked
+
+  # --- alumiinium ---
+  - en: "die-cast aluminum"
+    et: "survevalualumiinium"
+    ru: "литой под давлением алюминий"
+    aliases: ["die cast aluminum", "die-cast aluminium"]
+    status: locked
+  - en: "aluminum alloy"
+    et: "alumiiniumisulam"
+    ru: "алюминиевый сплав"
+    aliases: ["aluminium alloy"]
+    status: locked
+  - en: "aluminum tubes"
+    et: "alumiiniumtorud"
+    ru: "алюминиевые трубы"
+    status: locked
+  - en: "aluminum poles"
+    et: "alumiiniumpostid"
+    ru: "алюминиевые стойки"
+    status: locked
+  - en: "aluminum"
+    et: "alumiinium"
+    ru: "алюминий"
+    aliases: ["aluminium"]
+    status: locked
+
+  # --- pind / kate ---
+  - en: "surface coating"
+    et: "pinnakate"
+    ru: "поверхностное покрытие"
+    status: locked
+  - en: "powder coated"
+    et: "pulbervärvitud"
+    ru: "с порошковым покрытием"
+    status: locked
+  - en: "galvanized plate"
+    et: "tsingitud plaat"
+    ru: "оцинкованная пластина"
+    aliases: ["galvanised plate"]
+    status: locked
+  - en: "galvanized"
+    et: "tsingitud"
+    ru: "оцинкованный"
+    aliases: ["galvanised"]
+    status: locked
+  - en: "chromed"
+    et: "kroomitud"
+    ru: "хромированный"
+    status: locked
+  - en: "chrome"
+    et: "kroom"
+    ru: "хром"
+    status: locked
+  - en: "coated"
+    et: "kaetud"
+    ru: "с покрытием"
+    status: locked
+  - en: "coating"
+    et: "kate"
+    ru: "покрытие"
+    status: locked
+  - en: "plated"
+    et: "kaetud"
+    ru: "покрытый"
+    status: locked
+
+  # --- metallid ---
+  - en: "iron"
+    et: "raud"
+    ru: "железо"
+    status: locked
+  - en: "copper"
+    et: "vask"
+    ru: "медь"
+    status: locked
+  - en: "brass"
+    et: "messing"
+    ru: "латунь"
+    status: locked
+  - en: "zinc"
+    et: "tsink"
+    ru: "цинк"
+    status: locked
+  - en: "alloy"
+    et: "sulam"
+    ru: "сплав"
+    status: locked
+  - en: "titanium"
+    et: "titaan"
+    ru: "титан"
+    status: locked
+  - en: "carbon"
+    et: "süsinik"
+    ru: "углерод"
+    status: locked
+  - en: "vanadium"
+    et: "vanaadium"
+    ru: "ванадий"
+    status: locked
+  - en: "powder-coatingiga"
+    et: "pulbervärviga"
+    ru: "с порошковой окраской"
+    status: locked
+  - en: "powder-coating"
+    et: "pulbervärv"
+    ru: "порошковая окраска"
+    aliases: ["powder coating"]
+    status: locked
+  - en: "powder"
+    et: "pulber"
+    ru: "порошок"
+    status: review
+  - en: "dry cell"
+    et: "kuivelement"
+    ru: "сухой элемент"
+    status: locked
+  - en: "thick"
+    et: "paks"
+    ru: "толстый"
+    status: locked
+  - en: "corner"
+    et: "nurk"
+    ru: "угол"
+    status: locked
+
+  # --- kangad / tekstiil ---
+  - en: "oxford fabric"
+    et: "Oxford-kangas"
+    ru: "ткань Оксфорд"
+    aliases: ["oxford cloth", "oxford kangast", "oxford kangas"]
+    status: locked
+  - en: "fabric"
+    et: "kangas"
+    ru: "ткань"
+    status: locked
+  - en: "woven fabrics"
+    et: "kootud kangad"
+    ru: "тканые материалы"
+    status: locked
+  - en: "woven fabric"
+    et: "kootud kangas"
+    ru: "тканый материал"
+    status: locked
+  - en: "non-woven fabric"
+    et: "lausriie"
+    ru: "нетканый материал"
+    aliases: ["non woven fabric"]
+    status: locked
+  - en: "velvet"
+    et: "samet"
+    ru: "бархат"
+    status: locked
+  - en: "peach skin"
+    et: "virsikunahk-kangas"
+    ru: "ткань peach skin"
+    status: locked
+  - en: "split leather"
+    et: "lõhestatud nahk"
+    ru: "спилок"
+    status: locked
+  - en: "leather"
+    et: "nahk"
+    ru: "кожа"
+    status: locked
+  - en: "cotton"
+    et: "puuvill"
+    ru: "хлопок"
+    status: locked
+  - en: "linen"
+    et: "linane"
+    ru: "лён"
+    status: locked
+  - en: "wool"
+    et: "vill"
+    ru: "шерсть"
+    status: locked
+  - en: "canvas"
+    et: "purjeriie"
+    ru: "брезент"
+    status: locked
+  - en: "nylon"
+    et: "nailon"
+    ru: "нейлон"
+    status: locked
+  - en: "polyester"
+    et: "polüester"
+    ru: "полиэстер"
+    status: locked
+  - en: "mesh"
+    et: "võrk"
+    ru: "сетка"
+    status: review   # ETTEVAATUST: "N mesh" (sõelatihedus) = ÜHIK, EI tõlgita; ainult "mesh" sõnana
+
+  # --- plastid / polümeerid (täissõnad; lühendid PP/PE/PU/ABS jäävad koodina) ---
+  - en: "plastic"
+    et: "plast"
+    ru: "пластик"
+    status: locked
+  - en: "rubber"
+    et: "kumm"
+    ru: "резина"
+    status: locked
+  - en: "silicone"
+    et: "silikoon"
+    ru: "силикон"
+    status: locked
+  - en: "fiberglass"
+    et: "klaaskiud"
+    ru: "стекловолокно"
+    aliases: ["fibreglass"]
+    status: locked
+  - en: "polycarbonate"
+    et: "polükarbonaat"
+    ru: "поликарбонат"
+    status: locked
+  - en: "polypropylene"
+    et: "polüpropüleen"
+    ru: "полипропилен"
+    status: locked
+  - en: "polyethylene"
+    et: "polüetüleen"
+    ru: "полиэтилен"
+    status: locked
+  - en: "acrylic"
+    et: "akrüül"
+    ru: "акрил"
+    status: locked
+  - en: "composite"
+    et: "komposiit"
+    ru: "композит"
+    status: locked
+  - en: "neoprene"
+    et: "neopreen"
+    ru: "неопрен"
+    status: locked
+  - en: "nitrile"
+    et: "nitriil"
+    ru: "нитрил"
+    status: locked
+  - en: "latex"
+    et: "lateks"
+    ru: "латекс"
+    status: locked
+  - en: "vinyl"
+    et: "vinüül"
+    ru: "винил"
+    status: locked
+  - en: "resin"
+    et: "vaik"
+    ru: "смола"
+    status: locked
+
+  # --- muud materjalid ---
+  - en: "wood plastic composite"
+    et: "puit-plast komposiit"
+    ru: "древесно-полимерный композит"
+    status: locked
+  - en: "wooden"
+    et: "puidust"
+    ru: "деревянный"
+    status: locked
+  - en: "wood"
+    et: "puit"
+    ru: "дерево"
+    status: locked
+  - en: "glass"
+    et: "klaas"
+    ru: "стекло"
+    status: locked
+  - en: "ceramic"
+    et: "keraamika"
+    ru: "керамика"
+    status: locked
+  - en: "bamboo"
+    et: "bambus"
+    ru: "бамбук"
+    status: locked
+  - en: "particle board"
+    et: "puitlaastplaat"
+    ru: "ДСП"
+    status: locked
+  - en: "chipboard"
+    et: "puitlaastplaat"
+    ru: "ДСП"
+    status: locked
+  - en: "fiberboard"
+    et: "kiudplaat"
+    ru: "ДВП"
+    aliases: ["fibreboard"]
+    status: locked
+  - en: "high-density board"
+    et: "kõrge tihedusega plaat"
+    ru: "плита высокой плотности"
+    aliases: ["density board"]
+    status: locked
+  - en: "plywood"
+    et: "vineer"
+    ru: "фанера"
+    status: locked
+  - en: "board"
+    et: "plaat"
+    ru: "плита"
+    status: locked
+  - en: "sheet"
+    et: "leht"
+    ru: "лист"
+    status: locked
+  - en: "metal frame"
+    et: "metallraam"
+    ru: "металлическая рама"
+    status: locked
+  - en: "metal"
+    et: "metall"
+    ru: "металл"
+    status: locked
+  - en: "cast iron"
+    et: "malm"
+    ru: "чугун"
+    status: locked
+  - en: "cast"
+    et: "valatud"
+    ru: "литой"
+    status: locked
+  - en: "rattan"
+    et: "rotang"
+    ru: "ротанг"
+    status: locked
+  - en: "rubberwood"
+    et: "kummipuit"
+    ru: "гевея"
+    status: locked
+  - en: "nickel"
+    et: "nikkel"
+    ru: "никель"
+    status: locked
+  - en: "chrome-coated"
+    et: "kroomitud"
+    ru: "хромированный"
+    aliases: ["chrome coated", "pre-coated", "pre coated"]
+    status: locked
+  - en: "finish"
+    et: "viimistlus"
+    ru: "отделка"
+    status: review
+  - en: "low-density"
+    et: "madala tihedusega"
+    ru: "низкой плотности"
+    aliases: ["low density"]
+    status: locked
+  - en: "high-density"
+    et: "suure tihedusega"
+    ru: "высокой плотности"
+    aliases: ["high density"]
+    status: locked
+  - en: "honeycomb core plate"
+    et: "kärgstruktuur-südamikuga plaat"
+    ru: "сотовая сердцевинная плита"
+    status: locked
+  - en: "honeycomb"
+    et: "kärgstruktuur"
+    ru: "сотовая структура"
+    status: locked
+  - en: "copolymer"
+    et: "kopolümeer"
+    ru: "сополимер"
+    status: locked
+  - en: "spring clasp"
+    et: "vedrupannal"
+    ru: "пружинный карабин"
+    status: locked
+  - en: "surface"
+    et: "pind"
+    ru: "поверхность"
+    status: locked
+  - en: "frame"
+    et: "raam"
+    ru: "рама"
+    status: locked
+  - en: "back plate"
+    et: "tagaplaat"
+    ru: "задняя пластина"
+    status: locked
+
+  # --- vaht / täidis ---
+  - en: "high-density foam"
+    et: "suure tihedusega vaht"
+    ru: "пена высокой плотности"
+    aliases: ["high density foam"]
+    status: locked
+  - en: "gel memory foam"
+    et: "geel-mäluvaht"
+    ru: "гелевая пена с памятью"
+    status: locked
+  - en: "fiber fill"
+    et: "kiudtäidis"
+    ru: "волокнистый наполнитель"
+    status: locked
+  - en: "pearl cotton"
+    et: "pärlvaht"
+    ru: "пенополиэтилен"
+    status: locked
+  - en: "foam"
+    et: "vaht"
+    ru: "пена"
+    status: review   # ETTEVAATUST: "memory foam" = kept-termin; ära tõlgi kui kõrval "memory"
+
+  # --- värvid ---
+  - en: "matte black"
+    et: "matt must"
+    ru: "матовый чёрный"
+    aliases: ["matt black"]
+    status: locked
+  - en: "matte white"
+    et: "matt valge"
+    ru: "матовый белый"
+    status: locked
+  - en: "matte"
+    et: "matt"
+    ru: "матовый"
+    status: locked
+  - en: "gradient black"
+    et: "gradient-must"
+    ru: "градиентный чёрный"
+    status: locked
+  - en: "light linen"
+    et: "hele linane"
+    ru: "светлый лён"
+    status: locked
+  - en: "black"
+    et: "must"
+    ru: "чёрный"
+    status: locked
+  - en: "white"
+    et: "valge"
+    ru: "белый"
+    status: locked
+  - en: "grey"
+    et: "hall"
+    ru: "серый"
+    aliases: ["gray"]
+    status: locked
+  - en: "brown"
+    et: "pruun"
+    ru: "коричневый"
+    status: locked
+  - en: "blue"
+    et: "sinine"
+    ru: "синий"
+    status: locked
+  - en: "green"
+    et: "roheline"
+    ru: "зелёный"
+    status: locked
+  - en: "yellow"
+    et: "kollane"
+    ru: "жёлтый"
+    status: locked
+  - en: "beige"
+    et: "beež"
+    ru: "бежевый"
+    status: locked
+  - en: "golden"
+    et: "kuldne"
+    ru: "золотой"
+    status: locked
+
+  # --- pinna/omadus-sõnad (spec-väljades) ---
+  - en: "fire-resistant"
+    et: "tulekindel"
+    ru: "огнестойкий"
+    aliases: ["fire resistant"]
+    status: locked
+  - en: "waterproof"
+    et: "veekindel"
+    ru: "водонепроницаемый"
+    status: locked
+  - en: "water resistant"
+    et: "veepidav"
+    ru: "водостойкий"
+    aliases: ["water-resistant"]
+    status: locked
