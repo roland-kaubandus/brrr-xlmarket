@@ -38,6 +38,7 @@ import { sendTelegram, isUsageLimitError } from "./lib/spend-guard.mjs";
 // API-KUTSE SSoT (Faas 2, HARD RULE #5): inline parse-retry läbi jagatud kliendi → retry/usage-limit/
 //   recordSpend({task:"enpack:backfill"}) ühes kohas. Batch-tee (runChunk) jääb content-batch'i.
 import { callMessages } from "./lib/llm-client.mjs";
+import { seoValueTuples, SEO_INSERT_COLS, SEO_CONFLICT_UPDATE } from "./lib/seo-i18n.mjs";
 
 const REPO = "/opt/xlmarket-github";
 const GLOSSARY = `${REPO}/backend/src/data/glossary.yaml`;
@@ -369,7 +370,12 @@ async function writeChunk(grp, perCat, ledger) {
   const ids = grp.map(t => t.id);
   // prev-väärtused (undo)
   const prevTr = new Map(psqlJson(`SELECT coalesce(json_agg(t),'[]') FROM (SELECT node_id, name FROM taxonomy_node_translation WHERE locale='en' AND node_id = ANY(string_to_array(${sq(ids.join(","))},','))) t;`).map(r => [r.node_id, r.name]));
-  const prevSeo = new Map(psqlJson(`SELECT coalesce(json_agg(t),'[]') FROM (SELECT node_id, description_et, description_en, tagline_et, tagline_en, source_batch FROM taxonomy_node_seo WHERE node_id = ANY(string_to_array(${sq(ids.join(","))},','))) t;`).map(r => [r.node_id, r]));
+  // ROW-PER-LOCALE (HARD #14): prev = KÕIK seo-read per node_id massiivina (undo taastab iga rea).
+  const prevSeo = new Map();
+  for (const r of psqlJson(`SELECT coalesce(json_agg(t),'[]') FROM (SELECT node_id, locale, description, tagline, source_batch, seo_gate_pass FROM taxonomy_node_seo WHERE node_id = ANY(string_to_array(${sq(ids.join(","))},','))) t;`)) {
+    if (!prevSeo.has(r.node_id)) prevSeo.set(r.node_id, []);
+    prevSeo.get(r.node_id).push(r);
+  }
 
   const stmts = [];
   for (const t of grp) {
@@ -377,12 +383,14 @@ async function writeChunk(grp, perCat, ledger) {
     if (!pc.name_en) continue;
     stmts.push(`INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES (${sq(t.id)}, 'en', ${sq(pc.name_en)}) ON CONFLICT (node_id, locale) DO UPDATE SET name=EXCLUDED.name, updated_at=NOW();`);
     if (pc.seoGate.pass && pc.seo) {
-      stmts.push(`INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES (${sq(t.id)}, ${sqN(pc.seo.description_et)}, ${sqN(pc.seo.description_en)}, ${sqN(pc.seo.tagline_et)}, ${sqN(pc.seo.tagline_en)}, ${sq(BATCH_ID)}, true) ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, seo_gate_pass=true, updated_at=NOW();`);
+      // seoValueTuples deriveerib locale'd pc.seo võtmetest (description_et/_en/_ru…).
+      const tuples = seoValueTuples(t.id, pc.seo, BATCH_ID, true);
+      if (tuples.length) stmts.push(`INSERT INTO taxonomy_node_seo (${SEO_INSERT_COLS}) VALUES ${tuples.join(", ")} ${SEO_CONFLICT_UPDATE};`);
     }
     ledger.prev[t.handle] = {
       node_id: t.id,
       tr: prevTr.has(t.id) ? prevTr.get(t.id) : null,                 // null = rida ei olnud → undo DELETE
-      seo: prevSeo.has(t.id) ? prevSeo.get(t.id) : null,              // {description_et,...,source_batch} või null
+      seo: prevSeo.has(t.id) ? prevSeo.get(t.id) : null,              // [{locale,description,tagline,source_batch,seo_gate_pass}, …] või null
     };
   }
   if (!stmts.length) return;

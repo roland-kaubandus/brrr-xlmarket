@@ -29,6 +29,7 @@ import { makeCaller, genValidatedDesc } from "./lib/l3-desc.mjs";
 import { callMessages } from "./lib/llm-client.mjs";
 // EN-NIME STIIL SSoT (HARD RULE #5 — uue L3 name_en sama deterministlik stiil kui en-pack-backfill).
 import { styleNormalize } from "./lib/en-name.mjs";
+import { seoValueTuples, SEO_INSERT_COLS, SEO_CONFLICT_UPDATE } from "./lib/seo-i18n.mjs";
 
 const REPO = "/opt/xlmarket-github";
 const val = (f, d) => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : d; };
@@ -358,7 +359,6 @@ try {
   // seoClaimGate = SAMA värav (number/lubadus → SEO vahele, nimi jääb). source_batch = undo/stale-jälg.
   console.log("[1c/8] DB — name_en (taxonomy_node_translation) + SEO (taxonomy_node_seo), SSoT = backfill");
   {
-    const sqN = (v) => (v == null || v === "") ? "NULL" : sqlStr(v);
     const stmts = [];
     let nTr = 0, nSeo = 0, seoSkip = 0;
     for (const p of plans) {
@@ -371,8 +371,12 @@ try {
       }
       const sg = seoClaimGate(a);
       if (sg.pass && a.description_et) {
-        stmts.push(`INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES (${sqlStr(nid)}, ${sqN(a.description_et)}, ${sqN(a.description_en)}, ${sqN(a.tagline_et)}, ${sqN(a.tagline_en)}, ${sqlStr(BATCH)}, true) ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, seo_gate_pass=true, updated_at=NOW();`);
-        nSeo++;
+        // ROW-PER-LOCALE (HARD #14): üks rida per locale assets-ist (et/en/ru…). SSoT = seo-i18n.mjs.
+        const tuples = seoValueTuples(nid, a, BATCH, true);
+        if (tuples.length) {
+          stmts.push(`INSERT INTO taxonomy_node_seo (${SEO_INSERT_COLS}) VALUES ${tuples.join(", ")} ${SEO_CONFLICT_UPDATE};`);
+          nSeo++;
+        } else seoSkip++;
       } else seoSkip++;
     }
     if (stmts.length) psqlTx(`BEGIN;\n${stmts.join("\n")}\nCOMMIT;`);

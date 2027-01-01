@@ -30,6 +30,9 @@ interface SeoFields {
   description_en: string | null
   tagline_et: string | null
   tagline_en: string | null
+  // HARD #14: lisa-locale'd (description_ru, tagline_ru, …) loetakse võtme-põhiselt (rida 124).
+  [key: `description_${string}`]: string | null | undefined
+  [key: `tagline_${string}`]: string | null | undefined
 }
 interface L2Label {
   et: string

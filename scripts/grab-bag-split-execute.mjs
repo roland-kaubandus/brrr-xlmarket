@@ -29,6 +29,7 @@ import {
 } from "./lib/l3-gates.mjs";
 import { callMessages } from "./lib/llm-client.mjs";
 import { withStackLock } from "./lib/stack-lock.mjs";
+import { seoValueTuples, SEO_INSERT_COLS, SEO_CONFLICT_UPDATE } from "./lib/seo-i18n.mjs";
 
 const REPO = "/opt/xlmarket-github";
 const TASKS_REPORTS = "/opt/eumotors-tasks/reports";
@@ -289,7 +290,9 @@ async function runExecute() {
       const a = t.a;
       if (!seoClaimGate(a).pass) throw new Error(`SEO-värav FAIL node ${t.nid} — abort (determinism rikub)`);
       sql += `INSERT INTO taxonomy_node_translation (node_id, locale, name) VALUES (${Q(t.nid)}, 'en', ${Q(a.name_en)}) ON CONFLICT (node_id, locale) DO UPDATE SET name=EXCLUDED.name, updated_at=NOW();\n`;
-      sql += `INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch, seo_gate_pass) VALUES (${Q(t.nid)}, ${Q(a.description_et)}, ${Q(a.description_en)}, ${Q(a.tagline_et)}, ${Q(a.tagline_en)}, ${Q(BATCH)}, true) ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, seo_gate_pass=true, updated_at=NOW();\n`;
+      // ROW-PER-LOCALE (HARD #14): üks rida per locale assets-ist (et/en/ru…). SSoT = seo-i18n.mjs.
+      const tuples = seoValueTuples(t.nid, a, BATCH, true);
+      if (tuples.length) sql += `INSERT INTO taxonomy_node_seo (${SEO_INSERT_COLS}) VALUES ${tuples.join(", ")} ${SEO_CONFLICT_UPDATE};\n`;
     }
     // MOVE tooted (uued + resurrect) — MOVE mitte attach
     const undoMoves = [];

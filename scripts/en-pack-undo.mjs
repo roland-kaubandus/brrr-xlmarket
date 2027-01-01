@@ -39,9 +39,20 @@ for (const h of handles) {
   const id = p.node_id;
   if (p.tr == null) { stmts.push(`DELETE FROM taxonomy_node_translation WHERE node_id=${sq(id)} AND locale='en';`); delTr++; }
   else { stmts.push(`UPDATE taxonomy_node_translation SET name=${sq(p.tr)}, updated_at=NOW() WHERE node_id=${sq(id)} AND locale='en';`); updTr++; }
-  if (p.seo == null) { stmts.push(`DELETE FROM taxonomy_node_seo WHERE node_id=${sq(id)};`); delSeo++; }
+  // ROW-PER-LOCALE (HARD #14): p.seo = massiiv ridu [{locale,description,tagline,source_batch,seo_gate_pass}] VÕI null.
+  // Taasta = kustuta KÕIK node'i read + sisesta prev-read tagasi. Null = backfill lõi rea → undo DELETE kõik.
+  // TAGASIÜHILDUVUS: vana ledger (objekt {description_et,...}) → teisenda ridadeks.
+  let seoRows = p.seo;
+  if (seoRows && !Array.isArray(seoRows)) {
+    const o = seoRows; seoRows = [];
+    if (o.description_et != null || o.tagline_et != null) seoRows.push({ locale: "et", description: o.description_et, tagline: o.tagline_et, source_batch: o.source_batch, seo_gate_pass: true });
+    if (o.description_en != null || o.tagline_en != null) seoRows.push({ locale: "en", description: o.description_en, tagline: o.tagline_en, source_batch: o.source_batch, seo_gate_pass: true });
+  }
+  stmts.push(`DELETE FROM taxonomy_node_seo WHERE node_id=${sq(id)};`);
+  if (seoRows == null || seoRows.length === 0) { delSeo++; }
   else {
-    stmts.push(`INSERT INTO taxonomy_node_seo (node_id, description_et, description_en, tagline_et, tagline_en, source_batch) VALUES (${sq(id)}, ${sqN(p.seo.description_et)}, ${sqN(p.seo.description_en)}, ${sqN(p.seo.tagline_et)}, ${sqN(p.seo.tagline_en)}, ${sqN(p.seo.source_batch)}) ON CONFLICT (node_id) DO UPDATE SET description_et=EXCLUDED.description_et, description_en=EXCLUDED.description_en, tagline_et=EXCLUDED.tagline_et, tagline_en=EXCLUDED.tagline_en, source_batch=EXCLUDED.source_batch, updated_at=NOW();`);
+    const vals = seoRows.map(r => `(${sq(id)}, ${sq(r.locale)}, ${sqN(r.description)}, ${sqN(r.tagline)}, ${sqN(r.source_batch)}, ${r.seo_gate_pass == null ? "NULL" : (r.seo_gate_pass ? "true" : "false")})`);
+    stmts.push(`INSERT INTO taxonomy_node_seo (node_id, locale, description, tagline, source_batch, seo_gate_pass) VALUES ${vals.join(", ")};`);
     restSeo++;
   }
 }
