@@ -23,20 +23,51 @@ import { callMessages } from './llm-client.mjs';
 const DEFAULT_MODEL = 'claude-sonnet-5';
 
 // ---------------------------------------------------------------------------
+// 0. LOCALE-PARAMEETRID (HARD RULE #14 — uus keel = profiil + tõlked, 0 koodimuudatust)
+// ---------------------------------------------------------------------------
+// Sisu-välja nimed on locale-sufiksiga (title_et / title_ru …), samamoodi nagu storefront WP2
+// loeb `_${locale}` võtmeid. fieldKeys('et') annab olemasolevad ET-väljad → ET käitumine muutumatu.
+export function fieldKeys(locale = 'et') {
+  return {
+    title: `title_${locale}`,
+    description: `description_${locale}`,
+    selling: `selling_points_${locale}`,
+    rich: `sanitized_rich_description_${locale}`,
+  };
+}
+
+// Keele-spetsiifilised prompti-tükid tulevad locale-profiilist (config/locales/<loc>.json → contentGen).
+// Kutsuja (content-gen-run / pipeline-content-gen) loeb profiili ja annab `cg` siia sisse. Vaikimisi = ET,
+// mis annab PRÄEGU-identse prompti (byte-identical → 0 ET-regen). Uue keele lisamine = AINULT profiili-fail.
+export const CG_DEFAULT = {
+  authorRole: 'eesti e-kaubanduse sisukirjutaja',  // "Oled <authorRole> (SEO-copywriter) …"
+  contentAdjGen: 'eestikeelse',                     // "loomuliku, müüva <contentAdjGen> tootesisu" (omastav)
+  contentAdjNom: 'eestikeelne',                     // "Loo <contentAdjNom> tootesisu" (nimetav)
+  storeVoice: 'eesti e-pood',                       // "nagu <storeVoice> ise kirjutaks"
+  seoTag: 'ET-SEO',                                 // "STIIL (natiiv <seoTag>)"
+  langNoun: 'eesti keel',                           // "Loomulik, ladus <langNoun>."
+  langCode: 'ET',                                   // "kanoonilised <langCode>-vasted", "<langCode>-terminit"
+  outputLangSuffix: '',                             // ET = tühi (lisab 0 teksti); RU = " KÕIK sisuväljad KIRJUTA VENE KEELES."
+};
+
+// ---------------------------------------------------------------------------
 // 1. GLOSSARY LAADIMINE (miniparser — yaml-libi pole; formaat on lame + ennustatav)
 // ---------------------------------------------------------------------------
-export function loadGlossary(yamlPath) {
+// targetLocale = sihtkeele YAML-võti (et / ru …). Glossary-rida: `- en: "…"` + `<targetLocale>: "…"`.
+// `cur.et` hoiab sihtkeele väärtust (nimi ajalooline; ET-kutsujad ei murdu). Puuduv sihtkeel → rida vahele.
+export function loadGlossary(yamlPath, targetLocale = 'et') {
   const raw = fs.readFileSync(yamlPath, 'utf8');
   const lines = raw.split('\n');
   const entries = [];
   let cur = null;
+  const targetRe = new RegExp(`^\\s+${targetLocale}:\\s*"(.*)"\\s*$`);
   const flush = () => { if (cur && cur.en && cur.et) entries.push(cur); cur = null; };
   for (const line of lines) {
     const trimmed = line.replace(/\s+#.*$/, ''); // eemalda rea-lõpu kommentaar
     const mEn = trimmed.match(/^\s*-\s+en:\s*"(.*)"\s*$/);
     if (mEn) { flush(); cur = { en: mEn[1], et: null, aliases: [], status: null, freq: 0 }; continue; }
     if (!cur) continue;
-    const mEt = trimmed.match(/^\s+et:\s*"(.*)"\s*$/);
+    const mEt = trimmed.match(targetRe);
     if (mEt) { cur.et = mEt[1]; continue; }
     const mStatus = trimmed.match(/^\s+status:\s*(\w+)/);
     if (mStatus) { cur.status = mStatus[1]; continue; }
@@ -79,21 +110,21 @@ export function buildGlossaryAssets(entries) {
 // ---------------------------------------------------------------------------
 // 2. PROMPTID
 // ---------------------------------------------------------------------------
-function systemPrompt(termBlock) {
-  return `Oled eesti e-kaubanduse sisukirjutaja (SEO-copywriter) xlmarket.ee tööstus- ja kaubandustoodete jaoks.
+function systemPrompt(termBlock, cg = CG_DEFAULT, keys = fieldKeys('et')) {
+  return `Oled ${cg.authorRole} (SEO-copywriter) xlmarket.ee tööstus- ja kaubandustoodete jaoks.
 
-SINU TÖÖ EI OLE TÕLKIMINE. Sa LOOD loomuliku, müüva eestikeelse tootesisu, kasutades ingliskeelset lähteinfot FAKTIDE allikana. Kirjuta nii, nagu eesti e-pood ise kirjutaks — mitte masintõlke maiguga, mitte sõna-sõnalt.
+SINU TÖÖ EI OLE TÕLKIMINE. Sa LOOD loomuliku, müüva ${cg.contentAdjGen} tootesisu, kasutades ingliskeelset lähteinfot FAKTIDE allikana. Kirjuta nii, nagu ${cg.storeVoice} ise kirjutaks — mitte masintõlke maiguga, mitte sõna-sõnalt.
 
-VÄLJUND: ainult struktureeritud JSON skeemi järgi. Ei mingit lisateksti.
+VÄLJUND: ainult struktureeritud JSON skeemi järgi. Ei mingit lisateksti.${cg.outputLangSuffix}
 
-== STIIL (natiiv ET-SEO) ==
-- Loomulik, ladus eesti keel. Lühikesed selged laused. Aktiivne kõneviis.
+== STIIL (natiiv ${cg.seoTag}) ==
+- Loomulik, ladus ${cg.langNoun}. Lühikesed selged laused. Aktiivne kõneviis.
 - SEO: too olulisimad omadused (materjal, mõõt, kasutusala) teksti algusesse loomulikult, ilma märksõna-toppimiseta.
 - Tootenimetused mitmuses kui loomulik. Väldi kantseliiti ja liialdusi ("parim maailmas").
-- title_et: selge müügipealkiri, ~50-70 tähemärki, olulisim omadus/mõõt sees, ILMA brändi-prefiksita, ILMA märksõna-jadata.
-- description_et: lühike meta-kirjeldus SEO jaoks, ~140-160 tähemärki, üks-kaks lauset.
-- sanitized_rich_description_et: PUHAS semantiline HTML (<h3>, <p>, <ul><li>), ~120-300 sõna, loomulik ET-SEO proosa. ÄRA kopeeri lähte-HTML struktuuri/klasse — kirjuta VÄRSKE puhas HTML. Kui lähtes on tehnilisi fakte, esita need selgelt (nt <ul> spetsi-loend).
-- selling_points_et: 3-5 lühikest kasu-punkti (mitte lauset kordav description'iga).
+- ${keys.title}: selge müügipealkiri, ~50-70 tähemärki, olulisim omadus/mõõt sees, ILMA brändi-prefiksita, ILMA märksõna-jadata.
+- ${keys.description}: lühike meta-kirjeldus SEO jaoks, ~140-160 tähemärki, üks-kaks lauset.
+- ${keys.rich}: PUHAS semantiline HTML (<h3>, <p>, <ul><li>), ~120-300 sõna, loomulik ${cg.seoTag} proosa. ÄRA kopeeri lähte-HTML struktuuri/klasse — kirjuta VÄRSKE puhas HTML. Kui lähtes on tehnilisi fakte, esita need selgelt (nt <ul> spetsi-loend).
+- ${keys.selling}: 3-5 lühikest kasu-punkti (mitte lauset kordav description'iga).
 
 == ÄRA TÕLGI (jäta TÄPSELT originaali) ==
 - Brändid: VEVOR, Powermat, XLMarket, HoReCa, B2B, ATV, UTV, GPS, USB, LED, LCD, PVC, ABS, EU, CE
@@ -101,8 +132,8 @@ VÄLJUND: ainult struktureeritud JSON skeemi järgi. Ei mingit lisateksti.
 - KÕIK numbrid + mõõtühikud TÄPSELT (70L→70L, 230V→230V, "170 cm"→"170 cm", MITTE "170 m")
 - Ühikud: mm, cm, m, km, kg, g, L, ml, W, kW, HP, V, A, Hz, RPM, PSI, bar, °C, °F, Nm
 
-== GLOSSARY (kohustuslikud kanoonilised ET-vasted — kasuta TÄPSELT neid termineid) ==
-Kui lähtetekstis esineb vasakpoolne EN-mõiste (või selle alias), kasuta ALATI parempoolset ET-terminit:
+== GLOSSARY (kohustuslikud kanoonilised ${cg.langCode}-vasted — kasuta TÄPSELT neid termineid) ==
+Kui lähtetekstis esineb vasakpoolne EN-mõiste (või selle alias), kasuta ALATI parempoolset ${cg.langCode}-terminit:
 ${termBlock}
 
 == ÄRA AJA MATERJALE SEGI (semantiline täpsus — need on ERI omadused) ==
@@ -139,13 +170,13 @@ function stripBrandBullets(sanitizedDesc, title) {
   return parts.slice(1).filter(p => p.length > 1 && p.length < 200);
 }
 
-function userMessage(p, mode) {
+function userMessage(p, mode, cg = CG_DEFAULT) {
   const specs = p.specs ? (typeof p.specs === 'string' ? p.specs : JSON.stringify(p.specs, null, 2)) : '(puudub)';
   const bullets = stripBrandBullets(p.sanitized_description, p.title);
   const richPart = mode === 'rich'
-    ? `\n=== lähte-rich (EN master — FAKTIDE allikas, kirjuta VÄRSKE ET, ära kopeeri HTML-i) ===\n${p.sanitized_rich_description}`
+    ? `\n=== lähte-rich (EN master — FAKTIDE allikas, kirjuta VÄRSKE ${cg.langCode}, ära kopeeri HTML-i) ===\n${p.sanitized_rich_description}`
     : `\n=== (pikk lähte-tekst PUUDUB → compose-režiim: komponeeri title + spetside + punktide põhjal) ===`;
-  return `Loo eestikeelne tootesisu järgnevale tootele. Kategooria-kontekst: ${p.ptype || '(teadmata)'}
+  return `Loo ${cg.contentAdjNom} tootesisu järgnevale tootele. Kategooria-kontekst: ${p.ptype || '(teadmata)'}
 Režiim: ${mode}
 
 === title (EN, puhas) ===
@@ -161,18 +192,22 @@ ${bullets.length ? bullets.map(b => '- ' + b).join('\n') : '(puuduvad)'}
 ${specs}${richPart}`;
 }
 
-const SCHEMA = {
-  type: 'object',
-  properties: {
-    title_et: { type: 'string' },
-    description_et: { type: 'string' },
-    selling_points_et: { type: 'array', items: { type: 'string' } },  // 3-5 jõustub promptis (schema ei toeta minItems 2-5)
-    sanitized_rich_description_et: { type: 'string' },
-    qc_notes: { type: 'array', items: { type: 'string' } },
-  },
-  required: ['title_et', 'description_et', 'selling_points_et', 'sanitized_rich_description_et', 'qc_notes'],
-  additionalProperties: false,
-};
+// Skeem locale-sufiksiga väljadega. buildSchema(fieldKeys('et')) = PRÄEGU-identne ET-skeem.
+function buildSchema(keys = fieldKeys('et')) {
+  return {
+    type: 'object',
+    properties: {
+      [keys.title]: { type: 'string' },
+      [keys.description]: { type: 'string' },
+      [keys.selling]: { type: 'array', items: { type: 'string' } },  // 3-5 jõustub promptis (schema ei toeta minItems 2-5)
+      [keys.rich]: { type: 'string' },
+      qc_notes: { type: 'array', items: { type: 'string' } },
+    },
+    required: [keys.title, keys.description, keys.selling, keys.rich, 'qc_notes'],
+    additionalProperties: false,
+  };
+}
+const SCHEMA = buildSchema(fieldKeys('et'));  // back-compat export (ET)
 
 // ---------------------------------------------------------------------------
 // 3. GENEREERIMINE (üks toode)
@@ -180,9 +215,11 @@ const SCHEMA = {
 
 // Ehita API request-body (jagatud: realtime generateContent + Batch API). Sama sisend → sama päring.
 export function buildRequestBody(product, opts = {}) {
-  const { model = DEFAULT_MODEL, termBlock, useVision = false, maxTokens = 8000 } = opts;
+  const { model = DEFAULT_MODEL, termBlock, useVision = false, maxTokens = 8000,
+          locale = 'et', cg = CG_DEFAULT } = opts;
+  const keys = fieldKeys(locale);
   const mode = detectSourceMode(product.sanitized_rich_description);
-  const userContent = [{ type: 'text', text: userMessage(product, mode) }];
+  const userContent = [{ type: 'text', text: userMessage(product, mode, cg) }];
   if (useVision && mode === 'composed' && product.thumbnail) {
     // VEVOR CDN URL — ÄRA decode (%2B peab jääma), anna URL-allikana
     userContent.push({ type: 'image', source: { type: 'url', url: product.thumbnail } });
@@ -190,9 +227,9 @@ export function buildRequestBody(product, opts = {}) {
   const body = {
     model,
     max_tokens: maxTokens,
-    system: [{ type: 'text', text: systemPrompt(termBlock), cache_control: { type: 'ephemeral' } }],
+    system: [{ type: 'text', text: systemPrompt(termBlock, cg, keys), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: userContent }],
-    output_config: { format: { type: 'json_schema', schema: SCHEMA } },
+    output_config: { format: { type: 'json_schema', schema: buildSchema(keys) } },
   };
   return { body, mode };
 }
@@ -222,6 +259,8 @@ export async function generateContent(product, opts = {}) {
     useVision = false,           // pilt-vision ainult õhuke-teksti puhul
     maxTokens = 8000,
     task = 'content',            // by_task-silt (kulu omistatav); kutsuja võib täpsustada
+    locale = 'et',               // HARD #14: sihtkeel; vaikimisi ET = muutumatu
+    cg = CG_DEFAULT,             // locale-profiili contentGen-plokk (kutsuja annab)
   } = opts;
   if (!apiKey) return { ok: false, error: 'ANTHROPIC_API_KEY puudub' };
   if (!termBlock) return { ok: false, error: 'termBlock puudub (buildGlossaryAssets)' };
@@ -230,7 +269,7 @@ export async function generateContent(product, opts = {}) {
   // HTTP-retry (429/5xx), usage-limit-alert ja recordSpend teeb callMessages (SSoT) — siin AINULT truncation.
   let curMaxTokens = maxTokens;
   let truncRetried = false;
-  let { body, mode } = buildRequestBody(product, { model, termBlock, useVision, maxTokens: curMaxTokens });
+  let { body, mode } = buildRequestBody(product, { model, termBlock, useVision, maxTokens: curMaxTokens, locale, cg });
 
   for (let pass = 0; pass < 2; pass++) {   // kuni 1 truncation-tõste
     const t0 = Date.now();
@@ -247,7 +286,7 @@ export async function generateContent(product, opts = {}) {
     if (isTruncated(json, parsed) && !truncRetried && curMaxTokens < RETRY_MAX_TOKENS) {
       truncRetried = true;
       curMaxTokens = RETRY_MAX_TOKENS;
-      ({ body } = buildRequestBody(product, { model, termBlock, useVision, maxTokens: curMaxTokens }));
+      ({ body } = buildRequestBody(product, { model, termBlock, useVision, maxTokens: curMaxTokens, locale, cg }));
       continue;
     }
     return {
