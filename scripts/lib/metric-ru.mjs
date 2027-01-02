@@ -37,6 +37,7 @@ const PROFILE = JSON.parse(
   readFileSync(resolve(_here, "..", "..", "config", "locales", "ru.json"), "utf8"),
 );
 const UNIT_SCRIPT = PROFILE.unitScript || {};
+const UNIT_TAIL = PROFILE.unitTail || {};
 const IMPERIAL_WORDS = PROFILE.imperialWords || {};
 const CONFUSABLES = PROFILE.confusables || {};
 
@@ -90,6 +91,20 @@ export function cyrillicUnits(text) {
   );
 }
 
+// ─────────────── 4b. LIIT-ÜHIKU LADINA SABA → KIRILLITSA (mudeli pool-konversiooni parandus) ───────────────
+// Mudel emiteerib vahel "м/s", "км/h", "л/min" (kirillitsa ühik + ladina saba). Normaliseeri saba:
+// kirillitsa täht + "/" + ladina-saba (unitTail-ist), sõna-piiriga. depth-0 (sulu-imperiaal jääb).
+const _TAIL_KEYS = Object.keys(UNIT_TAIL).sort((a, b) => b.length - a.length);
+const _TAIL_RE = _TAIL_KEYS.length
+  ? new RegExp(`([\\u0400-\\u04FF²³])\\/(${_TAIL_KEYS.map(_esc).join("|")})(?![\\p{L}])`, "gu")
+  : null;
+export function cyrillicUnitTail(text) {
+  if (!_TAIL_RE) return String(text);
+  return _mapDepth0(text, (span) =>
+    span.replace(_TAIL_RE, (_f, head, tail) => `${head}/${UNIT_TAIL[tail]}`),
+  );
+}
+
 // ─────────────── 5. SEGASKRIPT (ladina täht kirillitsa sõnas) ───────────────
 // enamus-kirillitsa + KÕIK ladina tähed on konfusaablid → PARANDA; muidu → LIPP (ei muuda).
 // Puhas-ladina (bränd/mudel LiFePO) ega puhas-kirillitsa EI ole segaskript.
@@ -133,6 +148,7 @@ export function transformRuField(text, { source = "", isException = null, roundT
   let t = r.out; // skip korral = pre/orig; muidu teisendatud
   t = localizeEt(t); // koma-kümnend ka kui imperiaali polnud (idempotentne)
   t = cyrillicUnits(t); // ladina meetriline → kirillitsa
+  t = cyrillicUnitTail(t); // liit-ühiku ladina saba (м/s → м/с), mudeli pool-konversioon
   const m = mixedScript(t);
   t = m.out;
 
@@ -170,6 +186,15 @@ if (process.argv[1] && process.argv[1].endsWith("metric-ru.mjs") && process.argv
   // vene imperiaal-sõna (turvavõrk)
   chk('5 дюймов → metric', transformRuField("Кожух 5 дюймов для шлифмашины").out, (s) => s.includes("12,7 см") && !/дюйм[а-я]*\s/.test(s.replace(/\(.*\)/, "")));
   chk('36 дюймов', transformRuField("Складной мини-батут 36 дюймов").out, "91,4 см");
+  // liit-/kiirus-ühik: sekund ei tohi jääda ladina (m/s → м/с, mitte м/s)
+  chk('m/s compound', transformRuField("Скорость ветра 12 m/s номинально").out, (s) => s.includes("12 м/с") && !/м\/s/.test(s));
+  // mudeli pool-konversioon: kirillitsa ühik + ladina saba (м/s → м/с)
+  chk('half-converted м/s tail', transformRuField("Скорость 2,5 м/s и 12 м/s штатно").out, (s) => !/м\/s/.test(s) && s.includes("м/с"));
+  chk('half-converted км/h tail', transformRuField("До 25 км/h предел").out, "25 км/ч");
+  chk('km/h compound', transformRuField("Максимум 25 km/h по шоссе").out, "25 км/ч");
+  chk('L/min flow', transformRuField("Расход 8 L/min при нагрузке").out, "8 л/мин");
+  // eesti koguse-ühik (gen-leak) → vene "шт"
+  chk('tk → шт', transformRuField("Количество лопастей: 3 tk в комплекте").out, (s) => s.includes("3 шт") && !/\dtk|\d tk/.test(s));
   // kirillitsa ühik jääb puutumata (idempotentne)
   chk('already cyrillic', transformRuField("Мощность 220 В постоянно").out, "220 В");
   // segaskript
