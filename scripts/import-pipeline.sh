@@ -172,10 +172,11 @@ fi
 echo "[3.5/7] title-strip (brändi-prefiks, delta) — KÕIK title-keeled (HARD RULE #5)"
 STRIP_SKIP_N=0
 if [ "$NEW_N" -gt 0 ] && [ -s /tmp/pl-new-skus.txt ]; then
-  # Strip katab KÕIK title-väljad: EN product.title + title_et (+capitalize). title_et delta = täna
-  # no-op (uue toote title_et tühi kuni generaator jookseb) — hoitakse ohutusvõrguks (tulevane title_et-kirjutaja).
+  # Strip katab KÕIK title-/kirjeldus-keeled: EN product.title + title_et + description_et (+capitalize).
+  # title_et/description_et delta = täna no-op (uue toote tõlge tühi kuni generaator jookseb) — hoitakse
+  # ohutusvõrguks (tulevane title_et/description_et-kirjutaja, nt juunitõlge-stiilis "VEVOR " + proosa).
   # Uue keele lisamine → uus väli siia loendisse (sama transform, eri --field).
-  for FLD in title title_et; do
+  for FLD in title title_et description_et; do
     STRIP_OUT=$(node "$ROOT/scripts/pipeline-strip-titles.mjs" --skus /tmp/pl-new-skus.txt --field "$FLD" $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) \
       || { echo "$STRIP_OUT"; fail "title-strip" "pipeline-strip-titles.mjs --field $FLD rc!=0 (SÜSTEEMNE)"; }
     echo "$STRIP_OUT" | sed "s/^/  [$FLD] /"
