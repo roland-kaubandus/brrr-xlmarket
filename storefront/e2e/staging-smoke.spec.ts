@@ -61,6 +61,16 @@ async function liveHandle(request: import('@playwright/test').APIRequestContext)
   return p.handle
 }
 
+// Elav toode koos id-ga — identiteedi-kontrolliks locale-kindel (handle võib olla
+// lokaliseeritud, korvi product_handle on BASE → võrdle product_id järgi, MITTE handle).
+async function liveProduct(request: import('@playwright/test').APIRequestContext): Promise<{ handle: string; id: string }> {
+  const r = await request.get(`${BASE}/api/products?limit=1`)
+  const d = await r.json()
+  const p = (d.products || d.hits || [])[0]
+  if (!p?.handle || !p?.id) throw new Error('ei leidnud elavat toodet (handle+id) /api/products kaudu')
+  return { handle: p.handle, id: p.id }
+}
+
 async function liveHandles(request: import('@playwright/test').APIRequestContext, n: number): Promise<string[]> {
   const r = await request.get(`${BASE}/api/products?limit=${Math.max(n * 4, 12)}`)
   const d = await r.json()
@@ -494,7 +504,7 @@ test('S16: "Osta kohe" LISAB toote + suunab kassasse (regressioon 2026-12-12 —
   // OTSE kassasse (/et/tellimus). Viga → näitab viga, EI suuna.
   test.setTimeout(90000) // UI-raske: toote-nav + add + redirect + kassa-render (staging aeglane)
 
-  const handle = await liveHandle(request)
+  const { handle, id: productId } = await liveProduct(request)
 
   // 1) Ava toode, leia "Osta kohe" nupp.
   await page.goto(`${BASE}/et/toode/${handle}`, { waitUntil: 'domcontentloaded' })
@@ -520,8 +530,10 @@ test('S16: "Osta kohe" LISAB toote + suunab kassasse (regressioon 2026-12-12 —
   const cart = (await cartRes.json())?.cart
   const items = cart?.items || []
   expect(items.length, 'korvis peab olema vähemalt 1 toode (Osta kohe lisas)').toBeGreaterThanOrEqual(1)
-  const bought = items.find((it: { product_handle?: string }) => it.product_handle === handle)
-  expect(bought, `korvis peab olema JUST see toode (handle=${handle})`).toBeTruthy()
+  // Korvi product_handle on BASE-handle (Medusa SSoT), aga liveProduct võib anda
+  // lokaliseeritud handle → võrdle product_id järgi (locale-kindel identiteet).
+  const bought = items.find((it: { product_id?: string }) => it.product_id === productId)
+  expect(bought, `korvis peab olema JUST see toode (id=${productId}, handle=${handle})`).toBeTruthy()
 
   // 5) SUMMA ÕIGE: arvulised total'id (mitte €NaN).
   expect(typeof cart?.total, 'cart.total peab olema arv (mitte undefined → €NaN)').toBe('number')
@@ -1509,7 +1521,9 @@ test('S49: LIVE — /feeds/osta-ee.xml serveerib kehtiva osta.ee feedi', async (
   const body = await resp.text()
   expect(body.startsWith('<?xml'), 'peab algama XML-deklaratsiooniga').toBe(true)
   expect(/<offers>/.test(body) && /<offer>/.test(body), 'peab olema osta.ee <offers>/<offer> struktuur').toBe(true)
-  expect(/<name>/.test(body) && /<price>/.test(body) && /xlmarket\.ee\/toode\//.test(body), 'offer peab sisaldama name+price+prod-URL').toBe(true)
+  // Feed emiteerib locale-prefiksiga URL-i (generate-osta-feed.mjs ET_PREFIX → /et/toode/,
+  // väldib 307 /toode→/et/toode). Locale-agnostiline muster: /<xx>/toode/.
+  expect(/<name>/.test(body) && /<price>/.test(body) && /xlmarket\.ee\/[a-z]{2}\/toode\//.test(body), 'offer peab sisaldama name+price+prod-URL').toBe(true)
 })
 
 // S50 (TASK 5) — LIVE: serveeritav Meta/Facebook feed-URL tagastab kehtiva Commerce RSS-i (xmlns:g).

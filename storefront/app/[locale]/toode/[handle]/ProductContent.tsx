@@ -97,9 +97,8 @@ export default function ProductContent(props: ProductContentProps) {
   // OMA-LAO lipp (Järk 2): qty>0 → "Meie laost" badge + lühem tarneaeg. Bränd-agnostiline.
   const hasOwnStock = !!product.ownStock && product.ownStock.qty > 0
 
-  // Tarneaeg — SISU identne (BUG 3 + Järk 2 loogika), kuvatakse nüüd ostukastis hinna juures
-  // (VEVOR.de muster; nõue: üle voldi 1366×768). Outlet/oma-ladu → lühem oma-lao tarne.
-  const deliveryLabel = t(dict, "pdpTrust.deliveryLabel")
+  // Tarneaeg — SISU identne (BUG 3 + Järk 2 loogika), kuvatakse nüüd laoseisu-reaga ühel real
+  // hinna all ("● Laos · tarne 3–15 päeva"). Outlet/oma-ladu → lühem oma-lao tarne.
   const deliveryValue = isOutlet
     ? t(dict, "pdpTrust.deliveryValueOutlet")
     : hasOwnStock
@@ -265,7 +264,6 @@ export default function ProductContent(props: ProductContentProps) {
           <div className="mt-6">
           <ProductPurchasePanel
             locale={locale}
-            deliveryLabel={deliveryLabel}
             deliveryValue={deliveryValue}
             title={localizedTitle}
             productId={product.id}

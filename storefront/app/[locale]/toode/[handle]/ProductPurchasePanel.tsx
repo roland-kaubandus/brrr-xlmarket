@@ -32,9 +32,8 @@ type Props = {
   // "Müüdud" (mitte "Ajutiselt otsas"). outletSold = oma-inventuur tõendab otsas.
   isOutlet?: boolean
   outletSold?: boolean
-  // Tarneaeg (PDP ümberkujundus 2027-01-01): tõmmatud ProductContent'ist (isOutlet/hasOwnStock/feed
-  // ternaar), kuvatakse hinna juures ostukastis. Sisu muutumatu — ainult asukoht (trust-listist paneeli).
-  deliveryLabel?: string
+  // Tarneaeg (PDP ümberkujundus 2027-01-02): tõmmatud ProductContent'ist (isOutlet/hasOwnStock/feed
+  // ternaar), kuvatakse laoseisu-reaga ühel real hinna all ("● Laos · tarne 3–15 päeva").
   deliveryValue?: string
 }
 
@@ -66,7 +65,7 @@ function hasInventory(variant: ProductVariant): boolean {
   return true
 }
 
-export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty, isOutlet, deliveryLabel, deliveryValue }: Props) {
+export default function ProductPurchasePanel({ locale, title, productId, handle, variants, options = [], feedInStock, archived, lowStockQty, isOutlet, deliveryValue }: Props) {
   const dict = getTranslations(isValidLocale(locale) ? locale : defaultLocale)
   const usableOptions = useMemo(
     () => options.filter((option) => optionValues(option).length > 1 || normalizeValue(option.title) !== "default"),
@@ -150,6 +149,12 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#059669]">
               <span className="w-2 h-2 rounded-full bg-[#059669]" />
               {t(dict, "j43.buy.inStock")}
+              {deliveryValue && (
+                <span className="font-normal text-[#64748B]">
+                  <span className="mx-1 text-[#CBD5E1]">·</span>
+                  {t(dict, "pdpTrust.deliveryInline")} {deliveryValue}
+                </span>
+              )}
             </span>
             {typeof lowStockQty === "number" && lowStockQty > 0 && (
               <span
@@ -186,21 +191,6 @@ export default function ProductPurchasePanel({ locale, title, productId, handle,
           </span>
         )}
       </div>
-
-      {/* Tarneaeg — hinna/laoseisu juures (PDP ümberkujundus 2027-01-01, nõue #4: above-fold).
-          Sisu tuleb ProductContent'ist (isOutlet/oma-ladu/feed ternaar), muutumatu — ainult asukoht. */}
-      {deliveryValue && (
-        <div className="mb-5 -mt-1 flex items-start gap-2 text-sm text-[#475569]">
-          <svg className="shrink-0 mt-[1px]" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0ea5a0" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
-          </svg>
-          <span>
-            {deliveryLabel && <span className="font-semibold text-[#334155]">{deliveryLabel}</span>}
-            {deliveryLabel && <span className="mx-1.5 text-[#CBD5E1]">·</span>}
-            {deliveryValue}
-          </span>
-        </div>
-      )}
 
       {usableOptions.length > 0 && (
         <div className="space-y-5 mb-6">
