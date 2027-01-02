@@ -2024,12 +2024,19 @@ test('S72: KOOD — raamatupidaja-eksport (moodul 8): üks SSoT-ledger (müügir
 
 test('S73: KOOD — tarnija-KMKR vs ostja-KMKR eristus (moodul 3+8 parandus): tarnija vat_id EI OLE meie number; ostja KMKR tuleb ettevõtte-seadetest (getCompanyInfo SSoT); ühendusesisese soetamise KM määr = sellVatRate (Tarmo 2026-12-27)', () => {
   const root = join(process.cwd(), '..')
-  // (A) suppliers.yaml + generated: VEVOR vat_id EI tohi olla MEIE number EE100217007.
+  // (A) suppliers.yaml + generated: VEVOR vat_id = TARNIJA ENDA KMKR arvelt (Tarmo 2027-01-02,
+  //     päris-arve CZ20261230000118 → INDEPSALE TECHNOLOGY LIMITED, CZ-registreering CZ687220621).
+  //     EI tohi KUNAGI olla MEIE (ostja) number EE100217007.
   const sup = readFileSync(join(root, 'config', 'suppliers.yaml'), 'utf8')
   const supGen = readFileSync(join(root, 'backend', 'src', 'data', 'suppliers.generated.yaml'), 'utf8')
-  const vevorBlock = sup.slice(sup.indexOf('vevor:'))
-  expect(/vat_id:\s*null/.test(vevorBlock.split('\n').slice(0, 40).join('\n')),
-    'suppliers.yaml vevor.vat_id peab olema null (VEVORi päris-KMKR teadmata, täidetakse arvelt)').toBe(true)
+  const vevorBlock = sup.slice(sup.indexOf('vevor:')).split('\n').slice(0, 40).join('\n')
+  expect(/vat_id:\s*"?CZ687220621"?/.test(vevorBlock),
+    'suppliers.yaml vevor.vat_id peab olema tarnija KMKR arvelt (CZ687220621)').toBe(true)
+  // vat_id VÄÄRTUS ei tohi olla meie (ostja) number; EE100217007 tohib esineda AINULT selgitavas
+  // kommentaaris (viide getCompanyInfo-le), mitte vat_id: väljal.
+  const vevorVatLine = (vevorBlock.split('\n').find(l => /^\s*vat_id:/.test(l)) || '')
+  expect(/EE100217007/.test(vevorVatLine) === false,
+    'vevor.vat_id VÄÄRTUS EI tohi olla meie (ostja) KMKR EE100217007 — see on TARNIJA number').toBe(true)
   expect(/EE100217007/.test(supGen) === false,
     'suppliers.generated.yaml EI tohi sisaldada meie KMKR-i EE100217007 (see on OSTJA, mitte tarnija number)').toBe(true)
   // (B) Ettevõtte SSoT (getCompanyInfo) — üks allikas müüja/ostja rekvisiitidele (HARD #5).
