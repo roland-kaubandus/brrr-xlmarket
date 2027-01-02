@@ -47,18 +47,28 @@ export interface SalesRow {
   grossCents: number // kokku (KM sees); kreeditarvel negatiivne
 }
 
+export type PurchaseDocType = "arve" | "kreedit"
+
 export interface PurchaseRow {
   supplier: string // tarnija nimi (YAML)
   supplierSlug: string
-  invoiceNo: string // tarnija arve number
+  invoiceNo: string // tarnija arve/kreeditarve number (doc_no)
   supplierOrderNo: string | null // tarnija tellimuse number
-  date: string // ISO (invoice_received_at)
+  date: string // ISO (doc_date kui olemas, muidu kirje-aeg)
   orderNo: number | null // seotud meie tellimus (display_id)
-  netCents: number // kaup KM-ta
-  shippingCents: number // tarnekulu KM-ta
-  totalCents: number // net + shipping
+  netCents: number // kaup KM-ta, EUR (kreeditarvel NEGATIIVNE → efektiivne = Σ arved − Σ kreedit)
+  shippingCents: number // tarnekulu KM-ta, EUR (kreeditarvel negatiivne)
+  totalCents: number // net + shipping (EUR, märgiga)
   reverseCharge: boolean // 0% pöördmaks (ühendusesisene soetamine)
   supplierVatId: string | null // tarnija KMKR
+  // Dokumendipõhised väljad (xl_supplier_document; legacy-koondikul null/EUR):
+  docType?: PurchaseDocType // arve | kreedit
+  currency?: string // originaalvaluuta ISO (CZK, EUR…)
+  fxRate?: number | null // original ÷ fx_rate = EUR (arvel olev kurss)
+  netOriginalCents?: number // kaup KM-ta originaalvaluutas (märgiga)
+  shippingOriginalCents?: number // tarne originaalvaluutas (märgiga)
+  discountOriginalCents?: number // special discount originaalvaluutas
+  refDocNo?: string | null // kreeditarvel: viide algarvele
 }
 
 export interface VatSummaryRow {
@@ -85,6 +95,7 @@ export interface AccountantLedger {
   to: string // ISO (eksklusiivne)
   currency: string
   buyerVatId: string | null // MEIE (ostja) KMKR ettevõtte-seadetest (getCompanyInfo) — ostuarve pöördmaks-märkel
+  fxNote: string | null // kursi-allika märge raamatupidajale (KMD-kurss on raamatupidaja otsustada)
   sales: SalesRow[]
   purchases: PurchaseRow[]
   vatSummary: VatSummaryRow[]
@@ -287,9 +298,99 @@ export async function buildAccountantLedger(opts: {
     addVat(rate, -net, -vat, -gross)
   }
 
-  // ── OSTURAAMAT: tarnija arved (invoice_no täidetud, laekunud perioodis) ──
+  // ── OSTURAAMAT: DOKUMENDIPÕHINE (Tarmo 2027-01-02 — rida per arve/kreeditarve) ──
+  // Allikas 1: xl_supplier_document (arved + kreeditarved, originaalvaluuta + kurss + EUR).
+  //   Kreeditarve = NEGATIIVNE → efektiivne kulu = Σ arved − Σ kreedit (netto-0 paar ei topelt-loe).
+  // Allikas 2 (fallback): xl_supplier_order koondik NENDELE (order, supplier), millel POLE dokumente
+  //   (vana EUR-voog enne migration 038). Topelt-loe vältimine: dedup (order_id, supplier_slug).
+  // Periood = dokumendi kirje-aeg (created_at) / koondiku invoice_received_at — "millal meie raamatusse".
+  //   doc_date (arve kuupäev) kuvatakse reas; KMD-kursi otsustab raamatupidaja (fxNote).
   const supplierNames = new Map(listSuppliers().map((s) => [s.slug, s.name]))
+  const purchases: PurchaseRow[] = []
+  let purchaseNet = 0
+  let purchaseShipping = 0
+  let reverseChargeNet = 0
+  const docCovered = new Set<string>() // "order_id|supplier_slug" millel on dokument
+  let sawForeignCurrency = false
+
+  // Allikas 1 — dokumendid (degrade-safe: tabel puudub enne 038 → vahele, fallback katab).
+  try {
+    const docRows = await pg.query<{
+      order_id: string
+      supplier_slug: string
+      doc_type: string
+      doc_no: string
+      doc_date: string | null
+      created_at: string
+      currency: string
+      fx_rate: string | null
+      net_original_cents: string | null
+      net_eur_cents: string | null
+      shipping_original_cents: string | null
+      shipping_eur_cents: string | null
+      discount_original_cents: string | null
+      discount_eur_cents: string | null
+      ref_doc_no: string | null
+      supplier_order_no: string | null
+      display_id: number | null
+    }>(
+      `SELECT d.order_id, d.supplier_slug, d.doc_type, d.doc_no, d.doc_date, d.created_at,
+              d.currency, d.fx_rate,
+              d.net_original_cents, d.net_eur_cents,
+              d.shipping_original_cents, d.shipping_eur_cents,
+              d.discount_original_cents, d.discount_eur_cents, d.ref_doc_no,
+              so.supplier_order_no, o.display_id
+         FROM xl_supplier_document d
+         LEFT JOIN xl_supplier_order so ON so.order_id = d.order_id AND so.supplier_slug = d.supplier_slug
+         LEFT JOIN "order" o ON o.id = d.order_id
+        WHERE d.created_at >= $1 AND d.created_at < $2
+        ORDER BY d.doc_date NULLS LAST, d.created_at`,
+      [fromIso, toIso]
+    )
+    for (const r of docRows.rows) {
+      const slug = r.supplier_slug
+      const tax = getSupplierTax(slug)
+      const isCredit = r.doc_type === "credit_note"
+      const sign = isCredit ? -1 : 1
+      // Toodete neto EUR = net − discount (märgiga). Tarne eraldi.
+      const netEur = sign * (cents(r.net_eur_cents) - cents(r.discount_eur_cents))
+      const shipEur = sign * cents(r.shipping_eur_cents)
+      const netOrig = sign * (cents(r.net_original_cents) - cents(r.discount_original_cents))
+      const shipOrig = sign * cents(r.shipping_original_cents)
+      const currency = (r.currency || "EUR").toUpperCase()
+      if (currency !== "EUR") sawForeignCurrency = true
+      purchases.push({
+        supplier: supplierNames.get(slug) || slug.toUpperCase(),
+        supplierSlug: slug,
+        invoiceNo: r.doc_no,
+        supplierOrderNo: r.supplier_order_no,
+        date: new Date(r.doc_date || r.created_at).toISOString(),
+        orderNo: r.display_id ?? null,
+        netCents: netEur,
+        shippingCents: shipEur,
+        totalCents: netEur + shipEur,
+        reverseCharge: tax?.reverse_charge === true,
+        supplierVatId: tax?.vat_id ?? null,
+        docType: isCredit ? "kreedit" : "arve",
+        currency,
+        fxRate: r.fx_rate != null ? Number(r.fx_rate) : null,
+        netOriginalCents: netOrig,
+        shippingOriginalCents: shipOrig,
+        discountOriginalCents: sign * cents(r.discount_original_cents),
+        refDocNo: r.ref_doc_no ?? null,
+      })
+      purchaseNet += netEur
+      purchaseShipping += shipEur
+      if (tax?.reverse_charge === true) reverseChargeNet += netEur + shipEur
+      docCovered.add(`${r.order_id}|${slug}`)
+    }
+  } catch {
+    /* xl_supplier_document puudub (migration 038 jooksmata) → ainult legacy-koondik allpool */
+  }
+
+  // Allikas 2 — legacy koondik (ainult (order, supplier) ILMA dokumendita; EUR).
   const poRows = await pg.query<{
+    order_id: string
     supplier_slug: string
     invoice_no: string
     supplier_order_no: string | null
@@ -298,7 +399,7 @@ export async function buildAccountantLedger(opts: {
     invoice_shipping_cents: string | null
     display_id: number | null
   }>(
-    `SELECT so.supplier_slug, so.invoice_no, so.supplier_order_no, so.invoice_received_at,
+    `SELECT so.order_id, so.supplier_slug, so.invoice_no, so.supplier_order_no, so.invoice_received_at,
             so.invoice_net_cents, so.invoice_shipping_cents, o.display_id
        FROM xl_supplier_order so
        LEFT JOIN "order" o ON o.id = so.order_id
@@ -307,12 +408,9 @@ export async function buildAccountantLedger(opts: {
       ORDER BY so.invoice_received_at`,
     [fromIso, toIso]
   )
-  const purchases: PurchaseRow[] = []
-  let purchaseNet = 0
-  let purchaseShipping = 0
-  let reverseChargeNet = 0
   for (const r of poRows.rows) {
     const slug = r.supplier_slug
+    if (docCovered.has(`${r.order_id}|${slug}`)) continue // dokumendid juba katsid → ära topelt-loe
     const tax = getSupplierTax(slug)
     const net = cents(r.invoice_net_cents)
     const shipping = cents(r.invoice_shipping_cents)
@@ -328,11 +426,21 @@ export async function buildAccountantLedger(opts: {
       totalCents: net + shipping,
       reverseCharge: tax?.reverse_charge === true,
       supplierVatId: tax?.vat_id ?? null,
+      docType: "arve",
+      currency: "EUR",
+      fxRate: 1,
+      netOriginalCents: net,
+      shippingOriginalCents: shipping,
+      discountOriginalCents: 0,
+      refDocNo: null,
     })
     purchaseNet += net
     purchaseShipping += shipping
     if (tax?.reverse_charge === true) reverseChargeNet += net + shipping
   }
+  const fxNote = sawForeignCurrency
+    ? "Välisvaluuta-arved: EUR-summa = originaal ÷ arvel olev kurss. KMD jaoks kinnitab kursi raamatupidaja (nt EKP/Eesti Panga päevakurss) — arvel olev kurss on siin info."
+    : null
 
   // ── KM-KOKKUVÕTE (müük − kreedit grupeeritud + ühendusesisene soetamine) ──
   const vatSummary: VatSummaryRow[] = []
@@ -419,6 +527,7 @@ export async function buildAccountantLedger(opts: {
     to: toIso,
     currency,
     buyerVatId,
+    fxNote,
     sales,
     purchases,
     vatSummary,
