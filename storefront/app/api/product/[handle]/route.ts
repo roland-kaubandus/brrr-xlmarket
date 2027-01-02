@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getProduct, getCategoryByHandle, formatPrice, getOutletStock, getOwnStock } from "@/lib/medusa"
 import { getProductMedia } from "@/lib/product-media"
 import { getVevorFeedEntryAsync, deriveInStock, feedEntryLowStockQty } from "@/lib/vevor-feed"
-import { getMeiliProductByHandle, getProductDescription, getProductTitle } from "@/lib/meilisearch"
+import { getMeiliProductByHandle, getProductDescription, getProductHandle, getProductTitle } from "@/lib/meilisearch"
 import { sanitizeHtml } from "@/lib/sanitize"
 import { categoryPath, getTranslations, t, isValidLocale, defaultLocale } from "@/lib/i18n"
 import { localeProfile } from "@/lib/locale-profile"
@@ -188,16 +188,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const locale = request.nextUrl.searchParams.get("locale") || "et"
 
   try {
-    const product = await getProduct(handle)
+    // Handle-resolutsioon: sissetulev `handle` võib olla BASE või lokaliseeritud alias (handle_et/en/ru).
+    // Meili OR-match → base `hit.handle` → Medusa toode. Meili-maas → kasuta sissetulnut (base resolvib).
+    const meiliHit = await getMeiliProductByHandle(handle).catch(() => null)
+    const baseHandle = meiliHit?.handle || handle
+    const product = await getProduct(baseHandle)
     if (!product) return NextResponse.json({ error: "Not found" }, { status: 404 })
+
+    // Kanooniline lokaliseeritud handle (väljund-lingid/breadcrumb) — base fallback kui alias puudub/Meili maas.
+    const canonicalHandle = meiliHit ? getProductHandle(meiliHit, locale) : product.handle
 
     const metadata = product.metadata || {}
 
     // Removed the per-request getCategoryByHandle call that used
     // include_ancestors_tree=true. Breadcrumb now comes from the SSoT
     // (category-tree.generated.json) and costs 0ms instead of a Medusa round-trip.
-    const [meiliHit, feedEntry, media] = await Promise.all([
-      getMeiliProductByHandle(handle),
+    const [feedEntry, media] = await Promise.all([
       getVevorFeedEntryAsync({
         vevorSku: stringifyScalar(metadata.vevor_sku),
         vevorUpc: stringifyScalar(metadata.vevor_upc),
@@ -549,7 +555,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({
       product: {
         id: product.id,
-        handle: product.handle,
+        handle: canonicalHandle,
         title: product.title,
         thumbnail: product.thumbnail,
         variants: product.variants || [],
@@ -605,7 +611,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       originalAmount: price?.original_amount || 0,
       compareItem: {
         id: product.id,
-        handle: product.handle,
+        handle: canonicalHandle,
         title: localizedTitle,
         thumbnail: product.thumbnail || null,
         price: priceFormatted,
@@ -623,7 +629,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         })),
         // Toote-nimi = viimane element (current-page, mitteklõpsatav). Ilma selleta
         // märgiks render viimase KATEGOORIA (L3) current'iks → L3 poleks klõpsatav.
-        { name: localizedTitle, url: `https://xlmarket.ee/${locale}/toode/${product.handle}` },
+        { name: localizedTitle, url: `https://xlmarket.ee/${locale}/toode/${canonicalHandle}` },
       ],
     }, {
       headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },

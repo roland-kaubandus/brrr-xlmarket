@@ -129,13 +129,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const limit = 500
     let hasMore = true
     while (hasMore && Date.now() < deadline) {
-      const prodRes = await medusaFetch<{ products: Array<{ handle: string; updated_at?: string }>; count: number }>(
-        `/store/products?region_id=${REGION_ID}&limit=${limit}&offset=${offset}&fields=handle,updated_at`
+      const prodRes = await medusaFetch<{ products: Array<{ handle: string; updated_at?: string; metadata?: Record<string, unknown> | null }>; count: number }>(
+        `/store/products?region_id=${REGION_ID}&limit=${limit}&offset=${offset}&fields=handle,updated_at,metadata`
       )
       for (const p of prodRes.products) {
         for (const locale of LOCALES) {
+          // Lokaliseeritud handle per keel (handle-lokaliseerimine 2027-01-02): sitemap kuvab
+          // iga keeleversiooni KANOONILISE (lokaliseeritud) URL-i, mitte base handle'i. Puudu → base.
+          const locHandle = (p.metadata?.[`handle_${locale}`] as string) || p.handle
           entries.push({
-            url: `${BASE_URL}/${locale}/toode/${p.handle}`,
+            url: `${BASE_URL}/${locale}/toode/${locHandle}`,
             lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
             changeFrequency: "weekly",
             priority: 0.6,
