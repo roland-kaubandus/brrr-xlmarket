@@ -126,11 +126,26 @@
 
 - [ ] **(Claude Code)** Täis-smoke prod-URL-i vastu: `QA_SMOKE_URL=https://xlmarket.ee ...` → **X/X roheline**.
 - [ ] **(Tarmo + Claude Code)** **Päris maksetest** — storefront → Montonio prod (väike summa) → PAID → capture → arve XL-2026-00001 + kiri saabub.
-- [ ] **(Claude Code)** `robots.txt` prodis lubab indekseerimise + viitab sitemapile (44522 loc).
-- [ ] **(Claude Code)** `sitemap.xml` + feedid live: `/feeds/{google,osta-ee,facebook}-feed.xml` (11891 toodet igaühes).
+- [ ] **(Claude Code)** `robots.txt` prodis lubab indekseerimise + viitab sitemapile. **Vt FAAS 7b (kontrollitud robots-eeldus).**
+- [ ] **(Claude Code)** `sitemap.xml` + feedid live: `/feeds/{google,osta-ee,facebook}-feed.xml`.
 - [ ] **(Claude Code)** Cert kehtiv (LE, mitte self-signed); HTTPS roheline.
 - [ ] **(Claude Code)** Öine pipeline jookseb prod-DB vastu rc=0; Telegram STATUS.
 - [ ] **(Tarmo)** XL Admin (tarmo@naissaar.eu) login prodis töötab.
+
+---
+
+## FAAS 7b — 🔴 LEITAVUS / ROBOTS (CRITICAL, Tarmo 2027-01-02) — KONTROLLITUD EELDUS
+
+> **⚠️ KORREKTUUR (tõendatud 2027-01-02, HARD RULE #16):** vana eeldus "prod robots.txt = `Disallow: /`" oli **VALE**. Tegelik prod-seis täna:
+> 1. **`xlmarket.ee` on Cloudflare-proxy taga** (DNS `104.21.x`/`172.67.x`, `server: cloudflare`, `cf-ray`). Staging (`staging.xlmarket.ee`) on **otse Hetzneris** (`65.21.126.235`, ei Cloudflare'i). Cutover strateegia A (domeeni-swap) tähendab: kas `xlmarket.ee` DNS osutab edasi Cloudflare'i (origin → k33g box) VÕI otse boksile. **See valik mõjutab robots.txt-i (vt p.3).**
+> 2. **Prod robots.txt = `User-agent: * … Allow: /`** (üldine otsing LUBATUD), AI-treening-botid (GPTBot/ClaudeBot/Google-Extended jt) `Disallow: /`. See on **Cloudflare "Managed robots.txt"** (marker `BEGIN/END Cloudflare Managed content`) — **mitte meie `robots.ts`**.
+> 3. **Mis TEGELIKULT blokeerib prod-indekseerimise täna:** coming-soon leht serveeritakse KÕIGIL route'idel + kannab `<meta name="robots" content="noindex, nofollow">`. **Cutover-unblock = DNS→k33g** (coming-soon kaob, k33g serveerib päris-sisu). Staging reaallehtedel (koduleht tõendatud) **EI OLE** globaalset noindex-meta't — ainuke blokk on `robots.ts` `Disallow:/` (tingimus: `NEXT_PUBLIC_BASE_URL.includes("staging")`).
+
+- [ ] **(Claude Code)** `NEXT_PUBLIC_BASE_URL` flip (FAAS 3) → `robots.ts` annab `Allow:/` + sitemap-viite. **AGA:** kui `xlmarket.ee` jääb Cloudflare-proxy taha, **Cloudflare Managed robots.txt võib meie `robots.ts` väljundi ÜLE KIRJUTADA/ETTE LISADA servas.** → **(Tarmo)** otsusta: kas Cloudflare Managed robots.txt jääb (sisu OK: `search=yes, Allow:/`, AI-treening blokitud — sobib) VÕI lülita välja, et meie `robots.ts` oleks ainus allikas. **Kumbki OK; peaasi et `*`=`Allow:/` + sitemap-viide jõuab crawleriteni.**
+- [ ] **(Claude Code)** 🤖 **ROBOTS SMOKE-TEST (automaat, HARD RULE #13)** — lisa staging-smoke'i uus test `S-robots`: `curl https://<prod-host>/robots.txt` peab pärast cutover'it tõestama **(a)** `User-agent: *` plokis `Allow: /` (MITTE `Disallow: /`), **(b)** ei `noindex`-meta kodulehel (`curl /et` → EI `<meta name="robots"...noindex>`), **(c)** sitemap-rida olemas. Test fail → cutover EI ole valmis. *(Sama loogika kui €NaN-õppetund: automaat-värav, mitte silma järgi.)*
+- [ ] **(Claude Code)** **IndexNow** — EI OLE veel ehitatud (grep = 0 tabamust). Ehita enne launchi: (a) IndexNow API-võti (UUID) + `/<key>.txt` route storefrontis; (b) öise pipeline sammu lõppu — muudetud/uued URL-id → `POST https://api.indexnow.org/indexnow` (Bing+Yandex võtavad vastu, passiivne, 0 konto). HARD RULE #5: backfill (esmane sitemap-submit) + hook (pipeline delta). **Passiivne leitavus — kooskõlas RU-otsusega (EI Yandex-kontot, ainult /ru/ + IndexNow-ping).**
+- [ ] **(Tarmo)** **Google Search Console** — kinnita `xlmarket.ee` (verify-token juba baked, vt FAAS 8.1) → esita `sitemap.xml`.
+- [ ] **(Tarmo)** **Bing Webmaster Tools** — kinnita `xlmarket.ee` (saab Search Console'ist importida) → esita `sitemap.xml`. *(Bing katab ka IndexNow + annab RU-le Bing-nähtavuse ilma Yandex-kontota.)*
 
 ---
 
