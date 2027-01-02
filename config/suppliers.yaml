@@ -68,7 +68,7 @@ suppliers:
     # vat_id = TARNIJA ENDA KMKR (mitte meie oma!). VEVORi päris-KMKR tuleb täita VEVORi reaalselt arvelt.
     # Kuni teadmata → null (ostuarve-märkel kuvatakse tühi/"—"). MEIE (ostja) KMKR tuleb ettevõtte-seadetest
     # (getCompanyInfo → EE100217007), MITTE tarnija-konstandist. Vt backend/src/lib/company-info.ts.
-    vat_id: null                  # ⚠️ TÄIDA VEVORi päris-KMKR arvelt (praegu teadmata)
+    vat_id: "CZ687220621"         # INDEPSALE TECHNOLOGY LIMITED (IE aadress, CZ-registreering) — arve CZ20261230000118, 30.12.2026
     reverse_charge: true          # arve neto = KM-ta; ostja arvestab KM ise (pöördmaksustamine)
     # MOODUL 5 "Tarnijale tagasi": link tarnija-kontosse, kus tagastus/garantii esitatakse.
     # VEVOR: tagastus käib tellimuse alt kontos. Valikuline {supplier_order_no} asendus.
