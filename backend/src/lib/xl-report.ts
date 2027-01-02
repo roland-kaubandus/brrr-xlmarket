@@ -80,7 +80,10 @@ export interface MonthlyReport {
     netCogs: number // = cogs − returnedGoodsCost
     writeOff: number // praak (mahakanne)
     returnShipping: number // tagastuse tarnekulu (0 = pole teada)
-    total: number // = netSales − netCogs − writeOff − returnShipping
+    // Tarne (Tarmo 2027-01-02, Decision 1) — EI pass-through; mõlemad NETO-sse eraldi ridadena:
+    shippingRevenueNet: number // kliendi tarnetasu TULU (KM-ta) = shippingGross ÷ (1+KM)
+    supplierShippingCost: number // tarnija tarnekulu KULU (KM-ta, EUR) = Σ efektiivne invoice_shipping (perioodi arved)
+    total: number // = netSales − netCogs − writeOff − returnShipping + shippingRevenueNet − supplierShippingCost
     // Säilitatud (info/ühilduvus): bruto marginaal + päris raha tagastatud.
     salesMargin: number
     refunded: number
@@ -432,9 +435,30 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
     .filter((d) => d.code !== "määramata")
     .reduce((s, d) => s + d.costNet, 0)
   const returnShipping = 0 // tagastuse tarnekulu — pole veel jälgitav (tulevikus xl_return_review väli)
+
+  // TARNE (Tarmo 2027-01-02, Decision 1) — MITTE pass-through (klient 4,99 € < VEVOR ~10 €):
+  //  • Kliendi tarnetasu = TULU (eraldi rida). shippingGross on KM-ga (order.shipping_total) → neto.
+  //  • Tarnija tarnetasu = KULU (eraldi rida "tarnija tarnekulu"). Efektiivne (Σ arved − Σ kreedit) on
+  //    rollitud xl_supplier_order.invoice_shipping_cents-i; summeeri perioodis LAEKUNUD arvetelt
+  //    (sama ankur kui osturaamat — invoice_received_at). Hinnavalemit EI muudeta (toote cost_net puutumata).
+  const shippingRevenueNet = Math.round(sShippingGross / (1 + vatRate / 100))
+  let supplierShippingCost = 0
+  try {
+    const shipR = await pg.query<{ ship: string }>(
+      `SELECT COALESCE(SUM(invoice_shipping_cents), 0)::bigint AS ship
+         FROM xl_supplier_order
+        WHERE invoice_no IS NOT NULL
+          AND invoice_received_at >= $1 AND invoice_received_at < $2`,
+      [fromIso, toIso]
+    )
+    supplierShippingCost = cents(shipR.rows[0]?.ship)
+  } catch {
+    supplierShippingCost = 0 // tabel puudub → 0 (degrade-safe)
+  }
+
   const netSales = goodsNet - creditNet
   const netCogs = cogs - returnedGoodsCost
-  const netTotal = netSales - netCogs - writeOff - returnShipping
+  const netTotal = netSales - netCogs - writeOff - returnShipping + shippingRevenueNet - supplierShippingCost
 
   return {
     period: { from: fromIso, to: toIso },
@@ -491,6 +515,8 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       netCogs,
       writeOff,
       returnShipping,
+      shippingRevenueNet,
+      supplierShippingCost,
       total: netTotal,
       salesMargin: marginEur,
       refunded,

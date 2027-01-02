@@ -121,7 +121,7 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
   const h2 = s2.addRow([
     "Tarnija",
     "Tarnija KMKR",
-    "Arve nr",
+    "Dok. nr",
     "Tarnija tell. nr",
     "Kuupäev",
     "Meie tellimus",
@@ -129,8 +129,14 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
     "Tarne (KM-ta)",
     "Kokku",
     "KM-märge",
+    "Liik",
+    "Valuuta",
+    "Orig. kaup",
+    "Orig. tarne",
+    "Kurss",
   ])
   h2.font = { bold: true }
+  const origAmt = (c?: number) => (c == null ? "" : (c / 100).toFixed(2))
   for (const r of ledger.purchases) {
     const row = s2.addRow([
       r.supplier,
@@ -145,6 +151,11 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
       r.reverseCharge
         ? `0% pöördmaks (ühendusesisene soetamine) — ostja KMKR ${ledger.buyerVatId || "—"}`
         : "",
+      r.docType === "kreedit" ? "Kreeditarve" : "Arve",
+      r.currency || "EUR",
+      origAmt(r.netOriginalCents),
+      origAmt(r.shippingOriginalCents),
+      r.fxRate != null ? r.fxRate : "",
     ])
     ;[7, 8, 9].forEach((c) => (row.getCell(c).numFmt = money))
   }
@@ -163,6 +174,11 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
   ])
   t2.font = { bold: true }
   ;[7, 8, 9].forEach((c) => (t2.getCell(c).numFmt = money))
+  if (ledger.fxNote) {
+    s2.addRow([])
+    const note = s2.addRow([ledger.fxNote])
+    note.font = { italic: true, size: 10 }
+  }
   s2.getColumn(1).width = 20
   s2.getColumn(2).width = 16
   s2.getColumn(3).width = 16
@@ -171,6 +187,8 @@ export async function ledgerToXlsx(ledger: AccountantLedger): Promise<Buffer> {
   s2.getColumn(6).width = 14
   ;[7, 8, 9].forEach((c) => (s2.getColumn(c).width = 15))
   s2.getColumn(10).width = 58
+  ;[11, 12].forEach((c) => (s2.getColumn(c).width = 12))
+  ;[13, 14, 15].forEach((c) => (s2.getColumn(c).width = 12))
 
   // ── KM-kokkuvõte ──
   const s3 = wb.addWorksheet("KM-kokkuvõte")
