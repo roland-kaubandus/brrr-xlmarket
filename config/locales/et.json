@@ -23,6 +23,12 @@
     "celsius": "°C",
     "watt": "W"
   },
+  "unitConvert": {
+    "psi": { "factor": 0.0689476, "to": "bar", "orig": "PSI" },
+    "hp": { "factor": 0.7457, "to": "kW", "orig": "hp" },
+    "horsepower": { "factor": 0.7457, "to": "kW", "orig": "hp" },
+    "gpm": { "factor": 3.78541, "to": "l/min", "orig": "GPM" }
+  },
   "unitExceptionWords": {
     "rehv/velg": [
       "rehv",

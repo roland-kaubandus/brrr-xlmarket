@@ -220,7 +220,7 @@ function roundMet(v, u) {
     case "mm": return v >= 100 ? Math.round(v) : rnd(v, 1);
     case "cm": return v >= 100 ? Math.round(v) : rnd(v, 1);
     case "m": return v >= 10 ? rnd(v, 1) : rnd(v, 2);
-    case "kg": return v >= 10 ? rnd(v, 1) : rnd(v, 2);
+    case "kg": return v >= 100 ? Math.round(v) : v >= 10 ? rnd(v, 1) : rnd(v, 2);
     case "g": return Math.round(v);
     case "L": return v >= 10 ? rnd(v, 1) : rnd(v, 2);
     case "mL": return Math.round(v);

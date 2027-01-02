@@ -185,6 +185,59 @@ export function localizeEt(text) {
   return out;
 }
 
+// ─────────── PROFIILI-PÕHINE ÜHIKU-TEISENDUS (PSI→bar · HP→kW · GPM→l/min) — HARD RULE #14 ───────────
+// Tegurid + siht-/originaal-nimed tulevad AINULT profiilist (unitConvert). ET ja RU erinevad AINULT
+// profiili poolest (ET bar/kW/l/min + orig PSI/hp/GPM; RU бар/кВт/л/мин + orig PSI/л.с./GPM) — 0 koodimuudatust.
+// Kuju: "<meetriline> <siht> (<orig-arv> <orig-ühik>)" — meetriline EES, originaal sulgudes VERBATIM allikast.
+// Erineb addMetric-ist: (a) addMetric ei tunne PSI/HP/GPM-i; (b) RU vajab HP-originaali sulus "л.с." kujul,
+//   mida cyrillicUnits (ainult depth-0) ega addMetric (keele-agnostiline) ei oska. _METU/_IMP väravad EI
+//   sisalda bar/kW/л → tagasiarvutus-gate ei anna vale-positiivi (kontrollitud). Idempotentne: orig jääb
+//   sulgu (depth>0) → kordus-jooks ei haara; "bar"/"kW" pole convert-võti → ei teisendu uuesti.
+// Ümardus MAGNITUUDI-põhine (väldib vale-täpsust 189,6 → 190): ≥100 → täisarv · ≥1 → 1 koht · <1 → 2 kohta.
+const UNIT_CONVERT = PROFILE.unitConvert || {};
+const _UC_KEYS = Object.keys(UNIT_CONVERT).sort((a, b) => b.length - a.length); // horsepower enne hp
+const _UC_RE = _UC_KEYS.length
+  ? new RegExp(
+      `(?<![\\w.,])(-?\\d+(?:[.,]\\d+)?)\\s*(${_UC_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+      "gi",
+    )
+  : null;
+const _KW_RE = /(\d)\s*kw(h?)\b/gi;                 // "4 KW"/"4 kw" → "4 kW" (+ kWh); RU: cyrillicUnits → кВт
+const _RANGE_BEFORE = /\d\s*[-–—~]\s*$/;            // "2000-" enne → vahemiku ots, fail-closed
+const _RANGE_AFTER = /^\s*[-–—~]\s*\d/;             // "-4000" järel → vahemiku algus, fail-closed
+function _sensibleMetric(v) {
+  const a = Math.abs(v);
+  if (a >= 100) return Math.round(v);               // 189,6 → 190
+  if (a >= 1) return Math.round(v * 10) / 10;        // 2,237 → 2,2
+  return Math.round(v * 100) / 100;                  // 0,689 → 0,69
+}
+function _replaceDepth0(s, re, fn) {
+  return s.replace(re, (...args) => {
+    const off = args[args.length - 2];
+    if (_depthAt(s, off) > 0) return args[0];        // sulus = allikas verbatim → ära puutu
+    return fn(...args);
+  });
+}
+export function convertUnits(text) {
+  let s = String(text);
+  // KW-casing (depth-0): mudeli/allika vale-kapitalisatsioon "4 KW" → "4 kW".
+  s = _replaceDepth0(s, _KW_RE, (m, n, h) => `${n} kW${h ? "h" : ""}`);
+  if (!_UC_RE) return s;
+  s = _replaceDepth0(s, _UC_RE, (full, num, unit, off, str) => {
+    const spec = UNIT_CONVERT[unit.toLowerCase()];
+    if (!spec) return full;
+    const before = str.slice(Math.max(0, off - 16), off);
+    const after = str.slice(off + full.length);
+    if (_RANGE_BEFORE.test(before) || _RANGE_AFTER.test(after)) return full; // vahemik → jäta imperiaaliks
+    const v = parseFloat(num.replace(",", "."));
+    if (!isFinite(v)) return full;
+    const met = _sensibleMetric(v * spec.factor);
+    // meetriline PUNKT-kümnendiga (localizeEt teeb depth-0 koma); originaal-arv VERBATIM allikast
+    return `${String(met)} ${spec.to} (${num} ${spec.orig})`;
+  });
+  return s;
+}
+
 // ─────────────── FAAS 5: PEALKIRJA-ÜMARDUS + IMPERIAAL-STRIP (title_et-ONLY) ───────────────
 // Tarmo TASK 4: pealkirjas ümar arv + imperiaal-sulg VÄLJA. TÄPNE+imperiaal jääb SPETSIDESSE
 // (specid/kirjeldus puutumata) → EN-master jagatud roundMet PUUTUMATA (ümardus ainult kuva-pealkirjas).
@@ -246,7 +299,7 @@ export function transformField(text, { source = "", isException = null, roundTit
   const { out: masked, masks } = maskProtected(orig);
   // Tühik-tuhandeeraldaja ("15 000 lbs") → addMetric loeks "000 lbs" eraldi (0 kg). Normaliseeri "15000".
   const normed = masked.replace(/\b\d{1,3}(?:\s\d{3})+\b/g, (m) => m.replace(/\s/g, ""));
-  const conv = flipInverted(addMetric(normed, new Set())); // addMetric + inverteeritu-pööre
+  const conv = convertUnits(flipInverted(addMetric(normed, new Set()))); // addMetric + pööre + PSI/HP/GPM/KW
   // SKOOP-VÄRAV: lokaliseeri AINULT kui tegelik imperiaal-teisendus/pööre toimus.
   // Muidu pelk-meetriline väli (nt "30.5 cm", imperiaali POLE) muutuks ainult koma pärast —
   // see on GO-skoobist (imperiaal→meetriline) VÄLJAS. Dot→koma mass-fix = eraldi otsus.
@@ -336,12 +389,16 @@ if (process.argv[1] && process.argv[1].endsWith("metric-et.mjs") && process.argv
     ["Külmlamineerimismasin, fooliumi laius 25.5\"", "64,8 cm (25.5\")"], // imperiaal sulus = allika-kuju (punkt)
     ["Terasest riiulikandurid 8x9x2.5\"", "(8x9x2.5\")"],                 // koma AINULT meetrilisel, imp punktiga
     ["Lamamiskäru, kandevõime 100 lbs", "45,4 kg (100 lbs)"],
-    ["Haakekonksud 6 tk, kandevõime 15 000 lbs", "6803,9 kg (15000 lbs)"], // tühik-tuhat
+    ["Haakekonksud 6 tk, kandevõime 15 000 lbs", "6804 kg (15000 lbs)"], // tühik-tuhat + ≥100 kg → täisarv
     ["Paberigiljotiin 12\" (30 cm)", "30 cm (12\")"],   // inverteeritu PÖÖRE
     ["Labori tõstuklaud 8\" x 8\" (20,3 x 20,3 cm), alumiinium", "20,3 x 20,3 cm (8\" x 8\")"], // inverteeritud mõõt-PAAR (ühik igal)
     ["5-in-1 termopress 15\"x12\" digitaalne", "38,1 x 30,5 cm (15\"x12\")"], // N-in-1 EI teisendu (mask), dim küll
     ["kuivatusala 18 x 25\" (470 x 635 mm)", "470 x 635 mm (18 x 25\")"],   // inverteeritud, JAGATUD lõpp-ühik "
     ["mõõtudega 18 x 34 ft (5,49 x 10,36 m)", "5,49 x 10,36 m (18 x 34 ft)"], // inverteeritud, JAGATUD lõpp-ühik ft
+    ["Survepesuri surve kuni 2750 PSI", "190 bar (2750 PSI)"],                 // PSI → bar (magnituud → täisarv)
+    ["Bensiinimootor 3 HP jõuallikas", "2,2 kW (3 hp)"],                       // HP → kW (orig kanooniline profiilist)
+    ["Veepump vooluhulk 2.63 GPM mootoriga", "10 l/min (2.63 GPM)"],           // GPM → l/min
+    ["Generaator väljundvõimsus 4 KW pidev", "4 kW"],                          // KW-casing → kW
   ];
   let pass = 0;
   for (const [inp, frag] of T) {
