@@ -55,8 +55,12 @@ const FIELD_CONF = {
               whereMatch: "p.title = d.old",      backup: "title_strip_backup_20260824", cap: false },
   title_et: { sel: "p.metadata->>'title_et'",     setExpr: "metadata = jsonb_set(p.metadata, '{title_et}', to_jsonb(d.new), true)",
               whereMatch: "p.metadata->>'title_et' = d.old", backup: "title_et_strip_backup", cap: true },
+  // description_et = ET kirjelduse-tõlge (juunitõlge: "VEVOR " + väiketäht-proosa). Prefiksi maha → esitäht ET-suureks (cap ON).
+  // stripBrandPrefix on prefiks-põhine → sobib proosale; E1-värav (tühi/tähtedeta) ei rakendu pikale kirjeldusele.
+  description_et: { sel: "p.metadata->>'description_et'", setExpr: "metadata = jsonb_set(p.metadata, '{description_et}', to_jsonb(d.new), true)",
+              whereMatch: "p.metadata->>'description_et' = d.old", backup: "description_et_strip_backup", cap: true },
 }[FIELD]
-if (!FIELD_CONF) { console.error(`❌ tundmatu --field '${FIELD}' (lubatud: title | title_et)`); process.exit(2) }
+if (!FIELD_CONF) { console.error(`❌ tundmatu --field '${FIELD}' (lubatud: title | title_et | description_et)`); process.exit(2) }
 const BACKUP_TABLE = FIELD_CONF.backup
 
 if (!ALL && !SKUS_FILE) { console.error("❌ vaja kas --all VÕI --skus <fail>"); process.exit(2) }
