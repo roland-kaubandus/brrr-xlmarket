@@ -18,7 +18,10 @@ export type MeiliHit = {
   title_en?: string   // otsinguindeks EN (toores)
   title_en_clean?: string   // EN-master: puhastatud display-title (eelistatud EN-locale'is)
   title_et?: string   // otsinguindeks ET
-  handle: string
+  handle: string      // BASE handle (muutumatu, vevor-english) — Medusa product.handle SSoT
+  handle_et?: string  // lokaliseeritud alias (eestikeelne slug) — resolver OR-match
+  handle_en?: string  // lokaliseeritud alias (puhas inglise slug)
+  handle_ru?: string  // lokaliseeritud alias (RU translit ladina; olemas alles peale RU-launchi)
   description?: string
   description_en?: string
   description_en_clean?: string   // EN-master: puhastatud display-kirjeldus (eelistatud EN-locale'is)
@@ -83,6 +86,26 @@ export function getProductTitle(hit: LocalizableTitle, locale: string = 'en'): s
     if (typeof loc === 'string' && loc) return loc
   }
   return hit.title_en_clean || hit.title || hit.title_en || ''
+}
+
+/**
+ * Locale-aware OUTGOING product handle (SSoT — mirror of getProductTitle).
+ * Lokaliseeritud alias eelistatud (`handle_<locale>`); puudub → BASE `handle` (alati resolvib Medusa kaudu).
+ * HARD #14: võtme-põhine → uus keel = uus `handle_<loc>` väli indeksis, 0 koodimuudatust.
+ * EN = eelista puhast `handle_en`, fallback base. ET = `handle_et` fallback base.
+ * Tagastab alati mittetühja (base on garanteeritud) — linkimis-sait ei saa kunagi tühja handle'it.
+ */
+export type LocalizableHandle = {
+  handle: string
+  handle_et?: string | null
+  handle_en?: string | null
+  handle_ru?: string | null
+}
+
+export function getProductHandle(hit: LocalizableHandle, locale: string = 'en'): string {
+  const loc = (hit as Record<string, unknown>)[`handle_${locale}`]
+  if (typeof loc === 'string' && loc) return loc
+  return hit.handle
 }
 
 export function getProductDescription(hit: MeiliHit, locale: string = 'en'): string {
@@ -156,7 +179,15 @@ export async function getMeiliProductByHandle(handle: string): Promise<MeiliHit 
         "Authorization": `Bearer ${MEILI_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ q: "", limit: 1, filter: [`handle = "${escapeMeiliFilterValue(handle)}"`] }),
+      // OR-match: sissetulev URL võib olla BASE handle VÕI lokaliseeritud alias (handle_et/en/ru).
+      // Meili tagastab toote, mille mis tahes handle-väli kattub → kutsuja kasutab base `hit.handle`.
+      body: JSON.stringify({
+        q: "",
+        limit: 1,
+        filter: [
+          `handle = "${escapeMeiliFilterValue(handle)}" OR handle_et = "${escapeMeiliFilterValue(handle)}" OR handle_en = "${escapeMeiliFilterValue(handle)}" OR handle_ru = "${escapeMeiliFilterValue(handle)}"`,
+        ],
+      }),
       next: { revalidate: 300 },
     }).finally(() => clearTimeout(timeout))
     if (!res.ok) {

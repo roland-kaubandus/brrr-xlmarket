@@ -28,6 +28,11 @@ type Props = {
    * Mõlemal teel: TUNDMATU bränd → "" (schema.org brand JÄETAKSE VÄLJA), MITTE "VEVOR".
    */
   brandName?: string
+  /**
+   * Kanooniline (lokaliseeritud) handle JSON-LD url/@id jaoks. ANTUD → kasutatakse selle asemel,
+   * et product.handle (base/vevor-english) ei satuks struktuurandmesse. PUUDUB → product.handle.
+   */
+  canonicalHandle?: string
 }
 
 /**
@@ -55,7 +60,8 @@ export function deriveBrandName(product: Product): string {
   return BRAND_NAMES[slug] || slug
 }
 
-export default function JsonLdProduct({ product, price, locale = "en", inStock, brandName }: Props) {
+export default function JsonLdProduct({ product, price, locale = "en", inStock, brandName, canonicalHandle }: Props) {
+  const urlHandle = canonicalHandle || product.handle
   // SSoT: eelista indekseerija brand_name'i; puudub → lokaalne peegeldus (mõlemad bränd-agnostilised).
   const brand =
     typeof brandName === "string" && brandName.trim()
@@ -88,7 +94,7 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
     "@context": "https://schema.org",
     "@type": "Product",
     name,
-    url: `https://xlmarket.ee/${locale}/toode/${product.handle}`,
+    url: `https://xlmarket.ee/${locale}/toode/${urlHandle}`,
     description,
     sku,
   }
@@ -126,7 +132,7 @@ export default function JsonLdProduct({ product, price, locale = "en", inStock, 
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
-      url: `https://xlmarket.ee/${locale}/toode/${product.handle}`,
+      url: `https://xlmarket.ee/${locale}/toode/${urlHandle}`,
       seller: {
         "@type": "Organization",
         name: "XLmarket",

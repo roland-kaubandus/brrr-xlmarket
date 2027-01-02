@@ -190,6 +190,25 @@ else
   echo "  0 uut SKU-d → strip vahele"
 fi
 
+# ── [3.6] LOKALISEERITUD HANDLE'D (HARD RULE #5 hook): slug per keel (ET/EN/RU) ──
+# PÄRAST [3.5] title-strip → title_et on puhastatud ("vevor" väljas). Deterministlik ($0, 0 LLM),
+# delta (/tmp/pl-new-skus.txt), KÜLMUTATUD (seab handle_<loc> AINULT kui NULL — idempotentne, ei
+# muutu pealkirja muutudes). ET handle töötab kohe (title_et olemas); EN handle (title_en_clean)
+# täidab en-master backfill + sama skript --all; RU kuni launch (title_ru puudu → skip). Base handle
+# jääb muutumatuks → vana URL töötab ikka (storefront 301'b kanoonilisele). FAIL-LOUD: süsteemne→exit!=0;
+# üksik toode (sku-sufiks puudu / handle>128 / kollisioon) → skip+logi, EI peata. Backfill = --all.
+echo "[3.6/7] lokaliseeritud handle'd (slug per keel, delta, deterministlik \$0 — HARD RULE #5)"
+if [ "$NEW_N" -gt 0 ] && [ -s /tmp/pl-new-skus.txt ]; then
+  LH_OUT=$(node "$ROOT/scripts/pipeline-localized-handles.mjs" --skus /tmp/pl-new-skus.txt $([ "$EXECUTE" = "1" ] && echo --execute || echo --dry) 2>&1) \
+    || { echo "$LH_OUT"; fail "localized-handles" "pipeline-localized-handles.mjs rc!=0 (SÜSTEEMNE)"; }
+  echo "$LH_OUT" | sed 's/^/  /'
+  LH_SKIP=$(printf '%s' "$LH_OUT" | grep -oE 'SKIPPED=[0-9]+' | tail -1 | grep -oE '[0-9]+' || echo 0)
+  [ "$EXECUTE" = "1" ] && [ "${LH_SKIP:-0}" -gt 0 ] \
+    && slack "⚠️ XLM import: ${LH_SKIP} lokaliseeritud-handle skip (sku-sufiks/pikkus/kollisioon) → vaata üle"
+else
+  echo "  0 uut SKU-d → handle vahele"
+fi
+
 # ── [4] CLASSIFY (host, Opus-ahel: assign LIVE + uus-L3 SHADOW) ───────────────
 echo "[4/7] classify (Opus-ahel — assign LIVE, uus-L3 SHADOW → auto-create ise)"
 # pipeline-classify-chain.mjs = SAMA otsustusahel kui ETAPP1 dry-run (scripts/lib/classify-chain.mjs, HARD RULE #5).

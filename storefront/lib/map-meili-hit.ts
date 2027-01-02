@@ -1,5 +1,5 @@
 import type { MeiliHit } from "./meilisearch"
-import { getProductDescription, getProductTitle } from "./meilisearch"
+import { getProductDescription, getProductHandle, getProductTitle } from "./meilisearch"
 import { shopCurrency } from "./site-profile"
 
 export interface MappedProduct {
@@ -49,7 +49,9 @@ export function mapMeiliHitToProduct(hit: MeiliHit, locale: string = "en"): Mapp
   return {
     id: hit.id,
     title: getProductTitle(hit, locale),
-    handle: hit.handle,
+    // Lokaliseeritud VÄLJUND-handle (SSoT getProductHandle) → kõik komponent-lingid auto-lokaliseeruvad.
+    // Puudub lokaliseeritud alias → base handle (alati resolvib). HARD #14 võtme-põhine.
+    handle: getProductHandle(hit, locale),
     description: getProductDescription(hit, locale),
     thumbnail: hit.thumbnail ?? null,
     hover_image: (hit as { hover_image?: string | null }).hover_image ?? null,

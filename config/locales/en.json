@@ -24,10 +24,43 @@
     "watt": "W"
   },
   "unitExceptionWords": {
-    "tire/rim": ["tire", "tyre", "rim", "wheel spacer", "wheel adapter", "bolt pattern", "pcd"],
-    "tv/screen": ["tv", "television", "screen", "monitor", "display", "projector"],
-    "pipe/thread": ["pipe", "thread", "fitting", "nipple", "valve", "flange", "npt", "bsp"],
-    "bicycle": ["bicycle", "bike", "cyclist", "bike frame", "bike chain", "bike tire", "exercise bike", "spin bike"]
+    "tire/rim": [
+      "tire",
+      "tyre",
+      "rim",
+      "wheel spacer",
+      "wheel adapter",
+      "bolt pattern",
+      "pcd"
+    ],
+    "tv/screen": [
+      "tv",
+      "television",
+      "screen",
+      "monitor",
+      "display",
+      "projector"
+    ],
+    "pipe/thread": [
+      "pipe",
+      "thread",
+      "fitting",
+      "nipple",
+      "valve",
+      "flange",
+      "npt",
+      "bsp"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bike",
+      "cyclist",
+      "bike frame",
+      "bike chain",
+      "bike tire",
+      "exercise bike",
+      "spin bike"
+    ]
   },
   "specLabels": {
     "dimensions": "Dimensions (H×W×L)",
@@ -57,5 +90,14 @@
     "pinge_sisend": "Input voltage",
     "puhkevoimsus": "Peak power",
     "usb_otsikud": "USB ports"
+  },
+  "translit": {
+    "°": "-",
+    "×": "x",
+    "±": "-",
+    "é": "e",
+    "ü": "u",
+    "ö": "o",
+    "ä": "a"
   }
 }

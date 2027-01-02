@@ -100,3 +100,23 @@ export function pageAlternates(locale: string, slug: string) {
     languages,
   }
 }
+
+/**
+ * hreflang + self-canonical lehtedele, mille SLUG ON KEELE-SÕLTUV (lokaliseeritud handle'id).
+ * Toote-leht: iga keeleversioon viitab OMA lokaliseeritud slug'ile (handle_et/en/ru), base fallback.
+ * `handleFor(l)` = SSoT getProductHandle(hit, l) → lokaliseeritud alias või base. HARD RULE #14:
+ * itereerib `locales`-SSoT peale, 0 per-keele koodi — uus keel ilmub hreflangi ise.
+ */
+export function pageAlternatesHandles(
+  locale: string,
+  prefix: string,
+  handleFor: (l: string) => string,
+) {
+  const languages: Record<string, string> = {}
+  for (const l of locales) languages[l] = `${SITE_ORIGIN}/${l}/${prefix}/${handleFor(l)}`
+  languages["x-default"] = `${SITE_ORIGIN}/${defaultLocale}/${prefix}/${handleFor(defaultLocale)}`
+  return {
+    canonical: `${SITE_ORIGIN}/${locale}/${prefix}/${handleFor(locale)}`,
+    languages,
+  }
+}

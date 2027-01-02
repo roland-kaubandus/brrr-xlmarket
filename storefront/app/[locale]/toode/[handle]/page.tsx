@@ -1,13 +1,13 @@
 import { getProduct } from "@/lib/medusa"
-import { getMeiliProductByHandle } from "@/lib/meilisearch"
+import { getMeiliProductByHandle, getProductHandle } from "@/lib/meilisearch"
 import { getVevorFeedEntryAsync, deriveInStock } from "@/lib/vevor-feed"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import JsonLdProduct from "@/components/JsonLdProduct"
 import JsonLdBreadcrumb from "@/components/JsonLdBreadcrumb"
 import ProductPageClient from "./ProductPageClient"
 import { deepestKnownHandle, getBreadcrumbTrail } from "@/lib/category-tree"
 import { categoryPath } from "@/lib/i18n"
-import { truncateAtSentence, stripHtml, pageAlternates } from "@/lib/seo-meta"
+import { truncateAtSentence, stripHtml, pageAlternatesHandles } from "@/lib/seo-meta"
 
 export const revalidate = 3600
 
@@ -17,12 +17,13 @@ type Props = {
 
 export async function generateMetadata({ params }: Props) {
   const { handle, locale } = await params
-  // meiliHit = brändi-nime SSoT (brand_name, bränd-agnostiline: tundmatu → ""). getProduct dedup'itakse
-  // Next fetch-cache'is (sama kutse ProductPage'is). Meili-maas → brand_name "" → ilma brändi-osata.
-  const [product, meiliHit] = await Promise.all([
-    getProduct(handle),
-    getMeiliProductByHandle(handle).catch(() => null),
-  ])
+  // Handle-resolutsioon: sissetulev `handle` võib olla BASE või lokaliseeritud alias → Meili OR-match
+  // annab hit'i, mille BASE `hit.handle` abil loeme Medusa toote. Meili-maas → kasuta sissetulnut
+  // (base-URL resolvib ikka Medusa kaudu; lokaliseeritud-URL degradeerub 404 — aktsepteeritud, sait
+  // sõltub juba Meili'st hinna/lao jaoks). meiliHit = ka brändi-nime SSoT (brand_name).
+  const meiliHit = await getMeiliProductByHandle(handle).catch(() => null)
+  const baseHandle = meiliHit?.handle || handle
+  const product = await getProduct(baseHandle)
   if (!product) return { title: "Product" }
   const ogImage = product.thumbnail
   const md = (product.metadata || {}) as Record<string, unknown>
@@ -65,7 +66,11 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: metaTitle,
     description: desc,
-    alternates: pageAlternates(locale, `toode/${handle}`),
+    // hreflang + canonical per keel = lokaliseeritud handle (handle_et/en/ru), base fallback.
+    // Meili-maas (meiliHit null) → kõik keeled base handle peale (resolvib ikka).
+    alternates: pageAlternatesHandles(locale, "toode", (l) =>
+      meiliHit ? getProductHandle(meiliHit, l) : baseHandle,
+    ),
     openGraph: {
       title: title,
       description: desc,
@@ -85,16 +90,27 @@ export default async function ProductPage({ params }: Props) {
   const { handle, locale } = await params
   let product: Awaited<ReturnType<typeof getProduct>> = null
   let meiliHit: Awaited<ReturnType<typeof getMeiliProductByHandle>> = null
+  // Meili OR-match (base VÕI lokaliseeritud alias) → base handle → Medusa toode. Serial, sest
+  // getProduct vajab BASE handle'it (Medusa ei tunne aliaseid). getProduct on React cache()'itud
+  // (sama kutse generateMetadata'ga) → teine kutse on tasuta.
   try {
-    ;[product, meiliHit] = await Promise.all([
-      getProduct(handle),
-      getMeiliProductByHandle(handle),
-    ])
+    meiliHit = await getMeiliProductByHandle(handle)
+    const baseHandle = meiliHit?.handle || handle
+    product = await getProduct(baseHandle)
   } catch (err) {
     console.error(`[ProductPage] fetch failed for handle="${handle}":`, err instanceof Error ? err.message : err)
     notFound()
   }
   if (!product) notFound()
+
+  // 301 KANONISEERIMINE: sissetulev handle ≠ selle keele kanooniline lokaliseeritud handle →
+  // permanentRedirect kanoonilisele (koondab SEO, lahendab vanad staging-URL-id + teise-keele-aliasid).
+  // meiliHit null (Meili maas) → ei tea kanoonilist → ära ümbersuuna (base URL töötab).
+  if (meiliHit) {
+    const canonical = getProductHandle(meiliHit, locale)
+    if (canonical && canonical !== handle) permanentRedirect(`/${locale}/toode/${canonical}`)
+  }
+  const canonicalHandle = meiliHit ? getProductHandle(meiliHit, locale) : product.handle
 
   const variant = product.variants?.[0]
   const price = variant?.calculated_price
@@ -132,13 +148,13 @@ export default async function ProductPage({ params }: Props) {
       : []),
     {
       name: product.title,
-      url: `https://xlmarket.ee/${locale}/toode/${product.handle}`,
+      url: `https://xlmarket.ee/${locale}/toode/${canonicalHandle}`,
     },
   ]
 
   return (
     <div className="max-w-[1360px] min-[1440px]:max-w-[1560px] mx-auto px-4 sm:px-6 pt-4 pb-8 sm:pt-5 sm:pb-12">
-      <JsonLdProduct product={product} price={price} locale={locale} inStock={inStock} brandName={meiliHit?.brand_name || ""} />
+      <JsonLdProduct product={product} price={price} locale={locale} inStock={inStock} brandName={meiliHit?.brand_name || ""} canonicalHandle={canonicalHandle} />
       <JsonLdBreadcrumb items={breadcrumbItems} />
       <ProductPageClient handle={handle} locale={locale} />
     </div>

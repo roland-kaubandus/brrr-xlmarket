@@ -81,6 +81,10 @@ async function configureIndex() {
       // fails and breadcrumb candidates collapse to Medusa only — which can
       // return [] for products whose categories are not publicly listed.
       "handle",
+      // Lokaliseeritud handle-aliased (handle-lokaliseerimine 2027-01-02): sissetulev
+      // /et|/en|/ru lokaliseeritud URL → OR-match (handle = X OR handle_et = X OR ...)
+      // getMeiliProductByHandle'is → base handle → getProduct. Filtreeritav (mitte otsitav).
+      "handle_et", "handle_en", "handle_ru",
     ],
     // in_stock sortable → kategooria/otsingu-listing saab tõsta väljamüüdud/otsas tooted LÕPPU
     // (sort "in_stock:desc" enne kasutaja-sorti). Väljamüüdud jäävad NÄHTAVAKS (Tarmo soov), aga alla.
@@ -344,6 +348,12 @@ function transform(row) {
     brand: brandSlug || '',         // slug (filter/URL)
     brand_name: brandName,          // search: bränd (nt "VEVOR") — sõltumatu title'st
     handle: row.handle || '',
+    // Lokaliseeritud handle-aliased (handle-lokaliseerimine 2027-01-02). metadata.handle_<loc>
+    // on külmutatud (pipeline-localized-handles.mjs, üks kord). Filtreeritav → sissetulev
+    // lokaliseeritud URL OR-match'ib base handle'i. Tühi kuni backfill jõuab tooteni.
+    handle_et: meta.handle_et || '',
+    handle_en: meta.handle_en || '',
+    handle_ru: meta.handle_ru || '',
     description: cleanDesc,
     description_en,
     description_et,
