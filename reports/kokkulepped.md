@@ -134,4 +134,22 @@ Ainult **CRITICAL/BLOKEERIJA** ja **"VAJA ÄRA TEHA"**. LOW/MEDIUM ei eksisteeri
 
 ---
 
+## RU-keel — Tarmo otsus (2027-01-02)
+
+> RU-valim (20 toodet + 5 kategooriat, Sonnet-5) vastu võetud. Tarmo otsus kogu RU-juurutuse kohta:
+
+1. **Maht — RU täismahus KÕIKJAL, SEO-sõbralik:** tooted, kategooriad + SEO, otsing, meilid,
+   juriidika, feedid. Täisjooks Pariteet/Sonnet, **cost-cap $600** — KÄIVITUB alles **pärast WP6
+   parandusi** (metric-transform + kirillitsa ühikud + segaskript) **ja uut 20+5 valimit** (Tarmo GO).
+2. **Leitavus AINULT passiivne:** `/ru/` URL-id, hreflang, sitemap, IndexNow (ilma Yandexi kontota).
+   Bing Webmaster + Google Search Console → **cutover-nimekirja**. **Yandexi kontot/Webmasterit EI looda.**
+3. **EI mingit RU esiletõstmist:** EI Yandex Direct / VK / RU-reklaame, EI RU-spetsiifilisi bännereid
+   ega kampaaniaid. Keelevahetajas lihtsalt **"RU"** teiste kõrval. RU uudiskiri **ainult kliendile,
+   kes valis RU**.
+
+> **ERAND (endiselt):** "Starterid" ja "Ärikliendile" lehed + b2b-messages = pärand, **ootab B2B disaini**
+> — EI tõlgita ega refaktorita RU-töös.
+
+---
+
 *Register, mitte spec. Iga rida = kokkulepe + (võimalusel) kinnitaja/kuupäev. Vastuolu koodiga → koodi-/mälu-kontroll (HARD #16).*
