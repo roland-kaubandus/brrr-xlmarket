@@ -1,0 +1,71 @@
+{
+  "locale": "ru",
+  "label": "Русский",
+  "intlLocale": "ru-RU",
+  "number": {
+    "decimal": ",",
+    "thousands": " "
+  },
+  "currency": {
+    "code": "EUR",
+    "position": "after",
+    "spaceBeforeSymbol": true
+  },
+  "units": {
+    "mm": "мм",
+    "cm": "см",
+    "m": "м",
+    "km": "км",
+    "kg": "кг",
+    "g": "г",
+    "l": "л",
+    "ml": "мл",
+    "celsius": "°C",
+    "watt": "Вт"
+  },
+  "unitExceptionWords": {
+    "шина/диск": ["шина", "диск", "колёс", "колес", "проставк", "адаптер ступиц", "разболтовк"],
+    "телевизор/экран": ["телевизор", "экран", "монитор", "дисплей", "проектор"],
+    "труба/резьба": ["труба", "резьба", "фитинг", "ниппель", "клапан", "фланец", "штуцер", "npt", "bsp"],
+    "велосипед/велотренажёр": ["велосипед", "велотренажёр", "рама велосипеда", "цепь велосипеда", "велостанок"]
+  },
+  "specLabels": {
+    "dimensions": "Размеры (В×Ш×Г)",
+    "weight": "Вес",
+    "weightNet": "Вес (нетто)",
+    "weightGross": "Вес с упаковкой",
+    "voimsus": "Мощность",
+    "pinge": "Напряжение",
+    "kaal": "Вес",
+    "poorlemiskiirus": "Скорость вращения",
+    "rpm": "Скорость вращения",
+    "rohk": "Давление",
+    "max_rohk": "Макс. давление",
+    "maht": "Объём",
+    "paagi_maht": "Объём бака",
+    "ohuvool": "Поток воздуха",
+    "vooluhulk": "Расход",
+    "myra": "Уровень шума",
+    "maarimine": "Смазка",
+    "materjal": "Материал",
+    "keevitusvool": "Сварочный ток",
+    "ketta_labamoot": "Диаметр диска",
+    "tuulekiirus": "Скорость ветра",
+    "aku_maht": "Ёмкость аккумулятора",
+    "lainekuju": "Форма волны",
+    "thd": "THD",
+    "pinge_sisend": "Входное напряжение",
+    "puhkevoimsus": "Пиковая мощность",
+    "usb_otsikud": "USB-порты"
+  },
+  "contentGen": {
+    "authorRole": "vene keelt emakeelena kõneleva e-kaubanduse sisukirjutaja",
+    "contentAdjGen": "venekeelse",
+    "contentAdjNom": "venekeelne",
+    "storeVoice": "venekeelne e-pood",
+    "seoTag": "RU-SEO",
+    "langNoun": "vene keel",
+    "langCode": "RU",
+    "outputLangSuffix": " KÕIK sisuväljad (pealkiri, kirjeldus, müügipunktid, rich-HTML, meta) KIRJUTA VENE KEELES (kirillitsas). Ära kasuta eesti ega inglise keelt väljundis, v.a brändinimed ja ühikud."
+  }
+}

@@ -31,41 +31,49 @@ terms:
   # ── Batch 1 · kõrgeim sagedus · LUKUS 2026-08-24 ──────────────────────────
   - en: "RV"
     et: "matkaauto"
+    ru: "дом на колёсах"
     freq: 5957
     cluster: turundus
     status: locked
   - en: "Carbon Steel"
     et: "süsinikteras"
+    ru: "углеродистая сталь"
     freq: 1887
     cluster: materjalid
     status: locked
   - en: "rust-resistant"
     et: "roostekindel"
+    ru: "устойчивый к ржавчине"
     freq: 1401
     cluster: tehniline
     status: locked
   - en: "storage space"
     et: "hoiuruum"
+    ru: "место для хранения"
     freq: 1213
     cluster: tehniline
     status: locked
   - en: "foam"
     et: "vahtmaterjal"
+    ru: "пенопласт"
     freq: 1174
     cluster: materjalid
     status: locked
   - en: "corrosion resistance"
     et: "korrosioonikindlus"
+    ru: "коррозионная стойкость"
     freq: 1121
     cluster: tehniline
     status: locked
   - en: "Multi-Functional"
     et: "multifunktsionaalne"
+    ru: "многофункциональный"
     freq: 810
     cluster: tehniline
     status: locked
   - en: "food-grade"
     et: "toidukõlblik"
+    ru: "пищевой"
     freq: 668
     cluster: materjalid
     status: locked
@@ -77,31 +85,37 @@ terms:
     status: locked   # tegevusena "pulberkatmine" eraldi, kui vaja
   - en: "all-in-one"
     et: "kõik-ühes"
+    ru: "всё в одном"
     freq: 433
     cluster: turundus
     status: locked
   - en: "Plumbing"
     et: "torustik"
+    ru: "сантехника"
     freq: 300
     cluster: tehniline
     status: locked
   - en: "car trunk"
     et: "auto pagasiruum"
+    ru: "багажник автомобиля"
     freq: 294
     cluster: tehniline
     status: locked
   - en: "tensile strength"
     et: "tõmbetugevus"
+    ru: "предел прочности на разрыв"
     freq: 263
     cluster: ühikud
     status: locked
   - en: "Humanized Design"
     et: "kasutajasõbralik disain"
+    ru: "эргономичный дизайн"
     freq: 247
     cluster: turundus
     status: locked
   - en: "skin-friendly"
     et: "nahasõbralik"
+    ru: "безопасный для кожи"
     freq: 229
     cluster: turundus
     status: locked
@@ -112,11 +126,13 @@ terms:
     status: locked   # "portable" kirjeldab toodet, käepide = kandmiseks
   - en: "Particle Board"
     et: "puitlaastplaat"
+    ru: "ДСП"
     freq: 210
     cluster: materjalid
     status: locked
   - en: "Water Pump"
     et: "veepump"
+    ru: "водяной насос"
     freq: 200
     cluster: tööriistad
     status: locked
@@ -129,11 +145,13 @@ terms:
   # ── Batch 2 · sagedus ~50–336 · LUKUS 2026-08-24 ─────────────────────────
   - en: "toughness"
     et: "vastupidavus"
+    ru: "прочность"
     freq: 336
     cluster: ühikud
     status: locked
   - en: "Spray Paint"
     et: "pihustusvärv"
+    ru: "аэрозольная краска"
     freq: 154
     cluster: tehniline
     status: locked
@@ -146,6 +164,7 @@ terms:
     aliases: ["stainless", "corrosion-resistant stainless steel", "neostainless"]
   - en: "steel cable"
     et: "terastross"
+    ru: "стальной трос"
     freq: 154
     cluster: materjalid
     status: locked
@@ -166,31 +185,37 @@ terms:
     status: locked   # masina jalus = alusplaat; ehituslik kontekst = "alustald" (harv)
   - en: "mounting bracket"
     et: "paigaldusklamber"
+    ru: "монтажный кронштейн"
     freq: 134
     cluster: tehniline
     status: locked
   - en: "Self-Cleaning"
     et: "isepuhastuv"
+    ru: "самоочищающийся"
     freq: 128
     cluster: tehniline
     status: locked
   - en: "Repair Kit"
     et: "remondikomplekt"
+    ru: "ремонтный комплект"
     freq: 122
     cluster: tehniline
     status: locked
   - en: "rubber grip"
     et: "kummikäepide"
+    ru: "резиновая рукоятка"
     freq: 116
     cluster: materjalid
     status: locked
   - en: "thermal conductivity"
     et: "soojusjuhtivus"
+    ru: "теплопроводность"
     freq: 109
     cluster: tehniline
     status: locked
   - en: "stroller"
     et: "lapsevanker"
+    ru: "детская коляска"
     freq: 101
     cluster: tehniline
     status: locked
@@ -201,11 +226,13 @@ terms:
     status: locked   # rõivas (varruka-) = mansetid; meditsiin (vererõhu-) = "manseti"
   - en: "Engraving Machine"
     et: "graveerimismasin"
+    ru: "гравировальный станок"
     freq: 85
     cluster: tööriistad
     status: locked
   - en: "premium metal"
     et: "kvaliteetne metall"
+    ru: "высококачественный металл"
     freq: 82
     cluster: turundus
     status: locked
@@ -216,36 +243,43 @@ terms:
     status: locked   # ride-on; pushitav = "golfikäru"
   - en: "Cable Railing"
     et: "kaabelpiire"
+    ru: "тросовое ограждение"
     freq: 69
     cluster: tehniline
     status: locked
   - en: "exhaust valve"
     et: "väljalaskeklapp"
+    ru: "выпускной клапан"
     freq: 64
     cluster: tehniline
     status: locked
   - en: "pressure relief valve"
     et: "rõhu leevendusklapp"
+    ru: "предохранительный клапан"
     freq: 61
     cluster: tööriistad
     status: locked
   - en: "tube wall"
     et: "toru sein"
+    ru: "стенка трубы"
     freq: 59
     cluster: tööriistad
     status: locked
   - en: "Copper Coil"
     et: "vaskspiraal"
+    ru: "медный змеевик"
     freq: 58
     cluster: tehniline
     status: locked
   - en: "essential oil"
     et: "eeterlik õli"
+    ru: "эфирное масло"
     freq: 58
     cluster: tehniline
     status: locked
   - en: "funnel"
     et: "lehter"
+    ru: "воронка"
     freq: 58
     cluster: tehniline
     status: locked
@@ -256,21 +290,25 @@ terms:
     status: locked   # tõste-rigging; NB topelt-p (mitte "trop")
   - en: "electric winch"
     et: "elektriline vints"
+    ru: "электрическая лебёдка"
     freq: 57
     cluster: tööriistad
     status: locked
   - en: "fruit wine"
     et: "puuviljavein"
+    ru: "плодовое вино"
     freq: 55
     cluster: tehniline
     status: locked
   - en: "Diesel Air Heater"
     et: "diisli õhukütteseade"
+    ru: "дизельный воздушный отопитель"
     freq: 54
     cluster: tööriistad
     status: locked
   - en: "mild steel"
     et: "pehme teras"
+    ru: "низкоуглеродистая сталь"
     freq: 53
     cluster: materjalid
     status: locked
@@ -281,6 +319,7 @@ terms:
     status: locked   # katab laste + lemmiklooma kasutuse; "Dog Gate" = sama termin (variant)
   - en: "electric hoist"
     et: "elektriline tõstuk"
+    ru: "электрическая таль"
     freq: 50
     cluster: tööriistad
     status: locked
@@ -308,101 +347,121 @@ terms:
     status: locked   # sama termin mis "Baby Gate" (variant, mitte eraldi)
   - en: "Angle Grinder"
     et: "nurklihvija"
+    ru: "угловая шлифмашина"
     freq: 42
     cluster: tööriistad
     status: locked
   - en: "Allen wrench"
     et: "sisekuuskantvõti"
+    ru: "шестигранный ключ"
     freq: 38
     cluster: tööriistad
     status: locked
   - en: "Blender"
     et: "blender"
+    ru: "блендер"
     freq: 34
     cluster: tööriistad
     status: locked
   - en: "Heat Pump"
     et: "soojuspump"
+    ru: "тепловой насос"
     freq: 30
     cluster: tööriistad
     status: locked
   - en: "Rocker Plate"
     et: "kiikplaat"
+    ru: "балансировочная платформа"
     freq: 15
     cluster: tööriistad
     status: locked
   - en: "flathead screwdriver"
     et: "lamepeaga kruvikeeraja"
+    ru: "плоская отвёртка"
     freq: 14
     cluster: tööriistad
     status: locked
   - en: "electric hoist winch"
     et: "elektriline tõstukvints"
+    ru: "электрическая таль-лебёдка"
     freq: 14
     cluster: tööriistad
     status: locked
   - en: "pressure mount"
     et: "survekinnitus"
+    ru: "распорное крепление"
     freq: 13
     cluster: tööriistad
     status: locked
   - en: "Pitcher Pump"
     et: "kannukujuline pump"
+    ru: "ручной поршневой насос"
     freq: 13
     cluster: tööriistad
     status: locked
   - en: "Raffle Drum"
     et: "loositrummel"
+    ru: "лотерейный барабан"
     freq: 11
     cluster: tööriistad
     status: locked
   - en: "Spinning Cage"
     et: "loosipuur"
+    ru: "вращающийся барабан для розыгрыша"
     freq: 11
     cluster: tööriistad
     status: locked
   - en: "Power Winch"
     et: "vints"
+    ru: "лебёдка"
     freq: 11
     cluster: tööriistad
     status: locked
   - en: "Kneeling Chair"
     et: "põlvitustool"
+    ru: "коленный стул"
     freq: 10
     cluster: tööriistad
     status: locked
   - en: "gas hedge trimmer"
     et: "bensiinimootoriga hekitrimmer"
+    ru: "бензиновый кусторез"
     freq: 8
     cluster: tööriistad
     status: locked
   - en: "Fryer Grease Bucket"
     et: "fritüüri rasvaämber"
+    ru: "ведро для фритюрного жира"
     freq: 8
     cluster: tööriistad
     status: locked
   - en: "Oil Disposal Caddy"
     et: "õlikogumiskäru"
+    ru: "тележка для сбора масла"
     freq: 8
     cluster: tööriistad
     status: locked
   - en: "Shearing Stand"
     et: "pügamisstatiiv"
+    ru: "станок для стрижки"
     freq: 7
     cluster: tööriistad
     status: locked
   - en: "Livestock Stand"
     et: "loomastatiiv"
+    ru: "станок для скота"
     freq: 7
     cluster: tööriistad
     status: locked
   - en: "Countertop Blender"
     et: "lauablender"
+    ru: "настольный блендер"
     freq: 5
     cluster: tööriistad
     status: locked
   - en: "Raffle Ticket Spinner"
     et: "loosipiletite ketraja"
+    ru: "барабан для лотерейных билетов"
     freq: 5
     cluster: tööriistad
     status: locked
@@ -413,36 +472,43 @@ terms:
     status: locked   # ainsus
   - en: "Steam Generator"
     et: "aurugeneraator"
+    ru: "парогенератор"
     freq: 4
     cluster: tööriistad
     status: locked
   - en: "Office Stool"
     et: "kontoritool"
+    ru: "офисный табурет"
     freq: 4
     cluster: tööriistad
     status: locked
   - en: "grass trimmer line"
     et: "murutrimmeri jõhv"
+    ru: "леска для триммера"
     freq: 3
     cluster: tööriistad
     status: locked
   - en: "Steam Room Generator"
     et: "aururuumi generaator"
+    ru: "парогенератор для хамама"
     freq: 2
     cluster: tööriistad
     status: locked
   - en: "Shrinker Stretcher"
     et: "kokkutõmbaja-venitaja"
+    ru: "осадочно-вытяжной станок"
     freq: 1
     cluster: tööriistad
     status: locked
   - en: "Stool Wheels"
     et: "tooli rattad"
+    ru: "колёса для табурета"
     freq: 1
     cluster: tööriistad
     status: locked
   - en: "Knee Support Chair"
     et: "põlvetoega tool"
+    ru: "стул с опорой для коленей"
     freq: 1
     cluster: tööriistad
     status: locked
@@ -456,126 +522,151 @@ terms:
   # ── Kobar B · Tehnilised (saba <50) · LUKUS 2026-08-24 ───────────────────
   - en: "rolled edges"
     et: "ümardatud servad"
+    ru: "закруглённые края"
     freq: 49
     cluster: tehniline
     status: locked
   - en: "tile floors"
     et: "plaatpõrandad"
+    ru: "плиточный пол"
     freq: 45
     cluster: tehniline
     status: locked
   - en: "anvil"
     et: "alasi"
+    ru: "наковальня"
     freq: 42
     cluster: tehniline
     status: locked
   - en: "Beauty Salons"
     et: "ilusalongid"
+    ru: "салоны красоты"
     freq: 41
     cluster: tehniline
     status: locked
   - en: "Linear Guide Rail"
     et: "lineaarjuhtsiin"
+    ru: "линейная направляющая"
     freq: 40
     cluster: tehniline
     status: locked
   - en: "limit switch"
     et: "piirlüliti"
+    ru: "концевой выключатель"
     freq: 38
     cluster: tehniline
     status: locked
   - en: "Tempered Glass Door"
     et: "karastatud klaasuks"
+    ru: "дверь из закалённого стекла"
     freq: 37
     cluster: tehniline
     status: locked
   - en: "overcurrent protection"
     et: "ülevoolukaitse"
+    ru: "защита от перегрузки по току"
     freq: 34
     cluster: tehniline
     status: locked
   - en: "milkshakes"
     et: "piimakokteilid"
+    ru: "молочные коктейли"
     freq: 33
     cluster: tehniline
     status: locked
   - en: "Line Set"
     et: "torustiku komplekt"
+    ru: "комплект трубопроводов"
     freq: 33
     cluster: tehniline
     status: locked
   - en: "drainage mat"
     et: "drenaažimatt"
+    ru: "дренажный коврик"
     freq: 32
     cluster: tehniline
     status: locked
   - en: "junction box"
     et: "klemmikarp"
+    ru: "распределительная коробка"
     freq: 32
     cluster: tehniline
     status: locked
   - en: "Slide Block"
     et: "liugurplokk"
+    ru: "ползунок"
     freq: 32
     cluster: tehniline
     status: locked
   - en: "chafing dish"
     et: "toidusoojendusalus"
+    ru: "мармит"
     freq: 31
     cluster: tehniline
     status: locked
   - en: "fan blade"
     et: "ventilaatori laba"
+    ru: "лопасть вентилятора"
     freq: 30
     cluster: tehniline
     status: locked
   - en: "security latch"
     et: "turvariiv"
+    ru: "защёлка безопасности"
     freq: 29
     cluster: tehniline
     status: locked
   - en: "Interlocking Drainage Mat"
     et: "ühenduv drenaažimatt"
+    ru: "соединяемый дренажный коврик"
     freq: 28
     cluster: tehniline
     status: locked
   - en: "cargo pants"
     et: "cargopüksid"
+    ru: "брюки карго"
     freq: 28
     cluster: tehniline
     status: locked
   - en: "drainage floor tile"
     et: "drenaažipõrandaplaat"
+    ru: "дренажная напольная плитка"
     freq: 26
     cluster: tehniline
     status: locked
   - en: "jeans"
     et: "teksad"
+    ru: "джинсы"
     freq: 26
     cluster: tehniline
     status: locked
   - en: "overvoltage protection"
     et: "ülepingekaitse"
+    ru: "защита от перенапряжения"
     freq: 25
     cluster: tehniline
     status: locked
   - en: "guide bar"
     et: "juhtlatt"
+    ru: "направляющая шина"
     freq: 24
     cluster: tehniline
     status: locked
   - en: "fiberglass support poles"
     et: "klaaskiust tugipostid"
+    ru: "стеклопластиковые опорные стойки"
     freq: 24
     cluster: tehniline
     status: locked
   - en: "Full Size Pan"
     et: "täismõõdus anum"
+    ru: "гастроёмкость полного размера"
     freq: 22
     cluster: tehniline
     status: locked
   - en: "Fuel Holder"
     et: "kütusehoidik"
+    ru: "держатель для топлива"
     freq: 22
     cluster: tehniline
     status: locked
@@ -591,51 +682,61 @@ terms:
     status: locked   # vaste parandatud 2026-08-25 (piloot: "soojendusserveerija" kohmakas; joondub [[chafing dish]] vastega — sama tüüp)
   - en: "mixing bottle"
     et: "segamispudel"
+    ru: "бутылка для смешивания"
     freq: 19
     cluster: tehniline
     status: locked
   - en: "locking tabs"
     et: "lukustussakid"
+    ru: "фиксирующие язычки"
     freq: 19
     cluster: tehniline
     status: locked
   - en: "Snap-Together"
     et: "klõpsuga kokkupandav"
+    ru: "сборка защёлкиванием"
     freq: 19
     cluster: tehniline
     status: locked
   - en: "Food Processor"
     et: "toiduprotsessor"
+    ru: "кухонный комбайн"
     freq: 19
     cluster: tehniline
     status: locked
   - en: "lead-acid battery"
     et: "pliihappeaku"
+    ru: "свинцово-кислотный аккумулятор"
     freq: 19
     cluster: tehniline
     status: locked
   - en: "pullover hoodie"
     et: "kapuutsiga pusa"
+    ru: "худи"
     freq: 18
     cluster: tehniline
     status: locked
   - en: "Ping Pong Balls"
     et: "lauatennise pallid"
+    ru: "шарики для настольного тенниса"
     freq: 17
     cluster: tehniline
     status: locked
   - en: "with posts"
     et: "postidega"
+    ru: "со стойками"
     freq: 15
     cluster: tehniline
     status: locked
   - en: "drains quickly"
     et: "juhib vee kiiresti ära"
+    ru: "быстро отводит воду"
     freq: 13
     cluster: tehniline
     status: locked
   - en: "joggers"
     et: "dressipüksid"
+    ru: "спортивные брюки"
     freq: 12
     cluster: tehniline
     status: locked
@@ -646,66 +747,79 @@ terms:
     status: locked   # kokku
   - en: "raffle ticket"
     et: "loosipilet"
+    ru: "лотерейный билет"
     freq: 11
     cluster: tehniline
     status: locked
   - en: "Copper Lines"
     et: "vasktorud"
+    ru: "медные трубки"
     freq: 11
     cluster: tehniline
     status: locked
   - en: "lifting hook"
     et: "tõstekonks"
+    ru: "грузоподъёмный крюк"
     freq: 11
     cluster: tehniline
     status: locked
   - en: "Boiler Barrel"
     et: "katlavaat"
+    ru: "котловой бак"
     freq: 11
     cluster: tehniline
     status: locked
   - en: "Binder Chain"
     et: "pingutuskett"
+    ru: "крепёжная цепь"
     freq: 10
     cluster: tehniline
     status: locked
   - en: "double-spike stakes"
     et: "kahe teravikuga vaiad"
+    ru: "колышки с двумя штырями"
     freq: 10
     cluster: tehniline
     status: locked
   - en: "Strapping Tape"
     et: "kinnituslint"
+    ru: "упаковочная лента"
     freq: 9
     cluster: tehniline
     status: locked
   - en: "Flared Nuts"
     et: "äärikmutrid"
+    ru: "развальцовочные гайки"
     freq: 9
     cluster: tehniline
     status: locked
   - en: "suction line"
     et: "imiliin"
+    ru: "всасывающая линия"
     freq: 9
     cluster: tehniline
     status: locked
   - en: "lint roller"
     et: "ebemerull"
+    ru: "ролик для чистки одежды"
     freq: 9
     cluster: tehniline
     status: locked
   - en: "tea gardens"
     et: "teeistandused"
+    ru: "чайные плантации"
     freq: 8
     cluster: tehniline
     status: locked
   - en: "Lock Clips"
     et: "lukustusklambrid"
+    ru: "фиксирующие клипсы"
     freq: 8
     cluster: tehniline
     status: locked
   - en: "hot pot restaurants"
     et: "hot pot -restoranid"
+    ru: "рестораны хого"
     freq: 8
     cluster: tehniline
     status: locked
@@ -716,141 +830,169 @@ terms:
     status: locked   # LONGEST-MATCH enne "hardware" → tarvikud
   - en: "integrated molding process"
     et: "integreeritud vormimisprotsess"
+    ru: "цельнолитое формование"
     freq: 7
     cluster: tehniline
     status: locked
   - en: "cup body"
     et: "karikakere"
+    ru: "корпус чаши"
     freq: 6
     cluster: tehniline
     status: locked
   - en: "Swage Tensioner"
     et: "pressitav pingutaja"
+    ru: "обжимной натяжитель"
     freq: 5
     cluster: tehniline
     status: locked
   - en: "different connection systems"
     et: "erinevad ühendussüsteemid"
+    ru: "различные системы подключения"
     freq: 5
     cluster: tehniline
     status: locked
   - en: "snap ring connector"
     et: "klamberrõnga ühendus"
+    ru: "соединитель со стопорным кольцом"
     freq: 5
     cluster: tehniline
     status: locked
   - en: "hoof trimming"
     et: "sõrgade trimmimine"
+    ru: "обрезка копыт"
     freq: 5
     cluster: tehniline
     status: locked
   - en: "shop equipment"
     et: "töökoja seadmed"
+    ru: "оборудование для мастерской"
     freq: 5
     cluster: tehniline
     status: locked
   - en: "resistant to falls"
     et: "kukkumiskindel"
+    ru: "устойчивый к падениям"
     freq: 4
     cluster: tehniline
     status: locked
   - en: "Clamping Washers"
     et: "kinnitusseibid"
+    ru: "зажимные шайбы"
     freq: 4
     cluster: tehniline
     status: locked
   - en: "Dust Shroud"
     et: "tolmukate"
+    ru: "пылезащитный кожух"
     freq: 4
     cluster: tehniline
     status: locked
   - en: "angled washers"
     et: "nurkseibid"
+    ru: "угловые шайбы"
     freq: 4
     cluster: tehniline
     status: locked
   - en: "Steam Shower"
     et: "auruduši"
+    ru: "паровой душ"
     freq: 4
     cluster: tehniline
     status: locked
   - en: "Swage Stud End"
     et: "pressitav tihvtots"
+    ru: "обжимной резьбовой наконечник"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "Glow Plug"
     et: "hõõgküünal"
+    ru: "свеча накаливания"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "electric pruners"
     et: "elektrilised oksalõikurid"
+    ru: "электрический секатор"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "ride-on vehicles"
     et: "pealistutavad sõidukid"
+    ru: "детский электромобиль"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "trickle charging maintainer"
     et: "hooldav tilklaadija"
+    ru: "зарядное устройство капельной подзарядки"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "kyphosis"
     et: "küfoos"
+    ru: "кифоз"
     freq: 3
     cluster: tehniline
     status: locked
   - en: "Glow Ignition Plug"
     et: "hõõgsüüteküünal"
+    ru: "свеча накаливания"
     freq: 2
     cluster: tehniline
     status: locked
   - en: "Atomization Mesh"
     et: "pihustusvõrk"
+    ru: "распылительная мембрана"
     freq: 2
     cluster: tehniline
     status: locked
   - en: "check the power"
     et: "kontrollige toidet"
+    ru: "проверьте питание"
     freq: 2
     cluster: tehniline
     status: locked
   - en: "Clevis Snap Hook"
     et: "klevis-haakkonks"
+    ru: "карабин с вилочным креплением"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "connection arm"
     et: "ühendusõlg"
+    ru: "соединительный рычаг"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "uncooperative"
     et: "koostöövõimetu"
+    ru: "неподатливый"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "hardened jaws"
     et: "karastatud lõuad"
+    ru: "закалённые губки"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "hand-operated lever"
     et: "käsitsi käitatav hoob"
+    ru: "ручной рычаг"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "relief cuts"
     et: "vabastuslõiked"
+    ru: "разгрузочные надрезы"
     freq: 1
     cluster: tehniline
     status: locked
   - en: "hammer-forming"
     et: "haamervormimine"
+    ru: "формовка молотком"
     freq: 1
     cluster: tehniline
     status: locked
@@ -891,51 +1033,61 @@ terms:
   # ── Kobar C · Materjalid / Ühikud / Turundus (saba <50) · LUKUS 2026-08-24 ─
   - en: "P2 CARB board"
     et: "P2 CARB plaat"
+    ru: "плита P2 CARB"
     freq: 8
     cluster: materjalid
     status: locked
   - en: "silicon nitride"
     et: "räninitriid"
+    ru: "нитрид кремния"
     freq: 3
     cluster: materjalid
     status: locked
   - en: "high-hardness carbon steel shafts"
     et: "kõrge kõvadusega süsinikterasvõllid"
+    ru: "валы из высокопрочной углеродистой стали"
     freq: 3
     cluster: materjalid
     status: locked
   - en: "measuring range"
     et: "mõõtevahemik"
+    ru: "диапазон измерения"
     freq: 41
     cluster: ühikud
     status: locked
   - en: "Safe Working Load"
     et: "ohutu töökoormus"
+    ru: "допустимая рабочая нагрузка"
     freq: 35
     cluster: ühikud
     status: locked
   - en: "straightness"
     et: "sirgus"
+    ru: "прямолинейность"
     freq: 27
     cluster: ühikud
     status: locked
   - en: "unit conversion"
     et: "ühikute teisendus"
+    ru: "преобразование единиц"
     freq: 25
     cluster: ühikud
     status: locked
   - en: "throat depth"
     et: "kurgu sügavus"
+    ru: "глубина зева"
     freq: 20
     cluster: ühikud
     status: locked
   - en: "Adjustable Cutting Depth"
     et: "reguleeritav lõikesügavus"
+    ru: "регулируемая глубина реза"
     freq: 11
     cluster: ühikud
     status: locked
   - en: "DOT Standard Compliant"
     et: "DOT-standardile vastav"
+    ru: "соответствует стандарту DOT"
     freq: 6
     cluster: ühikud
     status: locked
@@ -953,32 +1105,38 @@ terms:
     aliases: ["rail spacing"]
   - en: "Aerospace-Grade"
     et: "lennundusklassi"
+    ru: "авиационного класса"
     freq: 26
     cluster: turundus
     status: locked
   - en: "Thoughtful Tool"
     et: "läbimõeldud tööriist"
+    ru: "продуманный инструмент"
     freq: 20
     cluster: turundus
     status: locked
   - en: "Hand-Friendly Design"
     et: "kätesõbralik disain"
+    ru: "эргономичный дизайн"
     freq: 11
     cluster: turundus
     status: locked
   - en: "Operational Safety"
     et: "tööohutus"
+    ru: "безопасность эксплуатации"
     freq: 9
     cluster: turundus
     status: locked
   - en: "game changer"
     et: "murranguline"
+    ru: "революционное решение"
     freq: 3
     cluster: turundus
     status: locked
   # ── Lisatud 2026-12-30 (Tarmo otsus, katuseräätsad→katuse lumereha parandus) ──
   - en: "roof rake"
     et: "katuse lumereha"
+    ru: "скребок для уборки снега с крыши"
     freq: 9
     cluster: tööriistad
     status: locked
@@ -986,12 +1144,14 @@ terms:
   # ── Lisatud 2026-12-31 (Tarmo otsus, ratchet→põrkmehhanism parandus; "rääts" = snowshoe, VALE ratchet'ile) ──
   - en: "ratchet"
     et: "põrkmehhanism"
+    ru: "храповый механизм"
     freq: 9
     cluster: tööriistad
     status: locked
     aliases: ["ratcheting"]
   - en: "ratchet wrench"
     et: "põrkvõti"
+    ru: "трещоточный ключ"
     freq: 9
     cluster: tööriistad
     status: locked
