@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { jsonCL } from "@/lib/json-response"
 import { medusaProxy, REGION_ID } from "@/lib/medusa-proxy"
 import { isValidId } from "@/lib/validation"
+import { getMeiliProductByHandle } from "@/lib/meilisearch"
 
 /**
  * Kerge variant-lahendaja tootekaardi "Lisa korvi" nupule.
@@ -21,8 +22,15 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Handle-resolutsioon (sama SSoT kui /api/product/[handle]): sissetulev `handle` võib olla
+    // BASE või lokaliseeritud alias (handle_et/en/ru). Meili OR-match → base `hit.handle` →
+    // Medusa tunneb AINULT base-handle't. Meili-maas → kasuta sissetulnut (base resolvib).
+    // BUG 2027-01-02: kaart kutsus lokaliseeritud handle'iga → Medusa 404 → "Lisa korvi" inertne.
+    const meiliHit = await getMeiliProductByHandle(handle).catch(() => null)
+    const baseHandle = meiliHit?.handle || handle
+
     const res = await medusaProxy(
-      `/store/products?handle=${encodeURIComponent(handle)}&region_id=${REGION_ID}&fields=id,variants.id`,
+      `/store/products?handle=${encodeURIComponent(baseHandle)}&region_id=${REGION_ID}&fields=id,variants.id`,
       { method: "GET" }
     )
     if (!res.ok) {
