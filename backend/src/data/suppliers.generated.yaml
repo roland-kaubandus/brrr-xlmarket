@@ -33,5 +33,5 @@ suppliers:
     reverse_charge: true
     shipping_model: per_order
     source_vat_rate: 0.22
-    vat_id: null
+    vat_id: CZ687220621
 version: '1'
