@@ -54,12 +54,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   ] as string[]
 
   let enrich: Record<string, any> = {}
+  let orderMargin: any = null
   try {
-    const e = await medusaAdminFetch<{ enrich: Record<string, any> }>("/admin/xl-order-enrich", {
+    const e = await medusaAdminFetch<{ enrich: Record<string, any>; order: any }>("/admin/xl-order-enrich", {
       method: "POST",
       body: { variant_ids: variantIds, order_id: id },
     })
     enrich = e.enrich || {}
+    orderMargin = e.order || null
   } catch {
     /* rikastus teadmata */
   }
@@ -112,6 +114,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <OrderDetailClient
         order={order}
         enrich={enrich}
+        orderMargin={orderMargin}
         returns={returns}
         reviews={reviews}
         reasons={reasons}

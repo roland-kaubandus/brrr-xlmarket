@@ -16,7 +16,8 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Client } from "pg"
 import { deriveCostMargin, marginFromCostNet } from "../../../lib/pricing-invert.js"
 import { getSupplierInfo } from "../../../lib/supplier-info.js"
-import { shopCurrency } from "../../../lib/site-profile.js"
+import { shopCurrency, shopVatRate } from "../../../lib/site-profile.js"
+import { resolveOrderSupplierShipping } from "../../../lib/supplier-shipping.js"
 
 function makeClient(): Client {
   if (process.env.DATABASE_URL) return new Client({ connectionString: process.env.DATABASE_URL })
@@ -143,7 +144,61 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       }
     }
 
-    res.json({ ok: true, enrich })
+    // TELLIMUSE-TASAND (Tarmo 2027-01-02): tarnija tarnekulu (✓ arve / ≈ hinnang) + ridade neto-marginaal
+    // → klient kuvab "Tellimuse marginaal (tarnega)". Neto-marginaal = Σ (sell_net − cost_net) × kogus,
+    // tarnija tarnekulu = resolveOrderSupplierShipping per tarnija (arve kui olemas, muidu hinnang).
+    let order: {
+      vat_rate: number
+      lines_net_margin_cents: number
+      supplier_shipping_cents: number
+      supplier_shipping_estimated: boolean
+      supplier_shipping_source: "invoice" | "estimate" | "mixed" | "none"
+      supplier_shipping_per_supplier: { slug: string; cents: number; estimated: boolean; source: string }[]
+    } | null = null
+    if (orderId) {
+      try {
+        const { rows: lines } = await c.query(
+          `SELECT supplier_slug, sell_gross_cents, cost_net_cents, quantity
+             FROM xl_order_line_cost WHERE order_id = $1`,
+          [orderId]
+        )
+        const vat = shopVatRate()
+        let linesNet = 0
+        const suppliers = new Set<string>()
+        for (const l of lines as any[]) {
+          const qty = Number(l.quantity || 1)
+          const gross = l.sell_gross_cents != null ? Number(l.sell_gross_cents) : 0
+          const cost = l.cost_net_cents != null ? Number(l.cost_net_cents) : 0
+          linesNet += (Math.round(gross / (1 + vat / 100)) - cost) * qty
+          if (l.supplier_slug) suppliers.add(String(l.supplier_slug))
+        }
+        const perSupplier: { slug: string; cents: number; estimated: boolean; source: string }[] = []
+        let shipCents = 0
+        let anyEstimate = false
+        let anyInvoice = false
+        for (const slug of suppliers) {
+          const s = await resolveOrderSupplierShipping(c, orderId, slug)
+          perSupplier.push({ slug, cents: s.shipping_cents, estimated: s.estimated, source: s.source })
+          shipCents += s.shipping_cents
+          if (s.source === "estimate") anyEstimate = true
+          if (s.source === "invoice") anyInvoice = true
+        }
+        const source: "invoice" | "estimate" | "mixed" | "none" =
+          anyInvoice && anyEstimate ? "mixed" : anyInvoice ? "invoice" : anyEstimate ? "estimate" : "none"
+        order = {
+          vat_rate: vat,
+          lines_net_margin_cents: linesNet,
+          supplier_shipping_cents: shipCents,
+          supplier_shipping_estimated: anyEstimate,
+          supplier_shipping_source: source,
+          supplier_shipping_per_supplier: perSupplier,
+        }
+      } catch {
+        order = null // xl_order_line_cost puudub → jäta tellimuse-plokk ära (ridade rikastus jääb kehtima)
+      }
+    }
+
+    res.json({ ok: true, enrich, order })
   } catch (e) {
     res.status(500).json({ ok: false, error: e instanceof Error ? e.message : "enrich failed" })
   } finally {

@@ -24,6 +24,12 @@ defaults:
   markup_override: null        # kui täidetud → see markup, muidu config/pricing-rules.yaml
   vat_id: null                 # tarnija KMKR (ostuarve-märkel); puudub → ei kuvata
   reverse_charge: false        # ostuarve pöördmaksustamine 0% — FAIL-SAFE false (ei oleta)
+  # TARNIJA TARNETASU HINNANG (Tarmo 2027-01-02) — fikseeritud neto-summa tellimuse kohta (EUR),
+  # ükskõik mitu toodet. Tellimuse-marginaal + kuuaruanne kasutavad seda kohe (märk ≈), kuni päris
+  # arve saabub (siis xl_supplier_order.invoice_shipping_cents asendab = ✓). null → hinnang puudub
+  # (FAIL-SAFE: tundmatul tarnijal EI oleta tarnekulu; marginaal arvestatakse ilma). Muudetav XL
+  # Adminis (key=shipping_per_order:<tarnija>, xl_setting + ajalugu) — see on yaml-VAIKEVÄÄRTUS.
+  shipping_per_order_net_eur: null
   # LAO-TURVAPUHVER (Tarmo 2026-12-19, OTSUS: N=0 — müü KÕIK, mida feed näitab).
   # Põhjus: paljudel kalleil VEVOR-toodetel ainult 1 tk; puhver 2 jätaks need müümata (216 toodet 1-tk).
   # Puhver-mehhanism JÄÄB (env STOCK_SAFETY_BUFFER), AGA väärtus 0 = inertne = endine käitumine (qty−0).
@@ -70,6 +76,11 @@ suppliers:
     # (getCompanyInfo → EE100217007), MITTE tarnija-konstandist. Vt backend/src/lib/company-info.ts.
     vat_id: "CZ687220621"         # INDEPSALE TECHNOLOGY LIMITED (IE aadress, CZ-registreering) — arve CZ20261230000118, 30.12.2026
     reverse_charge: true          # arve neto = KM-ta; ostja arvestab KM ise (pöördmaksustamine)
+    # TARNETASU HINNANG (Tarmo 2027-01-02): VEVOR küsib ~10 € neto tarne iga tellimuse kohta
+    # (fikseeritud, ükskõik mitu toodet). Tarmo kannab vahe ise (esimesel aastal katame transpordi
+    # ise — kooskõlas augusti otsusega). Tellimuse-marginaal + kuuaruanne kasutavad ≈10 kohe;
+    # päris arve (xl_supplier_order.invoice_shipping_cents) asendab hinnangu (✓). Muudetav XL Adminis.
+    shipping_per_order_net_eur: 10
     # MOODUL 5 "Tarnijale tagasi": link tarnija-kontosse, kus tagastus/garantii esitatakse.
     # VEVOR: tagastus käib tellimuse alt kontos. Valikuline {supplier_order_no} asendus.
     # ⚠️ null kuni VEVORi täpne konto-tagastuse URL kinnitatud → XL Admin kuvab juhise ILMA lingita

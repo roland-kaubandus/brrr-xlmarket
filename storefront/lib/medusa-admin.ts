@@ -58,8 +58,10 @@ export interface AdminFetchInit extends Omit<RequestInit, "body"> {
  */
 function errorFromResponse(method: string, path: string, status: number, text: string): Error {
   let clean = ""
+  let parsedBody: unknown = undefined
   try {
     const parsed = JSON.parse(text)
+    parsedBody = parsed
     if (parsed && typeof parsed.error === "string" && parsed.error.trim()) clean = parsed.error.trim()
     else if (parsed && typeof parsed.message === "string" && parsed.message.trim()) clean = parsed.message.trim()
   } catch {
@@ -67,6 +69,8 @@ function errorFromResponse(method: string, path: string, status: number, text: s
   }
   const err = new Error(clean || `Medusa admin ${method} ${path} failed: ${status} ${text.slice(0, 200)}`)
   ;(err as any).status = status
+  // Parsitud JSON-keha (nt kahjumi-värava 409 { needs_confirm, loss }) → kutsuja saab edasi kanda.
+  if (parsedBody !== undefined) (err as any).body = parsedBody
   return err
 }
 

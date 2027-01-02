@@ -28,6 +28,7 @@ interface SupplierRow {
   return_url_template?: string | null
   vat_id?: string | null // TARNIJA ENDA KMKR (mitte meie oma; meie KMKR = getCompanyInfo)
   reverse_charge?: boolean // ostuarve 0% pöördmaksustamine (intra-EU B2B)
+  shipping_per_order_net_eur?: number | null // tarnetasu hinnang (EUR, neto) tellimuse kohta; null → puudub
 }
 
 export type FulfillmentModel = "dropship" | "stock" | "mixed"
@@ -130,6 +131,22 @@ export function getSupplierPricing(slug: string | null | undefined): SupplierPri
   if (typeof svr !== "number" || !isFinite(svr) || svr < 0) return null
   if (typeof disc !== "number" || !isFinite(disc) || disc < 0 || disc >= 1) return null
   return { source_vat_rate: svr, discount_value: disc }
+}
+
+/**
+ * Tarnija tarnetasu HINNANG (EUR, neto) tellimuse kohta — yaml-VAIKEVÄÄRTUS (SSoT suppliers.yaml).
+ * Merge'ib `defaults` üle. Tundmatu tarnija / puuduv / vigane väli → null (FAIL-SAFE: EI oleta
+ * tarnekulu → tellimuse-marginaal arvestatakse ilma). XL Admin override (xl_setting) VÕIDAB selle
+ * üle — vt lib/supplier-shipping.ts#getEffectiveShippingEur (see loeb ainult yaml-vaikeväärtuse).
+ */
+export function getSupplierShippingEstimate(slug: string | null | undefined): number | null {
+  if (!slug) return null
+  const row = loadSuppliers()[slug]
+  if (!row) return null
+  const d = _defaults || {}
+  const raw = row.shipping_per_order_net_eur ?? d.shipping_per_order_net_eur ?? null
+  if (typeof raw !== "number" || !isFinite(raw) || raw < 0) return null
+  return raw
 }
 
 export interface SupplierFulfillment {

@@ -86,6 +86,7 @@ function costMark(en: any): { sym: string; cls: string; title: string } | null {
 export default function OrderDetailClient({
   order,
   enrich,
+  orderMargin = null,
   returns,
   reviews,
   reasons,
@@ -96,6 +97,14 @@ export default function OrderDetailClient({
 }: {
   order: any
   enrich: Record<string, any>
+  orderMargin?: {
+    vat_rate: number
+    lines_net_margin_cents: number
+    supplier_shipping_cents: number
+    supplier_shipping_estimated: boolean
+    supplier_shipping_source: "invoice" | "estimate" | "mixed" | "none"
+    supplier_shipping_per_supplier: { slug: string; cents: number; estimated: boolean; source: string }[]
+  } | null
   returns: any[]
   reviews: Record<string, any>
   reasons?: Record<string, any>
@@ -427,6 +436,39 @@ export default function OrderDetailClient({
               <dd className="tabular-nums">{eur(order.total)}</dd>
             </div>
           </dl>
+          {orderMargin && (() => {
+            const vat = orderMargin.vat_rate
+            const custShipNet = Math.round((order.shipping_total || 0) / (1 + vat / 100))
+            const netMargin =
+              orderMargin.lines_net_margin_cents + custShipNet - orderMargin.supplier_shipping_cents
+            const src = orderMargin.supplier_shipping_source
+            const shipMark = src === "invoice" ? "✓ arve" : src === "none" ? "" : "≈ hinnang"
+            const loss = netMargin < 0
+            return (
+              <dl className="mt-3 space-y-1 border-t border-slate-200 pt-3">
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Ridade neto-marginaal</dt>
+                  <dd className="tabular-nums">{eur(orderMargin.lines_net_margin_cents)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">+ Kliendi tarne (neto)</dt>
+                  <dd className="tabular-nums">{eur(custShipNet)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">
+                    − Tarnija tarnekulu{shipMark ? <span className="ml-1 text-[11px] text-slate-400">{shipMark}</span> : null}
+                  </dt>
+                  <dd className="tabular-nums">{eur(orderMargin.supplier_shipping_cents)}</dd>
+                </div>
+                <div
+                  className={`flex justify-between border-t border-slate-100 pt-1 font-semibold ${loss ? "text-rose-600" : "text-emerald-700"}`}
+                >
+                  <dt>= Tellimuse marginaal (tarnega)</dt>
+                  <dd className="tabular-nums">{eur(netMargin)}</dd>
+                </div>
+              </dl>
+            )
+          })()}
         </div>
 
         {/* Väljastus */}

@@ -58,13 +58,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       ] as string[]
 
       // Rikastus (tarnija/kulu/marginaal) — ei blokeeri detaili, kui kukub.
+      // order_id kaasas → snapshot-overlay + tellimuse-tasandi tarnekulu/marginaal plokk.
       let enrich: Record<string, any> = {}
+      let orderMargin: any = null
       try {
-        const e = await medusaAdminFetch<{ ok: boolean; enrich: Record<string, any> }>(
+        const e = await medusaAdminFetch<{ ok: boolean; enrich: Record<string, any>; order?: any }>(
           "/admin/xl-order-enrich",
-          { method: "POST", body: { variant_ids: variantIds } }
+          { method: "POST", body: { variant_ids: variantIds, order_id: id } }
         )
         enrich = e.enrich || {}
+        orderMargin = e.order || null
       } catch {
         /* rikastus teadmata → tühi, detail renderdub ikka */
       }
@@ -93,7 +96,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         /* linnukesed teadmata */
       }
 
-      return NextResponse.json({ ok: true, order, enrich, returns, reviews, role: session.role })
+      return NextResponse.json({ ok: true, order, enrich, orderMargin, returns, reviews, role: session.role })
     }
 
     // ---- LOEND ----
