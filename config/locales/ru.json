@@ -84,6 +84,12 @@
     "h": "ч",
     "min": "мин"
   },
+  "unitConvert": {
+    "psi": { "factor": 0.0689476, "to": "бар", "orig": "PSI" },
+    "hp": { "factor": 0.7457, "to": "кВт", "orig": "л.с." },
+    "horsepower": { "factor": 0.7457, "to": "кВт", "orig": "л.с." },
+    "gpm": { "factor": 3.78541, "to": "л/мин", "orig": "GPM" }
+  },
   "imperialWords": {
     "in": [
       "дюйм",
