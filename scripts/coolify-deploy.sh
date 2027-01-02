@@ -198,6 +198,27 @@ regen_pricing_fallback() {
 }
 regen_pricing_fallback
 
+# ── VÄRAV: ASTME-MARKUP KAHJUMI-KONTROLL (Tarmo 2027-01-02, kuni markup-UI puudub) ──
+# Sama kahjumi-lävi kui tarnetasu-värav (countLossAtShipping): kui config/pricing-rules.yaml
+# markup-astmed jätaksid mõne toote üksikmüügil kahjumisse (neto-marginaal < tarnetasu − kliendi
+# tarnetasu) → ABORT deploy ENNE triggerit. markup valitakse SAMA tootmis-mootoriga (selectMarkup).
+# Exit 1 (kahjum) → blokeeri; exit 2 (infra-viga, nt db puudu) → degrade + jätka (nagu regenid).
+markup_loss_gate() {
+  local db; db="$(resolve_db_container)"
+  if [ -z "$db" ]; then echo "⚠️  db-konteiner puudub — jätan markup-kahjumi-värava vahele (EI blokeeri)"; tg "⚠️ deploy: markup-kahjumi-värav vahele (db-konteiner puudub)"; return 0; fi
+  echo "→ Markup-kahjumi-värav (config/pricing-rules.yaml)…"
+  XL_DB_CONTAINER="$db" node "$ROOT/scripts/check-markup-loss.mjs"
+  local rc=$?
+  if [ "$rc" -eq 1 ]; then
+    echo "❌ ASTME-MARKUP KAHJUMI-VÄRAV KUKKUS — deploy katkestatud (tooteid jääks üksikmüügil kahjumisse)."
+    tg "❌ deploy ABORT: astme-markup kahjumi-värav KUKKUS — config/pricing-rules.yaml jätaks tooteid üksikmüügil kahjumisse. Deploy EI käivitunud."
+    exit 1  # stack-lock vabaneb EXIT-trapiga (rida 108)
+  elif [ "$rc" -eq 2 ]; then
+    echo "⚠️  markup-kahjumi-värav andis infra-vea (rc=2) — degrade, jätkan deploy'ga"; tg "⚠️ deploy: markup-kahjumi-värav infra-viga (rc=2), degrade"
+  fi
+}
+markup_loss_gate
+
 # ── REGEN suppliers.generated.yaml (HARD RULE #5: ÜKS allikas = config/suppliers.yaml).
 # Sama muster kui pricing: root-yaml pole build-konteksti sees → generated yaml konteinerisse.
 # Ilma selleta tarnija NIMI = null konteineris (xl-order-enrich/product-lookup/order-cost-snapshot). ──
