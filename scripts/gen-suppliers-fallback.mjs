@@ -42,6 +42,13 @@ function build() {
   const defFulfillment = defaults.fulfillment_model != null ? String(defaults.fulfillment_model) : "dropship"
   const defShipping = defaults.shipping_model != null ? String(defaults.shipping_model) : "per_order"
   const defReverseCharge = defaults.reverse_charge === true
+  // numOrNull: arv (≥0) või null (FAIL-SAFE — tarnekulu hinnang puudub → ei oleta).
+  const numOrNull = (v, d) => {
+    if (typeof v === "number" && isFinite(v) && v >= 0) return v
+    if (typeof d === "number" && isFinite(d) && d >= 0) return d
+    return null
+  }
+  const defShippingEst = numOrNull(defaults.shipping_per_order_net_eur, null)
   const strOrNull = (v) => (v == null || v === "" ? null : String(v))
   const suppliers = {}
   for (const [slug, cfg] of Object.entries(src)) {
@@ -59,6 +66,8 @@ function build() {
         // Moodul 3: ostuarve KM-profiil (getSupplierTax loeb konteineris).
         vat_id: strOrNull(cfg.vat_id != null ? cfg.vat_id : defaults.vat_id),
         reverse_charge: cfg.reverse_charge != null ? cfg.reverse_charge === true : defReverseCharge,
+        // Tarnetasu hinnang (Tarmo 2027-01-02): getSupplierShippingEstimate loeb konteineris.
+        shipping_per_order_net_eur: numOrNull(cfg.shipping_per_order_net_eur, defShippingEst),
       }
     }
   }

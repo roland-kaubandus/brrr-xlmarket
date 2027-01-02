@@ -53,6 +53,9 @@ export interface MonthlyReport {
     netCogs: number
     writeOff: number
     returnShipping: number
+    shippingRevenueNet: number
+    supplierShippingCost: number
+    supplierShippingEstimated: number
     total: number
     salesMargin: number
     refunded: number
@@ -342,15 +345,30 @@ export default function AruanneClient({
               {report.net.returnShipping > 0 && (
                 <Row label="− Tagastuse tarnekulu" value={eur(report.net.returnShipping, C)} muted />
               )}
+              <Row label="+ Kliendi tarnetasu (tulu, KM-ta)" value={eur(report.net.shippingRevenueNet, C)} />
+              <Row
+                label={
+                  report.net.supplierShippingEstimated > 0
+                    ? report.net.supplierShippingEstimated === report.net.supplierShippingCost
+                      ? "− Tarnija tarnekulu (≈ hinnang)"
+                      : "− Tarnija tarnekulu (osalt ≈ hinnang)"
+                    : "− Tarnija tarnekulu (✓ arve)"
+                }
+                value={eur(report.net.supplierShippingCost, C)}
+                muted
+              />
               <div className="mt-2 flex justify-between gap-4 border-t-2 border-slate-300 pt-2 text-base font-bold">
                 <span>= NETO</span>
                 <span className="tabular-nums">{eur(report.net.total, C)}</span>
               </div>
               <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-                Valem: <strong>neto müük − neto ostuhind − praak − tagastuse tarnekulu</strong>. Tagastatud raha ei
-                ole täis-kahjum — kaup tuleb tagasi (müüki tagasi / Outlet / remont) ja selle ostuhind lahutatakse
-                COGS-ist. Ainult praak (mahakanne) on tegelik kaubakahju.
+                Valem: <strong>neto müük − neto ostuhind − praak − tagastuse tarnekulu + kliendi tarnetasu −
+                tarnija tarnekulu</strong>. Tagastatud raha ei ole täis-kahjum — kaup tuleb tagasi (müüki tagasi /
+                Outlet / remont) ja selle ostuhind lahutatakse COGS-ist. Ainult praak (mahakanne) on tegelik
+                kaubakahju.
                 {report.net.returnShipping === 0 && " Tagastuse tarnekulu pole veel jälgitav (0)."}
+                {report.net.supplierShippingEstimated > 0 &&
+                  " Tarnija tarnekulu sisaldab hinnangut (≈) arveta tellimustele — päris arve saabudes asendub tegelikuga (✓)."}
               </p>
             </Card>
           </div>

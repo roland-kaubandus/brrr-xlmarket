@@ -123,7 +123,7 @@ export function reportToCsv(r: MonthlyReport): string {
   push("SKU-sid (kogus > 0)", r.inventory.skus)
   push()
 
-  push("NETO (neto müük − neto ostuhind − praak − tagastuse tarnekulu)")
+  push("NETO (neto müük − neto ostuhind − praak − tagastuse tarnekulu + kliendi tarnetasu − tarnija tarnekulu)")
   push("Kaupade neto müük", eurStr(r.net.goodsNet))
   push("− Kreeditarved (KM-ta)", eurStr(r.net.creditNet))
   push("= Neto müük", eurStr(r.net.netSales))
@@ -132,6 +132,11 @@ export function reportToCsv(r: MonthlyReport): string {
   push("= Neto ostuhind", eurStr(r.net.netCogs))
   push("− Praak (mahakanne)", eurStr(r.net.writeOff))
   push("− Tagastuse tarnekulu", eurStr(r.net.returnShipping))
+  push("+ Kliendi tarnetasu (tulu, KM-ta)", eurStr(r.net.shippingRevenueNet))
+  push(
+    r.net.supplierShippingEstimated > 0 ? "− Tarnija tarnekulu (sh ≈ hinnang)" : "− Tarnija tarnekulu (✓ arve)",
+    eurStr(r.net.supplierShippingCost)
+  )
   push("= NETO", eurStr(r.net.total))
   push()
 
@@ -241,6 +246,13 @@ export async function reportToXlsx(r: MonthlyReport): Promise<Buffer> {
   money2(s5, [], "= Neto ostuhind", r.net.netCogs)
   money2(s5, [], "− Praak (mahakanne)", r.net.writeOff)
   money2(s5, [], "− Tagastuse tarnekulu", r.net.returnShipping)
+  money2(s5, [], "+ Kliendi tarnetasu (tulu, KM-ta)", r.net.shippingRevenueNet)
+  money2(
+    s5,
+    [],
+    r.net.supplierShippingEstimated > 0 ? "− Tarnija tarnekulu (sh ≈ hinnang)" : "− Tarnija tarnekulu (✓ arve)",
+    r.net.supplierShippingCost
+  )
   const tot = s5.addRow(["= NETO", eur(r.net.total)])
   tot.font = { bold: true }
   tot.getCell(2).numFmt = money

@@ -24,6 +24,7 @@ import { computeInvoiceTotals } from "./invoice-totals.js"
 import type { OrderData } from "./email.js"
 import { DISPOSITION_CODES, RETURN_REASON_CODES } from "./return-taxonomy.js"
 import { shopVatRate } from "./site-profile.js"
+import { getEffectiveShippingEur } from "./supplier-shipping.js"
 
 export interface MonthlyReport {
   period: { from: string; to: string }
@@ -82,7 +83,8 @@ export interface MonthlyReport {
     returnShipping: number // tagastuse tarnekulu (0 = pole teada)
     // Tarne (Tarmo 2027-01-02, Decision 1) — EI pass-through; mõlemad NETO-sse eraldi ridadena:
     shippingRevenueNet: number // kliendi tarnetasu TULU (KM-ta) = shippingGross ÷ (1+KM)
-    supplierShippingCost: number // tarnija tarnekulu KULU (KM-ta, EUR) = Σ efektiivne invoice_shipping (perioodi arved)
+    supplierShippingCost: number // tarnija tarnekulu KULU KOKKU (KM-ta) = päris-arve (✓) + hinnang (≈)
+    supplierShippingEstimated: number // nendest HINNANG (≈) — arveta tellimused × tarnetasu-hinnang (UI märk ≈)
     total: number // = netSales − netCogs − writeOff − returnShipping + shippingRevenueNet − supplierShippingCost
     // Säilitatud (info/ühilduvus): bruto marginaal + päris raha tagastatud.
     salesMargin: number
@@ -442,7 +444,8 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
   //    rollitud xl_supplier_order.invoice_shipping_cents-i; summeeri perioodis LAEKUNUD arvetelt
   //    (sama ankur kui osturaamat — invoice_received_at). Hinnavalemit EI muudeta (toote cost_net puutumata).
   const shippingRevenueNet = Math.round(sShippingGross / (1 + vatRate / 100))
-  let supplierShippingCost = 0
+  // (a) PÄRIS arve (✓): Σ invoice_shipping_cents, ankur invoice_received_at perioodis.
+  let supplierShippingActual = 0
   try {
     const shipR = await pg.query<{ ship: string }>(
       `SELECT COALESCE(SUM(invoice_shipping_cents), 0)::bigint AS ship
@@ -451,10 +454,44 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
           AND invoice_received_at >= $1 AND invoice_received_at < $2`,
       [fromIso, toIso]
     )
-    supplierShippingCost = cents(shipR.rows[0]?.ship)
+    supplierShippingActual = cents(shipR.rows[0]?.ship)
   } catch {
-    supplierShippingCost = 0 // tabel puudub → 0 (degrade-safe)
+    supplierShippingActual = 0 // tabel puudub → 0 (degrade-safe)
   }
+  // (b) HINNANG (≈): perioodi tellimused (created_at), millel EI ole veel tarnija-arvet, ×
+  //     efektiivne tarnetasu-hinnang per tarnija (XL Admin override → yaml). Tarnija-agnostiline:
+  //     distinct (order_id, supplier_slug) xl_order_line_cost-ist, välja need, millel arve juba olemas.
+  let supplierShippingEstimated = 0
+  try {
+    const estR = await pg.query<{ supplier_slug: string; n: string }>(
+      `WITH os AS (
+         SELECT DISTINCT lc.order_id, lc.supplier_slug
+           FROM xl_order_line_cost lc
+           JOIN "order" o ON o.id = lc.order_id
+          WHERE o.created_at >= $1 AND o.created_at < $2
+            AND COALESCE(o.is_draft_order, false) = false
+            AND lc.supplier_slug IS NOT NULL
+       )
+       SELECT os.supplier_slug, COUNT(*) AS n
+         FROM os
+        WHERE NOT EXISTS (
+          SELECT 1 FROM xl_supplier_order so
+           WHERE so.order_id = os.order_id AND so.supplier_slug = os.supplier_slug
+             AND so.invoice_no IS NOT NULL
+        )
+        GROUP BY os.supplier_slug`,
+      [fromIso, toIso]
+    )
+    for (const r of estR.rows) {
+      const eff = await getEffectiveShippingEur(pg, r.supplier_slug)
+      if (eff.eur != null) {
+        supplierShippingEstimated += Math.round(eff.eur * 100) * Number(r.n || 0)
+      }
+    }
+  } catch {
+    supplierShippingEstimated = 0 // tabel puudub / viga → 0 (degrade-safe; päris-arve jääb kehtima)
+  }
+  const supplierShippingCost = supplierShippingActual + supplierShippingEstimated
 
   const netSales = goodsNet - creditNet
   const netCogs = cogs - returnedGoodsCost
@@ -517,6 +554,7 @@ export async function buildMonthlyReport(opts: BuildOpts): Promise<MonthlyReport
       returnShipping,
       shippingRevenueNet,
       supplierShippingCost,
+      supplierShippingEstimated,
       total: netTotal,
       salesMargin: marginEur,
       refunded,
