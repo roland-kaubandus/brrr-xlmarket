@@ -3,6 +3,65 @@ import slugRedirectsData from './lib/slug-redirects.generated.json'
 import { productHandleRedirectPath } from './lib/redirect-match'
 // locale-list SSoT (HARD #14) — lib/locales.ts on sõltuvusvaba (Edge-ohutu).
 import { locales, defaultLocale } from './lib/locales'
+// Meili-filtri valideerimine (zero-dep, Edge/Node-ohutu) base→lokaliseeritud 301 jaoks.
+import { isSafeHandleToken, escapeMeiliFilterValue } from './lib/filter-safe'
+
+// Node-runtime (mitte Edge): loeb runtime-env MEILISEARCH_HOST ("http://meili:7700",
+// Coolify-poolt jooksu-ajal) + jõuab sisemise Meili-teenuseni täpselt nagu server-
+// komponendid. Edge inline'iks env build-ajal → tundmatu. HARD #14: 0 koodi uue keele jaoks.
+export const runtime = 'nodejs'
+
+const MEILI_HOST = process.env.MEILISEARCH_HOST || process.env.MEILI_INTERNAL_URL || 'http://127.0.0.1:7700'
+const MEILI_KEY = process.env.MEILISEARCH_KEY || ''
+
+/**
+ * Base-handle → lokaliseeritud-handle kanooniline sihtmärk (päris-301 middleware'is).
+ *
+ * MIKS middleware, mitte lehel: in-page permanentRedirect() annab META-REFRESHI (mitte
+ * HTTP 301), sest generateMetadata flushib <head> ENNE kui lehe-redirect jõuab visata.
+ * Middleware jookseb ENNE igasugust renderdust → päris 301. (Googlebot/Bingbot said
+ * in-page variandis samuti 200+meta-refresh — tõestatud.)
+ *
+ * Skaleerub (HARD #6): AINULT /toode/ teedel → Meili-lookup piiratud tootelehtedega
+ * (kategooriad/avaleht ei käivita). Meili sisepäring ~1-3ms, skaleerub 100×.
+ * Fail-safe: Meili maas / timeout (1.5s) / viga → null → base-leht serveeritakse
+ * (canonical + hreflang osutavad ikka õigele keeleversioonile). Ei lõhu navigatsiooni.
+ */
+async function localizedProductCanonical(handle: string, locale: string): Promise<string | null> {
+  if (!isSafeHandleToken(handle)) return null
+  const v = escapeMeiliFilterValue(handle)
+  const filter = `handle = "${v}" OR handle_et = "${v}" OR handle_en = "${v}" OR handle_ru = "${v}"`
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 1500)
+  try {
+    const res = await fetch(`${MEILI_HOST}/indexes/products/search`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(MEILI_KEY ? { Authorization: `Bearer ${MEILI_KEY}` } : {}),
+      },
+      body: JSON.stringify({
+        filter: [filter],
+        limit: 1,
+        attributesToRetrieve: ['handle', 'handle_et', 'handle_en', 'handle_ru'],
+      }),
+      signal: ctrl.signal,
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    const hit = data?.hits?.[0]
+    if (!hit) return null
+    // getProductHandle SSoT-loogika (lib/meilisearch.ts): non-base locale → handle_<loc> kui
+    // string+mittetühi, muidu base handle. 0 koodi uue keele jaoks (väli-nimi keelest).
+    const loc = hit['handle_' + locale]
+    const canonical = (typeof loc === 'string' && loc) ? loc : hit.handle
+    return (typeof canonical === 'string' && canonical) ? canonical : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 // Paths that should NOT be locale-prefixed
 const PUBLIC_FILE = /\.(.*)$/
@@ -126,7 +185,7 @@ function productHandleRedirect(pathname: string): string | null {
   return productHandleRedirectPath(pathname, locales, PRODUCT_PREFIX, PRODUCT_HANDLE_REDIRECTS)
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Skip public files and API routes
@@ -196,6 +255,26 @@ export function middleware(request: NextRequest) {
 
   if (pathnameHasLocale) {
     const locale = pathname.split('/')[1]
+
+    // Base→lokaliseeritud handle kanooniline 301 (AINULT /toode/). Vanad staging-URL-id
+    // (/{locale}/toode/{base}) → uus lokaliseeritud handle. Sise-navigatsioon emiteerib
+    // juba lokaliseeritud handle'i → canonical===handle → lookup annab null-redirecti (no-op).
+    const prodPrefix = `/${locale}${PRODUCT_PREFIX}`
+    if (pathname.startsWith(prodPrefix)) {
+      const after = pathname.slice(prodPrefix.length)
+      const slashIdx = after.indexOf('/')
+      const handle = slashIdx === -1 ? after : after.slice(0, slashIdx)
+      const rest = slashIdx === -1 ? '' : after.slice(slashIdx)
+      if (handle) {
+        const canonical = await localizedProductCanonical(handle, locale)
+        if (canonical && canonical !== handle) {
+          const url = request.nextUrl.clone()
+          url.pathname = `${prodPrefix}${canonical}${rest}`
+          return NextResponse.redirect(url, 301)
+        }
+      }
+    }
+
     const response = NextResponse.next()
     response.cookies.set('NEXT_LOCALE', locale, {
       maxAge: 60 * 60 * 24 * 365,
